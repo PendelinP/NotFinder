@@ -33,11 +33,15 @@ pub(super) struct Loader {
     hint_task: Option<Task<()>>,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum LoadKind {
-    /// A different folder: start empty, then fill in.
+    /// A different folder: start empty, show the cheap pass (names only),
+    /// then complete it with the full pass.
     Navigate,
-    /// The same folder again: keep rows, selection and scroll.
+    /// The full pass after `Navigate`'s cheap pass.
+    Complete,
+    /// The same folder again: keep rows, selection and scroll until the
+    /// full listing arrives.
     Refresh,
 }
 
@@ -51,8 +55,13 @@ struct Snapshot {
 type ListResult = Result<Vec<Entry>, ListError>;
 
 /// The blocking read for a location, to run on a background thread.
-fn reader(location: &TabLocation) -> Option<Box<dyn FnOnce() -> ListResult + Send>> {
+/// `cheap` asks for names only (local folders).
+fn reader(location: &TabLocation, cheap: bool) -> Option<Box<dyn FnOnce() -> ListResult + Send>> {
     match location {
+        TabLocation::Local(path) if cheap => {
+            let path = path.clone();
+            Some(Box::new(move || nf_core::list_names(&path)))
+        }
         TabLocation::Local(path) => {
             let path = path.clone();
             Some(Box::new(move || nf_core::list_dir(&path)))
@@ -76,6 +85,31 @@ fn remote_entry(dir: &str, item: &nf_core::vfs::VfsEntry) -> Entry {
     entry.is_hidden = item.name.starts_with('.');
     entry.kind = nf_core::kind::describe(&item.name, item.is_dir, false).into();
     entry
+}
+
+fn spawn_read(
+    read: Box<dyn FnOnce() -> ListResult + Send>,
+    pass: &'static str,
+    cx: &mut Context<Listing>,
+) -> Task<ListResult> {
+    cx.background_executor().spawn(async move {
+        let started = Instant::now();
+        let result = read();
+        if let Ok(entries) = &result {
+            log::debug!(
+                "{pass} pass: {} entries in {:?}",
+                entries.len(),
+                started.elapsed()
+            );
+        }
+        result
+    })
+}
+
+impl Loader {
+    pub(super) fn is_loading(&self) -> bool {
+        self.loading
+    }
 }
 
 impl Listing {
@@ -136,73 +170,91 @@ impl Listing {
     fn start_load(&mut self, kind: LoadKind, cx: &mut Context<Self>) {
         self.loader.generation += 1;
         let generation = self.loader.generation;
-        let Some(read) = reader(&self.location) else {
+        let Some(full) = reader(&self.location, false) else {
             self.loader.loading = false;
             self.state = LoadState::Ready;
             return;
         };
         self.loader.loading = true;
-        if kind == LoadKind::Navigate {
-            self.state = LoadState::Loading {
-                since: Instant::now(),
-            };
+        let full = spawn_read(full, "full", cx);
+        if kind != LoadKind::Navigate {
+            self.await_load(None, full, generation, kind, cx);
+            return;
         }
-        let task = cx.background_executor().spawn(async move { read() });
-        if kind == LoadKind::Navigate {
-            // Local folders usually load in a few milliseconds; waiting this
-            // long avoids flashing an empty list (spec 12).
-            match cx
-                .background_executor()
-                .block_with_timeout(NAVIGATION_WAIT, task)
-            {
-                Ok(result) => self.finish_load(generation, kind, result, cx),
-                Err(pending) => self.await_load(pending, generation, kind, cx),
+        self.state = LoadState::Loading {
+            since: Instant::now(),
+        };
+        // Both passes run at once. Small local folders finish the full pass
+        // within the wait and appear complete in the same frame (spec 12);
+        // otherwise the cheap pass is shown first.
+        let cheap = reader(&self.location, true).map(|read| spawn_read(read, "cheap", cx));
+        match cx
+            .background_executor()
+            .block_with_timeout(NAVIGATION_WAIT, full)
+        {
+            Ok(result) => self.finish_load(generation, LoadKind::Navigate, result, true, cx),
+            Err(full) => {
+                self.await_load(cheap, full, generation, kind, cx);
+                // Show "Loading…" if it takes a while.
+                self.loader.hint_task = Some(cx.spawn(async move |this, cx| {
+                    cx.background_executor()
+                        .timer(Duration::from_millis(320))
+                        .await;
+                    this.update(cx, |_, cx| cx.notify()).ok();
+                }));
             }
-        } else {
-            self.await_load(task, generation, kind, cx);
         }
     }
 
+    /// Wait for the optional cheap pass, then the full pass.
     fn await_load(
         &mut self,
-        pending: impl std::future::Future<Output = ListResult> + 'static,
+        cheap: Option<Task<ListResult>>,
+        full: impl std::future::Future<Output = ListResult> + 'static,
         generation: u64,
         kind: LoadKind,
         cx: &mut Context<Self>,
     ) {
         self.loader.load_task = Some(cx.spawn(async move |this, cx| {
-            let result = pending.await;
+            let mut kind = kind;
+            if let Some(cheap) = cheap {
+                let result = cheap.await;
+                if result.is_ok() {
+                    this.update(cx, |this, cx| {
+                        this.finish_load(generation, kind, result, false, cx)
+                    })
+                    .ok();
+                    kind = LoadKind::Complete;
+                }
+            }
+            let result = full.await;
             this.update(cx, |this, cx| {
-                this.finish_load(generation, kind, result, cx)
+                this.finish_load(generation, kind, result, true, cx)
             })
             .ok();
         }));
-        if kind == LoadKind::Navigate {
-            // Show "Loading…" if it takes a while.
-            self.loader.hint_task = Some(cx.spawn(async move |this, cx| {
-                cx.background_executor()
-                    .timer(Duration::from_millis(320))
-                    .await;
-                this.update(cx, |_, cx| cx.notify()).ok();
-            }));
-        }
     }
 
+    /// Install a listing result. `last` is false for the cheap pass.
     fn finish_load(
         &mut self,
         generation: u64,
         kind: LoadKind,
         result: ListResult,
+        last: bool,
         cx: &mut Context<Self>,
     ) {
         if generation != self.loader.generation {
             return; // The user navigated away meanwhile.
         }
-        self.loader.loading = false;
+        if last {
+            self.loader.loading = false;
+            self.loader.hint_task = None;
+        }
         match result {
             Ok(entries) => {
                 self.state = LoadState::Ready;
-                let snapshot = (kind == LoadKind::Refresh).then(|| self.snapshot());
+                let snapshot = (kind != LoadKind::Navigate).then(|| self.snapshot());
                 self.arrange_and_install(Arc::new(entries), snapshot, cx);
             }
             Err(error) => {
@@ -214,7 +266,7 @@ impl Listing {
                 cx.emit(ListingEvent::Changed);
             }
         }
-        if std::mem::take(&mut self.loader.reload_queued) {
+        if !self.loader.loading && std::mem::take(&mut self.loader.reload_queued) {
             self.start_load(LoadKind::Refresh, cx);
         }
         cx.notify();
@@ -249,7 +301,13 @@ impl Listing {
         }
         let generation = self.loader.arrange_generation;
         let task = cx.background_executor().spawn(async move {
+            let started = Instant::now();
             let order = arrange(&entries, &arrangement, None);
+            log::debug!(
+                "arranged {} entries in {:?}",
+                entries.len(),
+                started.elapsed()
+            );
             (entries, order)
         });
         self.loader.arrange_task = Some(cx.spawn(async move |this, cx| {

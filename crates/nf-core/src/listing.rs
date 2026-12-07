@@ -84,6 +84,47 @@ pub fn list_dir(dir: &Path) -> Result<Vec<Entry>, ListError> {
     Ok(entries)
 }
 
+/// The cheap first pass (spec 12 "Reading a folder"): names and whether
+/// each entry is a folder, from the directory entry type. Symlinks are
+/// resolved with one stat. Sizes and dates are left empty (shown as `--`)
+/// until [`list_dir`] fills them in.
+pub fn list_names(dir: &Path) -> Result<Vec<Entry>, ListError> {
+    let read = fs::read_dir(dir).map_err(|e| ListError::from_io(&e))?;
+    let kinds = KindInterner::default();
+    let entries = read
+        .filter_map(|res| res.ok())
+        .take(MAX_ENTRIES)
+        .map(|de| {
+            let name = de.file_name().to_string_lossy().into_owned();
+            let path = de.path();
+            let file_type = de.file_type().ok();
+            let is_symlink = file_type.is_some_and(|t| t.is_symlink());
+            let is_dir = if is_symlink {
+                path.is_dir()
+            } else {
+                file_type.is_some_and(|t| t.is_dir())
+            };
+            let is_package =
+                is_dir && extension_of(&name).is_some_and(|ext| kind::is_package_extension(&ext));
+            Entry {
+                is_hidden: name.starts_with('.'),
+                has_custom_icon: false,
+                size: None,
+                modified: None,
+                created: None,
+                mode: 0,
+                kind: kinds.get(&name, is_dir, is_package),
+                is_dir,
+                is_symlink,
+                is_package,
+                name,
+                path,
+            }
+        })
+        .collect();
+    Ok(entries)
+}
+
 /// Read a single item (for example to refresh one row or to resolve a path
 /// typed by the user).
 pub fn stat_entry(path: &Path) -> io::Result<Entry> {
@@ -242,6 +283,18 @@ mod tests {
         assert!(link.is_symlink && link.is_dir);
         let broken = entries.iter().find(|e| e.name == "broken").unwrap();
         assert!(broken.is_symlink && !broken.is_dir);
+    }
+
+    #[test]
+    fn cheap_pass_has_names_and_folders() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("a.txt"), b"hello").unwrap();
+        fs::create_dir(dir.path().join("Sub")).unwrap();
+        let mut entries = list_names(dir.path()).unwrap();
+        entries.sort_by(|a, b| a.name.cmp(&b.name));
+        assert_eq!(entries.len(), 2);
+        assert!(entries[0].is_dir && entries[0].name == "Sub");
+        assert!(!entries[1].is_dir && entries[1].size.is_none() && entries[1].modified.is_none());
     }
 
     #[test]

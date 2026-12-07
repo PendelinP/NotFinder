@@ -210,6 +210,7 @@ impl Listing {
             return div().h(ROW_HEIGHT).into_any_element();
         };
         let selected = self.selection.is_selected(ix);
+        let hidden = entry.is_hidden;
         let icon = crate::icons::entry_icon(entry, is_local, cx);
         let text_override = selected.then_some(theme.row_selected_text).flatten();
         let name_color = text_override.unwrap_or(if entry.is_dir {
@@ -229,6 +230,7 @@ impl Listing {
 
         self.row_base(("listing-row", row), theme)
             .when(selected, |d| d.bg(selected_bg))
+            .when(hidden, |d| d.opacity(0.6))
             .when(!selected, |d| d.hover(move |s| s.bg(row_hover)))
             .child(name_cell(icon, name, name_color))
             .children(texts.into_iter().map(|(column, text)| {

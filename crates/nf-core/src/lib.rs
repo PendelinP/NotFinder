@@ -16,5 +16,5 @@ pub mod volumes;
 pub mod watch;
 
 pub use entry::Entry;
-pub use listing::{list_dir, ListError};
+pub use listing::{list_dir, list_names, ListError};
 pub use sort::{arrange, Arrangement, SortDirection, SortKey, SortSpec};

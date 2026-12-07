@@ -3,7 +3,6 @@
 
 use std::cmp::Ordering;
 
-use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::entry::Entry;
@@ -160,11 +159,9 @@ pub fn arrange(
             arrangement.folders_first,
         )
     };
-    if order.len() > 20_000 {
-        order.par_sort_by(cmp);
-    } else {
-        order.sort_by(cmp);
-    }
+    // Sequential on purpose: the parallel stat pass of a big folder keeps
+    // rayon's pool busy, and a parallel sort would queue behind it.
+    order.sort_by(cmp);
     order
 }
 
@@ -353,7 +350,7 @@ mod tests {
     }
 
     #[test]
-    fn large_listing_sorts_in_parallel() {
+    fn large_listing_sorts() {
         let entries: Vec<Entry> = (0..50_000)
             .rev()
             .map(|i| file(&format!("f{i}"), i, 0))

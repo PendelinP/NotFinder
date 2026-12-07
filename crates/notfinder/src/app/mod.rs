@@ -3,6 +3,7 @@
 
 pub mod logging;
 pub mod menus;
+mod smoke;
 mod window;
 
 use std::path::PathBuf;
@@ -29,6 +30,7 @@ pub fn run() {
 
         window::open_main_window(start_location(), cx);
         cx.activate(true);
+        smoke::run_if_requested(cx);
     });
 }
 

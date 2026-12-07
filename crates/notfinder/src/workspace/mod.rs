@@ -117,6 +117,38 @@ impl Workspace {
         cx.notify();
     }
 
+    /// A one-line summary of the active pane for logs and the smoke test.
+    pub fn debug_state(&self, cx: &gpui::App) -> String {
+        let pane = self.active_pane().read(cx);
+        let mut out = format!(
+            "pane {}/{} tab {}/{} overlay={}",
+            self.active_pane + 1,
+            self.panes.len(),
+            pane.active_index() + 1,
+            pane.tab_count(),
+            self.overlay.is_some()
+        );
+        let tab = pane.active_tab().read(cx);
+        out.push_str(&format!(" at {:?}", tab.location()));
+        if let Some(listing) = tab.listing() {
+            let l = listing.read(cx);
+            let selected = l.selection().sorted();
+            out.push_str(&format!(
+                " items={} selected={} focused={:?} sort={:?} view={:?}",
+                l.len(),
+                if selected.len() > 8 {
+                    format!("{} items", selected.len())
+                } else {
+                    format!("{selected:?}")
+                },
+                l.focused_entry().map(|e| e.name.as_str()),
+                l.sort(),
+                l.view_mode(),
+            ));
+        }
+        out
+    }
+
     fn on_sidebar_event(
         &mut self,
         _sidebar: &Entity<Sidebar>,

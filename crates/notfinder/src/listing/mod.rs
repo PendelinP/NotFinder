@@ -82,6 +82,8 @@ pub struct Listing {
     pending_reveal: Option<String>,
     /// Whether this listing is in the active tab of a pane (watched).
     active: bool,
+    /// Was in a background tab, so it may be out of date.
+    stale: bool,
     /// When a single click last opened a folder (guards the second click of
     /// a double-click from acting in the new folder).
     last_click_navigation: Option<Instant>,
@@ -122,6 +124,7 @@ impl Listing {
             loader: Default::default(),
             pending_reveal: None,
             active: false,
+            stale: false,
             last_click_navigation: None,
             scrollbar: Default::default(),
             _observe_prefs: observe_prefs,
@@ -134,7 +137,6 @@ impl Listing {
         &self.location
     }
 
-    #[allow(dead_code)] // inspector, status bar
     pub fn state(&self) -> &LoadState {
         &self.state
     }
@@ -192,8 +194,13 @@ impl Listing {
             return;
         }
         self.active = active;
-        if active {
+        // A tab that comes back to the front is re-listed: its folder wasn't
+        // watched meanwhile (spec 17).
+        if active && std::mem::take(&mut self.stale) && !self.loader.is_loading() {
             self.reload(cx);
+        }
+        if !active {
+            self.stale = true;
         }
         self.restart_watch(cx);
     }

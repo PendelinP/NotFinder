@@ -8,7 +8,7 @@ use gpui::{
 };
 use nf_core::format::{format_count, format_size};
 
-use crate::listing::Listing;
+use crate::listing::{Listing, LoadState};
 use crate::theme::ActiveTheme;
 
 pub const HEIGHT: gpui::Pixels = px(24.);
@@ -89,7 +89,10 @@ impl Render for StatusBar {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme();
         let text: SharedString = match &self.listing {
-            Some(listing) if listing.read(cx).location().is_folder() => {
+            Some(listing)
+                if listing.read(cx).location().is_folder()
+                    && !matches!(listing.read(cx).state(), LoadState::Failed(_)) =>
+            {
                 listing_summary(listing.read(cx)).into()
             }
             Some(listing)

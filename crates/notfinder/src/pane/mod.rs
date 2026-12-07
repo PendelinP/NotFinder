@@ -64,7 +64,6 @@ impl Pane {
         self.tabs.iter().map(|slot| &slot.tab)
     }
 
-    #[allow(dead_code)] // tab drag and split use this
     pub fn tab_count(&self) -> usize {
         self.tabs.len()
     }
