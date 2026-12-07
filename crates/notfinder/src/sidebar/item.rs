@@ -70,7 +70,8 @@ pub struct RowStyle {
     pub never_current: bool,
 }
 
-/// Draw `item`. `on_click` runs when the row is clicked.
+/// Draw `item`. `on_click` runs when the row is clicked. With the Explorer
+/// tree on it gets an empty disclosure slot, like other non-folder rows.
 #[allow(dead_code)] // the simple row for new sections (saved searches)
 pub fn render_item(
     item: &SidebarItem,
@@ -78,7 +79,17 @@ pub fn render_item(
     cx: &mut App,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
-    render_row(item, context, RowStyle::default(), cx, on_click)
+    // With the Explorer tree on, plain rows get the spacer so names line up.
+    let disclosure = if context.explorer_tree {
+        Disclosure::Spacer
+    } else {
+        Disclosure::None
+    };
+    let style = RowStyle {
+        disclosure,
+        ..RowStyle::default()
+    };
+    render_row(item, context, style, cx, on_click)
 }
 
 /// Whether `item` is the active tab's current folder (exact match only).
