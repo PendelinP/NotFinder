@@ -57,6 +57,7 @@ impl Render for Workspace {
             .text_color(theme.text)
             .text_size(px(13.))
             .child(crate::title_strip::render(window, cx))
+            .children(crate::updater::banner::render(cx))
             .child(self.notices.clone())
             .child(main_row)
             .child(self.status_bar.clone())

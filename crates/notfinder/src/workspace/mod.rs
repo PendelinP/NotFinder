@@ -11,12 +11,13 @@
 //! * Right-hand panel (inspector / preview): [`Workspace::set_right_panel`].
 //! * Banners: `crate::notices::{show, show_sticky, show_error}`.
 
-mod about;
+pub mod about;
 mod actions;
 mod go_to_folder;
 mod layout;
 pub mod overlays;
 pub mod session;
+mod settings_tab;
 
 use gpui::{AnyView, AppContext, Context, Entity, FocusHandle, Focusable, Subscription, Window};
 

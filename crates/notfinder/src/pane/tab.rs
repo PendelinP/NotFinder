@@ -94,7 +94,9 @@ impl Tab {
 
     /// The view to focus when the tab is shown.
     pub fn focus_handle(&self, cx: &gpui::App) -> Option<gpui::FocusHandle> {
-        self.listing().map(|l| l.focus_handle(cx))
+        self.listing()
+            .map(|l| l.focus_handle(cx))
+            .or_else(|| crate::settings::tab_focus_handle(&self.location, cx))
     }
 
     pub fn can_go_back(&self) -> bool {

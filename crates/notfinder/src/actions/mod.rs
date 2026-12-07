@@ -11,6 +11,7 @@
 
 pub mod app;
 pub mod file_ops;
+pub mod help;
 pub mod navigation;
 pub mod selection;
 pub mod tabs;
@@ -28,5 +29,6 @@ pub fn registry() -> Vec<KeyAction> {
     all.extend(selection::key_actions());
     all.extend(file_ops::key_actions());
     all.extend(view::key_actions());
+    all.extend(help::key_actions());
     all
 }

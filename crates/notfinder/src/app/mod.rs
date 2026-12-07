@@ -26,6 +26,8 @@ pub fn run() {
         crate::theme::init(cx);
         crate::icons::init(cx);
         crate::keymap::init(cx); // also installs the menus
+        crate::updater::init(cx);
+        crate::settings::init(cx);
         register_app_actions(cx);
 
         window::open_main_window(start_location(), cx);
@@ -49,15 +51,7 @@ fn register_app_actions(cx: &mut App) {
     cx.on_action(|_: &app_actions::Hide, cx| cx.hide());
     cx.on_action(|_: &app_actions::HideOthers, cx| cx.hide_other_apps());
     cx.on_action(|_: &app_actions::ShowAll, cx| cx.unhide_other_apps());
-    // Without a window (all closed), reopen one for window-level commands.
-    cx.on_action(|_: &app_actions::About, cx| {
-        if cx.windows().is_empty() {
-            window::open_main_window(start_location(), cx);
-        }
-    });
-    cx.on_action(|_: &app_actions::OpenSettings, cx| {
-        if cx.windows().is_empty() {
-            window::open_main_window(start_location(), cx);
-        }
-    });
+    // Outside a main window (Settings window, or no window at all).
+    cx.on_action(|_: &app_actions::About, cx| crate::workspace::about::show(cx));
+    cx.on_action(|_: &app_actions::OpenSettings, cx| crate::settings::open(cx));
 }

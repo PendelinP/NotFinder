@@ -9,11 +9,13 @@ mod notices;
 mod pane;
 mod paths;
 mod prefs;
+mod settings;
 mod sidebar;
 mod status_bar;
 mod theme;
 mod title_strip;
 mod ui;
+mod updater;
 mod workspace;
 
 fn main() {

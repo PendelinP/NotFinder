@@ -1,0 +1,624 @@
+//! Settings › General (docs/specs/34-settings.md §4).
+//!
+//! Rows whose preference belongs to another area and doesn't exist yet are
+//! drawn as placeholders (`placeholder_switch`, marked "not wired yet");
+//! each is listed with `PLACEHOLDER:` and the area that owns it.
+
+use gpui::{div, prelude::*, px, AnyElement, App, Context, Global, SharedString, Window};
+use nf_macos::default_handler as handler;
+
+use super::widgets::{self, card, placeholder_switch, row, row_with_note, switch};
+use super::SettingsView;
+use crate::prefs::{self, Prefs};
+use crate::theme::ActiveTheme;
+use crate::updater::{self, version, Status};
+
+pub const SECTIONS: &[&str] = &[
+    "Explorer",
+    "Inspector",
+    "Command Palette",
+    "Sidebar",
+    "Connections",
+    "Script Actions",
+    "Software Update",
+    "Developer",
+];
+
+const BUNDLE_ID: &str = "io.github.pendelinp.notfinder";
+
+/// "Open folders in NotFinder": the real LaunchServices state, read once
+/// and re-read after each change (spec 22; F04). Not a stored preference.
+#[derive(Default)]
+pub struct FolderApp {
+    is_default: Option<bool>,
+    busy: bool,
+    warning: Option<SharedString>,
+}
+
+impl Global for FolderApp {}
+
+impl FolderApp {
+    pub fn ensure_loaded(cx: &mut App) {
+        if cx.has_global::<FolderApp>() {
+            return;
+        }
+        cx.set_global(FolderApp {
+            busy: true,
+            ..Default::default()
+        });
+        Self::reread(None, cx);
+    }
+
+    fn reread(warning: Option<SharedString>, cx: &mut App) {
+        let read = cx
+            .background_executor()
+            .spawn(async { handler::is_default_folder_handler(BUNDLE_ID) });
+        cx.spawn(async move |cx| {
+            let is_default = read.await;
+            cx.update(|cx| {
+                cx.set_global(FolderApp {
+                    is_default: Some(is_default),
+                    busy: false,
+                    warning,
+                });
+                cx.refresh_windows();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn toggle(cx: &mut App) {
+        let state = cx.global::<FolderApp>();
+        if state.busy {
+            return;
+        }
+        let enable = !state.is_default.unwrap_or(false);
+        cx.global_mut::<FolderApp>().busy = true;
+        let change = cx.background_executor().spawn(async move {
+            let bundle = if enable {
+                BUNDLE_ID
+            } else {
+                handler::FINDER_BUNDLE_ID
+            };
+            handler::set_default_handler(handler::FOLDER_CONTENT_TYPE, bundle)
+        });
+        cx.spawn(async move |cx| {
+            let result = change.await;
+            cx.update(|cx| {
+                let warning = result.err().map(|status| {
+                    log::warn!("LaunchServices refused the folder handler change ({status})");
+                    SharedString::from(handler::refusal_message(status))
+                });
+                // The switch always shows the real state (F04).
+                Self::reread(warning, cx);
+            })
+            .ok();
+        })
+        .detach();
+    }
+}
+
+fn toggle_row(
+    id: &'static str,
+    title: &'static str,
+    description: &'static str,
+    value: bool,
+    set: fn(&mut Prefs, bool),
+    cx: &App,
+) -> AnyElement {
+    let theme = cx.theme();
+    row(
+        title,
+        description,
+        switch(id, value, theme).on_click(move |_, _, cx| prefs::update(cx, |p| set(p, !value))),
+        theme,
+    )
+    .into_any_element()
+}
+
+/// PLACEHOLDER rows: the preference is added by another area.
+fn placeholder_row(
+    title: &'static str,
+    description: &'static str,
+    on: bool,
+    cx: &App,
+) -> AnyElement {
+    let theme = cx.theme();
+    row(title, description, placeholder_switch(on, theme), theme).into_any_element()
+}
+
+fn explorer_card(cx: &App) -> AnyElement {
+    let p = &prefs::prefs(cx).explorer;
+    let folder = cx.try_global::<FolderApp>();
+    let theme = cx.theme();
+    let folder_on = folder.and_then(|f| f.is_default).unwrap_or(false);
+    let folder_busy = folder.is_none_or(|f| f.busy);
+    let folder_row = row_with_note(
+        "Open folders in NotFinder",
+        "Makes NotFinder the default app for folders, so `open .` in Terminal and folders \
+         opened from other apps show up here. Finder keeps working; turning it off hands \
+         folders back to Finder.",
+        folder.and_then(|f| f.warning.clone()),
+        switch("settings-folder-app", folder_on, theme)
+            .when(folder_busy, |d| d.opacity(0.5))
+            .on_click(|_, _, cx| FolderApp::toggle(cx)),
+        theme,
+    )
+    .into_any_element();
+    let rows = vec![
+        toggle_row(
+            "settings-open-in-tab",
+            "Open Settings in a tab",
+            "Settings opens as a tab in the main window instead of its own window.",
+            p.open_settings_in_tab,
+            |p, v| p.explorer.open_settings_in_tab = v,
+            cx,
+        ),
+        toggle_row(
+            "settings-parent-row",
+            "Show \"..\" (up one level)",
+            "List view starts with a \"..\" row that goes to the enclosing folder.",
+            p.show_parent_row,
+            |p, v| p.explorer.show_parent_row = v,
+            cx,
+        ),
+        toggle_row(
+            "settings-double-click",
+            "Double-click to open folders",
+            "A single click only selects a folder; a double-click opens it, as in Finder. \
+             Off: a single click opens folders.",
+            p.double_click_opens_folders,
+            |p, v| p.explorer.double_click_opens_folders = v,
+            cx,
+        ),
+        toggle_row(
+            "settings-return-opens",
+            "Return opens items",
+            "Return opens the selected folder or file. Off: Return renames, as in Finder \
+             (F2 always renames).",
+            p.return_opens_items,
+            |p, v| p.explorer.return_opens_items = v,
+            cx,
+        ),
+        folder_row,
+        toggle_row(
+            "settings-filter-button",
+            "Filter button",
+            "Shows the \"Filter\" pill in each pane's bottom-right corner. \"/\" opens the \
+             filter either way.",
+            p.filter_button,
+            |p, v| p.explorer.filter_button = v,
+            cx,
+        ),
+        // PLACEHOLDER: terminal bar prefs (CHROME area).
+        placeholder_row(
+            "Terminal mode",
+            "Shows the command bar at the bottom of the window.",
+            false,
+            cx,
+        ),
+        // PLACEHOLDER: terminal bar prefs (CHROME area).
+        placeholder_row(
+            "Terminal history",
+            "Shows typed commands and their output above the terminal input.",
+            false,
+            cx,
+        ),
+    ];
+    card(
+        "Explorer",
+        Some("Navigation and the file list."),
+        rows,
+        theme,
+    )
+    .into_any_element()
+}
+
+fn inspector_card(cx: &App) -> AnyElement {
+    // PLACEHOLDER: inspector prefs (PREVIEW area).
+    let rows = vec![
+        placeholder_row(
+            "Preview",
+            "Clicking a file shows its preview in the inspector. Space toggles it too.",
+            false,
+            cx,
+        ),
+        placeholder_row(
+            "Preview page controls",
+            "PDFs scroll through every page and can be zoomed; off: the first page only.",
+            true,
+            cx,
+        ),
+        placeholder_row(
+            "Information",
+            "Shows the focused item's details (kind, size, dates, dimensions, signature).",
+            false,
+            cx,
+        ),
+    ];
+    card(
+        "Inspector",
+        Some("The side panel shown when you click a file."),
+        rows,
+        cx.theme(),
+    )
+    .into_any_element()
+}
+
+/// The palette opacity shown until the palette's preference exists.
+const PALETTE_OPACITY_DEFAULT: u32 = 92;
+
+fn palette_card(cx: &App) -> AnyElement {
+    let theme = cx.theme();
+    // PLACEHOLDER: palette prefs (SEARCH area): history toggle and the
+    // opacity value (20–100, default 92) with its typable field.
+    let opacity_row = row(
+        "Search window opacity",
+        "Opacity of the command palette panel, 20–100 %.",
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(8.))
+            .child(widgets::note("not wired yet", theme))
+            .child(widgets::step_value(
+                format!("{PALETTE_OPACITY_DEFAULT} %"),
+                theme,
+            )),
+        theme,
+    )
+    .into_any_element();
+    let preview = div()
+        .px(px(16.))
+        .py(px(12.))
+        .child(palette_preview(PALETTE_OPACITY_DEFAULT, cx))
+        .into_any_element();
+    let rows = vec![
+        placeholder_row(
+            "Command palette history",
+            "⌘P keeps its own query history; ↑ and ↓ cycle through previous searches.",
+            false,
+            cx,
+        ),
+        opacity_row,
+        preview,
+    ];
+    card(
+        "Command Palette",
+        Some("The ⌘P search and actions."),
+        rows,
+        theme,
+    )
+    .into_any_element()
+}
+
+/// A mock explorer with a miniature palette over it (spec 34 §4.3).
+fn palette_preview(opacity: u32, cx: &App) -> impl IntoElement {
+    let theme = cx.theme();
+    let bar = |w: f32, color| div().w(px(w)).h(px(6.)).rounded(px(3.)).bg(color);
+    let chip = |color| div().size(px(10.)).rounded(px(3.)).bg(color);
+    let file_row = |w: f32| {
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(8.))
+            .child(chip(theme.accent.opacity(0.6)))
+            .child(bar(w, theme.text_muted.opacity(0.5)))
+    };
+    let palette_row = |selected: bool, name: &'static str| {
+        div()
+            .px(px(8.))
+            .py(px(3.))
+            .rounded(px(4.))
+            .when(selected, |d| d.bg(theme.pressed))
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(6.))
+            .child(chip(theme.accent))
+            .child(div().text_size(px(10.)).text_color(theme.text).child(name))
+            .child(
+                div()
+                    .text_size(px(9.))
+                    .text_color(theme.text_muted)
+                    .child(format!("~/{name}")),
+            )
+    };
+    div()
+        .relative()
+        .w_full()
+        .h(px(178.))
+        .rounded(px(8.))
+        .overflow_hidden()
+        .bg(theme.background)
+        .border_1()
+        .border_color(theme.border)
+        .child(
+            div()
+                .p(px(12.))
+                .flex()
+                .flex_col()
+                .gap(px(10.))
+                .children([120., 90., 140., 70., 110., 100., 80., 130.].map(file_row)),
+        )
+        .child(
+            div()
+                .absolute()
+                .top(px(18.))
+                .left(px(60.))
+                .right(px(60.))
+                .rounded(px(8.))
+                .bg(theme.surface.opacity(opacity as f32 / 100.))
+                .border_1()
+                .border_color(theme.border_strong)
+                .shadow_lg()
+                .flex()
+                .flex_col()
+                .child(
+                    div()
+                        .px(px(10.))
+                        .py(px(6.))
+                        .border_b_1()
+                        .border_color(theme.border_strong)
+                        .text_size(px(11.))
+                        .child(
+                            div()
+                                .flex()
+                                .flex_row()
+                                .gap(px(6.))
+                                .child(div().text_color(theme.accent).child("›"))
+                                .child(div().text_color(theme.text).child("Documents")),
+                        ),
+                )
+                .child(
+                    div()
+                        .p(px(4.))
+                        .flex()
+                        .flex_col()
+                        .child(palette_row(true, "Documents"))
+                        .child(palette_row(false, "Downloads")),
+                )
+                .child(
+                    div()
+                        .px(px(10.))
+                        .py(px(4.))
+                        .border_t_1()
+                        .border_color(theme.border_strong)
+                        .flex()
+                        .flex_row()
+                        .gap(px(12.))
+                        .text_size(px(9.))
+                        .text_color(theme.text_dim)
+                        .child("↩ Open")
+                        .child("esc Close"),
+                ),
+        )
+}
+
+fn sidebar_card(cx: &App) -> AnyElement {
+    let theme = cx.theme();
+    let recent = prefs::prefs(cx).sidebar.recent_folders;
+    let label = if recent == 0 {
+        "Off".to_string()
+    } else {
+        recent.to_string()
+    };
+    let stepper = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .child(
+            widgets::step_button("settings-recent-minus", "−", theme).on_click(|_, _, cx| {
+                prefs::update(cx, |p| {
+                    p.sidebar.recent_folders = p.sidebar.recent_folders.saturating_sub(1)
+                })
+            }),
+        )
+        .child(widgets::step_value(label, theme))
+        .child(
+            widgets::step_button("settings-recent-plus", "+", theme).on_click(|_, _, cx| {
+                prefs::update(cx, |p| {
+                    p.sidebar.recent_folders = (p.sidebar.recent_folders + 1).min(12)
+                })
+            }),
+        );
+    let rows = vec![
+        // PLACEHOLDER: sidebar groups (SIDEBAR area).
+        placeholder_row(
+            "Sidebar groups",
+            "Custom groups of files and folders in the sidebar (create them from the \
+             sidebar's right-click menu).",
+            false,
+            cx,
+        ),
+        // PLACEHOLDER: waterfall tree (SIDEBAR area).
+        placeholder_row(
+            "Waterfall folder tree",
+            "An expandable tree of the current folder's subfolders at the bottom of the \
+             sidebar.",
+            false,
+            cx,
+        ),
+        row(
+            "Recent folders",
+            "How many recently visited folders the sidebar lists, 0–12. 0 hides the \
+             section.",
+            stepper,
+            theme,
+        )
+        .into_any_element(),
+    ];
+    card("Sidebar", None, rows, theme).into_any_element()
+}
+
+fn connections_card(cx: &App) -> AnyElement {
+    let theme = cx.theme();
+    // PLACEHOLDER: SFTP prefs and the saved-server list (servers area).
+    let rows = vec![
+        placeholder_row(
+            "Use my ~/.ssh configuration",
+            "Connect with your SSH keys, ~/.ssh/config aliases and known_hosts; nothing is \
+             stored in NotFinder. Off: use each server's private-key path.",
+            true,
+            cx,
+        ),
+        div()
+            .px(px(16.))
+            .py(px(12.))
+            .child(widgets::note(
+                "No saved servers. Add one from the sidebar's \"Connect to Server…\" by \
+                 entering sftp://user@host or an SSH alias.",
+                theme,
+            ))
+            .into_any_element(),
+    ];
+    card(
+        "Connections",
+        Some("SFTP servers — browse remote hosts over SSH from the sidebar."),
+        rows,
+        theme,
+    )
+    .into_any_element()
+}
+
+fn scripts_card(cx: &App) -> AnyElement {
+    let theme = cx.theme();
+    // PLACEHOLDER: script actions (scripts area).
+    let rows = vec![
+        placeholder_row(
+            "Run script actions",
+            "Shows your executable scripts from the Scripts folder in the right-click menu \
+             and runs them with the selected items.",
+            false,
+            cx,
+        ),
+        row(
+            "Scripts folder",
+            "Scripts are listed here once script actions exist. See the README in the \
+             folder.",
+            widgets::note("not wired yet", theme),
+            theme,
+        )
+        .into_any_element(),
+    ];
+    card(
+        "Script Actions",
+        Some("Run your own shell scripts from the right-click menu."),
+        rows,
+        theme,
+    )
+    .into_any_element()
+}
+
+fn update_card(cx: &App) -> AnyElement {
+    let theme = cx.theme();
+    let status = updater::status(cx).clone();
+    let self_update = updater::can_self_update(cx);
+    let text = |s: String| {
+        div()
+            .text_size(px(12.))
+            .text_color(theme.text_muted)
+            .child(s)
+    };
+    let check = |id: &'static str, label: &'static str| {
+        widgets::button(id, label, theme).on_click(|_, _, cx| updater::check(true, cx))
+    };
+    let control = div().flex().flex_row().items_center().gap(px(10.));
+    let control = match status {
+        Status::Idle => control.child(check("settings-update-check", "Check for Updates")),
+        Status::Checking => control.child(text("Checking…".into())),
+        Status::UpToDate => control
+            .child(text("You're up to date.".into()))
+            .child(check("settings-update-again", "Check Again")),
+        Status::Failed => control
+            .child(text("Couldn't reach GitHub — try again.".into()))
+            .child(check("settings-update-retry", "Try Again")),
+        Status::Available(release) => {
+            let label = if self_update {
+                "Install & Relaunch"
+            } else {
+                "Download manually"
+            };
+            control
+                .child(
+                    div()
+                        .text_size(px(12.))
+                        .text_color(theme.accent)
+                        .child(format!("{} is available.", release.tag)),
+                )
+                .child(
+                    widgets::accent_button("settings-update-install", label, theme)
+                        .on_click(|_, _, cx| updater::install(cx)),
+                )
+        }
+        Status::Installing(release) => control.child(text(format!(
+            "Installing {}… the app will relaunch.",
+            release.tag
+        ))),
+    };
+    let rows = vec![row(
+        version::version_line(),
+        "Checks GitHub for a newer release and installs it in place: the app replaces \
+         itself and relaunches.",
+        control,
+        theme,
+    )
+    .into_any_element()];
+    card("Software Update", None, rows, theme).into_any_element()
+}
+
+fn developer_card(cx: &App) -> AnyElement {
+    // PLACEHOLDER: frame rate meter (no owner yet; needs a prefs field and a
+    // hook in the workspace layout).
+    let rows = vec![placeholder_row(
+        "Frame rate meter",
+        "Shows a live FPS readout in the top-right of the window (costs some CPU).",
+        false,
+        cx,
+    )];
+    card(
+        "Developer",
+        Some("Diagnostics for checking performance."),
+        rows,
+        cx.theme(),
+    )
+    .into_any_element()
+}
+
+pub fn render(
+    _view: &mut SettingsView,
+    _window: &mut Window,
+    cx: &mut Context<SettingsView>,
+) -> Vec<AnyElement> {
+    let theme = cx.theme().clone();
+    vec![
+        widgets::page_header(
+            "General",
+            "How the explorer behaves and what the side panels show.",
+            &theme,
+        )
+        .into_any_element(),
+        explorer_card(cx),
+        inspector_card(cx),
+        palette_card(cx),
+        sidebar_card(cx),
+        connections_card(cx),
+        scripts_card(cx),
+        update_card(cx),
+        developer_card(cx),
+        div()
+            .child(
+                widgets::destructive_button(
+                    "settings-reset-general",
+                    "Reset General to Default",
+                    &theme,
+                )
+                // Everything in prefs.json; the folder app, servers, scripts,
+                // keybindings and the theme are kept (spec 34 §4.9).
+                .on_click(|_, _, cx| prefs::update(cx, |p| *p = Prefs::default())),
+            )
+            .into_any_element(),
+    ]
+}

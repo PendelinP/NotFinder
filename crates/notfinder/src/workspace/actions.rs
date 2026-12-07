@@ -19,6 +19,7 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
     let element = register_tabs(element, cx);
     let element = register_navigation(element, cx);
     let element = register_view(element, cx);
+    let element = crate::settings::shortcuts::register(element, cx);
     register_window(element, cx)
 }
 
@@ -210,12 +211,9 @@ fn register_view(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Statefu
 
 fn register_window(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful<Div> {
     element
-        .on_action(cx.listener(|ws, _: &app::About, window, cx| {
-            let panel = cx.new(super::about::AboutPanel::new);
-            ws.show_overlay(panel, super::overlays::Placement::Modal, window, cx);
-        }))
-        .on_action(cx.listener(|_, _: &app::OpenSettings, _, cx| {
-            crate::notices::show(cx, "Settings aren't available yet");
+        .on_action(cx.listener(|_, _: &app::About, _, cx| super::about::show(cx)))
+        .on_action(cx.listener(|ws, _: &app::OpenSettings, window, cx| {
+            crate::settings::open_from_workspace(ws, window, cx)
         }))
         .on_action(cx.listener(|_, _: &app::Minimize, window, _| window.minimize_window()))
         .on_action(cx.listener(|_, _: &app::Zoom, window, _| window.zoom_window()))
