@@ -1,6 +1,10 @@
 //! Small shared widgets. Keep them dumb: they take colors from the theme and
 //! callbacks from the caller.
 
+pub mod text_input;
+
+pub use text_input::{TextInput, TextInputEvent};
+
 use gpui::{
     div, prelude::*, px, AnyView, App, Context, ElementId, IntoElement, ParentElement, Render,
     SharedString, Stateful, Styled, Window,

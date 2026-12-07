@@ -79,12 +79,14 @@ icons.rs                   ✓ NSWorkspace icons rendered off-thread, cached by 
 notices.rs                 ✓ notice banner (6 s / sticky) and red error banner
 status_bar.rs              ✓ 24 px bar; selection summary (spec 14)
 title_strip.rs             ✓ the empty 34 px strip behind the traffic lights
-ui/                        ✓ tiny shared widgets: icon_button, tooltip
+ui/                        ✓ shared widgets: icon_button, tooltip, TextInput (one-line
+                             field with IME, selection, clipboard; key context TextInput)
 workspace/                 ✓ root view of the main window
   mod.rs  layout.rs          sidebar | panes | right panel, banners, status bar
   actions.rs                 routes commands to the active pane/tab/listing
   overlays.rs                overlay layer: Modal / Top (palette) / At(point) (menus)
   session.rs  about.rs       session format + capture (· restore); About panel
+  go_to_folder.rs            ⇧⌘G overlay (stand-in for the path-bar editor, spec 14)
 pane/                      ✓ a pane = tab strip + the active tab
   mod.rs  tab.rs             Pane (tabs, active tab), Tab (location, history, content)
   location.rs  history.rs    TabLocation enum; History<T> (tested)
@@ -130,6 +132,7 @@ area's own file plus at most one registration line elsewhere.
 | A kind of tab location | `pane/location.rs` (`Local`, `Remote`, `SearchResults` and `Settings` exist) and its arm in `pane/content.rs`. Remote folders already list through `nf_core::vfs::Vfs`. |
 | An overlay (dialog, palette, menu) | Any `ManagedView` entity: `workspace.show_overlay(entity, Placement::…, window, cx)`; emit `DismissEvent` to close it. |
 | A context menu | Listings emit `ListingEvent::ContextMenu { position, item }`, which arrives as `PaneEvent::ContextMenu` in `Workspace::on_pane_event`; build the menu there as an overlay at `Placement::At(position)`. |
+| A text field | `cx.new(\|cx\| ui::TextInput::new(cx).with_text(…))`, render it as a child, subscribe to `TextInputEvent::{Changed, Submit, Cancel}`. Its editing keys live in `keymap/fixed.rs` (context `TextInput`); `workspace/go_to_folder.rs` is a complete example. |
 | A right-hand panel | `workspace.set_right_panel(Some(view.into()), cx)`. |
 | A notice | `notices::show(cx, "…")`, `notices::show_sticky`, `notices::show_error`. |
 | Work on the disk or a timer | `cx.background_executor().spawn(…)` plus `cx.spawn(async move \|this, cx\| …)`; never block in `render` or a handler. |

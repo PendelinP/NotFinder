@@ -46,6 +46,27 @@ impl Workspace {
         self.go_to(TabLocation::local(place.path()), window, cx);
     }
 
+    fn show_go_to_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        use super::go_to_folder::{GoToFolder, GoToFolderEvent};
+        let current = self
+            .active_tab(cx)
+            .read(cx)
+            .location()
+            .local_path()
+            .map(|p| p.to_path_buf());
+        let dialog = cx.new(|cx| GoToFolder::new(current, window, cx));
+        let subscription = cx.subscribe_in(
+            &dialog,
+            window,
+            |ws, _, event: &GoToFolderEvent, window, cx| {
+                let GoToFolderEvent::Go(path) = event;
+                ws.go_to(TabLocation::Local(path.clone()), window, cx);
+            },
+        );
+        self._subscriptions.push(subscription);
+        self.show_overlay(dialog, super::overlays::Placement::Top, window, cx);
+    }
+
     fn sort_by(&mut self, key: SortKey, cx: &mut Context<Self>) {
         self.with_listing(cx, |l, cx| {
             let sort = l.sort().clicked(key);
@@ -130,9 +151,9 @@ fn register_navigation(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
         .on_action(
             cx.listener(|ws, _: &nav::GoComputer, w, cx| ws.go_to(TabLocation::local("/"), w, cx)),
         )
-        .on_action(cx.listener(|_, _: &nav::GoToFolder, _, cx| {
-            crate::notices::show(cx, "Go to Folder isn't available yet");
-        }))
+        .on_action(
+            cx.listener(|ws, _: &nav::GoToFolder, window, cx| ws.show_go_to_folder(window, cx)),
+        )
         .on_action(cx.listener(|ws, _: &sel::SelectAll, _, cx| {
             ws.with_listing(cx, |l, cx| l.select_all(cx))
         }))

@@ -13,6 +13,7 @@
 
 mod about;
 mod actions;
+mod go_to_folder;
 mod layout;
 pub mod overlays;
 pub mod session;

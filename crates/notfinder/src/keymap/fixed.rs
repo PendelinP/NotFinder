@@ -7,6 +7,7 @@ use gpui::Action;
 
 use crate::actions::{app, navigation, selection, tabs};
 use crate::prefs::Prefs;
+use crate::ui::text_input as input;
 
 pub struct FixedKey {
     pub keystroke: &'static str,
@@ -27,6 +28,8 @@ fn key(keystroke: &'static str, context: Option<&'static str>, action: impl Acti
 pub const LISTING: Option<&str> = Some("Listing");
 /// Anywhere in a browser window except text fields.
 pub const BROWSER: Option<&str> = Some("!TextInput");
+/// A focused text field (`ui::TextInput`).
+pub const TEXT: Option<&str> = Some("TextInput");
 
 pub fn fixed_bindings(prefs: &Prefs) -> Vec<FixedKey> {
     let mut keys = vec![
@@ -55,6 +58,30 @@ pub fn fixed_bindings(prefs: &Prefs) -> Vec<FixedKey> {
         key("escape", LISTING, selection::ClearSelection),
         key("backspace", LISTING, navigation::GoToParent),
     ];
+    keys.extend([
+        key("backspace", TEXT, input::Backspace),
+        key("delete", TEXT, input::Delete),
+        key("left", TEXT, input::Left),
+        key("right", TEXT, input::Right),
+        key("shift-left", TEXT, input::SelectLeft),
+        key("shift-right", TEXT, input::SelectRight),
+        key("alt-left", TEXT, input::WordLeft),
+        key("alt-right", TEXT, input::WordRight),
+        key("alt-shift-left", TEXT, input::SelectWordLeft),
+        key("alt-shift-right", TEXT, input::SelectWordRight),
+        key("cmd-left", TEXT, input::Home),
+        key("cmd-right", TEXT, input::End),
+        key("home", TEXT, input::Home),
+        key("end", TEXT, input::End),
+        key("cmd-shift-left", TEXT, input::SelectHome),
+        key("cmd-shift-right", TEXT, input::SelectEnd),
+        key("cmd-a", TEXT, input::SelectAll),
+        key("cmd-c", TEXT, input::Copy),
+        key("cmd-x", TEXT, input::Cut),
+        key("cmd-v", TEXT, input::Paste),
+        key("enter", TEXT, input::Submit),
+        key("escape", TEXT, input::Cancel),
+    ]);
     if prefs.explorer.return_opens_items {
         keys.push(key("enter", LISTING, navigation::Open));
     } else {
