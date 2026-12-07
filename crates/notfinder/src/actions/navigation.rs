@@ -44,8 +44,8 @@ pub fn key_actions() -> Vec<KeyAction> {
             .mac(&["cmd-]"])
             .windows(&["alt-right"]),
         KeyAction::new::<GoToFolder>("nav.goto", "Go to folder…", C)
-            .mac(&["cmd-shift-g"])
-            .windows(&["cmd-l"]),
+            .mac(&["cmd-shift-g", "cmd-l"])
+            .windows(&["cmd-l", "cmd-shift-g"]),
         KeyAction::new::<GoHome>("nav.home", "Go to Home", C).mac(&["cmd-shift-h"]),
         KeyAction::new::<GoDesktop>("nav.desktop", "Go to Desktop", C).mac(&["cmd-shift-d"]),
         KeyAction::new::<GoDownloads>("nav.downloads", "Go to Downloads", C).mac(&["alt-cmd-l"]),

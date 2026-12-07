@@ -8,10 +8,12 @@
 mod explorer;
 mod listing;
 mod sidebar;
+mod terminal;
 
 pub use explorer::ExplorerPrefs;
 pub use listing::ListingPrefs;
 pub use sidebar::SidebarPrefs;
+pub use terminal::TerminalPrefs;
 
 use gpui::{App, Global};
 use serde::{Deserialize, Serialize};
@@ -26,6 +28,8 @@ pub struct Prefs {
     pub listing: ListingPrefs,
     /// General › Sidebar and the sidebar's own toggles.
     pub sidebar: SidebarPrefs,
+    /// General › Terminal mode and Terminal history.
+    pub terminal: TerminalPrefs,
 }
 
 impl Prefs {

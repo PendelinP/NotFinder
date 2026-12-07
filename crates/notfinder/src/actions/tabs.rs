@@ -1,6 +1,6 @@
 //! Tabs & panes (spec 35 §2, spec 11).
 
-use gpui::{actions, Action};
+use gpui::{actions, Action, EntityId};
 
 use crate::keymap::{Category, KeyAction};
 
@@ -25,8 +25,40 @@ actions!(
     [
         /// Activate the other pane when the canvas is split.
         SwitchPane,
+        /// Move the active tab into a right-hand pane (split the canvas).
+        SplitRight,
     ]
 );
+
+/// A tab chosen in the tab context menu: the pane (its entity id) and the
+/// tab's index in it.
+#[derive(Clone, Debug, PartialEq, Action)]
+#[action(namespace = tab, no_json)]
+pub struct DuplicateTabAt {
+    pub pane: EntityId,
+    pub index: usize,
+}
+
+#[derive(Clone, Debug, PartialEq, Action)]
+#[action(namespace = tab, no_json)]
+pub struct CloseTabAt {
+    pub pane: EntityId,
+    pub index: usize,
+}
+
+#[derive(Clone, Debug, PartialEq, Action)]
+#[action(namespace = tab, no_json)]
+pub struct CloseOtherTabs {
+    pub pane: EntityId,
+    pub index: usize,
+}
+
+/// New tab at the end of a pane, on the folder it shows.
+#[derive(Clone, Debug, PartialEq, Action)]
+#[action(namespace = tab, no_json)]
+pub struct NewTabIn {
+    pub pane: EntityId,
+}
 
 /// Select the tab at `index` (0-based) in the active pane; `usize::MAX`
 /// selects the last tab.
@@ -54,6 +86,7 @@ pub fn key_actions() -> Vec<KeyAction> {
             .mac(&["ctrl-shift-tab"])
             .hint("Also ⌘⇧["),
         KeyAction::new::<SwitchPane>("pane.switch", "Switch split pane", C).mac(&["alt-tab"]),
+        KeyAction::new::<SplitRight>("pane.split", "Split: move tab to the right pane", C),
         KeyAction::new::<OpenFolderInNewTab>("tab.open_folder", "Open folder in new tab", C)
             .mac(&["cmd-enter"]),
         KeyAction::with_builder("tab.select_1", "Select tab 1", C, activate!(0)).mac(&["ctrl-1"]),
