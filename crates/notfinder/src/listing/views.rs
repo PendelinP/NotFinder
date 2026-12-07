@@ -160,6 +160,13 @@ impl Listing {
             .find(|e| &e.path == path)
     }
 
+    /// Call when the current folder is listed again (refresh or a live
+    /// change).
+    pub(super) fn on_view_reload(&mut self, cx: &mut Context<Self>) {
+        self.invalidate_totals_above(cx);
+        self.reload_columns(cx);
+    }
+
     /// Section runs of the current order when it is grouped.
     pub(super) fn section_runs(&mut self) -> Option<Arc<Vec<SectionRun>>> {
         if !self.arranged_with.group_by_kind || self.order.is_empty() {

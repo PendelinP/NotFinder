@@ -33,6 +33,8 @@ pub(super) struct Columns {
     next_id: u64,
     /// The first column's order when the chain of columns was last checked.
     checked: Option<Arc<Vec<u32>>>,
+    /// Whether hidden items were shown when the columns were arranged.
+    show_hidden: bool,
 }
 
 pub(super) enum ColumnLoad {
@@ -113,8 +115,7 @@ impl Columns {
     }
 
     /// Forget cached listings (refresh).
-    #[allow(dead_code)] // refresh of Column view
-    pub fn invalidate_cache(&mut self) {
+    fn invalidate_cache(&mut self) {
         self.cache.clear();
     }
 }
@@ -246,6 +247,7 @@ impl Listing {
         columns.next_id += 1;
         let id = columns.next_id;
         let show_hidden = crate::prefs::prefs(cx).listing.show_hidden_files;
+        self.views.columns.show_hidden = show_hidden;
         let (entries, order, state) = match self.views.columns.cached(&folder) {
             Some(entries) => {
                 let order = arrange(&entries, &column_arrangement(show_hidden), None);
@@ -360,10 +362,24 @@ impl Listing {
     }
 
     /// After the first column was re-listed: drop columns whose folder
-    /// vanished. Cheap when nothing changed.
-    pub(super) fn validate_columns(&mut self) {
+    /// vanished. After ⇧⌘.: show or hide hidden items in every column.
+    /// Cheap when nothing changed.
+    pub(super) fn validate_columns(&mut self, cx: &mut Context<Self>) {
         if self.views.columns.list.is_empty() {
             return;
+        }
+        let show_hidden = crate::prefs::prefs(cx).listing.show_hidden_files;
+        if show_hidden != self.views.columns.show_hidden {
+            self.views.columns.show_hidden = show_hidden;
+            for column in &mut self.views.columns.list {
+                let order = Arc::new(arrange(
+                    &column.entries,
+                    &column_arrangement(show_hidden),
+                    None,
+                ));
+                column.selection = remap(column, &column.entries, &order);
+                column.order = order;
+            }
         }
         if let Some(checked) = &self.views.columns.checked {
             if Arc::ptr_eq(checked, &self.order) {
@@ -372,6 +388,17 @@ impl Listing {
         }
         self.views.columns.checked = Some(self.order.clone());
         self.check_column_after(0);
+    }
+
+    /// Refresh (⌘R, or the first column changed): forget the cached
+    /// listings and read the open columns again, keeping their rows on
+    /// screen meanwhile.
+    pub(super) fn reload_columns(&mut self, cx: &mut Context<Self>) {
+        self.views.columns.invalidate_cache();
+        let ids: Vec<u64> = self.views.columns.list.iter().map(|c| c.id).collect();
+        for id in ids {
+            self.load_column(id, cx);
+        }
     }
 
     /// Watch every open column while the listing is active (spec 17).

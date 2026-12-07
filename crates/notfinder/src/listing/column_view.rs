@@ -29,7 +29,7 @@ pub(super) fn render(
         let folder = this.location.title(&crate::sidebar::boot_volume_name(cx));
         return states::error_view(error, &folder, &theme);
     }
-    this.validate_columns();
+    this.validate_columns(cx);
     let count = 1 + this.views.columns.list.len();
     let columns: Vec<AnyElement> = (0..count)
         .map(|col| render_column(this, col, &theme, cx))

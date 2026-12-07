@@ -142,7 +142,7 @@ impl Listing {
     /// Re-list the current folder, keeping rows, selection and scroll. If a
     /// load is running, one follow-up re-list is queued.
     pub fn reload(&mut self, cx: &mut Context<Self>) {
-        self.invalidate_totals_above(cx);
+        self.on_view_reload(cx);
         if self.loader.loading {
             self.loader.reload_queued = true;
         } else {
