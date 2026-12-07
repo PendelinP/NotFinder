@@ -25,7 +25,6 @@ nf-search.workspace = true
 nf-theme.workspace = true
 nf-macos.workspace = true
 nf-remote.workspace = true
-nf-mtp.workspace = true
 
 gpui.workspace = true
 anyhow.workspace = true
@@ -36,3 +35,5 @@ chrono.workspace = true
 futures.workspace = true
 smallvec.workspace = true
 notify.workspace = true
+
+# nf-mtp is wired in once the Android/MTP crate lands (it is built in parallel).
