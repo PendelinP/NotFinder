@@ -1,13 +1,16 @@
 //! Cloud drives in the file area (docs/specs/23-cloud-drives.md): sync
 //! badges for listing items, the item-menu entries Download Now /
-//! Download Contents / Free Up Space, and their handlers, which run the
-//! bundled `nf-cloud` helper one file at a time (`jobs.rs`).
+//! Download Contents / Free Up Space / Sync Now, and their handlers, which
+//! run the bundled `nf-cloud` helper (`jobs.rs`, `sync.rs`).
 //!
 //! For the file views: [`badge`] says which badge an item gets. For the
-//! item menu: [`menu_entries`]. Without the helper (development builds),
-//! the menu entries are hidden; badges still show.
+//! item menu: [`menu_entries`]; for the background menu:
+//! [`background_entries`]; for Refresh (⌘R): [`refresh_syncs`]. Without the
+//! helper (development builds) the actions are hidden; badges still show.
 
 mod jobs;
+mod sync;
+mod watch;
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -36,6 +39,8 @@ struct CloudState {
     busy: HashSet<PathBuf>,
     dataless: StatusCache<bool>,
     home: PathBuf,
+    /// The running Sync Now watch; a newer one ends the older.
+    sync_generation: u64,
 }
 
 impl Global for CloudState {}
@@ -47,8 +52,21 @@ fn ensure(cx: &mut App) {
             busy: HashSet::new(),
             dataless: StatusCache::new(STATUS_TTL, STATUS_CACHE_CAP),
             home: nf_core::places::home_dir(),
+            sync_generation: 0,
         });
     }
+}
+
+fn next_sync_generation(cx: &mut App) -> u64 {
+    ensure(cx);
+    let state = cx.global_mut::<CloudState>();
+    state.sync_generation += 1;
+    state.sync_generation
+}
+
+fn is_current_sync(cx: &App, generation: u64) -> bool {
+    cx.try_global::<CloudState>()
+        .is_some_and(|s| s.sync_generation == generation)
 }
 
 /// The sync badge for a listing item, read lazily at draw time (spec 23
@@ -106,6 +124,10 @@ pub fn menu_entries(path: &Path, is_dir: bool, cx: &mut App) -> Vec<MenuEntry> {
     let mut out = Vec::new();
     if is_dir {
         out.push(MenuEntry::item(
+            "Sync Now",
+            act::SyncNow { path: path.clone() },
+        ));
+        out.push(MenuEntry::item(
             "Download Contents",
             act::DownloadNow { path: path.clone() },
         ));
@@ -121,6 +143,32 @@ pub fn menu_entries(path: &Path, is_dir: bool, cx: &mut App) -> Vec<MenuEntry> {
         out.push(MenuEntry::item("Free Up Space", act::FreeUpSpace { path }));
     }
     out
+}
+
+/// The background menu of a pane showing `folder` (spec 21): "Sync Now
+/// with <Provider>" inside a cloud store, when the helper is installed.
+#[allow(dead_code)] // the background menu (file operations area) adds this
+pub fn background_entries(folder: &Path, cx: &mut App) -> Vec<MenuEntry> {
+    if !helper_available(cx) {
+        return Vec::new();
+    }
+    match sync::provider(folder) {
+        Some(provider) => vec![MenuEntry::item(
+            format!("Sync Now with {provider}"),
+            act::SyncNow {
+                path: folder.to_path_buf(),
+            },
+        )],
+        None => Vec::new(),
+    }
+}
+
+/// Whether Refresh (⌘R) on `folder` should run Sync Now instead of a
+/// plain reload (a cloud folder, helper installed). Dispatch
+/// `actions::cloud::SyncNow` then.
+#[allow(dead_code)] // the Refresh handler checks this
+pub fn refresh_syncs(folder: &Path, cx: &mut App) -> bool {
+    helper_available(cx) && sync::provider(folder).is_some()
 }
 
 fn set_busy(cx: &mut App, paths: &[PathBuf], busy: bool) {
@@ -151,5 +199,8 @@ pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful
         }))
         .on_action(cx.listener(|ws, a: &act::FreeUpSpace, _, cx| {
             jobs::start(jobs::JobKind::Evict, a.path.clone(), ws, cx);
+        }))
+        .on_action(cx.listener(|ws, a: &act::SyncNow, _, cx| {
+            sync::start(a.path.clone(), ws, cx);
         }))
 }

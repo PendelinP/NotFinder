@@ -13,6 +13,15 @@ pub struct DownloadNow {
     pub path: PathBuf,
 }
 
+/// Sync Now (a cloud folder) / Sync Now with <Provider> (the background
+/// menu, and Refresh on a cloud folder): nudge the provider and watch the
+/// folder until it settles.
+#[derive(Clone, Debug, PartialEq, Action)]
+#[action(namespace = cloud, no_json)]
+pub struct SyncNow {
+    pub path: PathBuf,
+}
+
 /// Free Up Space (a file) / Free Up Space in Folder: evict the local
 /// copies of iCloud Drive items.
 #[derive(Clone, Debug, PartialEq, Action)]

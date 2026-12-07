@@ -140,6 +140,16 @@ pub fn parse_busy_count(reply: &str) -> u32 {
         .unwrap_or(0)
 }
 
+/// The app named in `"launched": "Name"` of a `sync` reply (`None` when the
+/// provider's app was already running).
+pub fn parse_launched(reply: &str) -> Option<String> {
+    let rest = reply.split("\"launched\"").nth(1)?;
+    let rest = rest.trim_start_matches([' ', ':']);
+    let rest = rest.strip_prefix('"')?;
+    let end = rest.find('"')?;
+    Some(rest[..end].to_string()).filter(|name| !name.is_empty())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -197,6 +207,16 @@ mod tests {
         );
         assert_eq!(out.unwrap_err(), TIMEOUT_MESSAGE);
         assert!(started.elapsed() < Duration::from_secs(5));
+    }
+
+    #[test]
+    fn launched_apps() {
+        assert_eq!(
+            parse_launched(r#"{"ok":true,"launched":"Google Drive"}"#).as_deref(),
+            Some("Google Drive")
+        );
+        assert_eq!(parse_launched(r#"{"ok":true,"launched":null}"#), None);
+        assert_eq!(parse_launched(r#"{"ok":true}"#), None);
     }
 
     #[test]
