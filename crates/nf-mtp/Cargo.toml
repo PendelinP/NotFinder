@@ -5,9 +5,23 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+# mtp-rs needs Rust 1.90.
+rust-version = "1.90"
 publish = false
 
 [dependencies]
 nf-core.workspace = true
-anyhow.workspace = true
 log.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+futures.workspace = true
+parking_lot.workspace = true
+mtp-rs.workspace = true
+# Device discovery reads the USB registry directly (no device is opened).
+nusb.workspace = true
+bytes.workspace = true
+
+[dev-dependencies]
+# A filesystem-backed phone for tests, so no hardware is needed.
+mtp-rs = { workspace = true, features = ["virtual-device"] }
+tempfile.workspace = true

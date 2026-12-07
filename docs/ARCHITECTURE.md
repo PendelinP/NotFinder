@@ -41,6 +41,8 @@ crates/
                            QuickLook/statfs/pasteboard/trash/appearance
   nf-remote/               SFTP via the system `ssh`/`sftp`, implements nf_core::vfs::Vfs
   nf-mtp/                  Android phones over USB (MTP), implements nf_core::vfs::Vfs
+vendor/                    published third-party crates patched in via [patch.crates-io]
+                           (nusb, for a gpui/core-foundation version clash; see vendor/README.md)
 helpers/                   small Swift command-line helpers bundled into the app
 packaging/                 make_app.sh, make_dmg.sh, Info.plist template, icons
 assets/                    logo and screenshots for the README
