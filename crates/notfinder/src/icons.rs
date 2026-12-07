@@ -1,0 +1,133 @@
+//! Real macOS file icons, rendered off the main thread and cached
+//! (spec 12 "Icons and badges").
+//!
+//! Icons are keyed by [`nf_core::icon_key::IconKey`]: one image per file
+//! extension, one for plain folders, and per path for items with their own
+//! icon (apps, special folders, custom icons). Until an icon is ready the
+//! generic folder or document icon is shown; those two are rendered at
+//! startup so the first frame never shows a gap.
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use gpui::{App, Global, RenderImage};
+use image::{Frame, RgbaImage};
+use nf_core::icon_key::{icon_key, IconKey};
+use nf_core::Entry;
+use smallvec::SmallVec;
+
+/// Icons are rendered at 2× their point size for Retina displays.
+const SCALE: u32 = 2;
+/// List and sidebar icon size in points.
+pub const SMALL: u32 = 16;
+
+enum Slot {
+    Loading,
+    Ready(Arc<RenderImage>),
+    Failed,
+}
+
+pub struct IconCache {
+    slots: HashMap<(IconKey, u32), Slot>,
+    home: PathBuf,
+}
+
+impl Global for IconCache {}
+
+pub fn init(cx: &mut App) {
+    let mut cache = IconCache {
+        slots: HashMap::new(),
+        home: nf_core::places::home_dir(),
+    };
+    // A plain system folder and a missing file give the generic icons.
+    for (key, path) in [
+        (IconKey::Folder, Path::new("/usr")),
+        (IconKey::Document, Path::new("/.notfinder-generic-document")),
+    ] {
+        let slot = render(path, SMALL).map(Slot::Ready).unwrap_or(Slot::Failed);
+        cache.slots.insert((key, SMALL), slot);
+    }
+    cx.set_global(cache);
+}
+
+fn to_render_image(pixels: nf_macos::IconPixels) -> Option<Arc<RenderImage>> {
+    let mut bgra = pixels.rgba;
+    for px in bgra.as_chunks_mut::<4>().0 {
+        px.swap(0, 2);
+    }
+    let buffer = RgbaImage::from_raw(pixels.width, pixels.height, bgra)?;
+    Some(Arc::new(RenderImage::new(SmallVec::from_elem(
+        Frame::new(buffer),
+        1,
+    ))))
+}
+
+fn render(path: &Path, points: u32) -> Option<Arc<RenderImage>> {
+    nf_macos::icon_for_path(path, points * SCALE).and_then(to_render_image)
+}
+
+fn generic(key: &IconKey, cx: &App) -> Option<Arc<RenderImage>> {
+    let generic = if matches!(key, IconKey::Folder | IconKey::Path(_)) {
+        IconKey::Folder
+    } else {
+        IconKey::Document
+    };
+    match cx.global::<IconCache>().slots.get(&(generic, SMALL)) {
+        Some(Slot::Ready(image)) => Some(image.clone()),
+        _ => None,
+    }
+}
+
+/// The icon for `key`, loading it from `path` in the background if needed.
+/// Returns a generic icon until it is ready.
+fn get(key: IconKey, path: &Path, points: u32, cx: &mut App) -> Option<Arc<RenderImage>> {
+    let slot_key = (key.clone(), points);
+    match cx.global::<IconCache>().slots.get(&slot_key) {
+        Some(Slot::Ready(image)) => return Some(image.clone()),
+        Some(Slot::Loading | Slot::Failed) => return generic(&key, cx),
+        None => {}
+    }
+    cx.global_mut::<IconCache>()
+        .slots
+        .insert(slot_key.clone(), Slot::Loading);
+    let path = path.to_path_buf();
+    let task = cx
+        .background_executor()
+        .spawn(async move { render(&path, points) });
+    cx.spawn(async move |cx| {
+        let image = task.await;
+        cx.update(|cx| {
+            let slot = image.map(Slot::Ready).unwrap_or(Slot::Failed);
+            cx.global_mut::<IconCache>().slots.insert(slot_key, slot);
+            cx.refresh_windows();
+        })
+        .ok();
+    })
+    .detach();
+    generic(&key, cx)
+}
+
+/// The icon of a listing entry at 16 pt. Remote entries get generic icons.
+pub fn entry_icon(entry: &Entry, is_local: bool, cx: &mut App) -> Option<Arc<RenderImage>> {
+    let generic_key = if entry.is_dir {
+        IconKey::Folder
+    } else {
+        IconKey::Document
+    };
+    if !is_local {
+        return generic(&generic_key, cx);
+    }
+    let key = icon_key(entry, &cx.global::<IconCache>().home);
+    get(key, &entry.path, SMALL, cx)
+}
+
+/// The icon of a specific path (sidebar places, volumes) at 16 pt.
+pub fn path_icon(path: &Path, cx: &mut App) -> Option<Arc<RenderImage>> {
+    get(IconKey::Path(path.to_path_buf()), path, SMALL, cx)
+}
+
+/// The generic folder icon at 16 pt.
+pub fn folder_icon(cx: &App) -> Option<Arc<RenderImage>> {
+    generic(&IconKey::Folder, cx)
+}

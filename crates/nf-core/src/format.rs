@@ -70,10 +70,24 @@ mod tests {
 
     #[test]
     fn dates() {
-        let at = |y, m, d, h, min| NaiveDate::from_ymd_opt(y, m, d).unwrap().and_hms_opt(h, min, 0).unwrap();
-        assert_eq!(format_naive_date(at(2026, 11, 7, 9, 5)), "Nov 7, 2026 9:05 AM");
-        assert_eq!(format_naive_date(at(2026, 12, 24, 0, 30)), "Dec 24, 2026 12:30 AM");
-        assert_eq!(format_naive_date(at(2025, 1, 13, 15, 45)), "Jan 13, 2025 3:45 PM");
+        let at = |y, m, d, h, min| {
+            NaiveDate::from_ymd_opt(y, m, d)
+                .unwrap()
+                .and_hms_opt(h, min, 0)
+                .unwrap()
+        };
+        assert_eq!(
+            format_naive_date(at(2026, 11, 7, 9, 5)),
+            "Nov 7, 2026 9:05 AM"
+        );
+        assert_eq!(
+            format_naive_date(at(2026, 12, 24, 0, 30)),
+            "Dec 24, 2026 12:30 AM"
+        );
+        assert_eq!(
+            format_naive_date(at(2025, 1, 13, 15, 45)),
+            "Jan 13, 2025 3:45 PM"
+        );
     }
 
     #[test]

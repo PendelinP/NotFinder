@@ -4,7 +4,10 @@ use std::path::{Path, PathBuf};
 
 /// The user's home folder (`$HOME`, falling back to `/`).
 pub fn home_dir() -> PathBuf {
-    std::env::var_os("HOME").filter(|h| !h.is_empty()).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/"))
+    std::env::var_os("HOME")
+        .filter(|h| !h.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("/"))
 }
 
 /// Standard places offered in the sidebar and the Go menu.
@@ -66,10 +69,26 @@ impl StandardPlace {
 /// Folders that have their own system icon in Finder. Icons for these are
 /// looked up per path instead of using the generic folder icon.
 pub fn has_special_folder_icon(path: &Path, home: &Path) -> bool {
-    const ROOT_SPECIAL: &[&str] = &["/Applications", "/Library", "/System", "/Users", "/Volumes", "/Applications/Utilities"];
+    const ROOT_SPECIAL: &[&str] = &[
+        "/Applications",
+        "/Library",
+        "/System",
+        "/Users",
+        "/Volumes",
+        "/Applications/Utilities",
+    ];
     const HOME_SPECIAL: &[&str] = &[
-        "Desktop", "Documents", "Downloads", "Movies", "Music", "Pictures", "Public", "Library",
-        "Applications", "Sites", "Developer",
+        "Desktop",
+        "Documents",
+        "Downloads",
+        "Movies",
+        "Music",
+        "Pictures",
+        "Public",
+        "Library",
+        "Applications",
+        "Sites",
+        "Developer",
     ];
     if path == Path::new("/") || path == home {
         return true;
@@ -81,7 +100,9 @@ pub fn has_special_folder_icon(path: &Path, home: &Path) -> bool {
         return true;
     }
     path.parent() == Some(home)
-        && path.file_name().is_some_and(|n| HOME_SPECIAL.iter().any(|s| n == *s))
+        && path
+            .file_name()
+            .is_some_and(|n| HOME_SPECIAL.iter().any(|s| n == *s))
 }
 
 /// Replace the home folder prefix with `~` for display.
@@ -105,29 +126,56 @@ mod tests {
     #[test]
     fn place_paths() {
         let home = Path::new("/Users/me");
-        assert_eq!(StandardPlace::Home.path_in(home), PathBuf::from("/Users/me"));
-        assert_eq!(StandardPlace::Downloads.path_in(home), PathBuf::from("/Users/me/Downloads"));
-        assert_eq!(StandardPlace::Applications.path_in(home), PathBuf::from("/Applications"));
-        assert_eq!(StandardPlace::Utilities.path_in(home), PathBuf::from("/Applications/Utilities"));
+        assert_eq!(
+            StandardPlace::Home.path_in(home),
+            PathBuf::from("/Users/me")
+        );
+        assert_eq!(
+            StandardPlace::Downloads.path_in(home),
+            PathBuf::from("/Users/me/Downloads")
+        );
+        assert_eq!(
+            StandardPlace::Applications.path_in(home),
+            PathBuf::from("/Applications")
+        );
+        assert_eq!(
+            StandardPlace::Utilities.path_in(home),
+            PathBuf::from("/Applications/Utilities")
+        );
     }
 
     #[test]
     fn special_icons() {
         let home = Path::new("/Users/me");
-        assert!(has_special_folder_icon(Path::new("/Users/me/Documents"), home));
+        assert!(has_special_folder_icon(
+            Path::new("/Users/me/Documents"),
+            home
+        ));
         assert!(has_special_folder_icon(Path::new("/Applications"), home));
         assert!(has_special_folder_icon(Path::new("/Volumes/USB"), home));
         assert!(has_special_folder_icon(Path::new("/"), home));
-        assert!(!has_special_folder_icon(Path::new("/Users/me/Documents/Taxes"), home));
-        assert!(!has_special_folder_icon(Path::new("/Users/me/Projects"), home));
+        assert!(!has_special_folder_icon(
+            Path::new("/Users/me/Documents/Taxes"),
+            home
+        ));
+        assert!(!has_special_folder_icon(
+            Path::new("/Users/me/Projects"),
+            home
+        ));
     }
 
     #[test]
     fn abbreviation() {
         let home = Path::new("/Users/me");
         assert_eq!(abbreviate_home(Path::new("/Users/me"), home), "~");
-        assert_eq!(abbreviate_home(Path::new("/Users/me/Documents"), home), "~/Documents");
-        assert_eq!(abbreviate_home(Path::new("/Users/meow"), home), "/Users/meow");
+        assert_eq!(
+            abbreviate_home(Path::new("/Users/me/Documents"), home),
+            "~/Documents"
+        );
+        assert_eq!(
+            abbreviate_home(Path::new("/Users/meow"), home),
+            "/Users/meow"
+        );
         assert_eq!(abbreviate_home(Path::new("/tmp"), home), "/tmp");
     }
 }

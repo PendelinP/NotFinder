@@ -27,8 +27,14 @@ pub enum SortKey {
 }
 
 impl SortKey {
-    pub const ALL: [SortKey; 6] =
-        [SortKey::None, SortKey::Name, SortKey::Kind, SortKey::DateModified, SortKey::DateCreated, SortKey::Size];
+    pub const ALL: [SortKey; 6] = [
+        SortKey::None,
+        SortKey::Name,
+        SortKey::Kind,
+        SortKey::DateModified,
+        SortKey::DateCreated,
+        SortKey::Size,
+    ];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -83,9 +89,15 @@ impl SortSpec {
         if key == SortKey::None {
             SortSpec::default()
         } else if self.key == key {
-            SortSpec { key, direction: self.direction.reversed() }
+            SortSpec {
+                key,
+                direction: self.direction.reversed(),
+            }
         } else {
-            SortSpec { key, direction: SortDirection::Ascending }
+            SortSpec {
+                key,
+                direction: SortDirection::Ascending,
+            }
         }
     }
 }
@@ -141,7 +153,12 @@ pub fn arrange(
         })
         .collect();
     let cmp = |a: &u32, b: &u32| {
-        compare(&entries[*a as usize], &entries[*b as usize], &arrangement.sort, arrangement.folders_first)
+        compare(
+            &entries[*a as usize],
+            &entries[*b as usize],
+            &arrangement.sort,
+            arrangement.folders_first,
+        )
     };
     if order.len() > 20_000 {
         order.par_sort_by(cmp);
@@ -168,11 +185,22 @@ mod tests {
     }
 
     fn names(entries: &[Entry], order: &[u32]) -> Vec<String> {
-        order.iter().map(|&i| entries[i as usize].name.clone()).collect()
+        order
+            .iter()
+            .map(|&i| entries[i as usize].name.clone())
+            .collect()
     }
 
     fn arranged(entries: &[Entry], sort: SortSpec, folders_first: bool) -> Vec<String> {
-        let order = arrange(entries, &Arrangement { sort, folders_first, show_hidden: true }, None);
+        let order = arrange(
+            entries,
+            &Arrangement {
+                sort,
+                folders_first,
+                show_hidden: true,
+            },
+            None,
+        );
         names(entries, &order)
     }
 
@@ -182,18 +210,43 @@ mod tests {
 
     #[test]
     fn none_is_folders_first_then_natural_names() {
-        let entries = vec![file("b10", 1, 1), dir("zeta"), file("b2", 1, 1), dir("Alpha")];
-        assert_eq!(arranged(&entries, SortSpec::default(), false), vec!["Alpha", "zeta", "b2", "b10"]);
+        let entries = vec![
+            file("b10", 1, 1),
+            dir("zeta"),
+            file("b2", 1, 1),
+            dir("Alpha"),
+        ];
+        assert_eq!(
+            arranged(&entries, SortSpec::default(), false),
+            vec!["Alpha", "zeta", "b2", "b10"]
+        );
         // None has no direction.
         let desc = spec(SortKey::None, SortDirection::Descending);
-        assert_eq!(arranged(&entries, desc, false), vec!["Alpha", "zeta", "b2", "b10"]);
+        assert_eq!(
+            arranged(&entries, desc, false),
+            vec!["Alpha", "zeta", "b2", "b10"]
+        );
     }
 
     #[test]
     fn name_mixes_folders_and_files() {
         let entries = vec![file("b", 1, 1), dir("c"), file("a", 1, 1)];
-        assert_eq!(arranged(&entries, spec(SortKey::Name, SortDirection::Ascending), false), vec!["a", "b", "c"]);
-        assert_eq!(arranged(&entries, spec(SortKey::Name, SortDirection::Descending), false), vec!["c", "b", "a"]);
+        assert_eq!(
+            arranged(
+                &entries,
+                spec(SortKey::Name, SortDirection::Ascending),
+                false
+            ),
+            vec!["a", "b", "c"]
+        );
+        assert_eq!(
+            arranged(
+                &entries,
+                spec(SortKey::Name, SortDirection::Descending),
+                false
+            ),
+            vec!["c", "b", "a"]
+        );
     }
 
     #[test]
@@ -205,10 +258,25 @@ mod tests {
 
     #[test]
     fn size_and_date() {
-        let entries = vec![file("small", 10, 5), file("big", 1000, 50), file("mid", 100, 1)];
-        assert_eq!(arranged(&entries, spec(SortKey::Size, SortDirection::Descending), false), vec!["big", "mid", "small"]);
+        let entries = vec![
+            file("small", 10, 5),
+            file("big", 1000, 50),
+            file("mid", 100, 1),
+        ];
         assert_eq!(
-            arranged(&entries, spec(SortKey::DateModified, SortDirection::Descending), false),
+            arranged(
+                &entries,
+                spec(SortKey::Size, SortDirection::Descending),
+                false
+            ),
+            vec!["big", "mid", "small"]
+        );
+        assert_eq!(
+            arranged(
+                &entries,
+                spec(SortKey::DateModified, SortDirection::Descending),
+                false
+            ),
             vec!["mid", "small", "big"]
         );
     }
@@ -216,13 +284,27 @@ mod tests {
     #[test]
     fn missing_values_first_when_ascending() {
         let entries = vec![file("f", 5, 1), dir("d")];
-        assert_eq!(arranged(&entries, spec(SortKey::Size, SortDirection::Ascending), false), vec!["d", "f"]);
+        assert_eq!(
+            arranged(
+                &entries,
+                spec(SortKey::Size, SortDirection::Ascending),
+                false
+            ),
+            vec!["d", "f"]
+        );
     }
 
     #[test]
     fn ties_stay_a_to_z_when_descending() {
         let entries = vec![file("b", 7, 1), file("a", 7, 1), file("c", 9, 1)];
-        assert_eq!(arranged(&entries, spec(SortKey::Size, SortDirection::Descending), false), vec!["c", "a", "b"]);
+        assert_eq!(
+            arranged(
+                &entries,
+                spec(SortKey::Size, SortDirection::Descending),
+                false
+            ),
+            vec!["c", "a", "b"]
+        );
     }
 
     #[test]
@@ -233,7 +315,14 @@ mod tests {
         b.kind = "Text Document".into();
         let mut c = file("b.png", 1, 1);
         c.kind = "PNG Image".into();
-        assert_eq!(arranged(&[a, b, c], spec(SortKey::Kind, SortDirection::Ascending), false), vec!["b.png", "z.png", "a.txt"]);
+        assert_eq!(
+            arranged(
+                &[a, b, c],
+                spec(SortKey::Kind, SortDirection::Ascending),
+                false
+            ),
+            vec!["b.png", "z.png", "a.txt"]
+        );
     }
 
     #[test]
@@ -265,8 +354,18 @@ mod tests {
 
     #[test]
     fn large_listing_sorts_in_parallel() {
-        let entries: Vec<Entry> = (0..50_000).rev().map(|i| file(&format!("f{i}"), i, 0)).collect();
-        let order = arrange(&entries, &Arrangement { show_hidden: true, ..Default::default() }, None);
+        let entries: Vec<Entry> = (0..50_000)
+            .rev()
+            .map(|i| file(&format!("f{i}"), i, 0))
+            .collect();
+        let order = arrange(
+            &entries,
+            &Arrangement {
+                show_hidden: true,
+                ..Default::default()
+            },
+            None,
+        );
         assert_eq!(entries[order[0] as usize].name, "f0");
         assert_eq!(entries[order[49_999] as usize].name, "f49999");
     }

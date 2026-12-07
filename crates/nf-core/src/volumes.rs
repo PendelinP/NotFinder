@@ -34,9 +34,16 @@ pub fn list_volumes() -> Vec<Volume> {
             .map(|e| {
                 let path = e.path();
                 let is_link = e.file_type().map(|t| t.is_symlink()).unwrap_or(false);
-                let links_to_root = is_link && fs::canonicalize(&path).map(|p| p == Path::new("/")).unwrap_or(false);
+                let links_to_root = is_link
+                    && fs::canonicalize(&path)
+                        .map(|p| p == Path::new("/"))
+                        .unwrap_or(false);
                 let no_browse = !links_to_root && is_no_browse(&path);
-                VolumesDirItem { name: e.file_name().to_string_lossy().into_owned(), links_to_root, no_browse }
+                VolumesDirItem {
+                    name: e.file_name().to_string_lossy().into_owned(),
+                    links_to_root,
+                    no_browse,
+                }
             })
             .collect(),
         Err(err) => {
@@ -77,10 +84,18 @@ pub fn volumes_from_items(volumes_dir: &Path, items: Vec<VolumesDirItem>) -> Vec
     let mut others: Vec<Volume> = items
         .into_iter()
         .filter(|i| !i.links_to_root && !i.no_browse && !i.name.starts_with('.'))
-        .map(|i| Volume { path: volumes_dir.join(&i.name), name: i.name, is_boot: false })
+        .map(|i| Volume {
+            path: volumes_dir.join(&i.name),
+            name: i.name,
+            is_boot: false,
+        })
         .collect();
     others.sort_by(|a, b| crate::natural::natural_cmp(&a.name, &b.name));
-    let mut all = vec![Volume { name: boot_name, path: PathBuf::from("/"), is_boot: true }];
+    let mut all = vec![Volume {
+        name: boot_name,
+        path: PathBuf::from("/"),
+        is_boot: true,
+    }];
     all.extend(others);
     all
 }
@@ -90,14 +105,23 @@ mod tests {
     use super::*;
 
     fn item(name: &str, links_to_root: bool) -> VolumesDirItem {
-        VolumesDirItem { name: name.to_string(), links_to_root, no_browse: false }
+        VolumesDirItem {
+            name: name.to_string(),
+            links_to_root,
+            no_browse: false,
+        }
     }
 
     #[test]
     fn boot_volume_first_named_after_its_alias() {
         let vols = volumes_from_items(
             Path::new("/Volumes"),
-            vec![item("USB Stick", false), item("Work SSD", true), item(".timemachine", false), item("Backup", false)],
+            vec![
+                item("USB Stick", false),
+                item("Work SSD", true),
+                item(".timemachine", false),
+                item("Backup", false),
+            ],
         );
         let names: Vec<_> = vols.iter().map(|v| v.name.as_str()).collect();
         assert_eq!(names, vec!["Work SSD", "Backup", "USB Stick"]);

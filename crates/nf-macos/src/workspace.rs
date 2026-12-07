@@ -39,6 +39,7 @@ pub fn reveal_in_finder(paths: &[PathBuf]) {
 /// Ask LaunchServices whether a folder is a package (opens as one item).
 pub fn is_package(path: &Path) -> bool {
     autoreleasepool(|_| {
-        NSWorkspace::sharedWorkspace().isFilePackageAtPath(&NSString::from_str(&path.to_string_lossy()))
+        NSWorkspace::sharedWorkspace()
+            .isFilePackageAtPath(&NSString::from_str(&path.to_string_lossy()))
     })
 }

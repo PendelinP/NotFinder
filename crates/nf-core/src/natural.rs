@@ -122,7 +122,10 @@ mod tests {
 
     #[test]
     fn case_insensitive() {
-        assert_eq!(sorted(vec!["beta", "Alpha", "alpha2", "Beta1"]), vec!["Alpha", "alpha2", "beta", "Beta1"]);
+        assert_eq!(
+            sorted(vec!["beta", "Alpha", "alpha2", "Beta1"]),
+            vec!["Alpha", "alpha2", "beta", "Beta1"]
+        );
         assert_eq!(natural_cmp("abc", "ABD"), Ordering::Less);
     }
 

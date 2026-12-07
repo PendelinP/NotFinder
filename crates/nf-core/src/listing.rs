@@ -89,17 +89,27 @@ pub fn list_dir(dir: &Path) -> Result<Vec<Entry>, ListError> {
 pub fn stat_entry(path: &Path) -> io::Result<Entry> {
     let meta = fs::symlink_metadata(path)?;
     let name = crate::entry::display_name(path);
-    Ok(build_entry(path.to_path_buf(), name, &meta, &KindInterner::default()))
+    Ok(build_entry(
+        path.to_path_buf(),
+        name,
+        &meta,
+        &KindInterner::default(),
+    ))
 }
 
 fn build_entry(path: PathBuf, name: String, meta: &Metadata, kinds: &KindInterner) -> Entry {
     let is_symlink = meta.file_type().is_symlink();
     // Follow links to learn whether they lead to a folder. Broken links are
     // shown as plain files.
-    let target_meta = if is_symlink { fs::metadata(&path).ok() } else { None };
+    let target_meta = if is_symlink {
+        fs::metadata(&path).ok()
+    } else {
+        None
+    };
     let effective = target_meta.as_ref().unwrap_or(meta);
     let is_dir = effective.is_dir();
-    let is_package = is_dir && extension_of(&name).is_some_and(|ext| kind::is_package_extension(&ext));
+    let is_package =
+        is_dir && extension_of(&name).is_some_and(|ext| kind::is_package_extension(&ext));
     let mode = unix_mode(effective);
     let kind = kinds.get(&name, is_dir, is_package);
 
@@ -183,7 +193,9 @@ impl KindInterner {
     fn get(&self, name: &str, is_dir: bool, is_package: bool) -> Arc<str> {
         let label = kind::describe(name, is_dir, is_package);
         let mut map = self.map.lock().unwrap_or_else(|e| e.into_inner());
-        map.entry(label).or_insert_with_key(|k| Arc::from(k.as_str())).clone()
+        map.entry(label)
+            .or_insert_with_key(|k| Arc::from(k.as_str()))
+            .clone()
     }
 }
 

@@ -1,0 +1,129 @@
+//! The menu bar (spec 35 §10). Each menu is built by its own function;
+//! an area adds its items to the menu it belongs in. Shortcuts shown next
+//! to items come from the current keymap and update when it changes
+//! (`keymap::apply` re-installs the menus).
+
+use gpui::{App, Menu, MenuItem, OsAction, SystemMenuType};
+
+use crate::actions::{app, file_ops, navigation as nav, selection as sel, tabs, view};
+
+pub fn install(cx: &mut App) {
+    cx.set_menus(vec![
+        app_menu(),
+        file_menu(),
+        edit_menu(),
+        view_menu(),
+        go_menu(),
+        window_menu(),
+    ]);
+}
+
+fn app_menu() -> Menu {
+    Menu {
+        name: "NotFinder".into(),
+        items: vec![
+            MenuItem::action("About NotFinder", app::About),
+            MenuItem::separator(),
+            MenuItem::action("Settings…", app::OpenSettings),
+            MenuItem::separator(),
+            MenuItem::os_submenu("Services", SystemMenuType::Services),
+            MenuItem::separator(),
+            MenuItem::action("Hide NotFinder", app::Hide),
+            MenuItem::action("Hide Others", app::HideOthers),
+            MenuItem::action("Show All", app::ShowAll),
+            MenuItem::separator(),
+            MenuItem::action("Quit NotFinder", app::Quit),
+        ],
+    }
+}
+
+fn file_menu() -> Menu {
+    Menu {
+        name: "File".into(),
+        items: vec![
+            MenuItem::action("New Tab", tabs::NewTab),
+            MenuItem::separator(),
+            MenuItem::action("Open", nav::Open),
+            MenuItem::action("Open in New Tab", tabs::OpenFolderInNewTab),
+            MenuItem::separator(),
+            MenuItem::action("Rename", file_ops::Rename),
+            MenuItem::separator(),
+            MenuItem::action("Close Tab", tabs::CloseTab),
+        ],
+    }
+}
+
+fn edit_menu() -> Menu {
+    Menu {
+        name: "Edit".into(),
+        items: vec![MenuItem::os_action(
+            "Select All",
+            sel::SelectAll,
+            OsAction::SelectAll,
+        )],
+    }
+}
+
+fn view_menu() -> Menu {
+    Menu {
+        name: "View".into(),
+        items: vec![
+            MenuItem::action("as List", view::ViewAsList),
+            MenuItem::action("as Icons", view::ViewAsIcons),
+            MenuItem::action("as Columns", view::ViewAsColumns),
+            MenuItem::action("as Gallery", view::ViewAsGallery),
+            MenuItem::separator(),
+            MenuItem::submenu(Menu {
+                name: "Sort By".into(),
+                items: vec![
+                    MenuItem::action("None", view::SortByNone),
+                    MenuItem::action("Name", view::SortByName),
+                    MenuItem::action("Kind", view::SortByKind),
+                    MenuItem::action("Date Modified", view::SortByDateModified),
+                    MenuItem::action("Date Created", view::SortByDateCreated),
+                    MenuItem::action("Size", view::SortBySize),
+                    MenuItem::separator(),
+                    MenuItem::action("Keep Folders on Top", view::ToggleFoldersFirst),
+                ],
+            }),
+            MenuItem::separator(),
+            MenuItem::action("Show/Hide Hidden Files", view::ToggleHiddenFiles),
+            MenuItem::action("Hide/Show Sidebar", view::ToggleSidebar),
+            MenuItem::separator(),
+            MenuItem::action("Refresh", nav::Refresh),
+        ],
+    }
+}
+
+fn go_menu() -> Menu {
+    Menu {
+        name: "Go".into(),
+        items: vec![
+            MenuItem::action("Back", nav::GoBack),
+            MenuItem::action("Forward", nav::GoForward),
+            MenuItem::action("Enclosing Folder", nav::GoToParent),
+            MenuItem::separator(),
+            MenuItem::action("Home", nav::GoHome),
+            MenuItem::action("Desktop", nav::GoDesktop),
+            MenuItem::action("Documents", nav::GoDocuments),
+            MenuItem::action("Downloads", nav::GoDownloads),
+            MenuItem::action("Applications", nav::GoApplications),
+            MenuItem::action("Computer", nav::GoComputer),
+            MenuItem::separator(),
+            MenuItem::action("Go to Folder…", nav::GoToFolder),
+        ],
+    }
+}
+
+fn window_menu() -> Menu {
+    Menu {
+        name: "Window".into(),
+        items: vec![
+            MenuItem::action("Minimize", app::Minimize),
+            MenuItem::action("Zoom", app::Zoom),
+            MenuItem::separator(),
+            MenuItem::action("Show Next Tab", tabs::NextTab),
+            MenuItem::action("Show Previous Tab", tabs::PreviousTab),
+        ],
+    }
+}

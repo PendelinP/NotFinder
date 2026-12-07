@@ -4,21 +4,57 @@
 /// Extensions of folders that macOS treats as a single document or app.
 /// Opening one launches it instead of entering it.
 const PACKAGE_EXTENSIONS: &[&str] = &[
-    "app", "appex", "bundle", "framework", "plugin", "kext", "xpc", "prefpane", "qlgenerator",
-    "mdimporter", "saver", "rtfd", "pages", "numbers", "key", "photoslibrary", "musiclibrary",
-    "tvlibrary", "photolibrary", "xcodeproj", "xcworkspace", "playground", "xcarchive", "pkg",
-    "mpkg", "scptd", "band", "logicx", "fcpbundle", "imovielibrary", "dsym", "docset",
-    "workflow", "action", "wdgt", "sparsebundle", "vmwarevm", "pvm", "utm",
+    "app",
+    "appex",
+    "bundle",
+    "framework",
+    "plugin",
+    "kext",
+    "xpc",
+    "prefpane",
+    "qlgenerator",
+    "mdimporter",
+    "saver",
+    "rtfd",
+    "pages",
+    "numbers",
+    "key",
+    "photoslibrary",
+    "musiclibrary",
+    "tvlibrary",
+    "photolibrary",
+    "xcodeproj",
+    "xcworkspace",
+    "playground",
+    "xcarchive",
+    "pkg",
+    "mpkg",
+    "scptd",
+    "band",
+    "logicx",
+    "fcpbundle",
+    "imovielibrary",
+    "dsym",
+    "docset",
+    "workflow",
+    "action",
+    "wdgt",
+    "sparsebundle",
+    "vmwarevm",
+    "pvm",
+    "utm",
 ];
 
 /// True if a folder with this extension is a package.
 pub fn is_package_extension(ext: &str) -> bool {
-    PACKAGE_EXTENSIONS.iter().any(|p| p.eq_ignore_ascii_case(ext))
+    PACKAGE_EXTENSIONS
+        .iter()
+        .any(|p| p.eq_ignore_ascii_case(ext))
 }
 
 const SOURCE_CODE: &[&str] = &[
-    "rs", "py", "js", "ts", "tsx", "jsx", "c", "cpp", "h", "hpp", "go", "java", "rb", "swift", "zig",
-    "sh", "json", "toml", "yaml", "yml", "html", "css",
+    "rs", "py", "js", "ts", "tsx", "jsx", "c", "cpp", "h", "hpp", "go", "java", "rb", "swift",
+    "zig", "sh", "json", "toml", "yaml", "yml", "html", "css",
 ];
 
 /// Describe an item for the Kind column.

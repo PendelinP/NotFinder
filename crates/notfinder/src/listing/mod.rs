@@ -1,0 +1,322 @@
+//! The folder content of one tab: entries, arrangement, selection, view
+//! mode, loading and live refresh (docs/specs/12-listing-views.md, 17).
+//!
+//! Files:
+//! * `load.rs` — reading folders off the main thread, arranging, watching
+//! * `selection.rs` — the pure selection model
+//! * `keyboard.rs` — list keys and type-to-select
+//! * `mouse.rs` — clicks on rows, the ".." row and empty space
+//! * `view_mode.rs` — which view renders the listing (one file per view)
+//! * `list_view.rs`, `columns.rs`, `scrollbar.rs`, `states.rs` — List view
+
+mod columns;
+mod keyboard;
+mod list_view;
+mod load;
+mod mouse;
+mod scrollbar;
+pub mod selection;
+mod states;
+mod type_select;
+pub mod view_mode;
+
+use std::sync::Arc;
+use std::time::Instant;
+
+use gpui::{
+    div, prelude::*, App, Context, EventEmitter, FocusHandle, Focusable, IntoElement, Pixels,
+    Point, Render, Subscription, UniformListScrollHandle, Window,
+};
+use nf_core::{Arrangement, Entry, ListError, SortSpec};
+
+use crate::pane::TabLocation;
+use selection::Selection;
+pub use view_mode::ViewMode;
+
+/// What the listing is doing.
+#[derive(Clone, Debug, PartialEq)]
+pub enum LoadState {
+    /// Reading a folder that isn't shown yet.
+    Loading {
+        since: Instant,
+    },
+    Ready,
+    Failed(ListError),
+}
+
+pub enum ListingEvent {
+    /// Navigate the tab (a folder was opened, ".." clicked, ...). `reveal`
+    /// names an item to select and scroll to once the folder is listed.
+    Navigate {
+        location: TabLocation,
+        reveal: Option<String>,
+    },
+    /// Open a folder in a new tab of the same pane.
+    OpenInNewTab(TabLocation),
+    /// A right-click. `item` is the display index under the pointer, or
+    /// `None` for empty space. The context-menu module handles this.
+    ContextMenu {
+        position: Point<Pixels>,
+        item: Option<usize>,
+    },
+    /// Contents or selection changed (status bar, inspector).
+    Changed,
+}
+
+pub struct Listing {
+    location: TabLocation,
+    /// Raw entries as read.
+    entries: Arc<Vec<Entry>>,
+    /// Display order: indices into `entries`.
+    order: Arc<Vec<u32>>,
+    arranged_with: Arrangement,
+    state: LoadState,
+    selection: Selection,
+    sort: SortSpec,
+    view_mode: ViewMode,
+    scroll: UniformListScrollHandle,
+    focus_handle: FocusHandle,
+    type_select: type_select::TypeSelect,
+    loader: load::Loader,
+    /// Item to select and scroll to once a listing containing it arrives.
+    pending_reveal: Option<String>,
+    /// Whether this listing is in the active tab of a pane (watched).
+    active: bool,
+    /// When a single click last opened a folder (guards the second click of
+    /// a double-click from acting in the new folder).
+    last_click_navigation: Option<Instant>,
+    scrollbar: scrollbar::ScrollbarState,
+    _observe_prefs: Subscription,
+}
+
+impl EventEmitter<ListingEvent> for Listing {}
+
+impl Focusable for Listing {
+    fn focus_handle(&self, _cx: &App) -> FocusHandle {
+        self.focus_handle.clone()
+    }
+}
+
+impl Listing {
+    pub fn new(location: TabLocation, cx: &mut Context<Self>) -> Self {
+        let observe_prefs = cx.observe_global::<crate::prefs::PrefsGlobal>(|this, cx| {
+            if this.arrangement(cx) != this.arranged_with {
+                this.rearrange(cx);
+            }
+            cx.notify();
+        });
+        let mut listing = Listing {
+            location: location.clone(),
+            entries: Arc::default(),
+            order: Arc::default(),
+            arranged_with: Arrangement::default(),
+            state: LoadState::Loading {
+                since: Instant::now(),
+            },
+            selection: Selection::default(),
+            sort: SortSpec::default(),
+            view_mode: ViewMode::default(),
+            scroll: UniformListScrollHandle::new(),
+            focus_handle: cx.focus_handle(),
+            type_select: Default::default(),
+            loader: Default::default(),
+            pending_reveal: None,
+            active: false,
+            last_click_navigation: None,
+            scrollbar: Default::default(),
+            _observe_prefs: observe_prefs,
+        };
+        listing.navigate(location, None, cx);
+        listing
+    }
+
+    pub fn location(&self) -> &TabLocation {
+        &self.location
+    }
+
+    #[allow(dead_code)] // inspector, status bar
+    pub fn state(&self) -> &LoadState {
+        &self.state
+    }
+
+    pub fn sort(&self) -> SortSpec {
+        self.sort
+    }
+
+    pub fn view_mode(&self) -> ViewMode {
+        self.view_mode
+    }
+
+    pub fn set_view_mode(&mut self, mode: ViewMode, cx: &mut Context<Self>) {
+        if self.view_mode != mode {
+            self.view_mode = mode;
+            cx.emit(ListingEvent::Changed);
+            cx.notify();
+        }
+    }
+
+    /// Number of displayed items (without the ".." row).
+    pub fn len(&self) -> usize {
+        self.order.len()
+    }
+
+    /// The entry at display index `ix`.
+    pub fn entry(&self, ix: usize) -> Option<&Entry> {
+        self.order.get(ix).map(|&i| &self.entries[i as usize])
+    }
+
+    pub fn selection(&self) -> &Selection {
+        &self.selection
+    }
+
+    /// The selected entries in display order.
+    #[allow(dead_code)] // file operations, inspector
+    pub fn selected_entries(&self) -> Vec<&Entry> {
+        self.selection
+            .sorted()
+            .into_iter()
+            .filter_map(|ix| self.entry(ix))
+            .collect()
+    }
+
+    /// The focused entry (anchor of keyboard moves, rename and Open).
+    #[allow(dead_code)] // inspector, rename
+    pub fn focused_entry(&self) -> Option<&Entry> {
+        self.selection.focused().and_then(|ix| self.entry(ix))
+    }
+
+    /// Mark this listing as shown in a pane's active tab. Active listings are
+    /// watched; a listing that becomes active is re-listed (spec 17).
+    pub fn set_active(&mut self, active: bool, cx: &mut Context<Self>) {
+        if self.active == active {
+            return;
+        }
+        self.active = active;
+        if active {
+            self.reload(cx);
+        }
+        self.restart_watch(cx);
+    }
+
+    /// The arrangement the preferences and the tab's sort ask for.
+    fn arrangement(&self, cx: &App) -> Arrangement {
+        let prefs = crate::prefs::prefs(cx);
+        Arrangement {
+            sort: self.sort,
+            folders_first: prefs.listing.folders_first,
+            show_hidden: prefs.listing.show_hidden_files,
+        }
+    }
+
+    pub fn set_sort(&mut self, sort: SortSpec, cx: &mut Context<Self>) {
+        if self.sort != sort {
+            self.sort = sort;
+            self.rearrange(cx);
+        }
+    }
+
+    /// Rows before the first item: the ".." row when it is shown.
+    fn row_offset(&self, cx: &App) -> usize {
+        let show = crate::prefs::prefs(cx).explorer.show_parent_row
+            && self.view_mode == ViewMode::List
+            && self.location.parent().is_some()
+            && !matches!(self.state, LoadState::Failed(_));
+        usize::from(show)
+    }
+
+    fn select_and_reveal(&mut self, ix: usize, cx: &mut Context<Self>) {
+        self.selection.click(ix);
+        self.scroll_to(ix, cx);
+    }
+
+    /// Scroll display index `ix` into view (to the middle if it was hidden).
+    fn scroll_to(&mut self, ix: usize, cx: &mut Context<Self>) {
+        let row = ix + self.row_offset(cx);
+        self.scroll
+            .scroll_to_item(row, gpui::ScrollStrategy::Center);
+        self.scrollbar.flash();
+    }
+
+    fn selection_changed(&mut self, cx: &mut Context<Self>) {
+        cx.emit(ListingEvent::Changed);
+        cx.notify();
+    }
+
+    /// Open the item at display index `ix`: navigate into folders, open
+    /// files and packages with their default app.
+    pub fn open_index(&mut self, ix: usize, cx: &mut Context<Self>) {
+        let Some(entry) = self.entry(ix).cloned() else {
+            return;
+        };
+        if entry.is_navigable_dir() {
+            if let Some(location) = self.location.child(&entry.name) {
+                cx.emit(ListingEvent::Navigate {
+                    location,
+                    reveal: None,
+                });
+            }
+            return;
+        }
+        match &self.location {
+            TabLocation::Local(_) => {
+                let path = entry.path.clone();
+                let open = cx
+                    .background_executor()
+                    .spawn(async move { nf_macos::open_path(&path) });
+                cx.spawn(async move |_, cx| {
+                    if let Err(e) = open.await {
+                        cx.update(|cx| crate::notices::show_error(cx, e.to_string()))
+                            .ok();
+                    }
+                })
+                .detach();
+            }
+            _ => crate::notices::show(cx, "Opening files from this location isn't supported yet"),
+        }
+    }
+
+    /// ⌘↓ / Open: the focused item only.
+    pub fn open_focused(&mut self, cx: &mut Context<Self>) {
+        if let Some(ix) = self.selection.focused() {
+            self.open_index(ix, cx);
+        }
+    }
+
+    /// ⌘↩: open the focused folder in a new tab.
+    pub fn open_focused_in_new_tab(&mut self, cx: &mut Context<Self>) {
+        let Some(entry) = self.focused_entry() else {
+            return;
+        };
+        if entry.is_navigable_dir() {
+            if let Some(location) = self.location.child(&entry.name.clone()) {
+                cx.emit(ListingEvent::OpenInNewTab(location));
+            }
+        }
+    }
+
+    pub fn select_all(&mut self, cx: &mut Context<Self>) {
+        self.selection.select_all(self.order.len());
+        self.selection_changed(cx);
+    }
+}
+
+impl Render for Listing {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let body = view_mode::render(self, window, cx);
+        let element = div()
+            .id("listing")
+            .key_context("Listing")
+            .track_focus(&self.focus_handle)
+            .size_full()
+            .flex()
+            .flex_col()
+            .on_mouse_down(
+                gpui::MouseButton::Left,
+                cx.listener(|this, _, window, _| {
+                    window.focus(&this.focus_handle);
+                }),
+            )
+            .child(body);
+        keyboard::register(element, cx)
+    }
+}

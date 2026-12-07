@@ -11,7 +11,9 @@ use crate::theme::Theme;
 /// the default theme.
 pub fn load(path: &Path) -> Result<Option<Theme>, LoadError> {
     match fs::read_to_string(path) {
-        Ok(text) => serde_json::from_str(&text).map(Some).map_err(LoadError::Parse),
+        Ok(text) => serde_json::from_str(&text)
+            .map(Some)
+            .map_err(LoadError::Parse),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(LoadError::Io(e)),
     }

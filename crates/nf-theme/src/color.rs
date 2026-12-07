@@ -15,29 +15,52 @@ pub struct Rgba {
 impl Rgba {
     /// Opaque color from `0xRRGGBB`.
     pub const fn hex(rgb: u32) -> Self {
-        Rgba { r: (rgb >> 16) as u8, g: (rgb >> 8) as u8, b: rgb as u8, a: 0xff }
+        Rgba {
+            r: (rgb >> 16) as u8,
+            g: (rgb >> 8) as u8,
+            b: rgb as u8,
+            a: 0xff,
+        }
     }
 
     /// Color from `0xRRGGBBAA`.
     pub const fn hexa(rgba: u32) -> Self {
-        Rgba { r: (rgba >> 24) as u8, g: (rgba >> 16) as u8, b: (rgba >> 8) as u8, a: rgba as u8 }
+        Rgba {
+            r: (rgba >> 24) as u8,
+            g: (rgba >> 16) as u8,
+            b: (rgba >> 8) as u8,
+            a: rgba as u8,
+        }
     }
 
     /// The same color with alpha `alpha` (0.0–1.0).
     pub fn alpha(self, alpha: f32) -> Self {
-        Rgba { a: (alpha.clamp(0.0, 1.0) * 255.0).round() as u8, ..self }
+        Rgba {
+            a: (alpha.clamp(0.0, 1.0) * 255.0).round() as u8,
+            ..self
+        }
     }
 
     /// Mix `self` with `other`; `t = 0` gives `self`, `t = 1` gives `other`.
     pub fn mix(self, other: Rgba, t: f32) -> Self {
         let t = t.clamp(0.0, 1.0);
         let lerp = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * t).round() as u8;
-        Rgba { r: lerp(self.r, other.r), g: lerp(self.g, other.g), b: lerp(self.b, other.b), a: lerp(self.a, other.a) }
+        Rgba {
+            r: lerp(self.r, other.r),
+            g: lerp(self.g, other.g),
+            b: lerp(self.b, other.b),
+            a: lerp(self.a, other.a),
+        }
     }
 
     /// Components as 0.0–1.0 floats `[r, g, b, a]`.
     pub fn to_f32(self) -> [f32; 4] {
-        [self.r as f32 / 255.0, self.g as f32 / 255.0, self.b as f32 / 255.0, self.a as f32 / 255.0]
+        [
+            self.r as f32 / 255.0,
+            self.g as f32 / 255.0,
+            self.b as f32 / 255.0,
+            self.a as f32 / 255.0,
+        ]
     }
 
     /// Relative luminance (0 = black, 1 = white), ignoring alpha.
@@ -66,7 +89,12 @@ impl Rgba {
             3 => {
                 let v = u32::from_str_radix(hex, 16).map_err(|_| err())?;
                 let expand = |n: u32| ((n & 0xf) * 0x11) as u8;
-                Ok(Rgba { r: expand(v >> 8), g: expand(v >> 4), b: expand(v), a: 0xff })
+                Ok(Rgba {
+                    r: expand(v >> 8),
+                    g: expand(v >> 4),
+                    b: expand(v),
+                    a: 0xff,
+                })
             }
             6 => Ok(Rgba::hex(u32::from_str_radix(hex, 16).map_err(|_| err())?)),
             8 => Ok(Rgba::hexa(u32::from_str_radix(hex, 16).map_err(|_| err())?)),
@@ -86,7 +114,11 @@ pub struct ParseColorError(pub String);
 
 impl fmt::Display for ParseColorError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "invalid color {:?} (expected #rrggbb or #rrggbbaa)", self.0)
+        write!(
+            f,
+            "invalid color {:?} (expected #rrggbb or #rrggbbaa)",
+            self.0
+        )
     }
 }
 
@@ -138,7 +170,10 @@ mod tests {
     #[test]
     fn alpha_and_mix() {
         assert_eq!(Rgba::hex(0x000000).alpha(0.5).a, 128);
-        assert_eq!(Rgba::hex(0x000000).mix(Rgba::hex(0xffffff), 0.5), Rgba::hex(0x808080));
+        assert_eq!(
+            Rgba::hex(0x000000).mix(Rgba::hex(0xffffff), 0.5),
+            Rgba::hex(0x808080)
+        );
         assert!(Rgba::hex(0xffffff).luminance() > 0.99);
     }
 }

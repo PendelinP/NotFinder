@@ -12,15 +12,14 @@ pub const DEFAULT: &str = notfinder_dark::NAME;
 
 /// Every built-in theme, in the order the Settings window lists them.
 pub fn builtin() -> Vec<Theme> {
-    vec![
-        notfinder_dark::theme(),
-        notfinder_light::theme(),
-    ]
+    vec![notfinder_dark::theme(), notfinder_light::theme()]
 }
 
 /// A built-in theme by name (case-insensitive).
 pub fn by_name(name: &str) -> Option<Theme> {
-    builtin().into_iter().find(|t| t.name.eq_ignore_ascii_case(name))
+    builtin()
+        .into_iter()
+        .find(|t| t.name.eq_ignore_ascii_case(name))
 }
 
 #[cfg(test)]
@@ -48,7 +47,12 @@ mod tests {
             let bg = theme.palette.background.luminance();
             let fg = theme.palette.text.luminance();
             assert!((bg - fg).abs() > 0.5, "{} has low contrast", theme.name);
-            assert_eq!(theme.is_dark(), bg < 0.5, "{} appearance mismatch", theme.name);
+            assert_eq!(
+                theme.is_dark(),
+                bg < 0.5,
+                "{} appearance mismatch",
+                theme.name
+            );
         }
     }
 }

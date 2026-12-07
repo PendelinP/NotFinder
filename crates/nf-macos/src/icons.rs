@@ -10,8 +10,8 @@ use std::ptr;
 use objc2::rc::autoreleasepool;
 use objc2::AllocAnyThread;
 use objc2_app_kit::{
-    NSBitmapFormat, NSBitmapImageRep, NSCompositingOperation, NSDeviceRGBColorSpace, NSGraphicsContext,
-    NSImage, NSImageInterpolation, NSWorkspace,
+    NSBitmapFormat, NSBitmapImageRep, NSCompositingOperation, NSDeviceRGBColorSpace,
+    NSGraphicsContext, NSImage, NSImageInterpolation, NSWorkspace,
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 
@@ -27,7 +27,8 @@ pub struct IconPixels {
 /// The Finder icon of `path` rendered at `size_px` × `size_px` pixels.
 pub fn icon_for_path(path: &Path, size_px: u32) -> Option<IconPixels> {
     autoreleasepool(|_| {
-        let image = NSWorkspace::sharedWorkspace().iconForFile(&NSString::from_str(&path.to_string_lossy()));
+        let image = NSWorkspace::sharedWorkspace()
+            .iconForFile(&NSString::from_str(&path.to_string_lossy()));
         let pixels = render(&image, size_px);
         if pixels.is_none() {
             log::debug!("could not render the icon of {}", path.display());
@@ -63,7 +64,10 @@ fn render(image: &NSImage, size: u32) -> Option<IconPixels> {
     NSGraphicsContext::saveGraphicsState_class();
     NSGraphicsContext::setCurrentContext(Some(&ctx));
     ctx.setImageInterpolation(NSImageInterpolation::High);
-    let rect = NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(size as f64, size as f64));
+    let rect = NSRect::new(
+        NSPoint::new(0.0, 0.0),
+        NSSize::new(size as f64, size as f64),
+    );
     image.drawInRect_fromRect_operation_fraction(
         rect,
         NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(0.0, 0.0)),
@@ -86,7 +90,11 @@ fn render(image: &NSImage, size: u32) -> Option<IconPixels> {
         rgba.extend_from_slice(src);
     }
     unpremultiply(&mut rgba);
-    Some(IconPixels { width: size, height: size, rgba })
+    Some(IconPixels {
+        width: size,
+        height: size,
+        rgba,
+    })
 }
 
 /// Convert premultiplied RGBA to straight alpha in place.
@@ -121,7 +129,10 @@ mod tests {
         let icon = icon_for_path(Path::new("/Applications"), 32).expect("icon");
         assert_eq!((icon.width, icon.height), (32, 32));
         assert_eq!(icon.rgba.len(), 32 * 32 * 4);
-        assert!(icon.rgba.as_chunks::<4>().0.iter().any(|p| p[3] > 0), "icon is fully transparent");
+        assert!(
+            icon.rgba.as_chunks::<4>().0.iter().any(|p| p[3] > 0),
+            "icon is fully transparent"
+        );
     }
 
     #[test]

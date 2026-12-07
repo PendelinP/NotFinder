@@ -52,7 +52,12 @@ pub trait Vfs: Send + Sync {
     /// Copy a remote file or folder (recursively) into the local folder
     /// `local_dir`. Returns the local path of the placed item. Never
     /// overwrites: if the name is taken locally, fail with `AlreadyExists`.
-    fn download(&self, path: &str, local_dir: &Path, progress: Progress<'_>) -> io::Result<std::path::PathBuf>;
+    fn download(
+        &self,
+        path: &str,
+        local_dir: &Path,
+        progress: Progress<'_>,
+    ) -> io::Result<std::path::PathBuf>;
 
     /// Copy a local file or folder (recursively) into the remote folder
     /// `remote_dir`. Returns the remote path of the placed item. Never

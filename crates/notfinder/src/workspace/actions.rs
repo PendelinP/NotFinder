@@ -1,0 +1,201 @@
+//! Workspace-wide command handlers. Commands act on the active pane's
+//! active tab, whichever element has focus (spec 10 "Menu commands act on
+//! the active pane").
+//!
+//! An area that adds commands writes a `register(div, cx)` function next
+//! to its code and calls it from [`register`] (one line).
+
+use gpui::{prelude::*, Context, Div, Stateful, Window};
+use nf_core::places::StandardPlace;
+use nf_core::{SortKey, SortSpec};
+
+use super::Workspace;
+use crate::actions::{app, navigation as nav, selection as sel, tabs, view};
+use crate::listing::{Listing, ViewMode};
+use crate::pane::tab::Tab;
+use crate::pane::TabLocation;
+
+pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful<Div> {
+    let element = register_tabs(element, cx);
+    let element = register_navigation(element, cx);
+    let element = register_view(element, cx);
+    register_window(element, cx)
+}
+
+impl Workspace {
+    fn with_tab(&mut self, cx: &mut Context<Self>, f: impl FnOnce(&mut Tab, &mut Context<Tab>)) {
+        self.active_tab(cx).update(cx, f);
+    }
+
+    fn with_listing(
+        &mut self,
+        cx: &mut Context<Self>,
+        f: impl FnOnce(&mut Listing, &mut Context<Listing>),
+    ) {
+        if let Some(listing) = self.active_listing(cx) {
+            listing.update(cx, f);
+        }
+    }
+
+    fn go_to(&mut self, location: TabLocation, window: &mut Window, cx: &mut Context<Self>) {
+        self.with_tab(cx, |tab, cx| tab.navigate(location, None, cx));
+        self.active_pane().read(cx).focus_active(window, cx);
+    }
+
+    fn go_to_place(&mut self, place: StandardPlace, window: &mut Window, cx: &mut Context<Self>) {
+        self.go_to(TabLocation::local(place.path()), window, cx);
+    }
+
+    fn sort_by(&mut self, key: SortKey, cx: &mut Context<Self>) {
+        self.with_listing(cx, |l, cx| {
+            let sort = l.sort().clicked(key);
+            l.set_sort(sort, cx);
+        });
+    }
+}
+
+fn register_tabs(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful<Div> {
+    element
+        .on_action(cx.listener(|ws, _: &tabs::NewTab, window, cx| {
+            ws.active_pane()
+                .clone()
+                .update(cx, |pane, cx| pane.new_tab(window, cx));
+        }))
+        .on_action(cx.listener(|ws, _: &tabs::CloseTab, window, cx| {
+            let pane = ws.active_pane().clone();
+            // The last tab of the only pane is never closed (spec 11).
+            pane.update(cx, |pane, cx| {
+                pane.close_tab(pane.active_index(), window, cx)
+            });
+        }))
+        .on_action(cx.listener(|ws, _: &tabs::NextTab, window, cx| {
+            ws.active_pane()
+                .clone()
+                .update(cx, |pane, cx| pane.cycle(1, window, cx));
+        }))
+        .on_action(cx.listener(|ws, _: &tabs::PreviousTab, window, cx| {
+            ws.active_pane()
+                .clone()
+                .update(cx, |pane, cx| pane.cycle(-1, window, cx));
+        }))
+        .on_action(cx.listener(|ws, action: &tabs::ActivateTab, window, cx| {
+            ws.active_pane()
+                .clone()
+                .update(cx, |pane, cx| pane.activate(action.index, window, cx));
+        }))
+        .on_action(cx.listener(|ws, _: &tabs::OpenFolderInNewTab, _, cx| {
+            ws.with_listing(cx, |l, cx| l.open_focused_in_new_tab(cx));
+        }))
+        .on_action(cx.listener(|ws, _: &tabs::SwitchPane, window, cx| {
+            if ws.panes.len() > 1 {
+                let next = (ws.active_pane + 1) % ws.panes.len();
+                ws.activate_pane(next, window, cx);
+                ws.active_pane().read(cx).focus_active(window, cx);
+            }
+        }))
+}
+
+fn register_navigation(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful<Div> {
+    element
+        .on_action(
+            cx.listener(|ws, _: &nav::Open, _, cx| ws.with_listing(cx, |l, cx| l.open_focused(cx))),
+        )
+        .on_action(
+            cx.listener(|ws, _: &nav::GoToParent, _, cx| {
+                ws.with_tab(cx, |t, cx| t.go_to_parent(cx))
+            }),
+        )
+        .on_action(cx.listener(|ws, _: &nav::GoBack, _, cx| ws.with_tab(cx, |t, cx| t.go_back(cx))))
+        .on_action(
+            cx.listener(|ws, _: &nav::GoForward, _, cx| ws.with_tab(cx, |t, cx| t.go_forward(cx))),
+        )
+        .on_action(
+            cx.listener(|ws, _: &nav::Refresh, _, cx| ws.with_tab(cx, |t, cx| t.refresh(cx))),
+        )
+        .on_action(
+            cx.listener(|ws, _: &nav::GoHome, w, cx| ws.go_to_place(StandardPlace::Home, w, cx)),
+        )
+        .on_action(cx.listener(|ws, _: &nav::GoDesktop, w, cx| {
+            ws.go_to_place(StandardPlace::Desktop, w, cx)
+        }))
+        .on_action(cx.listener(|ws, _: &nav::GoDownloads, w, cx| {
+            ws.go_to_place(StandardPlace::Downloads, w, cx)
+        }))
+        .on_action(cx.listener(|ws, _: &nav::GoDocuments, w, cx| {
+            ws.go_to_place(StandardPlace::Documents, w, cx)
+        }))
+        .on_action(cx.listener(|ws, _: &nav::GoApplications, w, cx| {
+            ws.go_to_place(StandardPlace::Applications, w, cx)
+        }))
+        .on_action(
+            cx.listener(|ws, _: &nav::GoComputer, w, cx| ws.go_to(TabLocation::local("/"), w, cx)),
+        )
+        .on_action(cx.listener(|_, _: &nav::GoToFolder, _, cx| {
+            crate::notices::show(cx, "Go to Folder isn't available yet");
+        }))
+        .on_action(cx.listener(|ws, _: &sel::SelectAll, _, cx| {
+            ws.with_listing(cx, |l, cx| l.select_all(cx))
+        }))
+}
+
+fn register_view(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful<Div> {
+    let set_mode = |mode: ViewMode| {
+        move |ws: &mut Workspace, cx: &mut Context<Workspace>| {
+            ws.with_listing(cx, |l, cx| l.set_view_mode(mode, cx))
+        }
+    };
+    let list = set_mode(ViewMode::List);
+    let icons = set_mode(ViewMode::Icons);
+    let columns = set_mode(ViewMode::Columns);
+    let gallery = set_mode(ViewMode::Gallery);
+    element
+        .on_action(cx.listener(move |ws, _: &view::ViewAsList, _, cx| list(ws, cx)))
+        .on_action(cx.listener(move |ws, _: &view::ViewAsIcons, _, cx| icons(ws, cx)))
+        .on_action(cx.listener(move |ws, _: &view::ViewAsColumns, _, cx| columns(ws, cx)))
+        .on_action(cx.listener(move |ws, _: &view::ViewAsGallery, _, cx| gallery(ws, cx)))
+        .on_action(cx.listener(|_, _: &view::ToggleHiddenFiles, _, cx| {
+            crate::prefs::update(cx, |p| {
+                p.listing.show_hidden_files = !p.listing.show_hidden_files
+            });
+            let shown = crate::prefs::prefs(cx).listing.show_hidden_files;
+            crate::notices::show(
+                cx,
+                if shown {
+                    "Showing hidden files"
+                } else {
+                    "Hiding hidden files"
+                },
+            );
+        }))
+        .on_action(cx.listener(|_, _: &view::ToggleFoldersFirst, _, cx| {
+            crate::prefs::update(cx, |p| p.listing.folders_first = !p.listing.folders_first);
+        }))
+        .on_action(cx.listener(|ws, _: &view::ToggleSidebar, _, cx| {
+            ws.sidebar.update(cx, |s, cx| s.toggle_rail(cx));
+        }))
+        .on_action(cx.listener(|ws, _: &view::SortByNone, _, cx| {
+            ws.with_listing(cx, |l, cx| l.set_sort(SortSpec::default(), cx));
+        }))
+        .on_action(cx.listener(|ws, _: &view::SortByName, _, cx| ws.sort_by(SortKey::Name, cx)))
+        .on_action(cx.listener(|ws, _: &view::SortByKind, _, cx| ws.sort_by(SortKey::Kind, cx)))
+        .on_action(cx.listener(|ws, _: &view::SortByDateModified, _, cx| {
+            ws.sort_by(SortKey::DateModified, cx)
+        }))
+        .on_action(cx.listener(|ws, _: &view::SortByDateCreated, _, cx| {
+            ws.sort_by(SortKey::DateCreated, cx)
+        }))
+        .on_action(cx.listener(|ws, _: &view::SortBySize, _, cx| ws.sort_by(SortKey::Size, cx)))
+}
+
+fn register_window(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful<Div> {
+    element
+        .on_action(cx.listener(|ws, _: &app::About, window, cx| {
+            let panel = cx.new(super::about::AboutPanel::new);
+            ws.show_overlay(panel, super::overlays::Placement::Modal, window, cx);
+        }))
+        .on_action(cx.listener(|_, _: &app::OpenSettings, _, cx| {
+            crate::notices::show(cx, "Settings aren't available yet");
+        }))
+        .on_action(cx.listener(|_, _: &app::Minimize, window, _| window.minimize_window()))
+        .on_action(cx.listener(|_, _: &app::Zoom, window, _| window.zoom_window()))
+}

@@ -1,5 +1,22 @@
-//! NotFinder entry point. See docs/ARCHITECTURE.md.
+//! NotFinder entry point. See docs/ARCHITECTURE.md for the module map.
+
+mod actions;
+mod app;
+mod icons;
+mod keymap;
+mod listing;
+mod notices;
+mod pane;
+mod paths;
+mod prefs;
+mod sidebar;
+mod status_bar;
+mod theme;
+mod title_strip;
+mod ui;
+mod workspace;
 
 fn main() {
-    println!("NotFinder skeleton");
+    app::logging::init();
+    app::run();
 }

@@ -1,0 +1,349 @@
+//! Reading folders off the main thread, arranging entries, keeping the
+//! selection across re-lists, and live refresh (specs 12 and 17).
+
+use std::collections::HashMap;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use futures::StreamExt;
+use gpui::{point, px, Context, Task};
+use nf_core::{arrange, Entry, ListError};
+
+use super::selection::Selection;
+use super::{Listing, ListingEvent, LoadState};
+use crate::pane::TabLocation;
+
+/// Lists at most this many entries synchronously when arranging; larger
+/// listings are sorted on a background thread.
+const SYNC_ARRANGE_LIMIT: usize = 5_000;
+/// How long navigation waits for a local folder before showing it empty.
+const NAVIGATION_WAIT: Duration = Duration::from_millis(12);
+/// Coalescing window for file-system events.
+const EVENT_BATCH: Duration = Duration::from_millis(100);
+
+#[derive(Default)]
+pub(super) struct Loader {
+    generation: u64,
+    loading: bool,
+    reload_queued: bool,
+    load_task: Option<Task<()>>,
+    arrange_generation: u64,
+    arrange_task: Option<Task<()>>,
+    watch_task: Option<Task<()>>,
+    hint_task: Option<Task<()>>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum LoadKind {
+    /// A different folder: start empty, then fill in.
+    Navigate,
+    /// The same folder again: keep rows, selection and scroll.
+    Refresh,
+}
+
+/// The selection with the listing it refers to, so it can be carried over.
+struct Snapshot {
+    selection: Selection,
+    entries: Arc<Vec<Entry>>,
+    order: Arc<Vec<u32>>,
+}
+
+type ListResult = Result<Vec<Entry>, ListError>;
+
+/// The blocking read for a location, to run on a background thread.
+fn reader(location: &TabLocation) -> Option<Box<dyn FnOnce() -> ListResult + Send>> {
+    match location {
+        TabLocation::Local(path) => {
+            let path = path.clone();
+            Some(Box::new(move || nf_core::list_dir(&path)))
+        }
+        TabLocation::Remote(remote) => {
+            let (vfs, dir) = (remote.vfs.clone(), remote.path.clone());
+            Some(Box::new(move || {
+                let items = vfs.list(&dir).map_err(|e| ListError::from_io(&e))?;
+                Ok(items.iter().map(|item| remote_entry(&dir, item)).collect())
+            }))
+        }
+        TabLocation::SearchResults(_) | TabLocation::Settings => None,
+    }
+}
+
+fn remote_entry(dir: &str, item: &nf_core::vfs::VfsEntry) -> Entry {
+    let mut entry = Entry::synthetic(&item.name, item.is_dir);
+    entry.path = nf_core::vfs::join(dir, &item.name).into();
+    entry.size = if item.is_dir { None } else { item.size };
+    entry.modified = item.modified;
+    entry.is_hidden = item.name.starts_with('.');
+    entry.kind = nf_core::kind::describe(&item.name, item.is_dir, false).into();
+    entry
+}
+
+impl Listing {
+    /// Show another location. Clears selection and scroll; `reveal` selects
+    /// an item once the folder is listed.
+    pub fn navigate(
+        &mut self,
+        location: TabLocation,
+        reveal: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        self.location = location;
+        self.selection.reset();
+        self.type_select.reset();
+        self.pending_reveal = reveal;
+        self.entries = Arc::default();
+        self.order = Arc::default();
+        self.scroll
+            .0
+            .borrow()
+            .base_handle
+            .set_offset(point(px(0.), px(0.)));
+        self.start_load(LoadKind::Navigate, cx);
+        self.restart_watch(cx);
+        cx.emit(ListingEvent::Changed);
+        cx.notify();
+    }
+
+    /// Re-list the current folder, keeping rows, selection and scroll. If a
+    /// load is running, one follow-up re-list is queued.
+    pub fn reload(&mut self, cx: &mut Context<Self>) {
+        if self.loader.loading {
+            self.loader.reload_queued = true;
+        } else {
+            self.start_load(LoadKind::Refresh, cx);
+        }
+    }
+
+    /// Reveal `name` (select it and scroll to it) now if it is listed, or as
+    /// soon as a listing containing it arrives.
+    #[allow(dead_code)] // new folder, paste, external open
+    pub fn reveal(&mut self, name: String, cx: &mut Context<Self>) {
+        match self.index_of(&name) {
+            Some(ix) => {
+                self.select_and_reveal(ix, cx);
+                self.selection_changed(cx);
+            }
+            None => self.pending_reveal = Some(name),
+        }
+    }
+
+    fn index_of(&self, name: &str) -> Option<usize> {
+        self.order
+            .iter()
+            .position(|&i| self.entries[i as usize].name == name)
+    }
+
+    fn start_load(&mut self, kind: LoadKind, cx: &mut Context<Self>) {
+        self.loader.generation += 1;
+        let generation = self.loader.generation;
+        let Some(read) = reader(&self.location) else {
+            self.loader.loading = false;
+            self.state = LoadState::Ready;
+            return;
+        };
+        self.loader.loading = true;
+        if kind == LoadKind::Navigate {
+            self.state = LoadState::Loading {
+                since: Instant::now(),
+            };
+        }
+        let task = cx.background_executor().spawn(async move { read() });
+        if kind == LoadKind::Navigate {
+            // Local folders usually load in a few milliseconds; waiting this
+            // long avoids flashing an empty list (spec 12).
+            match cx
+                .background_executor()
+                .block_with_timeout(NAVIGATION_WAIT, task)
+            {
+                Ok(result) => self.finish_load(generation, kind, result, cx),
+                Err(pending) => self.await_load(pending, generation, kind, cx),
+            }
+        } else {
+            self.await_load(task, generation, kind, cx);
+        }
+    }
+
+    fn await_load(
+        &mut self,
+        pending: impl std::future::Future<Output = ListResult> + 'static,
+        generation: u64,
+        kind: LoadKind,
+        cx: &mut Context<Self>,
+    ) {
+        self.loader.load_task = Some(cx.spawn(async move |this, cx| {
+            let result = pending.await;
+            this.update(cx, |this, cx| {
+                this.finish_load(generation, kind, result, cx)
+            })
+            .ok();
+        }));
+        if kind == LoadKind::Navigate {
+            // Show "Loading…" if it takes a while.
+            self.loader.hint_task = Some(cx.spawn(async move |this, cx| {
+                cx.background_executor()
+                    .timer(Duration::from_millis(320))
+                    .await;
+                this.update(cx, |_, cx| cx.notify()).ok();
+            }));
+        }
+    }
+
+    fn finish_load(
+        &mut self,
+        generation: u64,
+        kind: LoadKind,
+        result: ListResult,
+        cx: &mut Context<Self>,
+    ) {
+        if generation != self.loader.generation {
+            return; // The user navigated away meanwhile.
+        }
+        self.loader.loading = false;
+        match result {
+            Ok(entries) => {
+                self.state = LoadState::Ready;
+                let snapshot = (kind == LoadKind::Refresh).then(|| self.snapshot());
+                self.arrange_and_install(Arc::new(entries), snapshot, cx);
+            }
+            Err(error) => {
+                log::debug!("can't list {:?}: {error:?}", self.location);
+                self.state = LoadState::Failed(error);
+                self.entries = Arc::default();
+                self.order = Arc::default();
+                self.selection.reset();
+                cx.emit(ListingEvent::Changed);
+            }
+        }
+        if std::mem::take(&mut self.loader.reload_queued) {
+            self.start_load(LoadKind::Refresh, cx);
+        }
+        cx.notify();
+    }
+
+    fn snapshot(&self) -> Snapshot {
+        Snapshot {
+            selection: self.selection.clone(),
+            entries: self.entries.clone(),
+            order: self.order.clone(),
+        }
+    }
+
+    /// Re-apply sort and filters to the current entries.
+    pub(super) fn rearrange(&mut self, cx: &mut Context<Self>) {
+        let snapshot = Some(self.snapshot());
+        self.arrange_and_install(self.entries.clone(), snapshot, cx);
+    }
+
+    fn arrange_and_install(
+        &mut self,
+        entries: Arc<Vec<Entry>>,
+        snapshot: Option<Snapshot>,
+        cx: &mut Context<Self>,
+    ) {
+        let arrangement = self.arrangement(cx);
+        self.loader.arrange_generation += 1;
+        if entries.len() <= SYNC_ARRANGE_LIMIT {
+            let order = arrange(&entries, &arrangement, None);
+            self.install(entries, order, arrangement, snapshot, cx);
+            return;
+        }
+        let generation = self.loader.arrange_generation;
+        let task = cx.background_executor().spawn(async move {
+            let order = arrange(&entries, &arrangement, None);
+            (entries, order)
+        });
+        self.loader.arrange_task = Some(cx.spawn(async move |this, cx| {
+            let (entries, order) = task.await;
+            this.update(cx, |this, cx| {
+                if this.loader.arrange_generation == generation {
+                    this.install(entries, order, arrangement, snapshot, cx);
+                }
+            })
+            .ok();
+        }));
+    }
+
+    fn install(
+        &mut self,
+        entries: Arc<Vec<Entry>>,
+        order: Vec<u32>,
+        arrangement: nf_core::Arrangement,
+        snapshot: Option<Snapshot>,
+        cx: &mut Context<Self>,
+    ) {
+        let order = Arc::new(order);
+        self.selection = match snapshot {
+            Some(snapshot) => remap_selection(&snapshot, &entries, &order),
+            None => Selection::default(),
+        };
+        self.entries = entries;
+        self.order = order;
+        self.arranged_with = arrangement;
+        if let Some(name) = self.pending_reveal.take() {
+            match self.index_of(&name) {
+                Some(ix) => self.select_and_reveal(ix, cx),
+                None if self.loader.loading => self.pending_reveal = Some(name),
+                None => {}
+            }
+        }
+        cx.emit(ListingEvent::Changed);
+        cx.notify();
+    }
+
+    /// Watch the current folder while this listing is active (spec 17).
+    pub(super) fn restart_watch(&mut self, cx: &mut Context<Self>) {
+        self.loader.watch_task = None;
+        let Some(path) = self
+            .location
+            .local_path()
+            .filter(|_| self.active)
+            .map(|p| p.to_path_buf())
+        else {
+            return;
+        };
+        let (tx, mut rx) = futures::channel::mpsc::unbounded::<()>();
+        let create = cx.background_executor().spawn(async move {
+            // FSEvents reports canonical paths; watch the folder under that name.
+            let canonical = std::fs::canonicalize(&path).unwrap_or(path);
+            nf_core::watch::DirWatcher::new(&canonical, move || {
+                let _ = tx.unbounded_send(());
+            })
+        });
+        self.loader.watch_task = Some(cx.spawn(async move |this, cx| {
+            let _watcher = match create.await {
+                Ok(watcher) => watcher,
+                Err(e) => {
+                    log::debug!("can't watch folder: {e}");
+                    return;
+                }
+            };
+            while rx.next().await.is_some() {
+                // One batch per window, however many events arrive.
+                cx.background_executor().timer(EVENT_BATCH).await;
+                while rx.try_recv().is_ok() {}
+                if this.update(cx, |this, cx| this.reload(cx)).is_err() {
+                    break;
+                }
+            }
+        }));
+    }
+}
+
+/// Carry a selection over to a new listing by item name.
+fn remap_selection(snapshot: &Snapshot, entries: &[Entry], order: &[u32]) -> Selection {
+    if snapshot.selection == Selection::default() {
+        return Selection::default();
+    }
+    let index: HashMap<&str, usize> = order
+        .iter()
+        .enumerate()
+        .map(|(ix, &e)| (entries[e as usize].name.as_str(), ix))
+        .collect();
+    let old_name = |old_ix: usize| -> Option<&str> {
+        let e = *snapshot.order.get(old_ix)?;
+        Some(snapshot.entries[e as usize].name.as_str())
+    };
+    snapshot.selection.remap(snapshot.order.len(), |old_ix| {
+        old_name(old_ix).and_then(|n| index.get(n).copied())
+    })
+}

@@ -1,0 +1,61 @@
+//! App startup: globals, keymap, menus, the main window and app-level
+//! commands. `main.rs` calls [`run`].
+
+pub mod logging;
+pub mod menus;
+mod window;
+
+use std::path::PathBuf;
+
+use gpui::{App, Application};
+
+use crate::actions::app as app_actions;
+use crate::pane::TabLocation;
+
+pub fn run() {
+    log::info!("NotFinder {} starting", env!("CARGO_PKG_VERSION"));
+    let application = Application::new();
+    application.on_reopen(|cx| {
+        if cx.windows().is_empty() {
+            window::open_main_window(start_location(), cx);
+        }
+    });
+    application.run(|cx: &mut App| {
+        crate::prefs::init(cx);
+        crate::theme::init(cx);
+        crate::icons::init(cx);
+        crate::keymap::init(cx); // also installs the menus
+        register_app_actions(cx);
+
+        window::open_main_window(start_location(), cx);
+        cx.activate(true);
+    });
+}
+
+/// The folder to show at launch: a folder given on the command line, else
+/// the home folder. (Session restore will take over here.)
+fn start_location() -> TabLocation {
+    let from_args = std::env::args_os()
+        .nth(1)
+        .map(PathBuf::from)
+        .filter(|p| p.is_dir());
+    TabLocation::Local(from_args.unwrap_or_else(nf_core::places::home_dir))
+}
+
+fn register_app_actions(cx: &mut App) {
+    cx.on_action(|_: &app_actions::Quit, cx| cx.quit());
+    cx.on_action(|_: &app_actions::Hide, cx| cx.hide());
+    cx.on_action(|_: &app_actions::HideOthers, cx| cx.hide_other_apps());
+    cx.on_action(|_: &app_actions::ShowAll, cx| cx.unhide_other_apps());
+    // Without a window (all closed), reopen one for window-level commands.
+    cx.on_action(|_: &app_actions::About, cx| {
+        if cx.windows().is_empty() {
+            window::open_main_window(start_location(), cx);
+        }
+    });
+    cx.on_action(|_: &app_actions::OpenSettings, cx| {
+        if cx.windows().is_empty() {
+            window::open_main_window(start_location(), cx);
+        }
+    });
+}

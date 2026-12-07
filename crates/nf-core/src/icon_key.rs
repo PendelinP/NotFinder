@@ -57,8 +57,14 @@ mod tests {
     #[test]
     fn files_share_by_extension() {
         let home = Path::new("/Users/me");
-        assert_eq!(icon_key(&entry("/x/a.PDF", false), home), IconKey::Extension("pdf".into()));
-        assert_eq!(icon_key(&entry("/x/README", false), home), IconKey::Document);
+        assert_eq!(
+            icon_key(&entry("/x/a.PDF", false), home),
+            IconKey::Extension("pdf".into())
+        );
+        assert_eq!(
+            icon_key(&entry("/x/README", false), home),
+            IconKey::Document
+        );
         let mut tool = entry("/x/tool", false);
         tool.mode = 0o755;
         assert_eq!(icon_key(&tool, home), IconKey::Executable);
@@ -67,7 +73,10 @@ mod tests {
     #[test]
     fn folders_share_unless_special() {
         let home = Path::new("/Users/me");
-        assert_eq!(icon_key(&entry("/Users/me/Projects", true), home), IconKey::Folder);
+        assert_eq!(
+            icon_key(&entry("/Users/me/Projects", true), home),
+            IconKey::Folder
+        );
         assert_eq!(
             icon_key(&entry("/Users/me/Downloads", true), home),
             IconKey::Path(PathBuf::from("/Users/me/Downloads"))
@@ -79,7 +88,10 @@ mod tests {
         let home = Path::new("/Users/me");
         let mut app = entry("/Applications/Safari.app", true);
         app.is_package = true;
-        assert_eq!(icon_key(&app, home), IconKey::Path(PathBuf::from("/Applications/Safari.app")));
+        assert_eq!(
+            icon_key(&app, home),
+            IconKey::Path(PathBuf::from("/Applications/Safari.app"))
+        );
         let mut custom = entry("/x/Pretty", true);
         custom.has_custom_icon = true;
         assert!(matches!(icon_key(&custom, home), IconKey::Path(_)));
