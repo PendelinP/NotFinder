@@ -38,8 +38,17 @@ pub fn init(cx: &mut App) {
         return;
     }
     let opened = std::cell::Cell::new(false);
-    cx.observe_new::<crate::workspace::Workspace>(move |_, window, cx| {
-        if window.is_some() && !opened.replace(true) {
+    cx.observe_new::<crate::workspace::Workspace>(move |ws, window, cx| {
+        let Some(window) = window else {
+            return;
+        };
+        if opened.replace(true) {
+            return;
+        }
+        if crate::prefs::prefs(cx).explorer.open_settings_in_tab {
+            // Before the window's first frame, so it shows the tab.
+            ws.open_settings_tab(window, cx);
+        } else {
             cx.defer(open);
         }
     })
