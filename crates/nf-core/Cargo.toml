@@ -1,0 +1,19 @@
+[package]
+name = "nf-core"
+description = "File-system model, listing, sorting, naming rules, file operations with undo, volumes. No UI code."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+libc.workspace = true
+log.workspace = true
+jwalk.workspace = true
+rayon.workspace = true

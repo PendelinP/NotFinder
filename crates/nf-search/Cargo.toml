@@ -1,0 +1,18 @@
+[package]
+name = "nf-search"
+description = "File index, fuzzy matching, query operators (kind:, ext:, size:, date:, content:), frecency. No UI code."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+nf-core.workspace = true
+anyhow.workspace = true
+serde.workspace = true
+rayon.workspace = true
+jwalk.workspace = true
+nucleo-matcher.workspace = true
+unicode-normalization.workspace = true
+log.workspace = true

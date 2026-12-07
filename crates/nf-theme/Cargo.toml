@@ -1,0 +1,13 @@
+[package]
+name = "nf-theme"
+description = "Theme model, built-in presets and theme persistence. Colors are plain RGBA, no UI dependency."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true

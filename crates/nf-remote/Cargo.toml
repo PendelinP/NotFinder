@@ -1,0 +1,14 @@
+[package]
+name = "nf-remote"
+description = "Remote file systems (SFTP via the system ssh/sftp tools) behind the nf-core Vfs trait."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+nf-core.workspace = true
+anyhow.workspace = true
+log.workspace = true
+serde.workspace = true

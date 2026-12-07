@@ -1,0 +1,13 @@
+[package]
+name = "nf-mtp"
+description = "Android phones over USB (MTP) behind the nf-core Vfs trait."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+nf-core.workspace = true
+anyhow.workspace = true
+log.workspace = true

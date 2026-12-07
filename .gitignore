@@ -1,0 +1,13 @@
+/target
+**/*.rs.bk
+.DS_Store
+
+# Build outputs (published as GitHub Release assets, never committed)
+/dist/
+*.dmg
+/NotFinder.app/
+
+# Local tooling state
+.claude/
+.idea/
+.vscode/

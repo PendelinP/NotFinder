@@ -1,0 +1,76 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/notfinder",
+    "crates/nf-core",
+    "crates/nf-search",
+    "crates/nf-theme",
+    "crates/nf-macos",
+    "crates/nf-remote",
+    "crates/nf-mtp",
+]
+default-members = ["crates/notfinder"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/PendelinP/NotFinder"
+rust-version = "1.85"
+
+# Shared dependency versions. Crates opt in with `foo.workspace = true`.
+# Add new shared dependencies here rather than pinning versions per crate.
+[workspace.dependencies]
+# Internal crates
+nf-core = { path = "crates/nf-core" }
+nf-search = { path = "crates/nf-search" }
+nf-theme = { path = "crates/nf-theme" }
+nf-macos = { path = "crates/nf-macos" }
+nf-remote = { path = "crates/nf-remote" }
+nf-mtp = { path = "crates/nf-mtp" }
+
+# UI
+gpui = "0.2.2"
+
+# General
+anyhow = "1"
+thiserror = "2"
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = "0.4"
+futures = "0.3"
+parking_lot = "0.12"
+smallvec = "1"
+
+# File system / search
+rayon = "1"
+jwalk = "0.8"
+notify = "8"
+nucleo-matcher = "0.3"
+unicode-normalization = "0.1"
+libc = "0.2"
+
+# Preview
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "tiff", "webp", "bmp", "ico"] }
+syntect = { version = "5", default-features = false, features = ["default-fancy"] }
+pulldown-cmark = { version = "0.13", default-features = false }
+
+# macOS bindings
+objc2 = "0.6"
+block2 = "0.6"
+objc2-foundation = "0.3"
+objc2-app-kit = "0.3"
+raw-window-handle = "0.6"
+
+[profile.dev]
+opt-level = 0
+
+# Keep dependencies reasonably fast in debug builds (GPUI is slow unoptimized).
+[profile.dev.package."*"]
+opt-level = 1
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

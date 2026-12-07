@@ -1,0 +1,38 @@
+[package]
+name = "notfinder"
+description = "NotFinder: a fast, GPU-rendered file manager for macOS"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "notfinder"
+path = "src/main.rs"
+
+[features]
+# Compile GPUI's Metal shaders at runtime instead of at build time. This lets
+# the app build on machines that only have the Xcode Command Line Tools (no
+# `metal` compiler). Release builds in CI use `--no-default-features` and
+# precompiled shaders.
+default = ["runtime-shaders"]
+runtime-shaders = ["gpui/runtime_shaders"]
+
+[dependencies]
+nf-core.workspace = true
+nf-search.workspace = true
+nf-theme.workspace = true
+nf-macos.workspace = true
+nf-remote.workspace = true
+nf-mtp.workspace = true
+
+gpui.workspace = true
+anyhow.workspace = true
+log.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+futures.workspace = true
+smallvec.workspace = true
+notify.workspace = true
