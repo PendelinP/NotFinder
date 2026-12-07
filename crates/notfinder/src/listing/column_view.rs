@@ -17,6 +17,7 @@ use super::{states, Listing, ListingEvent, LoadState};
 use crate::theme::{ActiveTheme, Colors};
 
 pub const COLUMN_WIDTH: f32 = 230.0;
+const PREVIEW_MIN_WIDTH: f32 = 320.0;
 const ICON_SIZE: f32 = 16.0;
 
 pub(super) fn render(
@@ -43,10 +44,31 @@ pub(super) fn render(
         .overflow_x_scroll()
         .track_scroll(&this.views.columns.hscroll)
         .bg(theme.background)
-        .children(columns);
+        .children(columns)
+        .children(preview_column(this, &theme));
     // A vertical gesture scrolls a column, never the row of columns.
     strip.style().restrict_scroll_to_axis = Some(true);
     strip.into_any_element()
+}
+
+/// The preview column (spec 12 "Column view"): with the Preview feature
+/// on and a local file focused, a last column fills the remaining width
+/// (at least 320 px) with that file's preview, on the sidebar background
+/// with 16 px padding, and the side inspector stays hidden. The preview
+/// module provides the view; until it is wired in here, there is none.
+fn preview_column(this: &Listing, theme: &Colors) -> Option<AnyElement> {
+    let _file = this.focused_entry().filter(|e| !e.is_navigable_dir())?;
+    let preview: Option<AnyElement> = None;
+    preview.map(|view| {
+        div()
+            .flex_1()
+            .min_w(px(PREVIEW_MIN_WIDTH))
+            .h_full()
+            .p(px(16.))
+            .bg(theme.sidebar)
+            .child(view)
+            .into_any_element()
+    })
 }
 
 fn render_column(
