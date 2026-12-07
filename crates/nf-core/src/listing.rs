@@ -61,11 +61,15 @@ impl ListError {
     }
 }
 
+/// A listing holds at most this many entries; the rest is cut off.
+pub const MAX_ENTRIES: usize = 500_000;
+
 /// List the items of `dir`. Hidden items are included; the UI filters them.
 pub fn list_dir(dir: &Path) -> Result<Vec<Entry>, ListError> {
     let read = fs::read_dir(dir).map_err(|e| ListError::from_io(&e))?;
     let raw: Vec<(PathBuf, String)> = read
         .filter_map(|res| res.ok())
+        .take(MAX_ENTRIES)
         .map(|de| (de.path(), de.file_name().to_string_lossy().into_owned()))
         .collect();
 
@@ -97,8 +101,7 @@ fn build_entry(path: PathBuf, name: String, meta: &Metadata, kinds: &KindInterne
     let is_dir = effective.is_dir();
     let is_package = is_dir && extension_of(&name).is_some_and(|ext| kind::is_package_extension(&ext));
     let mode = unix_mode(effective);
-    let is_executable = !is_dir && mode & 0o111 != 0;
-    let kind = kinds.get(&name, is_dir, is_package, is_executable);
+    let kind = kinds.get(&name, is_dir, is_package);
 
     Entry {
         is_hidden: name.starts_with('.') || has_hidden_flag(meta),
@@ -177,15 +180,10 @@ struct KindInterner {
 }
 
 impl KindInterner {
-    fn get(&self, name: &str, is_dir: bool, is_package: bool, is_executable: bool) -> Arc<str> {
-        let label = kind::describe(name, is_dir, is_package, is_executable);
+    fn get(&self, name: &str, is_dir: bool, is_package: bool) -> Arc<str> {
+        let label = kind::describe(name, is_dir, is_package);
         let mut map = self.map.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(found) = map.get(label.as_ref()) {
-            return found.clone();
-        }
-        let arc: Arc<str> = Arc::from(label.as_ref());
-        map.insert(label.into_owned(), arc.clone());
-        arc
+        map.entry(label).or_insert_with_key(|k| Arc::from(k.as_str())).clone()
     }
 }
 
@@ -210,13 +208,13 @@ mod tests {
         assert!(hidden.is_hidden);
         let sub = &entries[1];
         assert!(sub.is_dir && !sub.is_package && sub.size.is_none());
-        assert_eq!(&*sub.kind, "Folder");
+        assert_eq!(&*sub.kind, "Directory");
         let app = &entries[2];
         assert!(app.is_dir && app.is_package);
         assert_eq!(&*app.kind, "Application");
         let txt = &entries[3];
         assert_eq!(txt.size, Some(5));
-        assert_eq!(&*txt.kind, "Plain Text");
+        assert_eq!(&*txt.kind, "Text Document");
         assert!(txt.modified.is_some());
     }
 
@@ -255,8 +253,8 @@ mod tests {
     #[test]
     fn kinds_are_shared() {
         let interner = KindInterner::default();
-        let a = interner.get("a.png", false, false, false);
-        let b = interner.get("b.png", false, false, false);
+        let a = interner.get("a.png", false, false);
+        let b = interner.get("b.png", false, false);
         assert!(Arc::ptr_eq(&a, &b));
     }
 }

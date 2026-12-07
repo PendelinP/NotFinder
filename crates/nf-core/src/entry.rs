@@ -30,7 +30,7 @@ pub struct Entry {
     pub created: Option<SystemTime>,
     /// Unix permission bits (`st_mode & 0o7777`), 0 when unknown.
     pub mode: u32,
-    /// Human-readable kind ("Folder", "PNG image", ...). Shared between
+    /// Human-readable kind ("Directory", "PNG Image", ...). Shared between
     /// entries of the same kind to keep large listings small.
     pub kind: Arc<str>,
 }
@@ -69,7 +69,7 @@ impl Entry {
             modified: None,
             created: None,
             mode: 0o644,
-            kind: Arc::from(if is_dir { "Folder" } else { "Document" }),
+            kind: Arc::from(if is_dir { "Directory" } else { "Document" }),
         }
     }
 }

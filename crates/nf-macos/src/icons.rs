@@ -28,7 +28,11 @@ pub struct IconPixels {
 pub fn icon_for_path(path: &Path, size_px: u32) -> Option<IconPixels> {
     autoreleasepool(|_| {
         let image = NSWorkspace::sharedWorkspace().iconForFile(&NSString::from_str(&path.to_string_lossy()));
-        render(&image, size_px)
+        let pixels = render(&image, size_px);
+        if pixels.is_none() {
+            log::debug!("could not render the icon of {}", path.display());
+        }
+        pixels
     })
 }
 
@@ -87,7 +91,8 @@ fn render(image: &NSImage, size: u32) -> Option<IconPixels> {
 
 /// Convert premultiplied RGBA to straight alpha in place.
 pub fn unpremultiply(rgba: &mut [u8]) {
-    for px in rgba.chunks_exact_mut(4) {
+    let (pixels, _) = rgba.as_chunks_mut::<4>();
+    for px in pixels {
         let a = px[3] as u32;
         if a != 0 && a != 255 {
             for c in &mut px[..3] {
@@ -116,7 +121,7 @@ mod tests {
         let icon = icon_for_path(Path::new("/Applications"), 32).expect("icon");
         assert_eq!((icon.width, icon.height), (32, 32));
         assert_eq!(icon.rgba.len(), 32 * 32 * 4);
-        assert!(icon.rgba.chunks_exact(4).any(|p| p[3] > 0), "icon is fully transparent");
+        assert!(icon.rgba.as_chunks::<4>().0.iter().any(|p| p[3] > 0), "icon is fully transparent");
     }
 
     #[test]

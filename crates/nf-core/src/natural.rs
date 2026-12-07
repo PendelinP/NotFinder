@@ -12,8 +12,12 @@ use std::str::Chars;
 /// 1. Split both names into runs of digits and runs of other characters.
 /// 2. Digit runs compare by numeric value (any length, no overflow).
 /// 3. Other characters compare case-insensitively.
-/// 4. Ties are broken by fewer leading zeros first, then by a plain
-///    case-sensitive comparison so the order is total and stable.
+/// 4. Leading zeros only break ties between otherwise equal names, more
+///    zeros first (`a01` < `a1`, yet `a1b` < `a01c`); after that the exact
+///    original spelling decides, so the order is total and stable.
+///
+/// Characters compare by code point after case folding; accents are not
+/// folded (`é` sorts after `z`), as docs/specs/12-listing-views.md asks.
 pub fn natural_cmp(a: &str, b: &str) -> Ordering {
     let primary = compare_chunks(a, b);
     if primary != Ordering::Equal {
@@ -41,8 +45,8 @@ fn compare_chunks(a: &str, b: &str) -> Ordering {
                         return ord;
                     }
                     if zero_tiebreak == Ordering::Equal {
-                        // "x1" before "x01": fewer leading zeros first.
-                        zero_tiebreak = za.cmp(&zb);
+                        // "x01" before "x1": more leading zeros first.
+                        zero_tiebreak = zb.cmp(&za);
                     }
                 } else {
                     ai.next();
@@ -124,9 +128,15 @@ mod tests {
 
     #[test]
     fn leading_zeros_tiebreak() {
-        assert_eq!(natural_cmp("x1", "x01"), Ordering::Less);
+        assert_eq!(natural_cmp("a01", "a1"), Ordering::Less);
+        assert_eq!(natural_cmp("a1b", "a01c"), Ordering::Less);
         assert_eq!(natural_cmp("x01", "x2"), Ordering::Less);
-        assert_eq!(natural_cmp("x001", "x01"), Ordering::Greater);
+        assert_eq!(natural_cmp("x001", "x01"), Ordering::Less);
+    }
+
+    #[test]
+    fn accents_are_not_folded() {
+        assert_eq!(natural_cmp("é", "z"), Ordering::Greater);
     }
 
     #[test]

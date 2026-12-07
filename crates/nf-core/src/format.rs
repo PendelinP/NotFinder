@@ -1,53 +1,34 @@
-//! Formatting sizes, dates and counts the way Finder shows them.
+//! Formatting sizes, dates and counts (docs/specs/12-listing-views.md,
+//! "Cell contents").
 
 use chrono::{DateTime, Local, NaiveDateTime};
 use std::time::SystemTime;
 
-/// Format a byte count with decimal units (1 KB = 1000 bytes), like Finder.
+/// Format a byte count with decimal units (1 KB = 1000 bytes):
+/// `0 B`, `512 B`, `2.5 KB`, `661.2 KB`, `1.0 GB`.
 pub fn format_size(bytes: u64) -> String {
-    const UNITS: [&str; 6] = ["KB", "MB", "GB", "TB", "PB", "EB"];
-    match bytes {
-        0 => "Zero bytes".to_string(),
-        1 => "1 byte".to_string(),
-        n if n < 1000 => format!("{n} bytes"),
-        n => {
-            let mut value = n as f64 / 1000.0;
-            let mut unit = 0;
-            while value >= 999.95 && unit < UNITS.len() - 1 {
-                value /= 1000.0;
-                unit += 1;
-            }
-            if unit == 0 {
-                // Finder rounds kilobytes to whole numbers.
-                format!("{} KB", value.round() as u64)
-            } else {
-                let text = format!("{value:.1}");
-                let text = text.strip_suffix(".0").unwrap_or(&text);
-                format!("{text} {}", UNITS[unit])
-            }
-        }
+    const UNITS: [&str; 5] = ["KB", "MB", "GB", "TB", "PB"];
+    if bytes < 1000 {
+        return format!("{bytes} B");
     }
+    let mut value = bytes as f64 / 1000.0;
+    let mut unit = 0;
+    while value >= 999.95 && unit < UNITS.len() - 1 {
+        value /= 1000.0;
+        unit += 1;
+    }
+    format!("{value:.1} {}", UNITS[unit])
 }
 
-/// Format a modification date relative to now: "Today at 14:03",
-/// "Yesterday at 09:15", otherwise "7 Dec 2026 at 14:03".
+/// Format a date in local time like `Nov 7, 2026 9:05 AM`.
 pub fn format_date(time: SystemTime) -> String {
     let dt: DateTime<Local> = time.into();
-    format_date_relative(dt.naive_local(), Local::now().naive_local())
+    format_naive_date(dt.naive_local())
 }
 
-/// The pure part of [`format_date`], testable with fixed times.
-pub fn format_date_relative(dt: NaiveDateTime, now: NaiveDateTime) -> String {
-    let day = dt.date();
-    let today = now.date();
-    let time = dt.format("%H:%M");
-    if day == today {
-        format!("Today at {time}")
-    } else if today.pred_opt() == Some(day) {
-        format!("Yesterday at {time}")
-    } else {
-        format!("{} at {time}", dt.format("%-d %b %Y"))
-    }
+/// The pure part of [`format_date`].
+pub fn format_naive_date(dt: NaiveDateTime) -> String {
+    dt.format("%b %-d, %Y %-I:%M %p").to_string()
 }
 
 /// "1 item", "12 items".
@@ -61,7 +42,7 @@ pub fn group_thousands(n: u64) -> String {
     let digits = n.to_string();
     let mut out = String::with_capacity(digits.len() + digits.len() / 3);
     for (i, ch) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i) % 3 == 0 {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
             out.push(',');
         }
         out.push(ch);
@@ -76,30 +57,23 @@ mod tests {
 
     #[test]
     fn sizes() {
-        assert_eq!(format_size(0), "Zero bytes");
-        assert_eq!(format_size(1), "1 byte");
-        assert_eq!(format_size(999), "999 bytes");
-        assert_eq!(format_size(1_000), "1 KB");
-        assert_eq!(format_size(1_499), "1 KB");
-        assert_eq!(format_size(12_345), "12 KB");
-        assert_eq!(format_size(1_234_567), "1.2 MB");
-        assert_eq!(format_size(2_000_000), "2 MB");
-        assert_eq!(format_size(999_999), "1 MB");
-        assert_eq!(format_size(5_500_000_000), "5.5 GB");
-    }
-
-    fn at(y: i32, m: u32, d: u32, h: u32, min: u32) -> NaiveDateTime {
-        NaiveDate::from_ymd_opt(y, m, d).unwrap().and_hms_opt(h, min, 0).unwrap()
+        assert_eq!(format_size(0), "0 B");
+        assert_eq!(format_size(512), "512 B");
+        assert_eq!(format_size(999), "999 B");
+        assert_eq!(format_size(1_000), "1.0 KB");
+        assert_eq!(format_size(2_500), "2.5 KB");
+        assert_eq!(format_size(661_200), "661.2 KB");
+        assert_eq!(format_size(999_999), "1.0 MB");
+        assert_eq!(format_size(1_000_000_000), "1.0 GB");
+        assert_eq!(format_size(5_500_000_000_000), "5.5 TB");
     }
 
     #[test]
     fn dates() {
-        let now = at(2026, 12, 7, 18, 0);
-        assert_eq!(format_date_relative(at(2026, 12, 7, 9, 5), now), "Today at 09:05");
-        assert_eq!(format_date_relative(at(2026, 12, 6, 23, 59), now), "Yesterday at 23:59");
-        assert_eq!(format_date_relative(at(2025, 1, 3, 14, 3), now), "3 Jan 2025 at 14:03");
-        let new_year = at(2027, 1, 1, 0, 30);
-        assert_eq!(format_date_relative(at(2026, 12, 31, 22, 0), new_year), "Yesterday at 22:00");
+        let at = |y, m, d, h, min| NaiveDate::from_ymd_opt(y, m, d).unwrap().and_hms_opt(h, min, 0).unwrap();
+        assert_eq!(format_naive_date(at(2026, 11, 7, 9, 5)), "Nov 7, 2026 9:05 AM");
+        assert_eq!(format_naive_date(at(2026, 12, 24, 0, 30)), "Dec 24, 2026 12:30 AM");
+        assert_eq!(format_naive_date(at(2025, 1, 13, 15, 45)), "Jan 13, 2025 3:45 PM");
     }
 
     #[test]

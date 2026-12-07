@@ -1,4 +1,5 @@
-//! Sorting and filtering a listing into the order shown on screen.
+//! Sorting and filtering a listing into the order shown on screen
+//! (docs/specs/12-listing-views.md, "Sorting").
 
 use std::cmp::Ordering;
 
@@ -9,35 +10,34 @@ use crate::entry::Entry;
 use crate::natural::natural_cmp;
 
 /// What a listing is sorted by. Add a variant here and a comparison arm in
-/// [`compare_key`] to support a new column.
+/// [`compare_key`] to support a new key.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SortKey {
+    /// Folders first, then files, each by name ascending. Has no direction.
     #[default]
+    None,
+    /// Natural name order, folders and files mixed.
     Name,
+    /// By the Kind label, folders and files mixed.
+    Kind,
     DateModified,
     DateCreated,
     Size,
-    Kind,
 }
 
 impl SortKey {
-    /// The direction a column starts in when first clicked (Finder sorts
-    /// dates and sizes newest/largest first).
-    pub fn natural_direction(self) -> SortDirection {
-        match self {
-            SortKey::Name | SortKey::Kind => SortDirection::Ascending,
-            SortKey::DateModified | SortKey::DateCreated | SortKey::Size => SortDirection::Descending,
-        }
-    }
+    pub const ALL: [SortKey; 6] =
+        [SortKey::None, SortKey::Name, SortKey::Kind, SortKey::DateModified, SortKey::DateCreated, SortKey::Size];
 
     pub fn label(self) -> &'static str {
         match self {
+            SortKey::None => "None",
             SortKey::Name => "Name",
+            SortKey::Kind => "Kind",
             SortKey::DateModified => "Date Modified",
             SortKey::DateCreated => "Date Created",
             SortKey::Size => "Size",
-            SortKey::Kind => "Kind",
         }
     }
 }
@@ -57,55 +57,65 @@ impl SortDirection {
             SortDirection::Descending => SortDirection::Ascending,
         }
     }
+
+    /// ▲ or ▼ for column headers and menus.
+    pub fn arrow(self) -> &'static str {
+        match self {
+            SortDirection::Ascending => "▲",
+            SortDirection::Descending => "▼",
+        }
+    }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+/// A tab's sort order. Persisted with the session.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(default)]
 pub struct SortSpec {
     pub key: SortKey,
     pub direction: SortDirection,
-    /// Keep folders above files regardless of key and direction.
-    pub folders_first: bool,
-}
-
-impl Default for SortSpec {
-    fn default() -> Self {
-        SortSpec { key: SortKey::Name, direction: SortDirection::Ascending, folders_first: true }
-    }
 }
 
 impl SortSpec {
-    /// The spec after clicking a column header: the same column flips the
-    /// direction, another column starts in its natural direction.
+    /// The spec after clicking a column header (or choosing a key in the
+    /// Sort By menu): the current key flips its direction, another key starts
+    /// ascending. `None` has no direction.
     pub fn clicked(self, key: SortKey) -> Self {
-        let direction = if self.key == key { self.direction.reversed() } else { key.natural_direction() };
-        SortSpec { key, direction, ..self }
+        if key == SortKey::None {
+            SortSpec::default()
+        } else if self.key == key {
+            SortSpec { key, direction: self.direction.reversed() }
+        } else {
+            SortSpec { key, direction: SortDirection::Ascending }
+        }
     }
 }
 
-/// Compare two entries under `spec`.
-pub fn compare(a: &Entry, b: &Entry, spec: &SortSpec) -> Ordering {
-    if spec.folders_first {
+/// Compare two entries. `folders_first` keeps folders above files for every
+/// key (the "None" key always does).
+pub fn compare(a: &Entry, b: &Entry, spec: &SortSpec, folders_first: bool) -> Ordering {
+    if folders_first || spec.key == SortKey::None {
         let group = b.is_navigable_dir().cmp(&a.is_navigable_dir());
         if group != Ordering::Equal {
             return group;
         }
     }
-    let ord = compare_key(a, b, spec.key).then_with(|| natural_cmp(&a.name, &b.name));
-    match spec.direction {
-        SortDirection::Ascending => ord,
-        SortDirection::Descending => ord.reverse(),
-    }
+    let primary = compare_key(a, b, spec.key);
+    let primary = match spec.direction {
+        SortDirection::Descending if spec.key != SortKey::None => primary.reverse(),
+        _ => primary,
+    };
+    // Ties are always broken by name A→Z, even when descending.
+    primary.then_with(|| natural_cmp(&a.name, &b.name))
 }
 
 fn compare_key(a: &Entry, b: &Entry, key: SortKey) -> Ordering {
     match key {
-        SortKey::Name => Ordering::Equal,
+        SortKey::None | SortKey::Name => natural_cmp(&a.name, &b.name),
+        SortKey::Kind => natural_cmp(&a.kind, &b.kind),
+        // Items without a value sort first when ascending.
         SortKey::DateModified => a.modified.cmp(&b.modified),
         SortKey::DateCreated => a.created.cmp(&b.created),
-        // Folders have no size: they count as smaller than any file.
         SortKey::Size => a.size.cmp(&b.size),
-        SortKey::Kind => natural_cmp(&a.kind, &b.kind),
     }
 }
 
@@ -113,6 +123,7 @@ fn compare_key(a: &Entry, b: &Entry, key: SortKey) -> Ordering {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Arrangement {
     pub sort: SortSpec,
+    pub folders_first: bool,
     pub show_hidden: bool,
 }
 
@@ -129,7 +140,9 @@ pub fn arrange(
             (arrangement.show_hidden || !e.is_hidden) && extra.is_none_or(|f| f(e))
         })
         .collect();
-    let cmp = |a: &u32, b: &u32| compare(&entries[*a as usize], &entries[*b as usize], &arrangement.sort);
+    let cmp = |a: &u32, b: &u32| {
+        compare(&entries[*a as usize], &entries[*b as usize], &arrangement.sort, arrangement.folders_first)
+    };
     if order.len() > 20_000 {
         order.par_sort_by(cmp);
     } else {
@@ -158,57 +171,75 @@ mod tests {
         order.iter().map(|&i| entries[i as usize].name.clone()).collect()
     }
 
-    fn arranged(entries: &[Entry], sort: SortSpec) -> Vec<String> {
-        let order = arrange(entries, &Arrangement { sort, show_hidden: true }, None);
+    fn arranged(entries: &[Entry], sort: SortSpec, folders_first: bool) -> Vec<String> {
+        let order = arrange(entries, &Arrangement { sort, folders_first, show_hidden: true }, None);
         names(entries, &order)
     }
 
+    fn spec(key: SortKey, direction: SortDirection) -> SortSpec {
+        SortSpec { key, direction }
+    }
+
     #[test]
-    fn name_sort_is_natural_with_folders_first() {
+    fn none_is_folders_first_then_natural_names() {
         let entries = vec![file("b10", 1, 1), dir("zeta"), file("b2", 1, 1), dir("Alpha")];
-        assert_eq!(arranged(&entries, SortSpec::default()), vec!["Alpha", "zeta", "b2", "b10"]);
+        assert_eq!(arranged(&entries, SortSpec::default(), false), vec!["Alpha", "zeta", "b2", "b10"]);
+        // None has no direction.
+        let desc = spec(SortKey::None, SortDirection::Descending);
+        assert_eq!(arranged(&entries, desc, false), vec!["Alpha", "zeta", "b2", "b10"]);
     }
 
     #[test]
-    fn folders_first_holds_when_descending() {
+    fn name_mixes_folders_and_files() {
+        let entries = vec![file("b", 1, 1), dir("c"), file("a", 1, 1)];
+        assert_eq!(arranged(&entries, spec(SortKey::Name, SortDirection::Ascending), false), vec!["a", "b", "c"]);
+        assert_eq!(arranged(&entries, spec(SortKey::Name, SortDirection::Descending), false), vec!["c", "b", "a"]);
+    }
+
+    #[test]
+    fn folders_first_option_applies_to_every_key() {
         let entries = vec![file("a", 1, 1), dir("d"), file("c", 1, 1)];
-        let spec = SortSpec { direction: SortDirection::Descending, ..SortSpec::default() };
-        assert_eq!(arranged(&entries, spec), vec!["d", "c", "a"]);
-    }
-
-    #[test]
-    fn folders_mixed_in_when_disabled() {
-        let entries = vec![file("a", 1, 1), dir("b"), file("c", 1, 1)];
-        let spec = SortSpec { folders_first: false, ..SortSpec::default() };
-        assert_eq!(arranged(&entries, spec), vec!["a", "b", "c"]);
+        let desc = spec(SortKey::Name, SortDirection::Descending);
+        assert_eq!(arranged(&entries, desc, true), vec!["d", "c", "a"]);
     }
 
     #[test]
     fn size_and_date() {
         let entries = vec![file("small", 10, 5), file("big", 1000, 50), file("mid", 100, 1)];
-        let by_size = SortSpec { key: SortKey::Size, direction: SortDirection::Descending, folders_first: true };
-        assert_eq!(arranged(&entries, by_size), vec!["big", "mid", "small"]);
-        let by_date = SortSpec { key: SortKey::DateModified, direction: SortDirection::Descending, folders_first: true };
-        assert_eq!(arranged(&entries, by_date), vec!["mid", "small", "big"]);
+        assert_eq!(arranged(&entries, spec(SortKey::Size, SortDirection::Descending), false), vec!["big", "mid", "small"]);
+        assert_eq!(
+            arranged(&entries, spec(SortKey::DateModified, SortDirection::Descending), false),
+            vec!["mid", "small", "big"]
+        );
+    }
+
+    #[test]
+    fn missing_values_first_when_ascending() {
+        let entries = vec![file("f", 5, 1), dir("d")];
+        assert_eq!(arranged(&entries, spec(SortKey::Size, SortDirection::Ascending), false), vec!["d", "f"]);
+    }
+
+    #[test]
+    fn ties_stay_a_to_z_when_descending() {
+        let entries = vec![file("b", 7, 1), file("a", 7, 1), file("c", 9, 1)];
+        assert_eq!(arranged(&entries, spec(SortKey::Size, SortDirection::Descending), false), vec!["c", "a", "b"]);
     }
 
     #[test]
     fn kind_then_name() {
         let mut a = file("z.png", 1, 1);
-        a.kind = "PNG image".into();
+        a.kind = "PNG Image".into();
         let mut b = file("a.txt", 1, 1);
-        b.kind = "Plain Text".into();
+        b.kind = "Text Document".into();
         let mut c = file("b.png", 1, 1);
-        c.kind = "PNG image".into();
-        let spec = SortSpec { key: SortKey::Kind, ..SortSpec::default() };
-        // "Plain Text" sorts before "PNG image" (case-insensitive).
-        assert_eq!(arranged(&[a, b, c], spec), vec!["a.txt", "b.png", "z.png"]);
+        c.kind = "PNG Image".into();
+        assert_eq!(arranged(&[a, b, c], spec(SortKey::Kind, SortDirection::Ascending), false), vec!["b.png", "z.png", "a.txt"]);
     }
 
     #[test]
     fn hidden_files_are_filtered() {
         let entries = vec![file(".secret", 1, 1), file("visible", 1, 1)];
-        let order = arrange(&entries, &Arrangement { sort: SortSpec::default(), show_hidden: false }, None);
+        let order = arrange(&entries, &Arrangement::default(), None);
         assert_eq!(names(&entries, &order), vec!["visible"]);
     }
 
@@ -222,19 +253,20 @@ mod tests {
 
     #[test]
     fn header_clicks() {
-        let spec = SortSpec::default();
-        let again = spec.clicked(SortKey::Name);
-        assert_eq!(again.direction, SortDirection::Descending);
-        let date = again.clicked(SortKey::DateModified);
-        assert_eq!(date.key, SortKey::DateModified);
-        assert_eq!(date.direction, SortDirection::Descending);
-        assert!(date.folders_first);
+        let start = SortSpec::default();
+        let name = start.clicked(SortKey::Name);
+        assert_eq!(name, spec(SortKey::Name, SortDirection::Ascending));
+        let flipped = name.clicked(SortKey::Name);
+        assert_eq!(flipped.direction, SortDirection::Descending);
+        let date = flipped.clicked(SortKey::DateModified);
+        assert_eq!(date, spec(SortKey::DateModified, SortDirection::Ascending));
+        assert_eq!(date.clicked(SortKey::None), SortSpec::default());
     }
 
     #[test]
     fn large_listing_sorts_in_parallel() {
         let entries: Vec<Entry> = (0..50_000).rev().map(|i| file(&format!("f{i}"), i, 0)).collect();
-        let order = arrange(&entries, &Arrangement { sort: SortSpec::default(), show_hidden: true }, None);
+        let order = arrange(&entries, &Arrangement { show_hidden: true, ..Default::default() }, None);
         assert_eq!(entries[order[0] as usize].name, "f0");
         assert_eq!(entries[order[49_999] as usize].name, "f49999");
     }

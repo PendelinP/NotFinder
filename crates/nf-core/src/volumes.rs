@@ -20,6 +20,9 @@ pub struct VolumesDirItem {
     pub name: String,
     /// The item is a symlink that resolves to `/` (the boot volume's alias).
     pub links_to_root: bool,
+    /// The mount is flagged `nobrowse` (installer images, simulator
+    /// runtimes, ...), which Finder hides too.
+    pub no_browse: bool,
 }
 
 /// List mounted volumes. Blocks on the file system: call it off the UI thread.
@@ -32,7 +35,8 @@ pub fn list_volumes() -> Vec<Volume> {
                 let path = e.path();
                 let is_link = e.file_type().map(|t| t.is_symlink()).unwrap_or(false);
                 let links_to_root = is_link && fs::canonicalize(&path).map(|p| p == Path::new("/")).unwrap_or(false);
-                VolumesDirItem { name: e.file_name().to_string_lossy().into_owned(), links_to_root }
+                let no_browse = !links_to_root && is_no_browse(&path);
+                VolumesDirItem { name: e.file_name().to_string_lossy().into_owned(), links_to_root, no_browse }
             })
             .collect(),
         Err(err) => {
@@ -41,6 +45,24 @@ pub fn list_volumes() -> Vec<Volume> {
         }
     };
     volumes_from_items(root, items)
+}
+
+#[cfg(target_os = "macos")]
+fn is_no_browse(path: &Path) -> bool {
+    use std::ffi::CString;
+    use std::os::unix::ffi::OsStrExt;
+    let Ok(cpath) = CString::new(path.as_os_str().as_bytes()) else {
+        return false;
+    };
+    // SAFETY: `cpath` is NUL-terminated and `buf` is a valid out-parameter.
+    let mut buf: libc::statfs = unsafe { std::mem::zeroed() };
+    let rc = unsafe { libc::statfs(cpath.as_ptr(), &mut buf) };
+    rc == 0 && (buf.f_flags & libc::MNT_DONTBROWSE as u32) != 0
+}
+
+#[cfg(not(target_os = "macos"))]
+fn is_no_browse(_path: &Path) -> bool {
+    false
 }
 
 /// Turn the items of `/Volumes` into the volume list: the boot volume first
@@ -54,7 +76,7 @@ pub fn volumes_from_items(volumes_dir: &Path, items: Vec<VolumesDirItem>) -> Vec
         .unwrap_or_else(|| DEFAULT_BOOT_NAME.to_string());
     let mut others: Vec<Volume> = items
         .into_iter()
-        .filter(|i| !i.links_to_root && !i.name.starts_with('.'))
+        .filter(|i| !i.links_to_root && !i.no_browse && !i.name.starts_with('.'))
         .map(|i| Volume { path: volumes_dir.join(&i.name), name: i.name, is_boot: false })
         .collect();
     others.sort_by(|a, b| crate::natural::natural_cmp(&a.name, &b.name));
@@ -68,7 +90,7 @@ mod tests {
     use super::*;
 
     fn item(name: &str, links_to_root: bool) -> VolumesDirItem {
-        VolumesDirItem { name: name.to_string(), links_to_root }
+        VolumesDirItem { name: name.to_string(), links_to_root, no_browse: false }
     }
 
     #[test]
@@ -82,6 +104,15 @@ mod tests {
         assert!(vols[0].is_boot);
         assert_eq!(vols[0].path, PathBuf::from("/"));
         assert_eq!(vols[1].path, PathBuf::from("/Volumes/Backup"));
+    }
+
+    #[test]
+    fn no_browse_mounts_are_hidden() {
+        let mut sim = item("iOS Simulator", false);
+        sim.no_browse = true;
+        let vols = volumes_from_items(Path::new("/Volumes"), vec![sim, item("USB", false)]);
+        assert_eq!(vols.len(), 2);
+        assert_eq!(vols[1].name, "USB");
     }
 
     #[test]

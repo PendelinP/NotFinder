@@ -45,8 +45,8 @@ mod tests {
     #[test]
     fn text_is_readable_on_background() {
         for theme in builtin() {
-            let bg = theme.colors.background.luminance();
-            let fg = theme.colors.text.luminance();
+            let bg = theme.palette.background.luminance();
+            let fg = theme.palette.text.luminance();
             assert!((bg - fg).abs() > 0.5, "{} has low contrast", theme.name);
             assert_eq!(theme.is_dark(), bg < 0.5, "{} appearance mismatch", theme.name);
         }

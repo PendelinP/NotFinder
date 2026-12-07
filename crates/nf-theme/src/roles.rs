@@ -1,0 +1,158 @@
+//! Named UI roles derived from a [`Palette`]. Views use these names; adding
+//! a role means adding a field here and its derivation in one place.
+
+use crate::color::Rgba;
+use crate::palette::Palette;
+use crate::theme::Appearance;
+
+/// Fixed, non-theme colors (docs/specs/33-themes.md §1).
+pub mod fixed {
+    use crate::color::Rgba;
+    pub const ON_ACCENT: Rgba = Rgba::hex(0xffffff);
+    pub const ERROR: Rgba = Rgba::hex(0xef4444);
+    pub const DESTRUCTIVE_HOVER: Rgba = Rgba::hex(0xd9544f);
+    pub const PALETTE_BACKDROP: Rgba = Rgba::hexa(0x00000033);
+    pub const MODAL_BACKDROP: Rgba = Rgba::hexa(0x00000066);
+    pub const SHADOW: Rgba = Rgba::hexa(0x00000059);
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ThemeColors {
+    pub appearance: Appearance,
+
+    // Window
+    pub background: Rgba,
+    pub title_strip: Rgba,
+    pub surface: Rgba,
+    pub hover: Rgba,
+    pub pressed: Rgba,
+    pub border: Rgba,
+    pub border_strong: Rgba,
+    pub shadow: Rgba,
+    pub modal_backdrop: Rgba,
+    pub palette_backdrop: Rgba,
+
+    // Text
+    pub text: Rgba,
+    pub text_muted: Rgba,
+    pub text_dim: Rgba,
+    pub accent: Rgba,
+    pub on_accent: Rgba,
+    pub error: Rgba,
+    pub destructive_hover: Rgba,
+    /// Drop targets and similar accent tints (~16 %).
+    pub accent_tint: Rgba,
+    /// Text selection highlight (~40 % accent).
+    pub text_selection: Rgba,
+
+    // Sidebar
+    pub sidebar: Rgba,
+    pub sidebar_text: Rgba,
+    pub sidebar_heading: Rgba,
+    pub sidebar_hover: Rgba,
+    pub sidebar_current: Rgba,
+    pub sidebar_current_text: Rgba,
+
+    // Tabs
+    pub tab_bar: Rgba,
+    pub tab_active: Rgba,
+    pub tab_text: Rgba,
+    pub tab_text_active: Rgba,
+    pub tab_hover: Rgba,
+
+    // Listing
+    pub header_text: Rgba,
+    pub header_text_active: Rgba,
+    pub row_hover: Rgba,
+    pub row_selected: Rgba,
+    /// Text on selected rows; `None` keeps the normal colors.
+    pub row_selected_text: Option<Rgba>,
+    pub folder_name: Rgba,
+    pub file_name: Rgba,
+
+    // Status bar and banners
+    pub status_bar: Rgba,
+    pub status_text: Rgba,
+    pub notice_banner: Rgba,
+    pub error_banner: Rgba,
+
+    // Scrollbars
+    pub scrollbar_thumb: Rgba,
+    pub scrollbar_thumb_hover: Rgba,
+    pub scrollbar_thumb_active: Rgba,
+}
+
+impl ThemeColors {
+    pub fn derive(p: &Palette, appearance: Appearance) -> Self {
+        ThemeColors {
+            appearance,
+            background: p.background,
+            title_strip: p.background,
+            surface: p.surface,
+            hover: p.hover,
+            pressed: p.selected,
+            border: p.border,
+            border_strong: p.strong_border,
+            shadow: fixed::SHADOW,
+            modal_backdrop: fixed::MODAL_BACKDROP,
+            palette_backdrop: fixed::PALETTE_BACKDROP,
+
+            text: p.text,
+            text_muted: p.muted_text,
+            text_dim: p.dim_text,
+            accent: p.accent,
+            on_accent: fixed::ON_ACCENT,
+            error: fixed::ERROR,
+            destructive_hover: fixed::DESTRUCTIVE_HOVER,
+            accent_tint: p.accent.alpha(0.16),
+            text_selection: p.accent.alpha(0.4),
+
+            sidebar: p.sidebar,
+            sidebar_text: p.muted_text,
+            sidebar_heading: p.dim_text,
+            sidebar_hover: p.hover,
+            sidebar_current: p.surface,
+            sidebar_current_text: p.text,
+
+            tab_bar: p.sidebar,
+            tab_active: p.surface,
+            tab_text: p.muted_text,
+            tab_text_active: p.text,
+            tab_hover: p.hover,
+
+            header_text: p.dim_text,
+            header_text_active: p.text,
+            row_hover: p.hover,
+            row_selected: p.selected,
+            row_selected_text: None,
+            folder_name: p.accent,
+            file_name: p.text,
+
+            status_bar: p.background,
+            status_text: p.muted_text,
+            notice_banner: p.accent,
+            error_banner: fixed::ERROR,
+
+            scrollbar_thumb: p.text.alpha(0.2),
+            scrollbar_thumb_hover: p.text.alpha(0.33),
+            scrollbar_thumb_active: p.text.alpha(0.4),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::presets;
+
+    #[test]
+    fn derived_roles_follow_the_palette() {
+        let theme = presets::by_name(presets::DEFAULT).unwrap();
+        let c = theme.colors();
+        assert_eq!(c.folder_name, theme.palette.accent);
+        assert_eq!(c.tab_bar, theme.palette.sidebar);
+        assert_eq!(c.row_selected, theme.palette.selected);
+        assert_eq!(c.scrollbar_thumb.a, 51);
+        assert_eq!(c.error, Rgba::hex(0xef4444));
+    }
+}
