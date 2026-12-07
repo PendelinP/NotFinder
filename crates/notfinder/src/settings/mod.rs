@@ -11,6 +11,7 @@
 
 mod capture;
 mod customization;
+mod devtools;
 mod general;
 mod keybinds;
 pub mod shortcuts;
@@ -131,6 +132,7 @@ impl SettingsView {
     /// Developer tool: `NF_SETTINGS_PAGE=customization:2` opens Settings on
     /// that page (and section number), for screenshots and smoke tests.
     fn open_requested_page(&mut self) {
+        self.capture = devtools::requested_state();
         let Ok(request) = std::env::var("NF_SETTINGS_PAGE") else {
             return;
         };
@@ -343,6 +345,7 @@ fn swallow_file_commands(element: Stateful<Div>) -> Stateful<Div> {
 impl Render for SettingsView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.window = Some(window.window_handle());
+        devtools::run_if_requested(cx);
         if self.blur.is_none() {
             self.blur = Some(cx.on_blur(&self.focus_handle, window, |this, _, cx| {
                 this.cancel_capture(cx)

@@ -609,6 +609,7 @@ pub fn render(
         update_card(cx),
         developer_card(cx),
         div()
+            .flex()
             .child(
                 widgets::destructive_button(
                     "settings-reset-general",

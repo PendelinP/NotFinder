@@ -40,7 +40,7 @@ fn preset_card(
                 .gap(px(4.))
                 .children(
                     [p.sidebar, p.surface, p.accent, p.text]
-                        .map(|c| widgets::color_dot(c, 14., &theme)),
+                        .map(|c| widgets::color_dot(c, 14., to_hsla(p.strong_border))),
                 )
                 .children(mode_label.map(|label| {
                     div()

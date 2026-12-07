@@ -23,6 +23,7 @@ fn sample_menu(cx: &App) -> impl IntoElement {
             .child(label)
     };
     div()
+        .flex_none()
         .min_w(px(200.))
         .py(px(4.))
         .flex()
@@ -77,6 +78,7 @@ pub fn render(view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyEle
         .child(
             div()
                 .flex_1()
+                .min_w_0()
                 .text_size(px(12.))
                 .text_color(theme.text_muted)
                 .child(

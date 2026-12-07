@@ -27,7 +27,7 @@ fn upload_background(cx: &mut App) {
             .background_executor()
             .spawn(async move {
                 image::open(&source)?;
-                Ok::<_, anyhow::Error>(app_theme::store_icon_image(&source)?)
+                app_theme::store_icon_image(&source)
             })
             .await
             .map_err(|e| {
@@ -73,6 +73,7 @@ pub fn render_app_icon(
         .child(
             div()
                 .flex_1()
+                .min_w_0()
                 .flex()
                 .flex_col()
                 .gap(px(8.))

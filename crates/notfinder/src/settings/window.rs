@@ -3,8 +3,9 @@
 //! Pressing ⌘, again focuses what is already open.
 
 use gpui::{
-    prelude::*, px, size, App, AppContext, Bounds, Entity, FocusHandle, Focusable, Global,
-    TitlebarOptions, WeakEntity, Window, WindowBounds, WindowHandle, WindowKind, WindowOptions,
+    prelude::*, px, size, AnyWindowHandle, App, AppContext, Bounds, Entity, FocusHandle, Focusable,
+    Global, TitlebarOptions, WeakEntity, Window, WindowBounds, WindowHandle, WindowKind,
+    WindowOptions,
 };
 
 use super::SettingsView;
@@ -102,6 +103,32 @@ pub fn open_window(cx: &mut App) {
             cx.activate(true);
         }
         Err(e) => log::error!("can't open the Settings window: {e:#}"),
+    }
+}
+
+/// The Settings window's view, else the Settings tab's view, with the
+/// window it is drawn in.
+pub(super) fn current_view(cx: &App) -> Option<(Entity<SettingsView>, AnyWindowHandle)> {
+    if let Some(handle) = cx.try_global::<SettingsWindow>().and_then(|g| g.0) {
+        if let Ok(view) = handle.entity(cx) {
+            return Some((view, handle.into()));
+        }
+    }
+    let view = cx
+        .try_global::<TabView>()
+        .and_then(|g| g.0.as_ref())
+        .and_then(WeakEntity::upgrade)?;
+    let window = view.read(cx).window?;
+    Some((view, window))
+}
+
+/// Close the Settings window, if it is open.
+pub(super) fn close_window(cx: &mut App) {
+    if let Some(handle) = cx.try_global::<SettingsWindow>().and_then(|g| g.0) {
+        handle
+            .update(cx, |_, window, _| window.remove_window())
+            .ok();
+        cx.set_global(SettingsWindow(None));
     }
 }
 

@@ -81,17 +81,15 @@ pub fn is_background(px: [u8; 4]) -> bool {
 /// `color` scaled by its brightness relative to the brightest background
 /// pixel (so the artwork's gradient is kept), with its own alpha.
 pub fn recolor(rgba: &mut [u8], color: Rgba) {
-    let reference = rgba
-        .chunks_exact(4)
-        .filter(|px| is_background([px[0], px[1], px[2], px[3]]))
+    let pixels = rgba.as_chunks_mut::<4>().0;
+    let reference = pixels
+        .iter()
+        .filter(|px| is_background(**px))
         .map(|px| px[0].max(px[1]).max(px[2]))
         .max()
         .unwrap_or(255)
         .max(1) as f32;
-    for px in rgba.chunks_exact_mut(4) {
-        if !is_background([px[0], px[1], px[2], px[3]]) {
-            continue;
-        }
+    for px in pixels.iter_mut().filter(|px| is_background(**px)) {
         let k = (px[0].max(px[1]).max(px[2]) as f32 / reference).min(1.0);
         px[0] = (color.r as f32 * k).round() as u8;
         px[1] = (color.g as f32 * k).round() as u8;
@@ -102,11 +100,10 @@ pub fn recolor(rgba: &mut [u8], color: Rgba) {
 /// Fill the background of `base` with the pixel at the same position of
 /// `image` (same size, already scaled to cover), keeping `base`'s alpha.
 pub fn fill_with_image(base: &mut [u8], image: &[u8]) {
-    for (px, src) in base.chunks_exact_mut(4).zip(image.chunks_exact(4)) {
-        if is_background([px[0], px[1], px[2], px[3]]) {
-            px[0] = src[0];
-            px[1] = src[1];
-            px[2] = src[2];
+    let sources = image.as_chunks::<4>().0;
+    for (px, src) in base.as_chunks_mut::<4>().0.iter_mut().zip(sources) {
+        if is_background(*px) {
+            px[..3].copy_from_slice(&src[..3]);
         }
     }
 }

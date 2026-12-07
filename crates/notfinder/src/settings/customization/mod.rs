@@ -40,6 +40,7 @@ pub fn render(
         icons::render_app_icon(view, window, cx),
         icons::render_icon_pack(view, cx),
         div()
+            .flex()
             .child(
                 widgets::destructive_button(
                     "settings-reset-customization",

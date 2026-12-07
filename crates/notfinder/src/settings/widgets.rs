@@ -3,7 +3,7 @@
 //! fields and the swatch grid. They only draw; callers attach listeners.
 
 use gpui::{
-    div, prelude::*, px, AnyElement, App, Div, ElementId, FontWeight, SharedString, Stateful,
+    div, prelude::*, px, AnyElement, App, Div, ElementId, FontWeight, Hsla, SharedString, Stateful,
 };
 use nf_theme::Rgba;
 
@@ -270,15 +270,15 @@ pub fn destructive_button(
         .child(label.into())
 }
 
-/// A small coloured square for previews.
-pub fn color_dot(color: Rgba, size: f32, theme: &Colors) -> Div {
+/// A small coloured dot for previews, outlined in `outline`.
+pub fn color_dot(color: Rgba, size: f32, outline: Hsla) -> Div {
     div()
         .size(px(size))
         .flex_none()
         .rounded_full()
         .bg(to_hsla(color))
         .border_1()
-        .border_color(theme.border)
+        .border_color(outline)
 }
 
 /// The `#rrggbb` field. While editing it shows the typed digits with a
@@ -311,7 +311,7 @@ pub fn hex_field(
         .border_1()
         .border_color(border)
         .cursor_text()
-        .child(color_dot(value, 12., theme))
+        .child(color_dot(value, 12., theme.border_strong))
         .child(
             div()
                 .font_family("Menlo")

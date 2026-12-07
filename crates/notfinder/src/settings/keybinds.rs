@@ -268,6 +268,7 @@ pub fn render(
     }
     blocks.push(
         div()
+            .flex()
             .child(
                 widgets::destructive_button(
                     "settings-reset-keys",
