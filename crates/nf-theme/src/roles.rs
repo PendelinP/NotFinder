@@ -1,9 +1,8 @@
-//! Named UI roles derived from a [`Palette`]. Views use these names; adding
+//! Named UI roles derived from a [`crate::Palette`]. Views use these names; adding
 //! a role means adding a field here and its derivation in one place.
 
 use crate::color::Rgba;
-use crate::palette::Palette;
-use crate::theme::Appearance;
+use crate::theme::{Appearance, Theme};
 
 /// Fixed, non-theme colors (docs/specs/33-themes.md §1).
 pub mod fixed {
@@ -64,9 +63,11 @@ pub struct ThemeColors {
     pub header_text: Rgba,
     pub header_text_active: Rgba,
     pub row_hover: Rgba,
+    /// Selected items in the list, icon, column and gallery views (F15/F16).
     pub row_selected: Rgba,
     /// Text on selected rows; `None` keeps the normal colors.
     pub row_selected_text: Option<Rgba>,
+    /// Folder names: the normal text colour, like files (F06).
     pub folder_name: Rgba,
     pub file_name: Rgba,
 
@@ -83,9 +84,10 @@ pub struct ThemeColors {
 }
 
 impl ThemeColors {
-    pub fn derive(p: &Palette, appearance: Appearance) -> Self {
+    pub fn derive(theme: &Theme) -> Self {
+        let p = &theme.palette;
         ThemeColors {
-            appearance,
+            appearance: theme.appearance(),
             background: p.background,
             title_strip: p.background,
             surface: p.surface,
@@ -123,9 +125,9 @@ impl ThemeColors {
             header_text: p.dim_text,
             header_text_active: p.text,
             row_hover: p.hover,
-            row_selected: p.selected,
-            row_selected_text: None,
-            folder_name: p.accent,
+            row_selected: theme.effective_row_selected(),
+            row_selected_text: theme.row_selected_text,
+            folder_name: p.text,
             file_name: p.text,
 
             status_bar: p.background,
@@ -149,10 +151,33 @@ mod tests {
     fn derived_roles_follow_the_palette() {
         let theme = presets::by_name(presets::DEFAULT).unwrap();
         let c = theme.colors();
-        assert_eq!(c.folder_name, theme.palette.accent);
+        assert_eq!(c.folder_name, c.file_name);
         assert_eq!(c.tab_bar, theme.palette.sidebar);
         assert_eq!(c.row_selected, theme.palette.selected);
+        assert_eq!(c.row_selected_text, None);
         assert_eq!(c.scrollbar_thumb.a, 51);
         assert_eq!(c.error, Rgba::hex(0xef4444));
+    }
+
+    #[test]
+    fn finder_presets_select_in_blue_with_white_text() {
+        for name in ["Finder Light", "Finder Dark"] {
+            let c = presets::by_name(name).unwrap().colors();
+            assert_eq!(c.row_selected_text, Some(Rgba::hex(0xffffff)), "{name}");
+            assert_ne!(c.row_selected, c.row_hover, "{name}");
+            // Unselected rows keep the normal colours.
+            assert_eq!(c.file_name, c.text, "{name}");
+            assert_eq!(c.folder_name, c.text, "{name}");
+        }
+    }
+
+    #[test]
+    fn generated_presets_select_in_explorer_blue() {
+        let light = presets::by_name("Mint").unwrap().colors();
+        assert_eq!(light.row_selected, Rgba::hex(0xcce8ff));
+        assert_eq!(light.row_selected_text, None);
+        let dark = presets::by_name("Dracula").unwrap().colors();
+        assert_eq!(dark.row_selected, Rgba::hex(0x264f78));
+        assert_eq!(dark.row_selected_text, None);
     }
 }

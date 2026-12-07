@@ -1,51 +1,50 @@
-//! Persisting the current theme as `theme.json`.
+//! Reading and writing `theme.json` (see [`Customization`]).
 
 use std::fs;
 use std::io;
 use std::path::Path;
 
-use crate::theme::Theme;
+use crate::customization::Customization;
 
-/// Load the theme. A missing file gives `Ok(None)`; an unreadable or
-/// incomplete file is an error so the caller can log it and fall back to
-/// the default theme.
-pub fn load(path: &Path) -> Result<Option<Theme>, LoadError> {
+/// What loading found.
+pub struct Loaded {
+    pub customization: Customization,
+    /// Set when (part of) the file was unreadable and defaults were used;
+    /// the caller logs it.
+    pub problem: Option<String>,
+}
+
+/// Load `theme.json`. A missing file gives the defaults without a problem;
+/// a broken or partly broken file falls back per part.
+pub fn load(path: &Path) -> Loaded {
     match fs::read_to_string(path) {
-        Ok(text) => serde_json::from_str(&text)
-            .map(Some)
-            .map_err(LoadError::Parse),
-        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(LoadError::Io(e)),
+        Ok(text) => {
+            let (customization, problem) = Customization::from_json(&text);
+            Loaded {
+                customization,
+                problem,
+            }
+        }
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Loaded {
+            customization: Customization::default(),
+            problem: None,
+        },
+        Err(e) => Loaded {
+            customization: Customization::default(),
+            problem: Some(format!("can't read the theme file: {e}")),
+        },
     }
 }
 
-/// Write the theme atomically (temp file + rename).
-pub fn save(path: &Path, theme: &Theme) -> io::Result<()> {
-    let json = serde_json::to_string_pretty(theme).map_err(io::Error::other)?;
+/// Write `theme.json` atomically (temp file + rename). Blocks.
+pub fn save(path: &Path, customization: &Customization) -> io::Result<()> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)?;
     }
     let tmp = path.with_extension("json.tmp");
-    fs::write(&tmp, json)?;
+    fs::write(&tmp, customization.to_json())?;
     fs::rename(&tmp, path)
 }
-
-#[derive(Debug)]
-pub enum LoadError {
-    Io(io::Error),
-    Parse(serde_json::Error),
-}
-
-impl std::fmt::Display for LoadError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            LoadError::Io(e) => write!(f, "can't read theme file: {e}"),
-            LoadError::Parse(e) => write!(f, "broken theme file: {e}"),
-        }
-    }
-}
-
-impl std::error::Error for LoadError {}
 
 #[cfg(test)]
 mod tests {
@@ -56,12 +55,20 @@ mod tests {
     fn save_and_load() {
         let dir = std::env::temp_dir().join(format!("nf-theme-test-{}", std::process::id()));
         let path = dir.join("theme.json");
-        let theme = presets::by_name(presets::notfinder_light::NAME).unwrap();
-        save(&path, &theme).unwrap();
-        assert_eq!(load(&path).unwrap(), Some(theme));
+        let mut custom = Customization::default();
+        custom.set_theme(presets::by_name("Catppuccin Latte").unwrap());
+        save(&path, &custom).unwrap();
+        let loaded = load(&path);
+        assert!(loaded.problem.is_none());
+        assert_eq!(loaded.customization, custom);
+
         fs::write(&path, "{ not json").unwrap();
-        assert!(load(&path).is_err());
-        assert_eq!(load(&dir.join("missing.json")).unwrap(), None);
+        let loaded = load(&path);
+        assert!(loaded.problem.is_some());
+        assert_eq!(loaded.customization, Customization::default());
+
+        let missing = load(&dir.join("missing.json"));
+        assert!(missing.problem.is_none());
         let _ = fs::remove_dir_all(dir);
     }
 }

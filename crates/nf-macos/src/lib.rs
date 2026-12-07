@@ -1,5 +1,8 @@
 //! Safe wrappers around macOS APIs. No UI code. See docs/ARCHITECTURE.md.
 
+pub mod about;
+pub mod default_handler;
+pub mod dock_icon;
 pub mod icons;
 pub mod workspace;
 
