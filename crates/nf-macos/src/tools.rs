@@ -19,11 +19,12 @@ pub fn codesign_details(path: &Path) -> Option<(String, bool)> {
     Some((text, output.status.success()))
 }
 
-/// Spotlight metadata for `attributes` of `path`, as `mdls` prints it. If
-/// Spotlight hasn't indexed the file (temporary folders, some volumes),
-/// the importer is run directly (`mdimport -t -d2`), which prints every
-/// attribute in a similar form. Returns the raw text.
-pub fn spotlight_metadata(path: &Path, attributes: &[&str]) -> String {
+/// Spotlight metadata for `attributes` of a media file, as `mdls` prints
+/// it. If Spotlight hasn't indexed the file (temporary folders, some
+/// volumes: no duration known), the importer is run directly (`mdimport -t
+/// -d2`), which prints every attribute in a similar form. Returns the raw
+/// text.
+pub fn media_metadata(path: &Path, attributes: &[&str]) -> String {
     let mut mdls = Command::new("/usr/bin/mdls");
     for name in attributes {
         mdls.arg("-name").arg(name);
@@ -35,9 +36,11 @@ pub fn spotlight_metadata(path: &Path, attributes: &[&str]) -> String {
         .output()
         .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
         .unwrap_or_default();
-    let known = indexed
-        .lines()
-        .any(|line| line.contains('=') && !line.trim_end().ends_with("(null)"));
+    // Unindexed files still get a few file-system attributes (the title
+    // falls back to the file name), so require the duration.
+    let known = indexed.lines().any(|line| {
+        line.starts_with("kMDItemDurationSeconds") && !line.trim_end().ends_with("(null)")
+    });
     if known {
         return indexed;
     }

@@ -45,16 +45,18 @@ impl MediaDetails {
         self == &MediaDetails::default()
     }
 
-    /// Parse `mdls` or `mdimport -t -d2` output.
-    pub fn parse(text: &str) -> MediaDetails {
+    /// Parse `mdls` or `mdimport -t -d2` output. `file_size` (bytes) helps
+    /// to read the bit rate, which Spotlight reports in kbps for some files
+    /// and in bits per second for others.
+    pub fn parse(text: &str, file_size: Option<u64>) -> MediaDetails {
         let values = parse_values(text);
         let first = |key: &str| values.get(key).and_then(|v| v.first()).cloned();
         let number = |key: &str| first(key).and_then(|v| v.parse::<f64>().ok());
-        // kMDItemTotalBitRate is in kbps; kMDItemAudioBitRate in bits/s.
-        let bit_rate_kbps = number("kMDItemTotalBitRate")
-            .filter(|&v| v > 0.0)
-            .or_else(|| number("kMDItemAudioBitRate").map(|bps| bps / 1000.0))
+        let duration = number("kMDItemDurationSeconds").filter(|&d| d > 0.0);
+        let raw_rate = number("kMDItemTotalBitRate")
+            .or_else(|| number("kMDItemAudioBitRate"))
             .filter(|&v| v > 0.0);
+        let bit_rate_kbps = raw_rate.map(|raw| bit_rate_kbps(raw, file_size, duration));
         MediaDetails {
             title: first("kMDItemTitle"),
             artist: values
@@ -62,7 +64,7 @@ impl MediaDetails {
                 .filter(|v| !v.is_empty())
                 .map(|v| v.join(", ")),
             album: first("kMDItemAlbum"),
-            duration: number("kMDItemDurationSeconds").filter(|&d| d > 0.0),
+            duration,
             width: number("kMDItemPixelWidth")
                 .map(|v| v as u32)
                 .filter(|&v| v > 0),
@@ -108,6 +110,25 @@ impl MediaDetails {
         push("Sample rate", self.sample_rate.map(format::sample_rate));
         push("Channels", self.channels.map(format::channels));
         rows
+    }
+}
+
+/// A Spotlight bit rate in kbps. The raw value is either kbps or bits per
+/// second; with the file size and duration the closer reading wins,
+/// otherwise values from 20,000 up are taken as bits per second.
+pub fn bit_rate_kbps(raw: f64, file_size: Option<u64>, duration: Option<f64>) -> f64 {
+    match (file_size, duration) {
+        (Some(size), Some(secs)) if size > 0 && secs > 0.0 => {
+            let expected = size as f64 * 8.0 / secs / 1000.0;
+            let distance = |kbps: f64| (kbps / expected).ln().abs();
+            if distance(raw / 1000.0) < distance(raw) {
+                raw / 1000.0
+            } else {
+                raw
+            }
+        }
+        _ if raw >= 20_000.0 => raw / 1000.0,
+        _ => raw,
     }
 }
 
@@ -240,7 +261,7 @@ kMDItemTotalBitRate      = (null)
 
     #[test]
     fn parses_mdls() {
-        let d = MediaDetails::parse(MDLS);
+        let d = MediaDetails::parse(MDLS, None);
         assert_eq!(d.title.as_deref(), Some("Song \"One\""));
         assert_eq!(d.artist.as_deref(), Some("The Band, Guest"));
         assert_eq!(d.album.as_deref(), Some("Greatest Hits"));
@@ -268,7 +289,7 @@ kMDItemTotalBitRate      = (null)
 
     #[test]
     fn parses_mdimport() {
-        let d = MediaDetails::parse(MDIMPORT);
+        let d = MediaDetails::parse(MDIMPORT, Some(804_506));
         assert_eq!(d.title.as_deref(), Some("Café"));
         assert_eq!(d.duration.map(|d| d.round()), Some(9.0));
         assert_eq!((d.width, d.height), (Some(512), Some(280)));
@@ -280,8 +301,18 @@ kMDItemTotalBitRate      = (null)
     }
 
     #[test]
+    fn bit_rate_units() {
+        // 804.5 KB over 9.25 s is about 696 kbps.
+        assert_eq!(bit_rate_kbps(685.0, Some(804_506), Some(9.25)), 685.0);
+        // 15.7 KB over 1.65 s is about 76 kbps: 54,529 is bits per second.
+        assert_eq!(bit_rate_kbps(54_529.0, Some(15_729), Some(1.65)), 54.529);
+        assert_eq!(bit_rate_kbps(320_000.0, None, None), 320.0);
+        assert_eq!(bit_rate_kbps(685.0, None, None), 685.0);
+    }
+
+    #[test]
     fn empty_when_unknown() {
-        let d = MediaDetails::parse("kMDItemTitle = (null)\nkMDItemCodecs = (null)\n");
+        let d = MediaDetails::parse("kMDItemTitle = (null)\nkMDItemCodecs = (null)\n", None);
         assert!(d.is_empty());
         assert!(d.rows().is_empty());
     }

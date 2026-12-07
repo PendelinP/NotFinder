@@ -131,3 +131,38 @@ pub fn path_icon(path: &Path, cx: &mut App) -> Option<Arc<RenderImage>> {
 pub fn folder_icon(cx: &App) -> Option<Arc<RenderImage>> {
     generic(&IconKey::Folder, cx)
 }
+
+/// The generic document icon at 16 pt.
+pub fn document_icon(cx: &App) -> Option<Arc<RenderImage>> {
+    generic(&IconKey::Document, cx)
+}
+
+/// The icon of a listing entry at `points` pt (inspector header, Gallery,
+/// "No preview"). Shows the 16 pt icon until the larger one is ready.
+pub fn entry_icon_at(
+    entry: &Entry,
+    is_local: bool,
+    points: u32,
+    cx: &mut App,
+) -> Option<Arc<RenderImage>> {
+    if !is_local {
+        return entry_icon(entry, is_local, cx);
+    }
+    let key = icon_key(entry, &cx.global::<IconCache>().home);
+    let small = matches!(
+        cx.global::<IconCache>().slots.get(&(key.clone(), SMALL)),
+        Some(Slot::Ready(_))
+    );
+    match get(key, &entry.path, points, cx) {
+        // `get` falls back to the generic icon; the entry's own small icon
+        // is a better stand-in while the large one renders.
+        image if small && !is_ready(entry, points, cx) => entry_icon(entry, is_local, cx).or(image),
+        image => image,
+    }
+}
+
+fn is_ready(entry: &Entry, points: u32, cx: &App) -> bool {
+    let cache = cx.global::<IconCache>();
+    let key = icon_key(entry, &cache.home);
+    matches!(cache.slots.get(&(key, points)), Some(Slot::Ready(_)))
+}

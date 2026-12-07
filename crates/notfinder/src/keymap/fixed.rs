@@ -57,6 +57,9 @@ pub fn fixed_bindings(prefs: &Prefs) -> Vec<FixedKey> {
         key("shift-pagedown", LISTING, selection::ExtendPageDown),
         key("escape", LISTING, selection::ClearSelection),
         key("backspace", LISTING, navigation::GoToParent),
+        // Preview (spec 32 §5).
+        key("space", BROWSER, crate::actions::preview::TogglePreview),
+        key("shift-space", BROWSER, crate::actions::preview::QuickLook),
     ];
     keys.extend([
         key("backspace", TEXT, input::Backspace),
