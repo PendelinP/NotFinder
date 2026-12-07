@@ -297,6 +297,8 @@ impl Pane {
         }
         let index = index.min(self.tabs.len() - 1);
         self.active = index;
+        // The newly shown breadcrumb shows its current folder.
+        self.tabs[index].tab.read(cx).reveal_current_crumb();
         // Only the active tab is watched (spec 17).
         let tabs: Vec<_> = self.tabs.iter().map(|slot| slot.tab.clone()).collect();
         for (i, tab) in tabs.iter().enumerate() {

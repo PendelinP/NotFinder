@@ -135,7 +135,8 @@ impl StatusBar {
         let loaded = matches!(listing.state(), LoadState::Ready);
         let path = listing.location().local_path().map(|p| p.to_path_buf());
         let extra = match path {
-            Some(path) if loaded => self.folder_extra(&path, cx),
+            // An empty folder shows its count only ("0 items", not "0 B").
+            Some(path) if loaded && count > 0 => self.folder_extra(&path, cx),
             _ => FolderExtra::None,
         };
         folder_status(count, extra).into()

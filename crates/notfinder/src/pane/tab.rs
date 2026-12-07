@@ -10,7 +10,8 @@ use super::content::{content_for, TabContent};
 use super::history::History;
 use super::location::TabLocation;
 use super::path_editor::PathEditor;
-use crate::listing::{Listing, ListingEvent};
+use crate::listing::{Listing, ListingEvent, LoadState};
+use nf_core::ListError;
 
 /// A place in the history, with the item that was focused there.
 #[derive(Clone)]
@@ -51,6 +52,9 @@ pub struct Tab {
     /// Frames in which the breadcrumb still scrolls to the current folder
     /// (the first layout of a new path needs a second pass).
     pub(super) crumb_reveal_frames: std::cell::Cell<u8>,
+    /// The current folder was listed once (so a later "not found" means it
+    /// was deleted or unmounted while shown).
+    listed_once: bool,
     _subscription: Option<Subscription>,
 }
 
@@ -68,6 +72,7 @@ impl Tab {
             path_editor: None,
             breadcrumb_scroll: ScrollHandle::new(),
             crumb_reveal_frames: Default::default(),
+            listed_once: false,
             _subscription: subscription,
         };
         tab.reveal_current_crumb();
@@ -101,7 +106,7 @@ impl Tab {
         match content {
             TabContent::Listing(listing) => Some(cx.subscribe(
                 listing,
-                |_, _, event: &ListingEvent, cx| match event {
+                |tab, listing, event: &ListingEvent, cx| match event {
                     ListingEvent::Navigate { location, reveal } => {
                         let (location, reveal) = (location.clone(), reveal.clone());
                         cx.defer_in_tab(move |tab, cx| tab.navigate(location, reveal, cx));
@@ -115,7 +120,10 @@ impl Tab {
                             item: *item,
                         })
                     }
-                    ListingEvent::Changed => cx.emit(TabEvent::ContentChanged),
+                    ListingEvent::Changed => {
+                        tab.check_folder_gone(&listing, cx);
+                        cx.emit(TabEvent::ContentChanged)
+                    }
                 },
             )),
             TabContent::View(_) => None,
@@ -157,6 +165,47 @@ impl Tab {
     pub fn go_back_down(&mut self, cx: &mut Context<Self>) {
         if self.came_up_from().is_some() {
             self.go_back(cx);
+        }
+    }
+
+    /// When the folder shown is deleted or unmounted, go to its nearest
+    /// existing ancestor and say so (spec 17).
+    fn check_folder_gone(&mut self, listing: &Entity<Listing>, cx: &mut Context<Self>) {
+        match listing.read(cx).state() {
+            LoadState::Ready => self.listed_once = true,
+            LoadState::Failed(ListError::NotFound) if self.listed_once => {
+                self.listed_once = false;
+                let Some(gone) = self.location.local_path().map(|p| p.to_path_buf()) else {
+                    return;
+                };
+                let search = gone.clone();
+                let ancestor = cx.background_executor().spawn(async move {
+                    search
+                        .ancestors()
+                        .skip(1)
+                        .find(|p| p.is_dir())
+                        .map(|p| p.to_path_buf())
+                });
+                cx.spawn(async move |this, cx| {
+                    let Some(ancestor) = ancestor.await else {
+                        return;
+                    };
+                    this.update(cx, |tab, cx| {
+                        if tab.location.local_path() != Some(gone.as_path()) {
+                            return; // Navigated meanwhile.
+                        }
+                        let name = nf_core::entry::display_name(&gone);
+                        crate::notices::show(
+                            cx,
+                            format!("“{name}” is gone; showing the folder that held it"),
+                        );
+                        tab.navigate(TabLocation::Local(ancestor), None, cx);
+                    })
+                    .ok();
+                })
+                .detach();
+            }
+            _ => {}
         }
     }
 
@@ -205,6 +254,7 @@ impl Tab {
         }
         self.deepest = super::trail::deepest_after(Some(&self.deepest), &location);
         self.location = location;
+        self.listed_once = false;
         self.reveal_current_crumb();
         // Navigating by any means closes the path editor (spec 14).
         self.path_editor = None;
