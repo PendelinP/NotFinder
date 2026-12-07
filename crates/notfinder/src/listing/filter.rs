@@ -287,6 +287,11 @@ impl Listing {
             let canonical = std::fs::canonicalize(&folder).unwrap_or_else(|_| folder.clone());
             let hits = nf_search::spotlight::content_search(&canonical, &term, usize::MAX)
                 .unwrap_or_default();
+            log::debug!(
+                "content:{term:?} in {}: {} hits",
+                canonical.display(),
+                hits.len()
+            );
             rerooted_hits(hits, &folder, &canonical)
         });
         self.filter.content_task = Some(cx.spawn(async move |this, cx| {

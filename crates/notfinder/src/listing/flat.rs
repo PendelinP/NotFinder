@@ -18,9 +18,19 @@ pub(super) struct FlatState {
     pub on: bool,
     /// Set by the walk when the cap cut the list short.
     cut: Arc<AtomicBool>,
+    /// "Show hidden files" when the list was walked; walks again when the
+    /// preference changes (hidden folders are skipped by the walk itself).
+    walked_hidden: bool,
+    _observe_prefs: Option<gpui::Subscription>,
 }
 
 impl FlatState {
+    /// Back to the normal listing (toggle, or leaving the folder).
+    pub fn turn_off(&mut self) {
+        self.on = false;
+        self._observe_prefs = None;
+    }
+
     /// "List incomplete" text once after a capped walk.
     pub fn take_cut_notice(&mut self) -> Option<String> {
         self.cut.swap(false, Ordering::Relaxed).then(|| {
@@ -49,7 +59,18 @@ impl Listing {
         }
         self.flat.on = !self.flat.on;
         self.selection.reset();
-        if self.flat.on {
+        if !self.flat.on {
+            self.flat.turn_off();
+        } else {
+            self.flat.walked_hidden = crate::prefs::prefs(cx).listing.show_hidden_files;
+            self.flat._observe_prefs =
+                Some(cx.observe_global::<crate::prefs::PrefsGlobal>(|this, cx| {
+                    let hidden = crate::prefs::prefs(cx).listing.show_hidden_files;
+                    if this.flat.on && hidden != this.flat.walked_hidden {
+                        this.flat.walked_hidden = hidden;
+                        this.reload(cx);
+                    }
+                }));
             crate::notices::show(
                 cx,
                 format!(

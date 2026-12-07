@@ -68,7 +68,7 @@ impl Listing {
     /// and a local folder visit is recorded for frecency (spec 30 §7).
     pub(super) fn on_navigate_search(&mut self, cx: &mut Context<Self>) {
         self.clear_filter_state();
-        self.flat.on = false;
+        self.flat.turn_off();
         let results = self.is_search_results();
         if results {
             self.sort = SortSpec {

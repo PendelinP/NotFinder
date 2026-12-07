@@ -121,6 +121,22 @@ mod tests {
     }
 
     #[test]
+    fn found_in_shows_the_friendly_folder() {
+        let home = nf_core::places::home_dir();
+        let mut hit = Entry::synthetic("a.txt", false);
+        hit.path = home.join("Docs/a.txt");
+        assert_eq!(Column::FoundIn.text(&hit), "~/Docs");
+        hit.path = "/tmp/x/a.txt".into();
+        assert_eq!(Column::FoundIn.text(&hit), "/tmp/x");
+        let results = crate::pane::TabLocation::SearchResults(crate::pane::location::SearchQuery {
+            text: "a".into(),
+            scope: None,
+        });
+        assert_eq!(columns_for(&results)[1], Column::FoundIn);
+        assert_eq!(Column::FoundIn.sort_key(), SortKey::FoundIn);
+    }
+
+    #[test]
     fn only_name_fills() {
         assert!(Column::Name.widths().is_none());
         for col in LIST_COLUMNS.iter().skip(1) {
