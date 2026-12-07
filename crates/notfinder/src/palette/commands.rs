@@ -1,0 +1,50 @@
+//! Built-in palette commands (spec 30 §13): matched by aliases, shown
+//! above file results. A command matches when an alias starts with the
+//! lowercased query, or the query's bigram similarity to an alias is at
+//! least 0.6 (typos such as "setings").
+
+use super::rows::{Command, Row};
+
+struct CommandSpec {
+    command: Command,
+    aliases: &'static [&'static str],
+    subtitle: &'static str,
+}
+
+const COMMANDS: &[CommandSpec] = &[CommandSpec {
+    command: Command::Settings,
+    aliases: &["settings", "preferences", "config"],
+    subtitle: "Open NotFinder settings",
+}];
+
+fn matches(aliases: &[&str], query: &str) -> bool {
+    let query = query.trim().to_lowercase();
+    !query.is_empty()
+        && aliases.iter().any(|alias| {
+            alias.starts_with(&query) || nf_search::text_score::dice(&query, alias) >= 0.6
+        })
+}
+
+/// Command rows matching `query`.
+pub fn matching(query: &str) -> Vec<Row> {
+    COMMANDS
+        .iter()
+        .filter(|spec| matches(spec.aliases, query))
+        .map(|spec| Row::command(spec.command, spec.subtitle.to_string()))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn settings_aliases_and_typos() {
+        for query in ["set", "Settings", "pref", "config", "setings"] {
+            assert_eq!(matching(query).len(), 1, "{query}");
+        }
+        for query in ["", "x", "documents", "sett x"] {
+            assert!(matching(query).is_empty(), "{query}");
+        }
+    }
+}

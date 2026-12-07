@@ -14,6 +14,8 @@ pub enum Column {
     Kind,
     DateModified,
     Size,
+    /// The folder a search hit is in (results tabs, spec 40 F19).
+    FoundIn,
 }
 
 /// Columns of the List view, left to right.
@@ -23,6 +25,22 @@ pub const LIST_COLUMNS: [Column; 4] = [
     Column::DateModified,
     Column::Size,
 ];
+
+/// Columns of a search results tab (spec 40 F19).
+pub const RESULTS_COLUMNS: [Column; 4] = [
+    Column::Name,
+    Column::FoundIn,
+    Column::DateModified,
+    Column::Size,
+];
+
+/// The List view columns for a location.
+pub fn columns_for(location: &crate::pane::TabLocation) -> &'static [Column] {
+    match location {
+        crate::pane::TabLocation::SearchResults(_) => &RESULTS_COLUMNS,
+        _ => &LIST_COLUMNS,
+    }
+}
 
 /// Name never gets narrower than this.
 pub const NAME_MIN_WIDTH: f32 = 180.0;
@@ -34,6 +52,7 @@ impl Column {
             Column::Kind => "Kind",
             Column::DateModified => "Date Modified",
             Column::Size => "Size",
+            Column::FoundIn => "Found in",
         }
     }
 
@@ -43,6 +62,7 @@ impl Column {
             Column::Kind => SortKey::Kind,
             Column::DateModified => SortKey::DateModified,
             Column::Size => SortKey::Size,
+            Column::FoundIn => SortKey::FoundIn,
         }
     }
 
@@ -53,6 +73,7 @@ impl Column {
             Column::Kind => Some((165.0, 70.0)),
             Column::DateModified => Some((185.0, 110.0)),
             Column::Size => Some((90.0, 60.0)),
+            Column::FoundIn => Some((240.0, 100.0)),
         }
     }
 
@@ -74,6 +95,12 @@ impl Column {
                 Some(size) if !entry.is_dir => format::format_size(size).into(),
                 _ => "--".into(),
             },
+            Column::FoundIn => entry
+                .path
+                .parent()
+                .map(|p| nf_core::places::abbreviate_home(p, &nf_core::places::home_dir()))
+                .unwrap_or_default()
+                .into(),
         }
     }
 }

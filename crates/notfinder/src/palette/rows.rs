@@ -1,0 +1,160 @@
+//! What the palette lists: one [`Row`] per result, command or message.
+
+use std::ops::Range;
+use std::path::PathBuf;
+
+/// Built-in commands (spec 30 §4.1, §13).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Command {
+    /// "Copy current directory": the active tab's folder path.
+    CopyCurrentDirectory,
+    /// "Settings": open NotFinder settings.
+    Settings,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RowKind {
+    Folder,
+    File,
+    Command(Command),
+    /// "Path not found": inert.
+    NotFound,
+}
+
+/// What the ⌘K panel offers (spec 30 §9).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RowAction {
+    /// Open folder / Open file (as activation).
+    Open,
+    /// Show in enclosing folder (files).
+    ShowInFolder,
+    /// Open in new tab (folders) / Open folder in new tab (files).
+    OpenInNewTab,
+    RevealInFinder,
+    CopyPath,
+}
+
+impl RowAction {
+    pub fn label(self, kind: &RowKind) -> &'static str {
+        match (self, kind) {
+            (RowAction::Open, RowKind::Folder) => "Open folder",
+            (RowAction::Open, _) => "Open file",
+            (RowAction::ShowInFolder, _) => "Show in enclosing folder",
+            (RowAction::OpenInNewTab, RowKind::Folder) => "Open in new tab",
+            (RowAction::OpenInNewTab, _) => "Open folder in new tab",
+            (RowAction::RevealInFinder, _) => "Reveal in Finder",
+            (RowAction::CopyPath, _) => "Copy path",
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Row {
+    pub kind: RowKind,
+    pub title: String,
+    pub subtitle: String,
+    /// The item (files and folders).
+    pub path: Option<PathBuf>,
+    /// Matched characters of the title (byte ranges).
+    pub title_highlights: Vec<Range<usize>>,
+    /// Matched characters of the subtitle (byte ranges).
+    pub subtitle_highlights: Vec<Range<usize>>,
+}
+
+impl Row {
+    pub fn item(path: PathBuf, title: String, subtitle: String, is_dir: bool) -> Row {
+        Row {
+            kind: if is_dir {
+                RowKind::Folder
+            } else {
+                RowKind::File
+            },
+            title,
+            subtitle,
+            path: Some(path),
+            title_highlights: Vec::new(),
+            subtitle_highlights: Vec::new(),
+        }
+    }
+
+    pub fn command(command: Command, subtitle: String) -> Row {
+        let title = match command {
+            Command::CopyCurrentDirectory => "Copy current directory",
+            Command::Settings => "Settings",
+        };
+        Row {
+            kind: RowKind::Command(command),
+            title: title.to_string(),
+            subtitle,
+            path: None,
+            title_highlights: Vec::new(),
+            subtitle_highlights: Vec::new(),
+        }
+    }
+
+    pub fn not_found(base: &std::path::Path) -> Row {
+        Row {
+            kind: RowKind::NotFound,
+            title: "Path not found".to_string(),
+            subtitle: base.display().to_string(),
+            path: None,
+            title_highlights: Vec::new(),
+            subtitle_highlights: Vec::new(),
+        }
+    }
+
+    pub fn is_file(&self) -> bool {
+        self.kind == RowKind::File
+    }
+
+    /// The ⌘K actions of this row (none for commands).
+    pub fn actions(&self) -> Vec<RowAction> {
+        match self.kind {
+            RowKind::Folder => vec![
+                RowAction::Open,
+                RowAction::OpenInNewTab,
+                RowAction::RevealInFinder,
+                RowAction::CopyPath,
+            ],
+            RowKind::File => vec![
+                RowAction::Open,
+                RowAction::ShowInFolder,
+                RowAction::OpenInNewTab,
+                RowAction::RevealInFinder,
+                RowAction::CopyPath,
+            ],
+            _ => Vec::new(),
+        }
+    }
+
+    /// What Enter does, for the footer.
+    pub fn enter_label(&self) -> &'static str {
+        match self.kind {
+            RowKind::Folder => "Open folder",
+            RowKind::File => "Open file",
+            RowKind::Command(_) => "Run",
+            RowKind::NotFound => "Open",
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn actions_per_kind() {
+        let folder = Row::item("/a".into(), "a".into(), "/a".into(), true);
+        let file = Row::item("/a.txt".into(), "a.txt".into(), "/a.txt".into(), false);
+        let command = Row::command(Command::Settings, String::new());
+        assert_eq!(folder.actions().len(), 4);
+        assert_eq!(file.actions()[1], RowAction::ShowInFolder);
+        assert!(command.actions().is_empty());
+        assert_eq!(
+            RowAction::OpenInNewTab.label(&file.kind),
+            "Open folder in new tab"
+        );
+        assert_eq!(folder.enter_label(), "Open folder");
+        assert_eq!(command.enter_label(), "Run");
+    }
+}

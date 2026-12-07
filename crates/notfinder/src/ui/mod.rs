@@ -1,6 +1,7 @@
 //! Small shared widgets. Keep them dumb: they take colors from the theme and
 //! callbacks from the caller.
 
+#[allow(dead_code)] // read by the context-menu widget (file-operations area)
 pub mod menu_model;
 pub mod text_input;
 

@@ -4,20 +4,26 @@
 //! Files:
 //! * `load.rs` — reading folders off the main thread, arranging, watching
 //! * `selection.rs` — the pure selection model
-//! * `keyboard.rs` — list keys and type-to-select
+//! * `keyboard.rs` — list keys and type-to-filter
 //! * `mouse.rs` — clicks on rows, the ".." row and empty space
 //! * `view_mode.rs` — which view renders the listing (one file per view)
 //! * `list_view.rs`, `columns.rs`, `scrollbar.rs`, `states.rs` — List view
+//! * `filter.rs`, `filter_bar.rs` — the in-place filter (spec 31)
+//! * `flat.rs` — flat view (spec 40 F22); `results.rs` — search results
+//!   tabs (spec 40 F19) and the search area's navigation hook
 
 mod columns;
+mod filter;
+mod filter_bar;
+mod flat;
 mod keyboard;
 mod list_view;
 mod load;
 mod mouse;
+mod results;
 mod scrollbar;
 pub mod selection;
 mod states;
-mod type_select;
 pub mod view_mode;
 
 use std::sync::Arc;
@@ -76,7 +82,6 @@ pub struct Listing {
     view_mode: ViewMode,
     scroll: UniformListScrollHandle,
     focus_handle: FocusHandle,
-    type_select: type_select::TypeSelect,
     loader: load::Loader,
     /// Item to select and scroll to once a listing containing it arrives.
     pending_reveal: Option<String>,
@@ -89,6 +94,10 @@ pub struct Listing {
     last_click_navigation: Option<Instant>,
     scrollbar: scrollbar::ScrollbarState,
     _observe_prefs: Subscription,
+    /// The in-place filter (spec 31).
+    filter: filter::FilterState,
+    /// Flat view (spec 40 F22).
+    flat: flat::FlatState,
 }
 
 impl EventEmitter<ListingEvent> for Listing {}
@@ -120,7 +129,6 @@ impl Listing {
             view_mode: ViewMode::default(),
             scroll: UniformListScrollHandle::new(),
             focus_handle: cx.focus_handle(),
-            type_select: Default::default(),
             loader: Default::default(),
             pending_reveal: None,
             active: false,
@@ -128,6 +136,8 @@ impl Listing {
             last_click_navigation: None,
             scrollbar: Default::default(),
             _observe_prefs: observe_prefs,
+            filter: Default::default(),
+            flat: Default::default(),
         };
         listing.navigate(location, None, cx);
         listing
@@ -227,7 +237,8 @@ impl Listing {
         let show = crate::prefs::prefs(cx).explorer.show_parent_row
             && self.view_mode == ViewMode::List
             && self.location.parent().is_some()
-            && !matches!(self.state, LoadState::Failed(_));
+            && !matches!(self.state, LoadState::Failed(_))
+            && !self.is_filtering();
         usize::from(show)
     }
 
@@ -256,7 +267,7 @@ impl Listing {
             return;
         };
         if entry.is_navigable_dir() {
-            if let Some(location) = self.location.child(&entry.name) {
+            if let Some(location) = self.child_location(&entry) {
                 cx.emit(ListingEvent::Navigate {
                     location,
                     reveal: None,
@@ -265,7 +276,7 @@ impl Listing {
             return;
         }
         match &self.location {
-            TabLocation::Local(_) => {
+            TabLocation::Local(_) | TabLocation::SearchResults(_) => {
                 let path = entry.path.clone();
                 let open = cx
                     .background_executor()
@@ -295,7 +306,7 @@ impl Listing {
             return;
         };
         if entry.is_navigable_dir() {
-            if let Some(location) = self.location.child(&entry.name.clone()) {
+            if let Some(location) = self.child_location(entry) {
                 cx.emit(ListingEvent::OpenInNewTab(location));
             }
         }
@@ -310,11 +321,13 @@ impl Listing {
 impl Render for Listing {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let body = view_mode::render(self, window, cx);
+        let filter_bar = filter_bar::render(self, window, cx);
         let element = div()
             .id("listing")
             .key_context("Listing")
             .track_focus(&self.focus_handle)
             .size_full()
+            .relative()
             .flex()
             .flex_col()
             .on_mouse_down(
@@ -323,7 +336,8 @@ impl Render for Listing {
                     window.focus(&this.focus_handle);
                 }),
             )
-            .child(body);
+            .child(body)
+            .children(filter_bar);
         keyboard::register(element, cx)
     }
 }

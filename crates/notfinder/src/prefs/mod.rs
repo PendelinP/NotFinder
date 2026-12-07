@@ -7,10 +7,12 @@
 
 mod explorer;
 mod listing;
+mod palette;
 mod sidebar;
 
 pub use explorer::ExplorerPrefs;
 pub use listing::ListingPrefs;
+pub use palette::PalettePrefs;
 pub use sidebar::SidebarPrefs;
 
 use gpui::{App, Global};
@@ -26,6 +28,8 @@ pub struct Prefs {
     pub listing: ListingPrefs,
     /// General › Sidebar and the sidebar's own toggles.
     pub sidebar: SidebarPrefs,
+    /// General › Command Palette.
+    pub palette: PalettePrefs,
 }
 
 impl Prefs {
@@ -40,6 +44,7 @@ impl Prefs {
     /// Bring out-of-range values back into range after loading.
     fn clamp(&mut self) {
         self.sidebar.clamp();
+        self.palette.clamp();
     }
 }
 

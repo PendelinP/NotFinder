@@ -22,10 +22,11 @@ pub fn content_for(location: &TabLocation, cx: &mut App) -> TabContent {
             let location = location.clone();
             TabContent::Listing(cx.new(|cx| Listing::new(location, cx)))
         }
-        TabLocation::SearchResults(query) => placeholder(
-            format!("Search results for “{}” will appear here.", query.text),
-            cx,
-        ),
+        // A listing whose reader runs the search (listing/results.rs).
+        TabLocation::SearchResults(_) => {
+            let location = location.clone();
+            TabContent::Listing(cx.new(|cx| Listing::new(location, cx)))
+        }
         TabLocation::Settings => placeholder("Settings will appear here.".to_string(), cx),
     }
 }

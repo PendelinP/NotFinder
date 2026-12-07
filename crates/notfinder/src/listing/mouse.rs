@@ -48,7 +48,6 @@ impl Listing {
         } else {
             self.selection.click(ix);
         }
-        self.type_select.reset();
         self.selection_changed(cx);
     }
 

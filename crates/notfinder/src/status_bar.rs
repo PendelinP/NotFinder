@@ -106,9 +106,14 @@ pub fn summary(total: usize, selected: Option<SelectionCounts>) -> String {
 }
 
 fn listing_summary(listing: &Listing) -> String {
+    if let Some(text) = listing.results_status() {
+        return text;
+    }
     let selection = listing.selection();
+    // The folder's item count; the filter doesn't change it (spec 14).
+    let total = listing.folder_len();
     if selection.is_empty() {
-        return summary(listing.len(), None);
+        return summary(total, None);
     }
     let mut counts = SelectionCounts::default();
     if selection.len() > 5_000 {
@@ -125,7 +130,7 @@ fn listing_summary(listing: &Listing) -> String {
             }
         }
     }
-    summary(listing.len(), Some(counts))
+    summary(total, Some(counts))
 }
 
 impl Render for StatusBar {
@@ -135,7 +140,8 @@ impl Render for StatusBar {
         let text: SharedString = match &self.listing {
             _ if flash.is_some() => flash.unwrap_or_default(),
             Some(listing)
-                if listing.read(cx).location().is_folder()
+                if (listing.read(cx).location().is_folder()
+                    || listing.read(cx).is_search_results())
                     && !matches!(listing.read(cx).state(), LoadState::Failed(_)) =>
             {
                 listing_summary(listing.read(cx)).into()

@@ -1,0 +1,82 @@
+//! Flat view (spec 40 F22): a per-tab toggle that lists every file below
+//! the current folder by relative path. Leaving the folder turns it off;
+//! Refresh keeps it on. The walk is `nf_core::flat::list_flat`.
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+
+use gpui::{App, Context};
+use nf_core::flat::{list_flat, FLAT_CAP};
+use nf_core::format::group_thousands;
+
+use super::load::ListResult;
+use super::Listing;
+use crate::pane::TabLocation;
+
+#[derive(Default)]
+pub(super) struct FlatState {
+    pub on: bool,
+    /// Set by the walk when the cap cut the list short.
+    cut: Arc<AtomicBool>,
+}
+
+impl FlatState {
+    /// "List incomplete" text once after a capped walk.
+    pub fn take_cut_notice(&mut self) -> Option<String> {
+        self.cut.swap(false, Ordering::Relaxed).then(|| {
+            format!(
+                "The list is incomplete: only the first {} files are shown",
+                group_thousands(FLAT_CAP as u64)
+            )
+        })
+    }
+}
+
+impl Listing {
+    /// Whether this tab lists the files of all subfolders.
+    pub fn is_flat(&self) -> bool {
+        self.flat.on
+    }
+
+    /// Show / Hide Files in Subfolders (local folders only).
+    pub fn toggle_flat_view(&mut self, cx: &mut Context<Self>) {
+        if !matches!(self.location, TabLocation::Local(_)) {
+            crate::notices::show(
+                cx,
+                "Files in subfolders can only be shown for folders on this Mac",
+            );
+            return;
+        }
+        self.flat.on = !self.flat.on;
+        self.selection.reset();
+        if self.flat.on {
+            crate::notices::show(
+                cx,
+                format!(
+                    "Showing the files in all subfolders (up to {})",
+                    group_thousands(FLAT_CAP as u64)
+                ),
+            );
+        }
+        self.reload(cx);
+        cx.notify();
+    }
+
+    /// The walk for a flat listing, when flat view is on.
+    pub(super) fn flat_reader(&self, cx: &App) -> Option<Box<dyn FnOnce() -> ListResult + Send>> {
+        let TabLocation::Local(root) = &self.location else {
+            return None;
+        };
+        if !self.flat.on {
+            return None;
+        }
+        let root = root.clone();
+        let show_hidden = crate::prefs::prefs(cx).listing.show_hidden_files;
+        let cut = self.flat.cut.clone();
+        Some(Box::new(move || {
+            let listing = list_flat(&root, show_hidden, FLAT_CAP);
+            cut.store(listing.truncated, Ordering::Relaxed);
+            Ok(listing.entries)
+        }))
+    }
+}

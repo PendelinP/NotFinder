@@ -12,6 +12,7 @@
 pub mod app;
 pub mod file_ops;
 pub mod navigation;
+pub mod search;
 pub mod selection;
 pub mod tabs;
 pub mod view;
@@ -23,6 +24,7 @@ use crate::keymap::KeyAction;
 pub fn registry() -> Vec<KeyAction> {
     let mut all = Vec::new();
     // Palette & search: the palette module adds its actions here.
+    all.extend(search::key_actions());
     all.extend(tabs::key_actions());
     all.extend(navigation::key_actions());
     all.extend(selection::key_actions());

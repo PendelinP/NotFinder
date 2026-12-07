@@ -10,6 +10,7 @@
 mod devices;
 mod favorites;
 mod item;
+mod saved_searches;
 
 use std::path::PathBuf;
 
@@ -102,6 +103,7 @@ impl Sidebar {
         sidebar.context.rail = crate::prefs::prefs(cx).sidebar.rail;
         sidebar.add(cx.new(favorites::Favorites::new), cx);
         sidebar.add(cx.new(devices::Devices::new), cx);
+        sidebar.add(cx.new(saved_searches::SavedSearchesSection::new), cx);
         sidebar
     }
 

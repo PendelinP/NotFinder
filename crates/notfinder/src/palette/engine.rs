@@ -1,0 +1,209 @@
+//! The searches behind the palette and the results tab, run on a
+//! background thread: fuzzy (index or Spotlight), operators, path
+//! browsing (specs 30 §4, §8; 31 §5; 40 F19).
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use chrono::{Local, NaiveDate};
+use gpui::App;
+use nf_search::browse::{self, Browse};
+use nf_search::operators::{operator_search, Candidates, PALETTE_STAT_LIMIT};
+use nf_search::spotlight;
+use nf_search::{FrecencySnapshot, Index, ParsedQuery, PALETTE_LIMIT, RESULTS_TAB_LIMIT};
+
+use super::rows::Row;
+
+/// Candidates stat'ed for `size:` / `date:` in a results tab.
+const RESULTS_STAT_LIMIT: usize = 20_000;
+
+/// Everything a search needs, captured on the main thread.
+#[derive(Clone)]
+pub struct Inputs {
+    pub index: Option<Arc<Index>>,
+    pub frecency: FrecencySnapshot,
+    /// The folder the index covers (normally home).
+    pub home: PathBuf,
+    pub today: NaiveDate,
+}
+
+impl Inputs {
+    pub fn capture(cx: &App) -> Inputs {
+        let home = super::index_service::index_root();
+        Inputs {
+            index: super::index_service::current(cx),
+            frecency: super::visits::snapshot(&home, cx),
+            home,
+            today: Local::now().date_naive(),
+        }
+    }
+}
+
+/// A path with the home folder shown as `~`.
+pub fn friendly(path: &Path) -> String {
+    nf_core::places::abbreviate_home(path, &nf_core::places::home_dir())
+}
+
+/// Fuzzy file search: the index once built, Spotlight's name search
+/// before that. Blocks.
+pub fn fuzzy_rows(query: &str, inputs: &Inputs) -> Vec<Row> {
+    match &inputs.index {
+        Some(index) => nf_search::search(index, query, PALETTE_LIMIT, &inputs.frecency)
+            .into_iter()
+            .map(|hit| {
+                let ix = hit.entry as usize;
+                let path = index.abs_path(ix);
+                let highlights = nf_search::highlight(index, ix, query);
+                let mut row = Row::item(
+                    path.clone(),
+                    index.name(ix).to_string(),
+                    path.display().to_string(),
+                    index.is_dir(ix),
+                );
+                row.title_highlights = highlights.name;
+                row.subtitle_highlights = highlights.path;
+                row
+            })
+            .collect(),
+        None => {
+            let paths = spotlight::name_search(query, spotlight::MAX_LINES).unwrap_or_default();
+            spotlight::rank_name_hits(paths, query, PALETTE_LIMIT)
+                .into_iter()
+                .map(|path| {
+                    let name = nf_core::entry::display_name(&path);
+                    let is_dir = path.is_dir();
+                    Row::item(path.clone(), name, path.display().to_string(), is_dir)
+                })
+                .collect()
+        }
+    }
+}
+
+/// The hits of an operator query, best first. Blocks.
+fn operator_hits(
+    parsed: &ParsedQuery,
+    inputs: &Inputs,
+    limit: usize,
+    stat_limit: usize,
+) -> Vec<nf_search::operators::OperatorHit> {
+    let matcher = parsed.matcher(&Local);
+    let candidates = if parsed.content.is_some() {
+        // An empty term after trimming returns no hits.
+        let Some(term) = parsed.content_term() else {
+            return Vec::new();
+        };
+        let hits = spotlight::content_search(&inputs.home, &term, spotlight::MAX_LINES)
+            .unwrap_or_default();
+        Candidates::Paths(hits)
+    } else {
+        match &inputs.index {
+            Some(index) => Candidates::Index(index),
+            None => return Vec::new(),
+        }
+    };
+    operator_search(
+        candidates,
+        &matcher,
+        parsed.needs_metadata(),
+        limit,
+        stat_limit,
+    )
+}
+
+/// Operator search rows (spec 30 §4.5): subtitle with `~`, no highlights.
+pub fn operator_rows(parsed: &ParsedQuery, inputs: &Inputs) -> Vec<Row> {
+    operator_hits(parsed, inputs, PALETTE_LIMIT, PALETTE_STAT_LIMIT)
+        .into_iter()
+        .map(|hit| {
+            let subtitle = friendly(&hit.path);
+            Row::item(hit.path, hit.name, subtitle, hit.is_dir)
+        })
+        .collect()
+}
+
+/// Path browsing rows (spec 30 §4.2). Blocks.
+pub fn browse_rows(base: &Path, partial: &str) -> Vec<Row> {
+    match browse::browse(base, partial) {
+        Browse::NotFound(base) => vec![Row::not_found(&base)],
+        Browse::Rows(rows) => rows
+            .into_iter()
+            .map(|r| {
+                Row::item(
+                    r.path.clone(),
+                    r.name,
+                    r.path.display().to_string(),
+                    r.is_dir,
+                )
+            })
+            .collect(),
+    }
+}
+
+/// Every hit of `query` for a results tab (capped at 2,000). Blocks.
+pub fn all_hits(query: &str, inputs: &Inputs) -> Vec<PathBuf> {
+    let query = query.trim();
+    if query.is_empty() {
+        return Vec::new();
+    }
+    let parsed = ParsedQuery::parse(query, inputs.today);
+    if parsed.has_operator() {
+        return operator_hits(&parsed, inputs, RESULTS_TAB_LIMIT, RESULTS_STAT_LIMIT)
+            .into_iter()
+            .map(|hit| hit.path)
+            .collect();
+    }
+    match &inputs.index {
+        Some(index) => nf_search::search(index, query, RESULTS_TAB_LIMIT, &inputs.frecency)
+            .into_iter()
+            .map(|hit| index.abs_path(hit.entry as usize))
+            .collect(),
+        None => {
+            let paths = spotlight::name_search(query, spotlight::MAX_LINES).unwrap_or_default();
+            spotlight::rank_name_hits(paths, query, RESULTS_TAB_LIMIT)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn inputs(index: Index) -> Inputs {
+        Inputs {
+            home: index.home().to_path_buf(),
+            index: Some(Arc::new(index)),
+            frecency: FrecencySnapshot::default(),
+            today: Local::now().date_naive(),
+        }
+    }
+
+    #[test]
+    fn fuzzy_rows_have_paths_and_highlights() {
+        let index = Index::from_entries(Path::new("/Users/me"), &[("Docs/Report.pdf", false)]);
+        let rows = fuzzy_rows("docs rep", &inputs(index));
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].title, "Report.pdf");
+        assert_eq!(rows[0].subtitle, "/Users/me/Docs/Report.pdf");
+        assert_eq!(rows[0].title_highlights, vec![0..3]);
+        assert_eq!(rows[0].subtitle_highlights, vec![10..14]);
+    }
+
+    #[test]
+    fn all_hits_are_not_limited_to_the_palette() {
+        let names: Vec<String> = (0..100).map(|i| format!("d/note{i}.txt")).collect();
+        let entries: Vec<(&str, bool)> = names.iter().map(|n| (n.as_str(), false)).collect();
+        let index = Index::from_entries(Path::new("/Users/me"), &entries);
+        let inputs = inputs(index);
+        assert_eq!(all_hits("note", &inputs).len(), 100);
+        assert_eq!(all_hits("ext:txt", &inputs).len(), 100);
+        assert!(all_hits("  ", &inputs).is_empty());
+        assert!(all_hits("content:\"\"", &inputs).is_empty());
+    }
+
+    #[test]
+    fn missing_browse_base_is_one_inert_row() {
+        let rows = browse_rows(Path::new("/nonexistent/notfinder"), "");
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].title, "Path not found");
+    }
+}

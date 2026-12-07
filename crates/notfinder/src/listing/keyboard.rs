@@ -1,7 +1,5 @@
 //! Keyboard handling inside the focused list (spec 12 "Keyboard navigation
-//! and selection", spec 35 §4 fixed keys).
-
-use std::time::Instant;
+//! and selection", "Type-to-filter"; spec 35 §4 fixed keys).
 
 use gpui::{prelude::*, Context, Div, KeyDownEvent, Stateful, Window};
 
@@ -71,7 +69,11 @@ impl Listing {
         ((viewport / row).floor() as usize).saturating_sub(1).max(1)
     }
 
-    fn on_key_down(&mut self, event: &KeyDownEvent, _window: &mut Window, cx: &mut Context<Self>) {
+    fn on_key_down(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        // Keys typed into the filter field (a child) are its own.
+        if !self.focus_handle.is_focused(window) {
+            return;
+        }
         let keystroke = &event.keystroke;
         let mods = keystroke.modifiers;
         if mods.platform || mods.control || mods.alt || mods.function {
@@ -83,22 +85,13 @@ impl Listing {
         if text.is_empty() || text.chars().any(|c| c.is_control() || c.is_whitespace()) {
             return;
         }
-        self.on_printable_key(text, cx);
+        self.on_printable_key(text, window, cx);
         cx.stop_propagation();
     }
 
-    /// Typing in the list. Selects the first item whose name starts with
-    /// what was typed. (The filter module replaces this with type-to-filter,
-    /// spec 12; this is the one place to change.)
-    fn on_printable_key(&mut self, text: &str, cx: &mut Context<Self>) {
-        let prefix = self.type_select.push(text, Instant::now()).to_string();
-        let names = self
-            .order
-            .iter()
-            .map(|&i| self.entries[i as usize].name.as_str());
-        if let Some(ix) = super::type_select::find_prefix(names, &prefix) {
-            self.select_and_reveal(ix, cx);
-            self.selection_changed(cx);
-        }
+    /// Typing in the list opens the filter pre-filled with what was typed
+    /// (type-to-filter, spec 31 §1). Keys bound to commands never get here.
+    fn on_printable_key(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_filter(text, window, cx);
     }
 }

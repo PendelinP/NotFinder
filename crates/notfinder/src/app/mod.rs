@@ -27,6 +27,8 @@ pub fn run() {
         crate::icons::init(cx);
         crate::keymap::init(cx); // also installs the menus
         register_app_actions(cx);
+        crate::palette::init(cx); // the file index starts building now
+        crate::search::saved::init(cx);
 
         window::open_main_window(start_location(), cx);
         cx.activate(true);

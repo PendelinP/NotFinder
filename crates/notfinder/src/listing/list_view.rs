@@ -8,7 +8,7 @@ use gpui::{
     MouseButton, Pixels, SharedString, Window,
 };
 
-use super::columns::{Column, LIST_COLUMNS, NAME_MIN_WIDTH};
+use super::columns::{columns_for, Column, NAME_MIN_WIDTH};
 use super::{states, Listing, LoadState};
 use crate::theme::{ActiveTheme, Colors};
 
@@ -99,6 +99,7 @@ fn cell(column: Column) -> Div {
 
 fn render_header(this: &Listing, theme: &Colors, cx: &mut Context<Listing>) -> impl IntoElement {
     let sort = this.sort;
+    let columns = columns_for(&this.location);
     div()
         .flex()
         .flex_row()
@@ -110,7 +111,7 @@ fn render_header(this: &Listing, theme: &Colors, cx: &mut Context<Listing>) -> i
         .border_color(theme.border)
         .text_size(px(12.))
         .text_color(theme.header_text)
-        .children(LIST_COLUMNS.iter().enumerate().map(|(i, &column)| {
+        .children(columns.iter().enumerate().map(|(i, &column)| {
             let active = sort.key == column.sort_key();
             let label: SharedString = if active {
                 format!("{} {}", column.label(), sort.direction.arrow()).into()
@@ -149,7 +150,7 @@ impl Listing {
     ) -> Vec<AnyElement> {
         let theme = cx.theme().clone();
         let row_offset = self.row_offset(cx);
-        let is_local = matches!(self.location, crate::pane::TabLocation::Local(_));
+        let is_local = self.shows_local_items();
         let focused = self.focus_handle.contains_focused(window, cx);
         range
             .map(|row| {
@@ -220,7 +221,8 @@ impl Listing {
         });
         let muted = text_override.unwrap_or(theme.text_muted);
         let name: SharedString = entry.name.clone().into();
-        let texts = [Column::Kind, Column::DateModified, Column::Size].map(|c| (c, c.text(entry)));
+        let columns = &columns_for(&self.location)[1..];
+        let texts: Vec<_> = columns.iter().map(|&c| (c, c.text(entry))).collect();
         let row_hover = theme.row_hover;
         let selected_bg = if listing_focused {
             theme.row_selected

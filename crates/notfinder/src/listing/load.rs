@@ -52,7 +52,7 @@ struct Snapshot {
     order: Arc<Vec<u32>>,
 }
 
-type ListResult = Result<Vec<Entry>, ListError>;
+pub(super) type ListResult = Result<Vec<Entry>, ListError>;
 
 /// The blocking read for a location, to run on a background thread.
 /// `cheap` asks for names only (local folders).
@@ -123,7 +123,7 @@ impl Listing {
     ) {
         self.location = location;
         self.selection.reset();
-        self.type_select.reset();
+        self.on_navigate_search(cx);
         self.pending_reveal = reveal;
         self.entries = Arc::default();
         self.order = Arc::default();
@@ -170,7 +170,10 @@ impl Listing {
     fn start_load(&mut self, kind: LoadKind, cx: &mut Context<Self>) {
         self.loader.generation += 1;
         let generation = self.loader.generation;
-        let Some(full) = reader(&self.location, false) else {
+        let full = self
+            .search_reader(cx)
+            .or_else(|| reader(&self.location, false));
+        let Some(full) = full else {
             self.loader.loading = false;
             self.state = LoadState::Ready;
             return;
@@ -293,9 +296,12 @@ impl Listing {
         cx: &mut Context<Self>,
     ) {
         let arrangement = self.arrangement(cx);
+        let filter = self.filter.spec.clone();
         self.loader.arrange_generation += 1;
         if entries.len() <= SYNC_ARRANGE_LIMIT {
             let order = arrange(&entries, &arrangement, None);
+            self.filter.unfiltered_len = order.len();
+            let order = filter.apply(&entries, order, arrangement.sort.key);
             self.install(entries, order, arrangement, snapshot, cx);
             return;
         }
@@ -303,17 +309,20 @@ impl Listing {
         let task = cx.background_executor().spawn(async move {
             let started = Instant::now();
             let order = arrange(&entries, &arrangement, None);
+            let unfiltered = order.len();
+            let order = filter.apply(&entries, order, arrangement.sort.key);
             log::debug!(
                 "arranged {} entries in {:?}",
                 entries.len(),
                 started.elapsed()
             );
-            (entries, order)
+            (entries, order, unfiltered)
         });
         self.loader.arrange_task = Some(cx.spawn(async move |this, cx| {
-            let (entries, order) = task.await;
+            let (entries, order, unfiltered) = task.await;
             this.update(cx, |this, cx| {
                 if this.loader.arrange_generation == generation {
+                    this.filter.unfiltered_len = unfiltered;
                     this.install(entries, order, arrangement, snapshot, cx);
                 }
             })
