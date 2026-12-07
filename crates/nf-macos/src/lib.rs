@@ -1,5 +1,7 @@
 //! Safe wrappers around macOS APIs. No UI code. See docs/ARCHITECTURE.md.
 
+pub mod cloud_helper;
+pub mod eject;
 pub mod icons;
 pub mod workspace;
 
