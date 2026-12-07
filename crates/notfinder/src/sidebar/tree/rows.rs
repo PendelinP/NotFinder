@@ -107,9 +107,11 @@ impl RowSpec {
         self
     }
 
-    fn child(&self, sub: &Subfolder) -> RowSpec {
+    fn child(&self, sub: &Subfolder, depth: usize) -> RowSpec {
         let item = SidebarItem {
-            id: SharedString::from(format!("{}:{}", self.section, sub.path.display())).into(),
+            // The depth keeps ids unique when a folder shows up twice in a section.
+            id: SharedString::from(format!("{}:{depth}:{}", self.section, sub.path.display()))
+                .into(),
             label: sub.name.clone().into(),
             path: Some(sub.path.clone()),
             glyph: None,
@@ -251,7 +253,15 @@ fn push_rows(
     }
     out.push(row.into_any_element());
     for sub in &children {
-        push_rows(spec.child(sub), depth + 1, context, emit, cx, None, out);
+        push_rows(
+            spec.child(sub, depth + 1),
+            depth + 1,
+            context,
+            emit,
+            cx,
+            None,
+            out,
+        );
     }
 }
 

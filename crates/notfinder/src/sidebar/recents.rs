@@ -3,19 +3,16 @@
 //! (`Sidebar::set_current`). Shows the first N ("Recent folders" setting,
 //! 0 hides the section). Generic folder icons; no right-click menu.
 
-use std::path::Path;
-
 use gpui::{
-    div, prelude::*, px, App, Context, EventEmitter, IntoElement, ParentElement, Render,
-    SharedString, Styled, Window,
+    div, prelude::*, App, Context, EventEmitter, IntoElement, ParentElement, Render, SharedString,
+    Styled, Window,
 };
 
-use super::places::boot_volume_name;
+use super::places::path_label;
 use super::store;
 use super::tree::{rows, RowSpec};
 use super::{emitter, SectionContext, SidebarEvent, SidebarItem, SidebarSection};
 use crate::pane::TabLocation;
-use crate::theme::ActiveTheme;
 
 pub struct Recents {
     context: SectionContext,
@@ -28,15 +25,6 @@ impl Recents {
         Recents {
             context: SectionContext::default(),
         }
-    }
-}
-
-/// The label of a recent folder: its name, "Macintosh HD" for the root.
-fn label(path: &Path, cx: &App) -> String {
-    if path == Path::new("/") {
-        boot_volume_name(cx)
-    } else {
-        nf_core::entry::display_name(path)
     }
 }
 
@@ -68,7 +56,7 @@ impl Render for Recents {
         for path in &folders {
             let item = SidebarItem {
                 id: SharedString::from(format!("recent-{}", path.display())).into(),
-                label: label(path, cx).into(),
+                label: path_label(path, cx).into(),
                 path: Some(path.clone()),
                 glyph: None,
                 location: TabLocation::Local(path.clone()),
@@ -85,7 +73,5 @@ impl Render for Recents {
             .when(empty, |d| {
                 d.child(super::empty_hint("No recent folders", cx))
             })
-            .when(empty, |d| d.pb(px(2.)))
-            .text_color(cx.theme().sidebar_text)
     }
 }

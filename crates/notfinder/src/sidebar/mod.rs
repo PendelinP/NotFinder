@@ -71,7 +71,7 @@ pub const RAIL_WIDTH: f32 = 52.0;
 const GRIP_WIDTH: f32 = 6.0;
 /// A dragged width is saved this long after the last move.
 const SAVE_WIDTH_DELAY: Duration = Duration::from_millis(400);
-/// Frames to wait for This Mac's revealed row to be drawn.
+/// Redraws to wait for This Mac's revealed row to be drawn.
 const REVEAL_FRAMES: u32 = 90;
 /// A location change this soon after a sidebar click came from that click.
 const SIDEBAR_CLICK: Duration = Duration::from_millis(500);
@@ -379,16 +379,15 @@ impl Sidebar {
     }
 
     /// After a frame: scroll This Mac's revealed row into view (the
-    /// minimum needed), waiting a few frames for its subfolders to load.
-    fn finish_reveal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// minimum needed). Until its ancestors' subfolders are loaded the row
+    /// isn't drawn; every redraw (a list arriving) tries again, a limited
+    /// number of times.
+    fn finish_reveal(&mut self, cx: &mut Context<Self>) {
         if self.reveal_frames == 0 {
             return;
         }
         let Some(row) = self.tree.read(cx).current_row_bounds.get() else {
             self.reveal_frames -= 1;
-            if self.reveal_frames > 0 {
-                cx.on_next_frame(window, |this, window, cx| this.finish_reveal(window, cx));
-            }
             return;
         };
         self.reveal_frames = 0;
@@ -499,7 +498,7 @@ impl Render for Sidebar {
             self.resizing = false;
         }
         if self.reveal_frames > 0 {
-            cx.on_next_frame(window, |this, window, cx| this.finish_reveal(window, cx));
+            cx.on_next_frame(window, |this, _, cx| this.finish_reveal(cx));
         }
         let chevron = div()
             .id("sidebar-toggle")

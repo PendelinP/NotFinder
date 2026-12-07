@@ -95,7 +95,7 @@ impl Render for Groups {
             for path in &group.members {
                 let item = SidebarItem {
                     id: SharedString::from(format!("{key}-member-{}", path.display())).into(),
-                    label: super::bookmarks::label(path, cx).into(),
+                    label: super::places::path_label(path, cx).into(),
                     path: Some(path.clone()),
                     glyph: None,
                     location: TabLocation::Local(path.clone()),

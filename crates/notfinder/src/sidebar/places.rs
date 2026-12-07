@@ -8,7 +8,7 @@
 //! reads). Nothing here runs on the main thread; the old lists are shown
 //! until new ones are ready.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use gpui::{App, AsyncApp, Context, Global, Task, WeakEntity};
@@ -27,6 +27,18 @@ pub fn boot_volume_name(cx: &App) -> String {
     cx.try_global::<BootVolumeName>()
         .map(|g| g.0.clone())
         .unwrap_or_else(|| DEFAULT_BOOT_NAME.to_string())
+}
+
+/// The label of a folder row: its name, the startup disk's name for `/`,
+/// "iCloud Drive" for the iCloud Drive folder.
+pub fn path_label(path: &Path, cx: &App) -> String {
+    if path == Path::new("/") {
+        return boot_volume_name(cx);
+    }
+    if path == nf_core::cloud::icloud_drive_dir(&nf_core::places::home_dir()) {
+        return nf_core::cloud::ICLOUD_LABEL.to_string();
+    }
+    nf_core::entry::display_name(path)
 }
 
 pub struct Places {

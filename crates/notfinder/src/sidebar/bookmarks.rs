@@ -5,7 +5,6 @@
 //! Right-click: Move Up / Move Down / Remove Bookmark. Drag a row onto
 //! another to reorder.
 
-use std::path::Path;
 use std::rc::Rc;
 
 use gpui::{
@@ -13,7 +12,7 @@ use gpui::{
     SharedString, Styled, Window,
 };
 
-use super::places::boot_volume_name;
+use super::places::path_label;
 use super::store;
 use super::tree::{rows, RowAction, RowSpec};
 use super::{
@@ -75,15 +74,6 @@ pub fn pin_current(context: &SectionContext, cx: &mut App) {
     store::update_bookmarks(cx, |b| b.add(path));
 }
 
-/// A bookmark's label: the item's name ("Macintosh HD" for the root).
-pub fn label(path: &Path, cx: &App) -> String {
-    if path == Path::new("/") {
-        boot_volume_name(cx)
-    } else {
-        nf_core::entry::display_name(path)
-    }
-}
-
 impl SidebarSection for Bookmarks {
     fn id(&self) -> &'static str {
         "bookmarks"
@@ -132,7 +122,7 @@ impl Render for Bookmarks {
             children.extend(rows(spec, &self.context, &emit, cx, |row| row));
         }
         for (index, path) in paths.iter().enumerate() {
-            let label: SharedString = label(path, cx).into();
+            let label: SharedString = path_label(path, cx).into();
             let item = SidebarItem {
                 id: SharedString::from(format!("bookmark-{}", path.display())).into(),
                 label: label.clone(),
