@@ -18,7 +18,7 @@ version = "0.1.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/PendelinP/NotFinder"
-rust-version = "1.85"
+rust-version = "1.90"
 
 # Shared dependency versions. Crates opt in with `foo.workspace = true`.
 # Add new shared dependencies here rather than pinning versions per crate.
