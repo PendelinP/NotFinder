@@ -1,0 +1,73 @@
+# Contributing to NotFinder
+
+First of all: **thank you.** NotFinder exists because people had good ideas for
+a better macOS file manager and wanted a place where those ideas actually land.
+That place is here.
+
+## Ideas are explicitly welcome
+
+You don't need to write code to shape NotFinder.
+
+* **Have an idea?** Open an issue with the
+  [💡 Feature idea](https://github.com/PendelinP/NotFinder/issues/new?template=feature_idea.yml)
+  template, or start a thread in
+  [Discussions › Ideas](https://github.com/PendelinP/NotFinder/discussions/categories/ideas).
+  Half-baked is fine. "In Windows Explorer I could…" is a perfectly good start.
+* **Every idea gets an answer.** We triage new ideas regularly and label them
+  `accepted`, `needs-discussion`, or `not-planned` with a short reason. Nothing
+  sits in silence for months.
+* **Upvote what you want.** 👍 reactions on issues are how we decide what comes
+  next.
+
+## Pull requests are welcome too
+
+* **Small and focused wins.** One feature or fix per PR is far easier to review
+  and merge than a bundle. If your PR builds on another open PR, say so in the
+  description.
+* **Open an issue first for big changes** so we can agree on the approach
+  before you invest a weekend.
+* **We'd rather merge than let a PR rot.** If a PR is close, maintainers may
+  push small fixups to your branch instead of asking for another round.
+
+## Development setup
+
+```sh
+# Rust via rustup, plus the Xcode Command Line Tools
+xcode-select --install
+
+git clone https://github.com/PendelinP/NotFinder.git
+cd NotFinder
+cargo run                   # debug build; Metal shaders compile at launch
+cargo test --workspace      # unit tests
+cargo clippy --workspace    # lints
+```
+
+Full Xcode isn't required. Without it, GPUI's Metal shaders are compiled at
+launch (the default `runtime-shaders` feature). Release builds precompile
+them.
+
+## Code guidelines
+
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before your first PR. The
+short version:
+
+* **Keep files small.** Each source file stays under ~800 lines; split modules
+  that grow past that.
+* **UI code goes in `crates/notfinder`, logic goes in the `nf-*` library
+  crates**, where it can be unit-tested without a window.
+* **Never block the main thread.** File I/O, size walks, and remote calls run
+  in the background.
+* **Never overwrite user files silently.** Anything destructive goes through
+  the Trash and is undoable.
+* **Add a test** for every rule you encode (naming, sorting, parsing,
+  planning).
+* **Keep it warning-free.** CI runs `cargo fmt --check`, `cargo clippy -D
+  warnings`, and `cargo test`.
+
+Behavioural specs for existing features live in [docs/specs](docs/specs). If
+your PR changes behaviour described there, update the spec in the same PR.
+
+## Code of conduct
+
+Be kind, assume good intent, and remember that everyone here is giving their
+free time. Harassment of any kind isn't tolerated.

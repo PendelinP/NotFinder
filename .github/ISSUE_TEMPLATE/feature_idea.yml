@@ -1,0 +1,43 @@
+name: 💡 Feature idea
+description: Suggest something NotFinder should do. Ideas are explicitly welcome, half-baked ones too.
+labels: ["idea"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time! Every idea gets read and answered.
+        No need to know how it would be built: describe what you want to do.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do?
+      description: The task or annoyance. "When I …, I want to …"
+      placeholder: When I plug in my phone, I want to copy photos without installing extra software.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How could NotFinder help? Screenshots or sketches are welcome.
+    validations:
+      required: true
+  - type: dropdown
+    id: background
+    attributes:
+      label: Where does this habit come from?
+      description: Helps us understand the expectation.
+      options:
+        - Windows Explorer / File Pilot / other Windows tools
+        - macOS Finder
+        - Linux file managers
+        - Commander-style tools (Total Commander, Double Commander, …)
+        - Just my own workflow
+    validations:
+      required: false
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Want to help build it?
+      options:
+        - label: I'd like to try implementing this myself (we'll help you get started).
