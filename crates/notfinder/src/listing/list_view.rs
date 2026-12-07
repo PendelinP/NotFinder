@@ -215,8 +215,7 @@ impl Listing {
         let hidden = entry.is_hidden;
         let icon = crate::icons::entry_icon(entry, is_local, cx);
         let text_override = selected.then_some(theme.row_selected_text).flatten();
-        // Folders and files share the normal text colour (spec 40 F06).
-        let name_color = text_override.unwrap_or(theme.file_name);
+        let name_color = super::views::name_color(entry, selected, theme);
         let muted = text_override.unwrap_or(theme.text_muted);
         let name: SharedString = entry.name.clone().into();
         let size_text = match total {
@@ -250,6 +249,7 @@ impl Listing {
                     this.on_row_click(ix, event, window, cx)
                 }),
             )
+            .on_hover(cx.listener(move |this, hovered: &bool, _, _| this.set_hovered(ix, *hovered)))
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(move |this, event, window, cx| {

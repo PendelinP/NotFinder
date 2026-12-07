@@ -6,7 +6,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use gpui::{canvas, prelude::*, App, Context, Pixels, Size};
+use gpui::{canvas, prelude::*, App, Context, Hsla, Pixels, Size};
 use nf_core::group::SectionRun;
 use nf_core::{Entry, SortSpec};
 
@@ -32,9 +32,21 @@ pub(super) struct ViewState {
     /// Section runs computed for an order (kept alive so the pointer
     /// comparison is reliable).
     groups: Option<GroupCache>,
+    /// The item under the pointer (point-and-rename), by path.
+    hovered: Option<std::path::PathBuf>,
 }
 
 type GroupCache = (Arc<Vec<u32>>, Arc<Vec<SectionRun>>);
+
+/// The colour of an item's name. Folders and files share the normal text
+/// colour (spec 40 F06; the icon tells them apart); selected rows use the
+/// theme's selected-row text colour when it has one.
+pub(super) fn name_color(_entry: &Entry, selected: bool, theme: &crate::theme::Colors) -> Hsla {
+    selected
+        .then_some(theme.row_selected_text)
+        .flatten()
+        .unwrap_or(theme.file_name)
+}
 
 /// An invisible element that records the listing's size and asks for one
 /// more frame when it changed (views lay out from the measured width).
@@ -95,6 +107,34 @@ impl Listing {
         self.views.columns.clear();
         self.views.marquee.cancel();
         self.views.groups = None;
+        self.views.hovered = None;
+    }
+
+    /// A row or cell was entered (`true`) or left by the pointer.
+    pub(super) fn set_hovered(&mut self, ix: usize, hovered: bool) {
+        let path = self.entry(ix).map(|e| e.path.clone());
+        if hovered {
+            self.views.hovered = path;
+        } else if self.views.hovered == path {
+            self.views.hovered = None;
+        }
+    }
+
+    /// Keyboard navigation takes over from the mouse until the pointer
+    /// enters a row again (spec 12 "Point-and-rename").
+    pub(super) fn forget_hover(&mut self) {
+        self.views.hovered = None;
+    }
+
+    /// The item under the pointer, if it is still listed here: Return
+    /// renames it before the focused item (spec 12 "Point-and-rename").
+    #[allow(dead_code)] // rename
+    pub fn hovered_entry(&self) -> Option<&Entry> {
+        let path = self.views.hovered.as_ref()?;
+        self.order
+            .iter()
+            .map(|&i| &self.entries[i as usize])
+            .find(|e| &e.path == path)
     }
 
     /// Section runs of the current order when it is grouped.
@@ -148,6 +188,26 @@ impl Listing {
         match &self.location {
             TabLocation::Local(_) => Some(TabLocation::Local(entry.path.clone())),
             other => other.child(&entry.name),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::theme::Colors;
+
+    #[test]
+    fn folders_and_files_share_the_name_colour() {
+        for theme in nf_theme::presets::builtin() {
+            let colors = Colors::from_roles(&theme.colors());
+            let folder = Entry::synthetic("Docs", true);
+            let file = Entry::synthetic("a.txt", false);
+            assert_eq!(
+                name_color(&folder, false, &colors),
+                name_color(&file, false, &colors)
+            );
+            assert_eq!(name_color(&file, false, &colors), colors.file_name);
         }
     }
 }

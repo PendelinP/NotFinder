@@ -7,8 +7,8 @@
 use std::time::Duration;
 
 use gpui::{
-    canvas, div, point, prelude::*, px, AnyElement, Bounds, Context, DispatchPhase, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, Pixels, Point, Task, Window,
+    canvas, div, point, prelude::*, px, AnyElement, Bounds, Context, DispatchPhase, MouseButton,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Task, Window,
 };
 
 use super::columns::ROW_PADDING;
@@ -294,11 +294,19 @@ pub(super) fn render(
         move |_, _, window, _| {
             let on_move = listing.clone();
             window.on_mouse_event(move |event: &MouseMoveEvent, phase, _, cx| {
-                if phase == DispatchPhase::Bubble {
-                    on_move
-                        .update(cx, |this, cx| this.marquee_moved(event.position, cx))
-                        .ok();
+                if phase != DispatchPhase::Bubble {
+                    return;
                 }
+                on_move
+                    .update(cx, |this, cx| {
+                        // The button came up where we couldn't see it.
+                        if event.pressed_button != Some(MouseButton::Left) {
+                            this.marquee_released(cx);
+                        } else {
+                            this.marquee_moved(event.position, cx);
+                        }
+                    })
+                    .ok();
             });
             let on_up = listing.clone();
             // Capture phase: done before the click that the release fires.

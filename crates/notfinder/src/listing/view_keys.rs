@@ -62,6 +62,7 @@ impl Listing {
     /// Arrow, Home/End and page keys in Icon and Column view. Returns
     /// `false` for the views that use the List view's movement.
     pub(super) fn view_step(&mut self, step: Step, extend: bool, cx: &mut Context<Self>) -> bool {
+        self.forget_hover();
         match self.view_mode {
             ViewMode::Icons => {
                 let columns = self.icon_columns();
@@ -85,6 +86,7 @@ impl Listing {
     }
 
     fn horizontal_key(&mut self, delta: isize, extend: bool, cx: &mut Context<Self>) {
+        self.forget_hover();
         match self.view_mode {
             ViewMode::Icons => {
                 let len = self.order.len();

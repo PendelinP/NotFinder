@@ -172,8 +172,7 @@ impl Listing {
         let icon = crate::icons::entry_icon(entry, is_local, cx);
         let is_folder = entry.is_navigable_dir();
         let text_override = selected.then_some(theme.row_selected_text).flatten();
-        // Folders and files share the normal text colour (spec 40 F06).
-        let name_color = text_override.unwrap_or(theme.file_name);
+        let name_color = super::views::name_color(entry, selected, theme);
         let name: SharedString = entry.name.clone().into();
         let hidden = entry.is_hidden;
         // The selected path in columns without the focus is dimmer.

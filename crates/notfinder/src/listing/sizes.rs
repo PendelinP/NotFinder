@@ -203,7 +203,6 @@ impl Listing {
         if !sizes.requested.insert(path.clone()) {
             return;
         }
-        log::debug!("folder total requested: {}", path.display());
         sizes.queue.push(Request {
             path,
             modified,
@@ -279,7 +278,6 @@ impl Listing {
     fn flush_totals(&mut self, cx: &mut Context<Self>) {
         self.views.sizes.flush_task = None;
         let results = std::mem::take(&mut self.views.sizes.results);
-        log::debug!("applying {} folder totals", results.len());
         let mut changed = false;
         let entries = Arc::make_mut(&mut self.entries);
         for (index, path, total) in results {
