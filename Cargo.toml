@@ -10,6 +10,8 @@ members = [
     "crates/nf-mtp",
 ]
 default-members = ["crates/notfinder"]
+# Vendored third-party crates are patched in below, not workspace members.
+exclude = ["vendor"]
 
 [workspace.package]
 version = "0.1.0"
@@ -62,6 +64,13 @@ block2 = "0.6"
 objc2-foundation = "0.3"
 objc2-app-kit = "0.3"
 raw-window-handle = "0.6"
+
+# gpui 0.2.2 pins `core-foundation = "=0.10.0"`, while every nusb 0.2.x release
+# asks for `core-foundation >= 0.10.1`, so Cargo cannot resolve both. nusb (used
+# by mtp-rs) is vendored unchanged except for that one requirement; see
+# vendor/README.md. Drop this once gpui or nusb relaxes its requirement.
+[patch.crates-io]
+nusb = { path = "vendor/nusb" }
 
 [profile.dev]
 opt-level = 0
