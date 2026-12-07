@@ -1,0 +1,1310 @@
+# 40 · Extended features
+
+Behavioural specifications for 26 features that sit on top of NotFinder's
+core browser (tabs, panes, sidebar, palette, file operations, themes,
+Settings). Each section briefly restates the baseline it changes, so it can be
+read and implemented on its own. Android phones over USB are large enough to
+get their own document: see [41-android-phones.md](41-android-phones.md).
+
+**Priority legend**
+
+* **P0**: safety or data-integrity behaviour; ship with the feature it guards.
+* **P1**: important for the product promise (Windows switchers, Finder parity).
+* **P2**: polish; worth doing, can follow later.
+
+**Terms used below**
+
+* *Notice*: the app's transient, auto-dismissing banner (neutral colour).
+* *Error banner*: the sticky red banner with a ✕ used for remote (SFTP/phone)
+  failures; it stays until dismissed or until the next successful remote action.
+* *Status flash*: a short-lived badge in the status bar (new in F09).
+* *Friendly path*: a path with the home folder shown as `~`.
+* *Local tab*: a tab showing a Mac folder (not an SFTP server, not a phone, not
+  Settings, not a search-results tab).
+
+## Overview
+
+| ID | Feature | Priority | Areas touched |
+| :-- | :-- | :-- | :-- |
+| F01 | Explorer-style folder tree in the sidebar | P1 | sidebar, Settings › General, folder watcher |
+| F02 | Resizable sidebar | P1 | sidebar, workspace layout, session |
+| F03 | Say why New Folder / New File failed | P1 | file operations, notices |
+| F04 | Explain the macOS refusal to become the folder app | P2 | Settings › General, LaunchServices |
+| F05 | Esc closes the Settings window | P2 | Settings window, keyboard |
+| F06 | Folder names in the normal text colour | P2 | list / icon / column views, theme |
+| F07 | Open With suggests text editors for unclaimed text files | P2 | context menu, LaunchServices / UTType |
+| F08 | A copy pasted into its own folder is named "name copy" | P1 | paste planning, naming rules |
+| F09 | Select pasted items and flash "Copied N items" | P1 | file operations, selection, status bar |
+| F10 | Replace / Keep Both / Skip dialog for taken names | P0 | paste and move, dialogs, Trash, undo |
+| F11 | Devices section (boot disk and local drives) | P1 | sidebar, volumes |
+| F12 | Folder total size in the status bar | P1 | status bar, folder-size walk |
+| F13 | Free and total space at a drive's root | P1 | status bar, statfs |
+| F14 | Saved searches in the sidebar | P2 | filter bar, context menu, sidebar, persistence |
+| F15 | Finder Light / Finder Dark themes and selected-row colours | P2 | nf-theme, all file views |
+| F16 | Explorer-blue selection for themes without their own | P1 | nf-theme |
+| F17 | ⌘F as a rebindable Search shortcut | P1 | keymap, palette, menus |
+| F18 | ⌘↩ in the palette shows a file in its folder | P2 | palette |
+| F19 | All hits of a search in a results tab (⇧↩) | P1 | palette, tabs, list view, status bar |
+| F20 | Full path in the title strip, click to copy | P1 | title strip, clipboard, window |
+| F21 | Two-finger trackpad swipes go up and back down | P2 | panes, history, input |
+| F22 | Flat view: files in all subfolders | P2 | listing, context menu, keymap |
+| F23 | Apps and other packages behave like files | P1 | listing, icons, open, preview, sizes |
+| F24 | Match the macOS light / dark appearance | P2 | nf-theme, Settings › Appearance, window |
+| F25 | Remove default Favorites and bring them back | P2 | sidebar, Settings › General, persistence |
+| F26 | About NotFinder panel with version and build ID | P2 | app menu, AppKit |
+
+### Combined sidebar order
+
+With F01, F11, F14, F25 and the phone feature in place, the expanded sidebar
+reads top to bottom:
+
+1. collapse / expand toggle
+2. **Favorites** (the default folders the user hasn't removed, F25)
+3. **Devices**: boot disk, local drives, then plugged-in phones (F11, doc 41)
+4. **Bookmarks**
+5. **Groups** (when that feature is on)
+6. **Recents**
+7. **Saved Searches** (only once one exists, F14)
+8. **Cloud** (only when a provider is present)
+9. **This Mac** (only while the Explorer folder tree is on, F01)
+10. **Servers**: mounted network shares, saved SFTP servers, Connect to Server…
+11. the optional bottom-of-sidebar folder tree, if that preference is on
+
+---
+
+## F01 · Explorer-style folder tree in the sidebar
+
+**Priority:** P1
+
+**Baseline.** Sidebar rows are flat links: clicking a row opens that folder in
+the active pane, and the row of the folder currently shown is highlighted.
+
+### Behaviour
+
+* A new switch, **Explorer folder tree**, in Settings › General › Sidebar, off
+  by default. Its description says it turns the sidebar into a navigation tree
+  like Windows Explorer, adds a This Mac section, and reveals the open folder.
+  Changing it takes effect immediately in every window.
+* With the switch **off**, the sidebar is exactly as before.
+* With the switch **on** (and the sidebar expanded, not the icon rail):
+  * Every folder row in Favorites, Devices (drives), Bookmarks, Groups,
+    Recents, Cloud, Servers (mounted shares) and This Mac gets a disclosure
+    slot to the left of its icon: **▸** when collapsed, **▾** when expanded.
+    The triangle appears only when the folder has at least one visible
+    subfolder; otherwise the slot is an empty spacer of the same width, so all
+    names stay aligned. Rows that are not folders (files in Bookmarks or
+    Groups, SFTP servers, Connect to Server…, phones, saved searches) also get
+    the spacer.
+  * Clicking the triangle only expands or collapses; it never navigates.
+    Clicking the icon or name opens the folder, as before.
+  * An expanded folder lists its subfolders directly below it as indented rows
+    (one indent step of about 16 px per level), recursively. Each child row has
+    its own triangle or spacer, a folder icon, its name on one line, and a
+    tooltip with the friendly path. Clicking a child row opens that folder.
+  * **Double-click** on any folder row, top level or child, toggles that
+    folder's expansion, as in Explorer. The first click of the double-click
+    has already opened the folder; the second click does not navigate again.
+    The toggle applies to the row the *first* click hit, even if opening the
+    folder moved the rows in between (Recents reorders on open; This Mac may
+    expand to reveal the folder). Double-clicking a folder with no subfolders
+    just opens it.
+  * A new section, **This Mac**, plays the role of Explorer's "This PC". It
+    has two roots: the home folder (labelled with its folder name, home icon)
+    and the boot disk (labelled with its volume name, normally "Macintosh HD",
+    disk icon). It appears after Cloud and before Servers, and only while the
+    switch is on.
+  * **The open folder is revealed.** Whenever the active tab moves to a
+    different local folder, that folder's ancestors expand under This Mac:
+    from the home folder down when the folder is inside home, otherwise from
+    the disk root down. The folder itself is not expanded. Its row is
+    highlighted and the sidebar scrolls the minimum needed to bring it into
+    view.
+  * Revealing happens **once per navigation**: if the user collapses the path
+    afterwards, it stays collapsed until the active folder changes again.
+  * When the navigation was started by clicking a sidebar row, the ancestors
+    still expand but the sidebar **does not scroll**, so the clicked row stays
+    under the pointer.
+  * The row of the active folder is highlighted wherever it appears, including
+    child rows in any section.
+  * Expansion is **per section**: the same folder under Favorites and under
+    This Mac expands independently. Each user group counts as its own section.
+
+### Details & edge cases
+
+* Subfolder lists contain folders and symbolic links that point to folders.
+  Hidden (dot) folders are never listed in the tree. Names are sorted
+  case-insensitively.
+* Subfolder lists load in the background and never block a frame. To know
+  whether a row gets a triangle, NotFinder loads one level ahead of what is
+  visible: every top-level row's subfolders, and for each expanded folder, the
+  subfolders of its children. Until a list arrives the row shows the spacer;
+  the triangle appears once it is known.
+* Live refresh: when the folder watcher reports a change, cached subfolder
+  lists whose folder changed on disk are re-read. A folder that no longer
+  exists is dropped from the cache and its expanded state is removed in every
+  section.
+* Remote tabs (SFTP, phone) do not trigger a reveal; the tree keeps showing
+  Mac folders.
+* Icon rail (collapsed sidebar): no triangles, no child rows. This Mac's two
+  roots appear as icons. Expanded state is kept in memory and comes back when
+  the sidebar is expanded again.
+* Expanding a slow network share only delays its triangle; nothing freezes.
+* Child rows are navigation only (no context menu, no drop target).
+* If NotFinder also has the optional bottom-of-sidebar folder tree, both share
+  one subfolder cache and the same live refresh.
+* Interactions: F02 gives deep trees room (all labels clip on one line).
+  F11 drive rows get triangles; phone rows (doc 41) get the spacer. F25's
+  right-click menu still works on Favorites rows that carry a triangle.
+
+### Settings/persistence
+
+* One boolean preference in `prefs.json`, default **off**, reset by "Reset
+  General to Default".
+* Expanded nodes are session-only (not saved across launches).
+
+### Tests worth writing
+
+* Switch off: no triangles, no spacers, no This Mac section.
+* A folder with subfolders shows ▸; one with only hidden subfolders, or none,
+  shows the spacer.
+* Clicking the triangle expands without changing the active folder; clicking
+  it again collapses.
+* Double-clicking a Recents row toggles the folder that was clicked first,
+  even though opening it moved it to the top of Recents.
+* Navigating to `~/a/b/c` expands `~`, `~/a` and `~/a/b` under This Mac, but
+  not `~/a/b/c`. Navigating to `/usr/local/bin` expands `/`, `/usr` and
+  `/usr/local`.
+* After a reveal, collapsing `~/a` and redrawing does not re-expand it;
+  navigating elsewhere and back does.
+* The same folder expanded under Favorites stays collapsed under This Mac.
+* Deleting an expanded folder on disk removes its row and its expanded state.
+* With the sidebar collapsed to the icon rail, no triangles are drawn.
+* With a phone or SFTP tab active, nothing is revealed.
+
+---
+
+## F02 · Resizable sidebar
+
+**Priority:** P1
+
+**Baseline.** The expanded sidebar is a fixed 220 px wide; it can be
+collapsed to a narrow icon rail.
+
+### Behaviour
+
+* Drag the sidebar's **right edge** to make it wider or narrower. The width
+  follows the pointer live.
+* The grip is a thin hit area (about 6 px) straddling the border, drawn above
+  the content it overlaps. On hover the cursor becomes the left-right resize
+  cursor and the grip shows a faint accent tint; while dragging the tint is
+  stronger. The resize cursor stays on during fast drags even when the pointer
+  runs ahead of the grip, and the drag continues until the mouse button is
+  released anywhere in the window.
+* **Limits:** at least 160 px, at most 480 px, and never more than 40 % of the
+  window width (that share-based cap itself never drops below 160 px).
+* If the window is made narrower, the sidebar shrinks with it to respect the
+  40 % cap, but the width the user chose is remembered and comes back when the
+  window grows. A new drag starts from the width currently shown.
+* **Double-click the grip** to go back to the default 220 px.
+* The width is remembered across restarts.
+* The collapsed icon rail keeps its fixed width and has no grip. Expanding the
+  sidebar again restores the dragged width.
+* Every sidebar label stays on **one line** and is clipped at the right edge
+  at narrow widths, instead of wrapping: favorites, devices, bookmarks, group
+  headers, tree rows, server rows, "Connect to Server…".
+
+### Details & edge cases
+
+* Clipping without an ellipsis is acceptable (GPUI 0.2.2's text truncation
+  clips); an ellipsis is a welcome refinement.
+* The grip must not steal clicks from the listing beyond its few pixels.
+* Interaction with F01: the two features are independent, but together they
+  are what makes the Explorer tree usable. Tree rows, their triangles and
+  spacers share the same single-line, clipped label rule, and widening the
+  sidebar is how users make room for deep branches. A row's leading slot
+  (F01's triangle or spacer) and trailing slot (a drive's ⏏) must both survive
+  narrow widths: the label shrinks first.
+
+### Settings/persistence
+
+* Stored with the window session (`session.json`) as the expanded width.
+  On load it is clamped to 160–480 px; a missing or invalid value (not a
+  number, infinite) falls back to 220 px.
+
+### Tests worth writing
+
+* Displayed width for a stored 400 px: 320 px in an 800 px window, 400 px in
+  a 1200 px window; a 300 px window shows 160 px (cap floor).
+* Dragging past the limits stops at 160 px and at the current cap.
+* Double-click resets to 220 px and persists it.
+* Session round trip of the width; NaN, negative and huge values are clamped
+  or ignored.
+* Collapsed rail: no grip, width unchanged by stored value.
+
+---
+
+## F03 · Say why New Folder / New File failed
+
+**Priority:** P1
+
+**Baseline.** New Folder and New File create "untitled folder" / "untitled
+file" (adding " 2", " 3", … if taken) in the current folder, record the
+creation for undo, select the new item and start inline rename. When creation
+failed (for example at the read-only top level of the system disk), nothing
+happened at all.
+
+### Behaviour
+
+* A failed creation shows a notice that says what could not be created, where
+  (the folder's display name in curly quotes), and why:
+  * at the boot disk's root and the file system is read-only: macOS keeps the
+    top level of the system disk read-only;
+  * any other read-only file system: the disk is read-only;
+  * permission denied: the user doesn't have permission to write there;
+  * anything else: the operating system's own error text.
+* The folder's display name is its last path component; the disk root shows
+  the boot volume name ("Macintosh HD").
+
+### Details & edge cases
+
+* Phone and SFTP tabs keep their own path: failures appear in the error banner
+  (see doc 41).
+* Search-results tabs refuse creation with their own notice (F19).
+
+### Tests worth writing
+
+* Creating a folder at `/` on macOS fails and yields the read-only-system-disk
+  explanation naming "Macintosh HD".
+* Synthetic errors map correctly: read-only on `/Volumes/STICK` names "STICK"
+  and says the disk is read-only; permission denied says so; another error
+  shows its system text.
+
+---
+
+## F04 · Explain the macOS refusal to become the folder app
+
+**Priority:** P2
+
+**Baseline.** Settings › General has an "Open folders in NotFinder" switch that
+asks LaunchServices to make NotFinder the default handler for the folder
+content type. When macOS refuses, the row showed a bare "refused (error N)".
+
+### Behaviour
+
+* If LaunchServices answers with status **-50** (`paramErr`), the row explains
+  that this version of macOS doesn't let apps replace Finder for folders, and
+  that Open With and dropping folders on NotFinder's Dock icon still work.
+  (macOS 26 returns -50 for every app that asks, Finder included.)
+* Any other non-zero status keeps the generic wording and includes the code.
+
+### Details & edge cases
+
+* After a refusal, the switch must show the real state (not on).
+
+### Tests worth writing
+
+* -50 maps to the explanation; another code (for example -10814) maps to the
+  generic text containing that number.
+
+---
+
+## F05 · Esc closes the Settings window
+
+**Priority:** P2
+
+**Baseline.** Settings opens either as its own window or as a tab (a
+preference). The window could only be closed with ⌘W or the mouse.
+
+### Behaviour
+
+* A bare **Esc** (no modifier keys) closes the Settings **window**.
+* Exceptions where Esc keeps its existing meaning and the window stays open:
+  a Settings text field is being edited (a typed number, a hex colour, …):
+  Esc cancels the edit; a shortcut is being recorded in Keybindings: Esc
+  cancels the recording.
+* Settings shown **as a tab** is unchanged: Esc belongs to the file browser.
+
+### Shortcuts
+
+* Esc (fixed, not rebindable).
+
+### Tests worth writing
+
+* A small decision rule (key, modifiers, editing?, recording?, window or tab)
+  returns "close" only for bare Esc, no edit, no recording, in the window.
+
+---
+
+## F06 · Folder names in the normal text colour
+
+**Priority:** P2
+
+**Baseline.** In list, icon and column views folder names were drawn in the
+theme's accent colour, so folder-heavy listings read like a page of links.
+
+### Behaviour
+
+* Folder and file names use the normal primary text colour in the list, icon
+  and column views, as in Finder. The folder icon tells folders apart.
+* Selected rows are unchanged: they follow the selected-row colours (F15).
+* The accent colour stays in use for carets and active highlights.
+
+### Tests worth writing
+
+* The name colour chosen for a folder row equals the one for a file row, for
+  unselected rows in all three views.
+
+---
+
+## F07 · Open With suggests text editors for unclaimed text files
+
+**Priority:** P2
+
+**Baseline.** The Open With submenu lists the apps LaunchServices offers for
+the file (up to 16, de-duplicated by app name, sorted case-insensitively). For
+a text file whose extension no installed app claims (for example `.rs` on a
+Mac without an IDE) the list was empty ("No applications").
+
+### Behaviour
+
+* When LaunchServices offers no app for the file **and** the file looks like
+  text, Open With lists the apps that open **plain text** (for example
+  TextEdit), with the same limit, de-duplication and sorting.
+* Files some app claims are unchanged.
+
+### Details & edge cases
+
+* "Looks like text": the first 4 KiB of the file are valid UTF-8 (a
+  multi-byte character cut off at the 4 KiB boundary still counts as valid)
+  and contain no NUL byte. An empty file counts as text. A file that can't be
+  read does not.
+* Uses the `objc2-uniform-type-identifiers` crate (the plain-text UTType) and
+  NSWorkspace's "applications to open content type" call; `objc2-app-kit`
+  needs its matching feature enabled.
+* If the fallback is also empty, the submenu keeps its disabled "No
+  applications" row.
+
+### Tests worth writing
+
+* A `.rs` file in a temp folder gets at least one app.
+* The text check: plain UTF-8 yes; UTF-8 cut mid-character at 4 KiB yes;
+  invalid UTF-8 no; a NUL byte no; empty file yes; missing file no.
+
+---
+
+## F08 · A copy pasted into its own folder is named "name copy"
+
+**Priority:** P1
+
+**Baseline.** Duplicate names a copy "name copy" (then "name copy 2", …).
+Copy and paste into the folder the item already sits in produced "name 2",
+"name 3" instead.
+
+### Behaviour
+
+* Pasting a **copy** of an item into the folder it already sits in names it
+  **"name copy"**, keeping the extension: `report.pdf` → `report copy.pdf`,
+  `photos` → `photos copy`. If that name is taken, the usual keep-both
+  numbering continues: `report copy 2.pdf`, `report copy 3.pdf`, …
+* This case never asks (no F10 dialog).
+* **Moving** an item into the folder it is already in (cut and paste, drag)
+  does nothing for that item.
+* A folder is never copied or moved into itself or one of its own subfolders;
+  such sources are silently left out.
+* Pastes into other folders keep their behaviour, now governed by F10 for
+  taken names.
+
+### Details & edge cases
+
+* The "copy" suffix goes before the last extension: `archive.tar.gz` →
+  `archive.tar copy.gz`. A dot-file such as `.env` has no extension and
+  becomes `.env copy`.
+* Keep-both numbering (shared with F10 and Duplicate): insert " N" before the
+  extension, starting at 2; a name that already ends in " N" (N ≥ 2, no
+  leading zero) continues from N+1 (`alpha 2.txt` → `alpha 3.txt`);
+  `x copy` → `x copy 2`; `v 01.txt` → `v 01 2.txt`; `.hidden` → `.hidden 2`.
+  The free name is picked at the moment the item lands, so several same-named
+  sources in one paste and concurrent writers never collide.
+* The naming logic used by Duplicate and by this paste case must be one shared
+  rule.
+
+### Tests worth writing
+
+* The copy-name rule: `report.txt` → `report copy.txt`; `photos` →
+  `photos copy`.
+* Paste planning sorts sources into: copies beside their original, free names,
+  taken names; and drops the destination's own ancestors.
+* Moving into the item's own folder plans nothing for it.
+* Pasting the same file twice into its folder yields `x copy.txt` then
+  `x copy 2.txt`.
+
+---
+
+## F09 · Select pasted items and flash "Copied N items"
+
+**Priority:** P1
+
+**Baseline.** A finished copy or move gave no sign that it happened; in a long
+folder the user had to look for the new items.
+
+### Behaviour
+
+* When a copy or move job finishes, **every pane whose active tab shows the
+  destination folder** selects the items that were placed there and scrolls
+  to the first one, as Finder and Explorer do. If the item is not in the
+  listing yet (the refresh is still on its way), the scroll happens as soon as
+  it appears.
+* The status bar shows a small badge, **"Copied 3 items"** / **"Moved 1
+  item"**, for **two seconds**. A newer flash replaces an older one, and an old
+  timer never clears a newer flash.
+* Undo and redo do not select or flash.
+* Applies to every copy/move job: paste, drag-and-drop moves, Duplicate, Copy
+  to / Move to the other pane.
+
+### Details & edge cases
+
+* The count is the number of items actually placed (skipped or failed items
+  are not counted). If nothing was placed, nothing is selected or flashed.
+* Only items placed directly in the destination folder are selected.
+* Downloads from phones or servers are not copy/move jobs and do not flash
+  (doc 41).
+
+### Tests worth writing
+
+* Label: copy of 3 → "Copied 3 items"; move of 1 → "Moved 1 item".
+* After a paste into a folder shown in both split panes, both panes select the
+  new items.
+* Undo of a paste does not change the selection or flash.
+* The flash disappears after two seconds; a second flash within that time
+  stays its full two seconds.
+
+---
+
+## F10 · Replace / Keep Both / Skip dialog for taken names
+
+**Priority:** P0
+
+**Baseline.** Copying onto a taken name silently added " 2"; moving onto a
+taken name silently skipped the item. Neither asked. NotFinder's ground rule
+is that file operations never overwrite silently.
+
+### Behaviour
+
+Combined with F08, a paste or move into folder D plans each source like this:
+
+| Source | Copy | Move |
+| :-- | :-- | :-- |
+| is D, or an ancestor of D | left out | left out |
+| already sits in D | "name copy" (F08), no question | nothing happens |
+| name free in D | placed under its own name | placed under its own name |
+| name taken in D | **asked** | **asked** |
+
+* If any names are taken, a modal dialog asks about them **one at a time**, in
+  the order the sources were given:
+  * message: an item with that name already exists in that folder (both names
+    in curly quotes);
+  * a smaller line explaining that replacing sends the existing item to the
+    Trash, and that Undo restores it;
+  * buttons **Stop**, **Skip**, **Keep Both**, **Replace** (Replace is the
+    primary, accent-coloured button);
+  * an **Apply to all (N items)** checkbox, shown only while more than one
+    question is left; N counts the remaining questions including the current
+    one. With it checked, the next answer decides every remaining question.
+* **Replace** never overwrites: the existing item is moved to the **Trash**
+  first, then the new item lands under the name. One ⌘Z undoes the whole
+  paste: the placed items are removed (copies) or moved back (moves), then the
+  replaced items come back from the Trash to where they were.
+* **Keep Both** places the item under the next free name (F08 numbering).
+* **Skip** leaves that item out.
+* **Stop** cancels the **whole** paste: nothing happens, including items whose
+  names were free.
+* Keyboard: **Enter = Replace**, **Esc = Stop**. While the dialog is open,
+  other keys are ignored and the rest of the window can't be clicked (dimmed
+  backdrop).
+* The job runs in the background with the usual progress panel, labelled
+  "Copying N items to Folder" / "Moving N items to Folder", where N is the
+  number of items that will be placed at most.
+
+### Details & edge cases
+
+* Names that become taken *after* the dialog (another program wrote there in
+  the meantime): a copy takes the next free name; a move leaves the item where
+  it is and reports it.
+* If an existing item can't be moved to the Trash, it is left in place, that
+  source is not transferred, and the job's status note says the item couldn't
+  be moved to the Trash and was left in place.
+* A destination that **contains its own source** is never trashed (for
+  example copying `D/x/x` into `D`, where `D/x` holds the source): a copy is
+  kept beside it under a free name instead; a move of that item is dropped.
+* Several notes from one job are joined into one status line.
+* Undo and redo of transfers never ask.
+* Applies to ⌘V (copy, or move after ⌘X / ⌥⌘V), drag-and-drop between
+  folders and panes, and Copy to / Move to the other pane. Duplicate is not
+  affected (it always picks a new "name copy" name).
+* Finishing the paste triggers F09 (selection and flash).
+
+### Shortcuts
+
+* In the dialog: Enter (Replace), Esc (Stop). Fixed, not rebindable.
+
+### Tests worth writing
+
+* A job mixing "skip if taken" and "keep both" groups: the keep-both item
+  becomes `b 2.txt`, the skipped one is reported, the existing file is
+  untouched.
+* Replace: the old file is in a test Trash, the new content is in place; undo
+  restores the old content to the original path.
+* Replace never trashes the folder that holds the source; the copy lands as
+  `x 2`.
+* Two conflicts: answering Replace then Skip produces one replace pair, the
+  free item in keep-both, and nothing for the skipped one.
+* Apply to all with Keep Both decides every remaining conflict in one step.
+* Stop leaves the file system untouched.
+
+---
+
+## F11 · Devices section (boot disk and local drives)
+
+**Priority:** P1
+
+**Baseline.** USB sticks, external disks and disk images were listed at the
+bottom of the sidebar under Servers, next to network shares, and the boot disk
+had no row of its own.
+
+### Behaviour
+
+* A **Devices** section directly under Favorites, like Finder's Locations or
+  Explorer's This PC:
+  * first row: the **boot disk**, labelled with its volume name ("Macintosh
+    HD"), disk icon, opens `/`; no eject button;
+  * then every **local** mounted volume: USB sticks, external disks, disk
+    images, each with its ⏏ eject button and its right-click menu (Open,
+    Eject), exactly as volume rows already behave;
+  * then plugged-in Android phones (doc 41).
+* **Servers** keeps network shares, saved SFTP servers and Connect to Server….
+* A volume is local when the file system it lives on is flagged local by the
+  kernel (`statfs`'s local-mount flag). A mount point that can't be stat'd is
+  treated as not local (Servers).
+
+### Details & edge cases
+
+* The volume list itself is unchanged: entries of `/Volumes` that are real
+  folders, minus the boot disk's alias and mounts flagged as not browsable
+  (installer images, simulator runtimes, …), sorted case-insensitively.
+* The list is refreshed in the background every couple of seconds (it can
+  stall on a dead network mount, so it never runs on the main thread); the
+  first scan at launch may run synchronously so the sidebar is complete on the
+  first paint.
+* The section can be collapsed like the others; in the icon rail its rows
+  show as icons.
+* The `statfs` helper is shared with F13.
+
+### Tests worth writing
+
+* The boot-disk row is labelled "Macintosh HD", points at `/`, uses the disk
+  icon.
+* `/` is local; a missing path is not.
+* Splitting a volume list puts a local stick in Devices and a share in
+  Servers, keeping order.
+
+---
+
+## F12 · Folder total size in the status bar
+
+**Priority:** P1
+
+**Baseline.** With nothing selected, the status bar showed only the item
+count, for example "12 items". List view already sums folder sizes in a cached
+background walk for its Size column.
+
+### Behaviour
+
+* In a local folder with nothing selected, the status bar reads **"12 items,
+  3.4 GB"**: the item count and the total size of everything below the
+  folder.
+* Until the size is known, and when the folder tree is larger than the walk's
+  entry cap, only the count shows.
+* The size comes from the same cached background walk as List view's folder
+  sizes (no second walk). Showing the status bar starts the walk if needed.
+
+### Details & edge cases
+
+* Sizes use decimal units with one decimal (1 KB = 1000 bytes), the same
+  formatting as the Size column.
+* The walk cap is the one List view uses (currently 400,000 entries). Past it
+  the total is unknown and must not be shown as a wrong number.
+* The cached total is dropped when the folder (or something below it)
+  changes, so the status bar updates after a fresh walk.
+* Not shown for remote tabs, Settings, or search-results tabs (F19 has its own
+  status text). At a drive's root F13 takes over.
+
+### Tests worth writing
+
+* (3 items, 2,500,000 bytes) → "3 items, 2.5 MB"; (1 item, unknown) → "1
+  item"; (5 items, over the cap) → "5 items".
+
+---
+
+## F13 · Free and total space at a drive's root
+
+**Priority:** P1
+
+**Baseline.** F12 (status bar shows the folder size). At the top of a drive a
+folder size is meaningless and would walk the whole disk.
+
+### Behaviour
+
+* At a drive's root, with nothing selected, the status bar reads **"16 items,
+  7.7 GB available of 494.4 GB"**: the numbers `df` shows (space available to
+  the user, and total capacity).
+* Combined status rule for a local folder with nothing selected:
+  1. the folder may be a drive root and its space is known → count + available
+     of total;
+  2. the folder may be a drive root but its space hasn't been read yet →
+     count only;
+  3. otherwise (including a path that turned out not to be a mount point) →
+     F12's count + folder size.
+
+### Details & edge cases
+
+* Candidates (no I/O to decide): `/` and direct children of `/Volumes`. A
+  candidate is confirmed in the background with `statfs`: it is a drive root
+  when its canonical path equals the mount point `statfs` reports. A
+  `/Volumes` entry that links to the boot disk counts.
+* The value is read **off the main thread** (a stalled network share must not
+  freeze a frame) and cached for **5 seconds**; while the status bar keeps
+  showing it, it is re-read in the background whenever it is older than that,
+  so it stays current roughly every 5 seconds.
+* Units as in F12.
+
+### Tests worth writing
+
+* (4 items, 7.7e9 available, 494.4e9 total) → "4 items, 7.7 GB available of
+  494.4 GB".
+* `/` is a mount point with total > 0 and available ≤ total; `/usr` and a
+  missing path are not.
+* Only `/` and `/Volumes/<name>` are candidates; `/Volumes/STICK/photos` and
+  `/Users` are not.
+
+---
+
+## F14 · Saved searches in the sidebar
+
+**Priority:** P2
+
+**Baseline.** The in-place filter (`/`) narrows the current folder with a query
+that may use operators (`ext:rs main`, `kind:image`, …). A filter used often
+had to be typed again each time.
+
+### Behaviour
+
+* While the filter of a local folder tab has a non-blank query, the
+  **empty-area context menu** offers **Save Search "query" in Folder** (query
+  in curly quotes, folder by display name).
+* If exactly that search (same folder, same query) is already saved, the same
+  menu item reads **Forget This Saved Search** and removes it.
+* A **Saved Searches** sidebar section appears once at least one search
+  exists, after Recents and before Cloud. Rows are listed in the order they
+  were saved; each shows a folder icon, the label ("query" in Folder) and a
+  tooltip with the label and the folder's friendly path.
+* Clicking a row opens its folder in the active pane (like any sidebar
+  navigation) and applies the query to the filter, with the caret at the end,
+  so the filtered list shows at once.
+
+### Details & edge cases
+
+* Saved-search rows are never highlighted as the active location.
+* If the folder no longer exists, clicking does nothing.
+* There is no right-click menu on the rows: to remove one, open it and use
+  Forget This Saved Search from the empty-area menu.
+* Not offered for remote tabs, Settings, or search-results tabs.
+* Queries are stored exactly as typed and may contain any character
+  (including tabs).
+* With a phone or SFTP tab active, clicking a saved search turns the tab into
+  a Mac tab first (doc 41, remote-tab fixes).
+
+### Settings/persistence
+
+* `saved_searches.json` in the app's support folder: an ordered list of
+  (folder, query) pairs. Entries with an empty query are dropped on load; a
+  broken file loads as an empty list.
+
+### Tests worth writing
+
+* Round trip of a list including a query with a tab character.
+* Broken entries (missing folder or empty query) are skipped.
+* The menu label flips between Save and Forget for the current search.
+
+---
+
+## F15 · Finder Light / Finder Dark themes and selected-row colours
+
+**Priority:** P2
+
+**Baseline.** Themes have one "selected" colour used for every highlight, and
+no way to colour selected file rows separately, so a Finder-style blue
+selection with white text was impossible.
+
+### Behaviour
+
+* Themes gain two colours:
+  * **selected-row background**: the background of selected items in the
+    list, icon, column and gallery views;
+  * an optional **selected-row text** colour: when set, the name and the
+    secondary columns (kind, date, size; the column view's › chevron) of
+    selected rows use it; when unset, selected rows keep their normal text
+    colours.
+* Other highlights (sidebar, menus, …) keep using the general selected colour.
+* Two new presets that look like macOS Finder:
+  * **Finder Light**: white background, light grey sidebar (about `#f0f0f0`),
+    near-black text (about `#1d1d1f`), Finder's folder blue as accent (about
+    `#1f8ff0`), selection **blue (about `#0064e1`) with white text**;
+  * **Finder Dark**: very dark grey background (about `#1e1e1e`), slightly
+    lighter sidebar (about `#262626`), light grey text (about `#dfdfdf`), blue
+    accent (about `#3b9cf5`), selection **blue (about `#0a5fd0`) with white
+    text**.
+  The remaining colours (surface, hover, borders, muted and dim text) are
+  tuned greys that match Finder. Finder Dark sits with the dark presets,
+  Finder Light with the light ones.
+* Every other hand-tuned preset looks exactly as before: its selected-row
+  background equals its existing selected colour and it has no selected-row
+  text colour. (Generated presets: see F16.)
+
+### Details & edge cases
+
+* With F06, unselected folder and file names share the normal text colour;
+  the selected-row text colour overrides it only on selected rows.
+* The theme file stores both new colours; "no selected-row text colour" must
+  be representable. A theme file written before these fields existed loads
+  without error (F16 decides its selection colour).
+
+### Settings/persistence
+
+* `theme.json`: two more colour fields, tolerant of their absence.
+
+### Tests worth writing
+
+* Every preset survives a save/load round trip unchanged, including an absent
+  selected-row text colour.
+* Finder Light and Finder Dark give white text on selected rows and normal
+  colours on unselected ones.
+
+---
+
+## F16 · Explorer-blue selection for themes without their own
+
+**Priority:** P1
+
+**Baseline.** F15. Presets generated from a (background, text, accent) triple
+and theme files from before F15 selected rows in a pale grey that is easy to
+miss on light backgrounds.
+
+### Behaviour
+
+* Themes that don't define a selected-row colour select in **Windows
+  Explorer's blue**:
+  * **`#cce8ff`** on light backgrounds,
+  * **`#264f78`** on dark backgrounds,
+  with no selected-row text colour (normal text stays readable on both).
+* Light or dark is decided by the background's perceived brightness:
+  (299·R + 587·G + 114·B) / 1000 on 0–255 channels; below 128 is dark,
+  otherwise light. Use the same rule everywhere NotFinder asks "is this theme
+  dark?" (code highlighting, F24).
+* Applies to every generated preset (Dracula, Nord, Solarized, GitHub Light,
+  …) and to theme files that lack the field. Hand-tuned presets and Finder
+  Light/Dark keep their own colours (F15).
+
+### Tests worth writing
+
+* A generated light preset selects in `#cce8ff`, a generated dark one in
+  `#264f78`.
+* Old-format theme data with a dark background loads with `#264f78` and no
+  text override; one with a white background loads with `#cce8ff`.
+
+---
+
+## F17 · ⌘F as a rebindable Search shortcut
+
+**Priority:** P1
+
+**Baseline.** ⌘F did nothing. Search was on ⌘P (Command palette) and View ›
+Search…, while ⌘F is where every Mac app puts it.
+
+### Behaviour
+
+* A new key action, **Search**, labelled in Settings › Keybindings to make
+  clear it opens and closes the palette. Default **⌘F** in both keymap
+  presets; it can be rebound like any action.
+* Pressing it opens the palette; pressing it again while the palette is open
+  **closes** it. It acts even while the palette has keyboard focus.
+* It also works while a Settings tab is active (like the other tab and window
+  shortcuts that work there).
+* **View › Search…** toggles the same way (it used to only open).
+* ⌘P (Command palette) is unchanged.
+
+### Shortcuts
+
+* Search: ⌘F (macOS and Windows Explorer presets), rebindable.
+
+### Tests worth writing
+
+* Default keymap maps ⌘F to Search and still maps ⌘P to Command palette.
+* The default bindings of both presets stay conflict-free.
+
+---
+
+## F18 · ⌘↩ in the palette shows a file in its folder
+
+**Priority:** P2
+
+**Baseline.** ↩ on a file in the palette opens the file. Getting to the folder
+that holds it took ⌘K and "Show in enclosing folder".
+
+### Behaviour
+
+* **⌘↩** on a **file** closes the palette, navigates the active pane to the
+  file's folder and selects (and scrolls to) the file.
+* ⌘↩ on a folder or a command does the same as ↩ (go into the folder / run
+  the command).
+* While a file is the palette's selected item, the palette footer shows the
+  hint **⌘↩ Show in folder**.
+
+### Details & edge cases
+
+* The global keymap's ⌘↩ (Open in New Tab) never acts while the palette is
+  open, so nothing is shadowed.
+* If the active tab is a phone or SFTP tab, it becomes a Mac tab first (doc
+  41, remote-tab fixes).
+
+### Shortcuts
+
+* ⌘↩ inside the palette (fixed).
+
+### Tests worth writing
+
+* With a file selected, ⌘↩ leaves the active tab in the file's folder with the
+  file selected; the hint is visible. With a folder selected, ⌘↩ enters it
+  and the hint is hidden.
+
+---
+
+## F19 · All hits of a search in a results tab (⇧↩)
+
+**Priority:** P1
+
+**Baseline.** The palette shows only a handful of hits; there was no way to see
+everything a search finds, as a Commander-style search window does.
+
+### Behaviour
+
+* **⇧↩** in the palette opens a new tab in the active pane, titled
+  **"Search: query"**, listing **every hit** of the current query, and makes
+  it active. The palette closes and the query goes into the palette history.
+* Offered only when the query is not blank and is not a path being browsed
+  (does not start with `/` or `~`). The palette footer shows the hint
+  **⇧↩ All results** in that case.
+* The tab uses List view columns **Name / Found in / Date Modified / Size**:
+  Name shows the file name only, Found in shows the friendly path of the
+  containing folder. All four columns sort when their header is clicked.
+* Hits stay in the **search's ranking** until a column header is clicked.
+  Sorting by Name sorts by file name, then by full path; Found in sorts by the
+  folder path in natural order.
+* Where the breadcrumb normally is, the tab shows **Search results for
+  "query"**.
+* Status bar with nothing selected: **"Searching…"** while the search runs,
+  then **"N items found"**. With a selection, the usual selection summary.
+* Open, select, copy, drag out, Quick Look and the preview work as in a
+  folder. Dropping onto a **folder row** in the results moves into that
+  folder as usual.
+* Refused with a notice (results aren't a folder; paste or create files in a
+  real folder): paste (⌘V and the context menu), dropping onto the results'
+  background, New Folder and New File.
+* **Refresh** re-runs the search.
+* Opening a folder from the results navigates that tab into the folder and it
+  becomes a normal folder tab from then on.
+
+### Details & edge cases
+
+* Hit sources: queries with operators (`content:`, `kind:`, `ext:`, `size:`,
+  `date:`) go through the existing operator search; plain queries use the
+  fuzzy name match over the file index, or Spotlight's name search before the
+  index is built. Fuzzy name matches are capped at **2,000** hits. The results
+  tab should use that same cap for operator and Spotlight results (the
+  palette's own small display limit must not apply here).
+* Size and dates are read when the list is built; hits that no longer exist
+  (a stale index) are dropped.
+* The search runs in the background; a newer reload wins over an older one.
+* The results tab is **not saved** in the session.
+* Other features treat a results tab as "not a folder": it is never the
+  target of Copy to / Move to the other pane or Make Symlink in the other
+  pane; revealing a file from elsewhere (palette, Open With location) opens a
+  new tab instead of reusing the results tab; F12/F13 don't apply; F14 is not
+  offered; F20 shows the tab title instead of a path.
+* Back from a folder opened out of the results should return to the results
+  (re-running the search is fine). A simpler fallback where Back leads to the
+  disk root is acceptable for a first version but is a known rough edge.
+* Inline rename of a hit renames the file in its own folder.
+
+### Shortcuts
+
+* ⇧↩ inside the palette (fixed).
+
+### Tests worth writing
+
+* Building entries from hits names each by its full path, fills size and
+  dates, and drops a vanished path.
+* Splitting `Users/me/a.txt` gives folder `Users/me` and file `a.txt`; a bare
+  name has an empty folder.
+* Ranking is kept with no sort key; Name sort orders by file name; Found in
+  sort orders by folder.
+* Paste, background drop and New Folder in a results tab show the refusal
+  notice and change nothing.
+* The results tab is absent from a saved session.
+
+---
+
+## F20 · Full path in the title strip, click to copy
+
+**Priority:** P1
+
+**Baseline.** The slim strip above the toolbar, next to the traffic lights,
+was empty (app background colour only).
+
+### Behaviour
+
+* The strip shows the **active tab's folder as a full path**, centred, in dim
+  text, clear of the traffic lights (about 80 px of padding on each side).
+  * Local folder: the absolute path (no `~` abbreviation).
+  * SFTP folder: `sftp://user@host:port/path` (`user@` only when a user is
+    set, `:port` only when a non-default port is set).
+  * Phone folder: the phone's display URL (doc 41).
+  * Settings tab: nothing. Search-results tab: its title ("Search: query").
+* A path too long for the window **loses leading folders first**, shown as
+  `…/src/app`; the folder's **own name always stays**, even if it alone is too
+  long (then it is clipped at the end). Fitting is measured in the strip's
+  actual font.
+* **Click** the path: the **whole** path (never the shortened form) is copied
+  to the clipboard as plain text and a small **"Copied"** badge appears next
+  to it for **1.5 seconds**. Hovering the path brightens it and shows a "Click
+  to copy path" tooltip.
+* **Double-click** anywhere on the strip does what macOS's "double-click a
+  window's title bar" setting says (zoom by default, or minimize), like a
+  native title bar.
+
+### Details & edge cases
+
+* A double-click on the path text copies once (first click) and then performs
+  the title-bar action.
+* A newer copy restarts the badge timer; an old timer never hides a newer
+  badge.
+
+### Tests worth writing
+
+* Title text for a local folder is the plain path; for an SFTP server with
+  user and port 2222 it is the full `sftp://` URL.
+* Shortening `/Users/me/Code/notfinder/crates/app` with a character budget: a
+  generous budget keeps the whole path; a budget of about 25 characters gives
+  `…/notfinder/crates/app`; a budget of 3 still gives `…/app` (the folder's own
+  name always stays); an `sftp://` URL shortens to a `…/srv/www` style tail,
+  never cutting inside `sftp://`.
+
+---
+
+## F21 · Two-finger trackpad swipes go up and back down
+
+**Priority:** P2
+
+**Baseline.** macOS delivers "swipe between pages" (two fingers, the default)
+to apps as plain horizontal scrolling, and GPUI forwards only true swipe
+gestures, so swipes did nothing.
+
+### Behaviour
+
+* Over a pane, a two-finger **swipe left** (fingers moving left) goes **up to
+  the parent folder**, exactly like Go to Parent (⌘↑): the folder you came from
+  is selected in the parent.
+* A **swipe right** goes **back down** into the subfolder the tab just came up
+  from: it performs Back, but only when the previous history entry lies
+  directly inside the current folder. Otherwise it does nothing.
+* The swiped pane becomes the active pane.
+
+### Details & edge cases
+
+* A stroke counts as a swipe once it has moved **80 px** sideways in total and
+  at least **twice as far sideways as vertically**. It fires **once** per
+  stroke.
+* Only real trackpad strokes count: events must arrive inside a began → ended
+  phase sequence. Mouse wheels (no phases) and the momentum scrolling after
+  the fingers lift never trigger it.
+* A list that is scrolled sideways (its horizontal offset is not at the left
+  edge) keeps the gesture for its own scrolling; the swipe is consumed without
+  navigating.
+* Directions assume macOS's default natural scrolling (fingers moving left
+  give a positive horizontal delta). With natural scrolling turned off the
+  directions invert; reading the system setting to correct this is optional.
+* Scroll events from every view inside a pane must reach the swipe detector.
+
+### Tests worth writing
+
+* A stroke that crosses 80 px sideways over several small moves fires exactly
+  once, on the move that crosses the threshold; later moves in the same stroke
+  and moves after the stroke ended (momentum) don't fire.
+* Moves that never had a "started" phase (a mouse wheel) never fire; a
+  diagonal stroke whose sideways distance is less than twice its vertical
+  distance does not fire.
+* A leftward finger movement reports "left", a rightward one "right".
+* "Came up from": after going from `/p/q/r` up to `/p/q`, the tab reports
+  `/p/q/r`; after jumping from an unrelated folder, or with no earlier history
+  entry, it reports nothing.
+
+---
+
+## F22 · Flat view: files in all subfolders
+
+**Priority:** P2
+
+**Baseline.** There was no way to see every file below a folder in one list,
+for example to sort a project's files by date across subfolders.
+
+### Behaviour
+
+* A **per-tab** toggle lists **every file below the current folder** in one
+  list, each named by its **relative path** (`sub/file.txt`).
+* Turned on and off with **Show Files in Subfolders** / **Hide Files in
+  Subfolders** in the empty-area context menu of a local folder, or with a
+  rebindable key action (no default key).
+* Turning it on shows a notice that the flat view lists files in all
+  subfolders, up to the cap. Toggling clears the selection.
+* Opening, selecting, copying, dragging and previewing work as in a normal
+  folder (each entry resolves to its real file).
+* **Leaving the folder** (any navigation, including Back and Forward) turns it
+  off. Refresh keeps it on.
+
+### Details & edge cases
+
+* Only files are listed, not folders.
+* Capped at **20,000 files**. When the cap cuts the list short, tell the user
+  that the list is incomplete (status bar or notice).
+* Hidden files and hidden folders are skipped unless hidden files are shown.
+* Packages (apps, `.rtfd`, … see F23) are not descended into; they are listed
+  as single files.
+* Symbolic links to folders must not cause endless walks (do not follow them,
+  or guard against cycles); unreadable folders are skipped.
+* The walk runs off the main thread; the result uses the tab's sort order.
+* Known limit: the folder watcher only watches the top folder, so changes
+  deeper down appear after a manual refresh.
+* Only for local folder tabs (not remote, Settings or search results). The
+  state is not saved in the session.
+* Inline rename of a nested entry renames the file in its own subfolder.
+
+### Shortcuts
+
+* "Flat view on / off": no default binding in either preset; rebindable.
+
+### Tests worth writing
+
+* A temp folder with one file at the top, one a level down, one two levels
+  down, and an app bundle holding a file lists exactly the three ordinary
+  files, each by its relative path (the bundle's inner file is not listed).
+* A cap smaller than the number of files returns exactly the cap and reports
+  that the list was cut.
+* A file inside a hidden folder (such as a VCS metadata folder) is not listed
+  while hidden files are hidden.
+* Every listed name resolves to an existing file under the root.
+* A missing folder gives an empty, uncut list.
+
+---
+
+## F23 · Apps and other packages behave like files
+
+**Priority:** P1
+
+**Baseline.** Apps and other packages (`.app`, `.bundle`, `.rtfd`, Pages and
+Keynote documents, …) were listed as folders: folder styling, kind "Folder",
+one shared icon, and a click went inside them.
+
+### Behaviour
+
+* Packages are listed **as files**:
+  * their own icon (each app its own icon; other packages the icon of their
+    document type);
+  * their kind (for example "Application", or the document type);
+  * their **total size** in the Size column, summed in the background like
+    folder sizes, "--" until known or when the walk cap is exceeded.
+* **Opening** one launches it (or opens the document) through LaunchServices,
+  like Finder.
+* Right-click → **Show Package Contents** browses inside it as a folder, now
+  for every package type, not only apps.
+* The preview pane shows the package's **Quick Look thumbnail**.
+* Plain folders with a dot in their name (`release.v2`) stay folders.
+
+### Details & edge cases
+
+* A folder is a package when macOS says so (the file URL's "is package"
+  resource value). Folders without an extension skip the system call, since
+  packages practically always have one.
+* Package detection applies in both the fast first listing pass and the full
+  metadata pass, so a package never flickers as a folder.
+* Remote tabs (SFTP, phones) don't detect packages; their folders stay
+  folders.
+* Any code path that opens a path after a plain "is it a folder?" check must
+  still launch packages instead of entering them.
+* Flat view (F22) treats packages as files.
+* Icons for apps are cached per app path; for other files per extension.
+
+### Tests worth writing
+
+* In a temp folder, a minimal app bundle and a minimal `.rtfd` document are
+  listed as packages (files), a folder with a dot in its name and a plain
+  folder as folders, and a text file as a file, in both listing passes.
+* A path ending in `.app` that doesn't exist is not a package.
+* Two different apps get different icon cache keys; two PDFs in different
+  folders, one with an upper-case extension, share one.
+
+---
+
+## F24 · Match the macOS light / dark appearance
+
+**Priority:** P2
+
+**Baseline.** One theme is active at a time; switching macOS between light and
+dark mode did not change NotFinder.
+
+### Behaviour
+
+* A switch, **Match macOS appearance**, at the top of the Theme section in
+  Settings › Appearance (above the preset cards). Its description names the two
+  presets in use: the light one and the dark one.
+* While it is **on**:
+  * clicking a preset card **assigns** it to light or dark mode, decided by
+    its background brightness (F16's rule), then applies whichever assigned
+    preset matches the current system appearance;
+  * the two assigned cards show a small label, **Light mode** / **Dark mode**;
+  * NotFinder applies the matching preset **at launch** (once the main window
+    exists) and **whenever the window's appearance changes** (macOS switching
+    modes, including Auto).
+* **Turning it on** keeps the preset currently in use for its own mode (if the
+  current colours are an unmodified preset).
+* Defaults: light = **GitHub Light**, dark = NotFinder's own default dark
+  preset.
+* With the switch **off**, presets work exactly as before.
+
+### Details & edge cases
+
+* The system appearance counts as dark for both the dark and the vibrant-dark
+  appearance.
+* If an assigned preset no longer exists (renamed or removed), nothing is
+  switched for that mode.
+* Custom colour edits are overwritten the next time the appearance switches;
+  the colour editor may say so while the switch is on.
+* The applied preset also becomes the persisted current theme, as when picked
+  by hand.
+
+### Settings/persistence
+
+* Three values: enabled (default off), light preset name, dark preset name.
+  Stored with the theme settings; missing keys keep their defaults; a garbage
+  file loads as the defaults.
+
+### Tests worth writing
+
+* Defaults: off; both default presets exist.
+* Assigning Nord then Mint puts Mint in light and Nord in dark; assigning an
+  unknown name changes nothing.
+* Every preset named "Dark" or "Night" has a dark background; every preset
+  named "Light", "Dawn" or "Latte" a light one.
+* Round trip of the three values; a file with only "enabled" keeps the default
+  names; unparseable content gives the defaults.
+
+---
+
+## F25 · Remove default Favorites and bring them back
+
+**Priority:** P2
+
+**Baseline.** Applications, Desktop, Documents, Downloads, Pictures, Music and
+Movies were always listed under Favorites (each only if the folder exists).
+
+### Behaviour
+
+* **Right-click a default Favorite**: a small menu with **Open** and **Remove
+  from Favorites**.
+* Removing only hides the row; nothing on disk changes.
+* Settings › General › Sidebar gets one switch per default folder, **Show
+  <Name> in Favorites**, with the folder's friendly path as its description.
+  Turning a switch back on shows the row again.
+* The order of Favorites is fixed; a re-shown folder returns to its place.
+* Changes apply immediately in the main window and the Settings window.
+
+### Details & edge cases
+
+* Hiding the same folder twice keeps a single entry.
+* Other sidebar rows (Recents, Cloud, …) don't get this menu.
+* With F01 on, Favorites rows carry both the triangle and this menu.
+* "Reset General to Default" should show all default Favorites again.
+
+### Settings/persistence
+
+* The set of hidden default Favorites, by stable identifier (not by label),
+  in `prefs.json` or a small list file; default empty.
+
+### Tests worth writing
+
+* With nothing hidden, all seven show in order.
+* Hiding Music and Movies (Music twice) leaves Applications, Desktop,
+  Documents, Downloads, Pictures, and stores two entries.
+* Showing Music again brings it back in its original position.
+
+---
+
+## F26 · About NotFinder panel with version and build ID
+
+**Priority:** P2
+
+**Baseline.** The version and build stamp were only visible in Settings
+(Software Update / About page).
+
+### Behaviour
+
+* The app menu gets **About NotFinder** as its first item, followed by a
+  separator, then Settings… and Quit.
+* It opens the **standard macOS About panel**, showing the app name and icon
+  from the bundle and a version line like **"Version 0.3.0 (1a2b3c4)"**: the
+  crate version and the build ID.
+* The build ID is the short git commit hash that release builds stamp in at
+  compile time (through an environment variable read at build time). Builds
+  without the stamp say **"dev"**, exactly as Settings does.
+
+### Details & edge cases
+
+* One helper provides the build ID for both the About panel and Settings.
+* The panel is AppKit's own (`orderFrontStandardAboutPanelWithOptions` with
+  the application version and the version options); it must be called on the
+  main thread. `objc2-foundation` needs its dictionary feature.
+
+### Tests worth writing
+
+* Build ID falls back to "dev" when the stamp is absent (unit-testable); the
+  panel itself is checked by hand.
+
+---
+
+## Cross-feature interactions (summary)
+
+* **Paste pipeline:** F08 (naming beside the original) → F10 (questions for
+  taken names, Replace via Trash, single undo) → F09 (select placed items,
+  status flash). Search-results tabs refuse pastes (F19); phone and SFTP tabs
+  route pastes to upload/download (doc 41).
+* **Status bar text** with nothing selected, in priority order: Settings tab →
+  search-results tab (Searching… / N items found, F19) → remote tab (count
+  only) → drive root (F13) → local folder (F12).
+* **Selection colours:** F06 (unselected names in normal text) + F15
+  (selected-row background and optional text colour) + F16 (blue fallback);
+  F24 picks among presets using the same brightness rule as F16.
+* **Sidebar:** F01 tree slots appear on F11 drives, F25 favorites, bookmarks,
+  groups, recents, cloud, shares; F02 lets the tree grow; F14 adds a section;
+  phones (doc 41) sit in F11's Devices section.
+* **Title strip (F20)** shows SFTP and phone URLs (doc 41) and the results
+  tab's title (F19).
+* **Navigation from outside the listing** (sidebar, palette, F14, F18) while a
+  phone or SFTP tab is active turns that tab into a Mac tab (doc 41).
