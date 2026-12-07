@@ -98,7 +98,13 @@ impl Pane {
             cx.subscribe_in(&tab, window, |this, tab, event: &TabEvent, window, cx| {
                 let is_active = this.active_tab() == tab;
                 match event {
-                    TabEvent::LocationChanged if is_active => cx.emit(PaneEvent::LocationChanged),
+                    TabEvent::LocationChanged if is_active => {
+                        // The tab may have a new listing (e.g. Settings → folder).
+                        if let Some(listing) = tab.read(cx).listing().cloned() {
+                            listing.update(cx, |l, cx| l.set_active(true, cx));
+                        }
+                        cx.emit(PaneEvent::LocationChanged)
+                    }
                     TabEvent::ContentChanged if is_active => cx.emit(PaneEvent::ContentChanged),
                     TabEvent::OpenInNewTab(location) => {
                         let index = this.active + 1;
