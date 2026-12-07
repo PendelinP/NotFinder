@@ -24,7 +24,13 @@ pub fn open_main_window(location: TabLocation, cx: &mut App) {
         }),
         focus: true,
         show: true,
-        kind: WindowKind::Normal,
+        // NF_DEV_ON_TOP=1 floats the window above others so it keeps drawing
+        // (macOS stops redrawing covered windows) while tests take screenshots.
+        kind: if std::env::var_os("NF_DEV_ON_TOP").is_some() {
+            WindowKind::PopUp
+        } else {
+            WindowKind::Normal
+        },
         is_movable: true,
         app_id: Some("io.github.pendelinp.notfinder".into()),
         window_min_size: Some(size(px(MIN_SIZE.0), px(MIN_SIZE.1))),
