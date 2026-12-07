@@ -144,7 +144,6 @@ impl Listing {
         let selected = self.selection.is_selected(ix);
         let hidden = entry.is_hidden;
         let icon = crate::icons::entry_icon_at(entry, is_local, ICON_SIZE, cx);
-        let text_override = selected.then_some(theme.row_selected_text).flatten();
         let name_color = super::views::name_color(entry, selected, theme);
         let name: SharedString = entry.name.clone().into();
         let hover = theme.row_hover;
