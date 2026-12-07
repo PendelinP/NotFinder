@@ -58,3 +58,16 @@ spec and this file disagree, this file wins.
 
     Cut, copy and paste are ⌘X / ⌘C / ⌘V in both presets, and cut-and-paste
     moves files.
+14. **Recommendations in specs 10–17 are accepted.**
+    * ⇧-click keeps the original anchor, as in Finder and Explorer.
+    * A newly opened folder starts scrolled to the top.
+    * Inline rename works in every view.
+    * Terminal-bar commands run in the background.
+    * Window position and size are restored, and the window has a minimum
+      size.
+    * The tab strip scrolls when it overflows.
+    * Pressing ⌘, again focuses the open Settings window.
+    * Sorting by Size uses a folder's computed total once it's known.
+    * An unreadable or deleted folder shows an error state, not an empty
+      list.
+    * The waterfall tree shows dot-folders only when hidden files are shown.

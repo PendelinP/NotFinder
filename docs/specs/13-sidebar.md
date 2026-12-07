@@ -1,0 +1,363 @@
+# 13 — Sidebar
+
+The sidebar on the left edge of the main window: its sections, their order and
+contents, how items are added, removed and reordered, icons, right-click
+menus, the current-folder highlight, and the collapsed icon rail.
+
+Related specs: window layout (10, widths), tabs and panes (11), live refresh
+(17). The Connect to Server dialog, SFTP servers and cloud actions have their
+own specs.
+
+Conventions: notes about "the baseline" describe the simpler behaviour this
+spec starts from (acceptable unless a note says it is a bug or must change).
+*Recommended* items improve on it; build them when their priority allows.
+Where `00-decisions.md` or spec 40 says otherwise, they win.
+
+---
+
+## Sidebar frame and toggle [core]
+
+### Behaviour
+- Expanded: **220 px** wide (default; resizable per spec 40 F02). Collapsed
+  ("icon rail"): **52 px** wide. Sidebar background colour, 1 px hairline border on the
+  right, scrolls vertically when its content is taller than the window, 12 px
+  bottom padding.
+- The first row is a **collapse / expand chevron**: « right-aligned when
+  expanded (tooltip "Collapse sidebar"), » centred when collapsed (tooltip
+  "Expand sidebar"). Dim, primary colour on hover.
+- The View menu's "Hide/Show Sidebar" toggles the same state.
+
+### Settings/persistence
+- Collapsed state: persisted preference, default **expanded**.
+
+---
+
+## Section order and headers [core]
+
+> **Extended by spec 40.** F11 adds a Devices section (boot disk, local
+> drives, phones), F14 Saved Searches, F01 an Explorer-style tree with a
+> This Mac section, F25 removable Favorites, F02 a resizable sidebar. The
+> combined order is listed in spec 40 ("Combined sidebar order") and wins over
+> the baseline order below.
+
+### Behaviour
+Baseline order, top to bottom:
+
+1. **Favorites**
+2. **Bookmarks**
+3. **Groups** — one section per group, only when the "Sidebar groups" setting
+   is on
+4. **Recents** — only when the Recents count setting is above 0
+5. **Cloud** — only when at least one cloud location exists
+6. **Servers**
+7. **Waterfall** — only when the "Waterfall folder tree" setting is on, the
+   sidebar is expanded, and the active tab is local
+
+- **Section header** (expanded sidebar): a disclosure arrow (▾ open, ▸
+  collapsed) in a 10 px slot, then the title in small (12 px) upper-case dim
+  text; 12 px horizontal padding, 16 px above, 4 px below; text turns primary
+  on hover. Clicking the header collapses or expands the section's items.
+  Some headers carry a trailing control on the right (Bookmarks' **+**).
+- Group section titles are the group name in upper case.
+
+### Details & edge cases
+- In the collapsed rail, headers are replaced by a 1 px horizontal divider
+  (border colour, 8 px side margin, 4 px vertical margin) between sections, and
+  every section's items are shown regardless of their collapsed state.
+
+### Settings/persistence
+- Which sections are collapsed is persisted (keyed by section, and by group
+  name for groups). Default: all expanded.
+
+---
+
+## Sidebar item rows [core]
+
+### Behaviour
+- Expanded row: rounded, 8 px horizontal margin, 8 px horizontal padding, 4 px
+  vertical padding, a 16 px icon, 8 px gap, the label (single line, clipped),
+  and an optional trailing control (the ⏏ eject button on volumes).
+- Rail row: icon only, centred, 4 px horizontal margin; trailing controls and
+  labels are hidden.
+- Colours: muted text normally; hover background on hover; selection
+  background while pressed.
+- **Current-folder highlight:** the row whose path is exactly the active
+  pane's active tab's current folder is drawn with the surface background and
+  primary text (and gets no hover effect). Only exact matches highlight, not
+  ancestors. Bookmark and group rows that point at files never highlight.
+- **Tooltips** show the path with the home folder abbreviated to `~`. In the
+  rail (or when the label equals the path) the tooltip shows the label on the
+  first line and the path on the second.
+- Clicking a folder row navigates the **active pane** to it (a normal history
+  navigation, spec 11).
+
+### Details & edge cases
+- The sidebar never touches the disk while drawing: whether a bookmark or group
+  member is a folder comes from a small cache that is filled on first sight
+  (one synchronous check) and refreshed in the background every few seconds,
+  so a dead network path can't freeze the UI.
+
+---
+
+## Favorites [core]
+
+### Behaviour
+- Baseline: a fixed list (spec 40 F25 lets the user remove and restore
+  entries), in this order, each shown only if that folder exists:
+  Applications (`/Applications`), Desktop, Documents, Downloads, Pictures,
+  Music, Movies (the latter six in the home folder).
+- Icons are the real macOS special-folder icons for those paths (an icon pack
+  may override them).
+- Click navigates. No right-click menu, no add/remove/reorder.
+
+### Details & edge cases
+- The home folder and the startup disk are not listed in Favorites in the baseline
+  (they are reachable from the Go menu, ⇧⌘H and the breadcrumb root).
+
+---
+
+## Bookmarks [core]
+
+### Behaviour
+- User-pinned files and folders.
+- **Add:**
+  - the **+** at the right end of the Bookmarks header (tooltip "Pin current
+    folder") pins the active tab's current folder;
+  - the listing's context menu › "Add to Bookmarks" pins any single file or
+    folder;
+  - pinning something already pinned does nothing; new bookmarks go to the
+    end.
+- **Rows:** label = the item's name; icon = its file-type icon (folders get the
+  folder icon). Clicking a folder bookmark navigates; clicking a file bookmark
+  opens it in its default app.
+- **Empty state:** dim hint "Click + to pin a folder" (not shown in the rail).
+- **Right-click menu** (minimum 180 px wide):
+  - Move Up (unless first), Move Down (unless last),
+  - a separator (when there is more than one bookmark),
+  - Remove Bookmark.
+- The listing's context menu shows "Remove Bookmark" instead of "Add to
+  Bookmarks" for an item that is already pinned.
+- **Reorder by drag:** drag a bookmark row; a floating chip with its name
+  follows the pointer; the row under the pointer tints accent (about 20 %);
+  dropping moves the dragged bookmark to that row's position.
+
+### Details & edge cases
+- In the rail, the **+** appears as its own centred row under the divider
+  that precedes the Bookmarks section.
+- Bookmarks whose paths no longer exist are dropped when NotFinder starts.
+- Files from the listing cannot be dropped onto the sidebar to pin them in the
+  baseline. *Recommended [nice]:* accept file/folder drops on the Bookmarks
+  section to pin them.
+
+### Settings/persistence
+- The ordered bookmark list is persisted.
+
+---
+
+## Groups [nice]
+
+### Behaviour
+- Optional feature, enabled by the setting "Sidebar groups" (default **off**).
+  A group is a named collection of files and folders shown as its own sidebar
+  section.
+- **Create:** right-click empty sidebar space (or a group header) › "New
+  Group". A modal dialog (360 px wide, dimmed backdrop) titled "New Group" has
+  a single name field (placeholder "Group name") and Cancel / Create buttons.
+  Return creates, Esc or a click on the backdrop cancels. Blank names and names
+  that already exist are ignored (the dialog closes without creating).
+- **Add members:** the listing's context menu shows "Add to Group ▸" with one
+  entry per group (a check mark on groups that already contain the item);
+  choosing a group adds the item. Adding an existing member does nothing. The
+  submenu appears only when groups are enabled and at least one exists; with no
+  groups it shows a disabled "No groups".
+- **Member rows** look like bookmark rows (file-type icon, name). Clicking a
+  folder navigates; clicking a file opens it.
+- **Right-click a member** › "Remove from Group".
+- **Right-click a group header** › "New Group", separator, "Delete Group".
+  Deleting is immediate (no confirmation) and does not touch the files.
+- **Empty group:** dim hint "Right-click a file to add it".
+- In the rail, each group is a divider followed by its members' icons.
+
+### Details & edge cases
+- Members that no longer exist stay in the group (they are not pruned in the
+  baseline); clicking one does nothing visible.
+- Right-clicking empty sidebar space does nothing when groups are disabled.
+
+### Settings/persistence
+- "Sidebar groups" toggle: persisted, default off.
+- Groups (name and ordered members) are persisted.
+
+---
+
+## Recents [important]
+
+### Behaviour
+- The most recently visited **local** folders, newest first, without
+  duplicates. Every local navigation (including back/forward) moves the folder
+  to the top. Remote folders are never recorded.
+- Up to **12** are remembered; the sidebar shows the first N, where N is the
+  "Recent folders" setting (0–12, default **3**). With 0 the section is hidden.
+- Rows use the generic folder icon and the folder's name ("Macintosh HD" for
+  the root). Clicking navigates.
+- **Empty state:** dim hint "No recent folders".
+
+### Details & edge cases
+- No right-click menu and no way to remove a single entry in the baseline.
+- Entries whose folders no longer exist are dropped at startup.
+
+### Settings/persistence
+- "Recent folders" count: persisted, default 3, stepper 0–12 ("Off" at 0).
+- The recents list is persisted.
+
+---
+
+## Cloud [important]
+
+### Behaviour
+- Lists cloud-storage folders that macOS syncs to disk:
+  - **iCloud Drive** (the user's iCloud Drive documents folder in the home
+    Library), first, if present;
+  - every provider folder inside `~/Library/CloudStorage` (Dropbox, Google
+    Drive, OneDrive, Box, …), sorted case-insensitively by label. The label is
+    the part of the folder name before the first "-" (so an account suffix is
+    dropped); "GoogleDrive" is shown as "Google Drive";
+  - a legacy `~/Dropbox` folder, if present and no "Dropbox" entry exists yet.
+- Icons are the real macOS icons of those folders. Clicking navigates.
+- The whole section is hidden when there are no cloud locations.
+
+### Details & edge cases
+- The list is rescanned in the background at most every ~2 s (the first scan
+  at startup is synchronous so the sidebar is complete on first paint), and
+  immediately when a volume is mounted or unmounted (see Live updates).
+- Cloud sync actions (download, free up space, sync now) live in the listing's
+  context menu; see the cloud spec.
+
+---
+
+## Servers [important]
+
+### Behaviour
+The section contains, in order:
+
+1. **Mounted volumes** (baseline; with spec 40 F11, local drives move to the
+   Devices section and only network shares stay here) — every entry in
+   `/Volumes` that is a folder, except the startup volume and mounts flagged
+   `nobrowse` (installer disk images,
+   simulator runtimes and similar, which Finder hides too). Sorted
+   case-insensitively by name. Icon: the volume's real macOS icon. Click
+   navigates. Each row has a **⏏** eject button at its right end (tooltip
+   `Eject "<name>"`), dim, highlighted on hover; clicking it ejects without
+   navigating.
+   Right-click › **Open**, separator, **Eject**.
+2. **Saved SFTP servers** — a network glyph and the server's name; tooltip
+   shows the name and its `sftp://` address. Click connects and opens the
+   server in a new tab. Right-click › **Connect**, **Edit…**, **Remove**
+   (remote spec).
+3. **Connect to Server…** — a globe glyph and that label; opens the Connect to
+   Server dialog (remote spec).
+
+### Eject
+- Before ejecting, every pane currently showing a folder on that volume is
+  navigated to the home folder (so NotFinder itself doesn't keep the volume
+  busy); the active pane stays active.
+- A sticky notice shows `Ejecting "<name>"…` (spec 14). The eject runs in the
+  background using the system disk utility: first a full eject of the disk
+  (all its partitions, like Finder), falling back to an unmount (network shares
+  and some images only support that).
+- Then the notice changes to `Ejected "<name>"` or, on failure,
+  `Couldn't eject "<name>": <reason>` (the reason is the tool's last error
+  line, e.g. which process is using the volume); both auto-hide after 6 s.
+- The sidebar list is rescanned right away.
+
+### Details & edge cases
+- The boot disk and home folder are intentionally not repeated here.
+- In the rail, volume rows show only their icon (no eject button); eject is
+  still available from their right-click menu.
+
+---
+
+## Waterfall folder tree [nice]
+
+### Behaviour
+- Optional (setting "Waterfall folder tree", default **off**). Shown at the
+  bottom of the expanded sidebar under a "WATERFALL" header, only for local
+  tabs.
+- An expandable tree of the **active tab's current folder's** subfolders
+  (subfolders only; sorted case-insensitively by name). Folder symlinks count
+  as folders. Dot-folders are hidden; for consistency with 00-decisions #11
+  they should appear when "Show hidden files" is on (the baseline always hides
+  them).
+- This bottom-of-sidebar tree is separate from spec 40 F01's Explorer-style
+  tree; both can exist.
+- Each row: indentation 8 px + 12 px per depth level, a 12 px disclosure slot,
+  the 16 px folder icon, the name (clipped). Rows look like other sidebar rows;
+  the row for the active folder is highlighted.
+- The disclosure triangle (▸ collapsed, ▾ expanded) appears only on folders
+  that themselves contain subfolders; others get an empty slot of the same
+  width so names line up. Clicking the triangle expands/collapses that folder
+  in place; clicking the row (name/icon) navigates the active pane there.
+- **Empty state:** dim hint "No subfolders".
+
+### Details & edge cases
+- Subfolder lists are read off the main thread. To know which rows need a
+  triangle, NotFinder reads one level beyond what is visible (each visible
+  folder's own subfolders). While a level is still loading, rows show the empty
+  slot rather than a triangle that might disappear.
+- Expanded state is kept while navigating (by path) but not persisted.
+- The tree refreshes live: about once a second the cached folders'
+  modification times are checked off-thread; a changed folder is re-read, a
+  vanished one is forgotten (and collapsed).
+- Hidden in the rail and for remote tabs.
+
+### Settings/persistence
+- "Waterfall folder tree": persisted, default off.
+
+---
+
+## Sidebar context menus [important]
+
+### Behaviour
+- Right-click menus open at the pointer, kept inside the window, at least
+  180 px wide, using the app's menu style (background, text colour and font
+  size from Settings), with a strong-border outline and shadow.
+- Contents per target:
+  - empty sidebar space: New Group (only when groups are enabled);
+  - bookmark: Move Up / Move Down / Remove Bookmark;
+  - group header: New Group / Delete Group;
+  - group member: Remove from Group;
+  - volume: Open / Eject;
+  - SFTP server: Connect / Edit… / Remove.
+- If a menu would be empty it shows a single disabled "No actions" row.
+- A left or right click anywhere outside the menu closes it.
+- Favorites, Recents, Cloud rows and the waterfall have no right-click menu in the
+  baseline.
+
+---
+
+## Collapsed icon rail [important]
+
+### Behaviour
+- Same sections and order as the expanded sidebar, but:
+  - icons only, centred, each with a tooltip of label + path;
+  - section headers replaced by 1 px dividers;
+  - collapsed sections still show their items;
+  - empty-state hints, eject buttons and the Waterfall tree are hidden;
+  - the Bookmarks **+** becomes a centred row of its own (tooltip "Pin current
+    folder");
+  - SFTP servers and Connect to Server show just their glyphs.
+- The current-folder highlight works the same way.
+
+---
+
+## Live updates [important]
+
+### Behaviour
+- Plugging in or ejecting a drive (in NotFinder or elsewhere) updates the
+  Servers section without user action: the names in `/Volumes` are checked
+  every **1.5 s**; on a change the cloud and volume lists are rescanned in the
+  background and the sidebar redraws.
+- Cloud and volume lists are otherwise refreshed in the background at most
+  every ~2 s while the sidebar is being drawn; folder/file checks for bookmarks
+  and group members every ~3 s.
+- Real macOS icons for newly appeared volumes and cloud folders are fetched
+  when they first show up (on navigation or startup, never while drawing).
