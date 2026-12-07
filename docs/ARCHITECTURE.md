@@ -55,50 +55,100 @@ Dependency direction: `notfinder` → (`nf-*`). Library crates never depend on
 
 ## The app crate (`crates/notfinder/src`)
 
+What exists today (✓) and where planned features go (·):
+
 ```
-main.rs                    tiny: init logging, App::new(), call app::run()
-app/                       startup, globals, menus, window creation, open-folder events
-  mod.rs  menus.rs  globals.rs
-actions.rs                 every GPUI action (actions! macro), grouped by area
-keymap/                    KeyAction registry, default bindings, presets
-  mod.rs                   (macOS default, Windows Explorer style), user overrides,
-  presets.rs  record.rs    conflict detection, recording new shortcuts
-prefs/                     Prefs struct (serde), load/save, defaults, reset per section
-paths.rs                   ~/Library/Application Support/NotFinder/... locations
-theme.rs                   bridge nf_theme::Theme → gpui colors; ThemeGlobal
-workspace/                 the main window's root view: layout of sidebar, panes,
-  mod.rs  layout.rs        overlays (palette, dialogs, context menu, notices)
-  overlays.rs  session.rs  session save/restore (tabs, split, widths)
-pane/                      a pane = tab bar + the active tab's content
-  mod.rs  tab_bar.rs  tab.rs  history.rs  split.rs
-listing/                   the folder content of one tab
-  mod.rs                   state: entries, selection, sort, filter, view mode
-  list_view.rs  icon_view.rs  column_view.rs  gallery_view.rs
-  selection.rs  sort.rs  rename.rs  drag_drop.rs  swipe.rs  columns.rs
-sidebar/                   one file per section
-  mod.rs  favorites.rs  devices.rs  servers.rs  cloud.rs  bookmarks.rs
-  groups.rs  recents.rs  saved_searches.rs  tree.rs  resize.rs
-palette/                   command palette (⌘P / ⌘F): files, paths, commands
-  mod.rs  results_tab.rs  commands.rs
-filter_bar.rs              in-place filter (/)
-preview/                   preview pane: image, text/code, markdown, csv, pdf, media
-  mod.rs  text.rs  markdown.rs  media.rs  pdf.rs  quicklook.rs
-inspector.rs               information panel
-status_bar.rs              item counts, sizes, free space, flash messages
-title_strip.rs             the path above the toolbar
-terminal_bar.rs            optional shell-like command bar
-context_menu/              right-click menus and their actions
-dialogs/                   replace/keep both/skip, connect to server, batch rename,
-                           get info, confirm delete, ...
-ops/                       UI glue for file operations (jobs, progress, undo, paste)
-settings/                  Settings window and tab, one file per page
-  mod.rs  general.rs  appearance.rs  keybindings.rs  updates.rs  about.rs
-updater.rs                 GitHub release check + self-update
-notices.rs                 transient banners/toasts
+main.rs                    tiny: declare modules, init logging, call app::run()
+app/                       ✓ startup (globals, keymap, menus, window), app commands
+  mod.rs  menus.rs           menus.rs: one function per menu (NotFinder, File, Edit,
+  window.rs  logging.rs      View, Go, Window); window.rs: 1100×720, min 640×400,
+  smoke.rs                   transparent titlebar; smoke.rs: NF_SMOKE_KEYS (below)
+actions/                   ✓ every GPUI action, one file per area, each with its
+  mod.rs  app.rs  tabs.rs    `key_actions()` list for the keymap registry
+  navigation.rs  selection.rs  file_ops.rs  view.rs
+keymap/                    ✓ KeyAction registry model, presets, keymap.json overrides,
+  mod.rs  registry.rs        fixed keys, keystroke normalize/display, conflict
+  fixed.rs  keystroke.rs     detection (pure, tested), GPUI binding registration
+  conflicts.rs  store.rs     · record.rs (recording new shortcuts, Settings)
+prefs/                     ✓ Prefs (prefs.json), one struct per section:
+  mod.rs  explorer.rs        explorer.rs (General › Explorer), listing.rs,
+  listing.rs  sidebar.rs     sidebar.rs; prefs::update() is the one setter
+paths.rs                   ✓ Application Support locations, atomic writes, JSON reads
+theme.rs                   ✓ nf_theme roles → gpui colors; ThemeGlobal; cx.theme()
+icons.rs                   ✓ NSWorkspace icons rendered off-thread, cached by IconKey
+notices.rs                 ✓ notice banner (6 s / sticky) and red error banner
+status_bar.rs              ✓ 24 px bar; selection summary (spec 14)
+title_strip.rs             ✓ the empty 34 px strip behind the traffic lights
+ui/                        ✓ tiny shared widgets: icon_button, tooltip
+workspace/                 ✓ root view of the main window
+  mod.rs  layout.rs          sidebar | panes | right panel, banners, status bar
+  actions.rs                 routes commands to the active pane/tab/listing
+  overlays.rs                overlay layer: Modal / Top (palette) / At(point) (menus)
+  session.rs  about.rs       session format + capture (· restore); About panel
+pane/                      ✓ a pane = tab strip + the active tab
+  mod.rs  tab.rs             Pane (tabs, active tab), Tab (location, history, content)
+  location.rs  history.rs    TabLocation enum; History<T> (tested)
+  content.rs                 which view a location gets
+  tab_bar.rs  path_bar.rs    chrome: chips, back/forward + breadcrumb, toolbar
+  toolbar.rs                 · split.rs (second pane, divider, tab drag)
+listing/                   ✓ the folder content of one tab
+  mod.rs  load.rs            state, events; off-thread two-pass loading, arranging,
+  selection.rs               FSEvents live refresh; pure selection model (tested)
+  keyboard.rs  mouse.rs      list keys, type-to-select; clicks
+  view_mode.rs               ViewMode enum + dispatch to one file per view
+  list_view.rs  columns.rs   virtualized List view (uniform_list), column rules
+  scrollbar.rs  states.rs    overlay scrollbar; empty / loading / error states
+  type_select.rs             · icon_view.rs column_view.rs gallery_view.rs
+                             · rename.rs drag_drop.rs swipe.rs filter
+sidebar/                   ✓ one file per section behind the SidebarSection trait
+  mod.rs  item.rs            frame, headers, folding, icon rail; shared row
+  favorites.rs  devices.rs   · bookmarks.rs recents.rs cloud.rs servers.rs tree.rs …
+palette/  preview/  inspector.rs  terminal_bar.rs  context_menu/  dialogs/
+ops/  settings/  updater.rs  ·  planned; see the extension points below
 ```
 
 Treat this as the target shape: create modules as features land. If a module
 outgrows the plan, split it further, never merge it into something bigger.
+
+## Extension points
+
+Each kind of addition has one place to go. Adding something should touch the
+area's own file plus at most one registration line elsewhere.
+
+| To add… | Do this |
+|---|---|
+| A command | Declare it in `actions/<area>.rs` (`actions!`, or `#[derive(Action)]` with `#[action(no_json)]` for data). If it is rebindable, add a `KeyAction` line to that file's `key_actions()` with macOS defaults and, where they differ, `.windows(&[…])`. A new area file: one line in `actions::registry()`. |
+| Its handler | Workspace-wide commands (they act on the active pane/tab): `workspace/actions.rs`, or your own `register(div, cx)` called from there. Keys of the focused list: `listing/keyboard.rs`. App-level: `app/mod.rs`. |
+| A fixed key | One line in `keymap/fixed.rs` (contexts: `Listing`, `!TextInput`, or global). |
+| A menu item | The menu's function in `app/menus.rs`. Shortcuts are shown automatically. |
+| A preference | A field with a default in the section struct (`prefs/<section>.rs`); a new section is one field in `Prefs`. Change it with `prefs::update(cx, \|p\| …)`; react with `cx.observe_global::<PrefsGlobal>`. |
+| A color role | `nf_theme::roles::ThemeColors` (derived from the 11-color palette) and the list in `theme.rs`'s `colors!`. A preset: one file in `nf-theme/src/presets/` plus one line in `presets::builtin()`. Switch themes with `theme::set_theme`. |
+| A sidebar section | `sidebar/<name>.rs` implementing `SidebarSection` (copy `favorites.rs`, draw rows with `render_item`), plus one `self.add(…)` line in `Sidebar::new`. Emit `SidebarEvent`s. |
+| A view mode | The variants exist in `listing/view_mode.rs`; write `listing/<mode>_view.rs` with `render(listing, window, cx)` and switch its arm in `view_mode::render`. |
+| A list column | `listing/columns.rs`: a `Column` variant, its match arms, and `LIST_COLUMNS`. |
+| A sort key | `nf_core::sort::SortKey` plus its arm in `compare_key`. |
+| A kind of tab location | `pane/location.rs` (`Local`, `Remote`, `SearchResults` and `Settings` exist) and its arm in `pane/content.rs`. Remote folders already list through `nf_core::vfs::Vfs`. |
+| An overlay (dialog, palette, menu) | Any `ManagedView` entity: `workspace.show_overlay(entity, Placement::…, window, cx)`; emit `DismissEvent` to close it. |
+| A context menu | Listings emit `ListingEvent::ContextMenu { position, item }`, which arrives as `PaneEvent::ContextMenu` in `Workspace::on_pane_event`; build the menu there as an overlay at `Placement::At(position)`. |
+| A right-hand panel | `workspace.set_right_panel(Some(view.into()), cx)`. |
+| A notice | `notices::show(cx, "…")`, `notices::show_sticky`, `notices::show_error`. |
+| Work on the disk or a timer | `cx.background_executor().spawn(…)` plus `cx.spawn(async move \|this, cx\| …)`; never block in `render` or a handler. |
+
+Events flow upward: `Listing` → `Tab` → `Pane` → `Workspace` (and
+`Sidebar` → `Workspace`). Commands flow downward through
+`workspace/actions.rs`. Only the active tab's listing of each pane is watched
+for changes.
+
+## Developer tools
+
+* `NF_LOG=debug cargo run` sets the log level (default `info`).
+* `cargo run -- <folder>` starts in a folder.
+* `NOTFINDER_SUPPORT_DIR=<dir>` uses another settings folder (tests, demos).
+* `NF_SMOKE_KEYS="down,shift-down,cmd-t,ctrl-tab,cmd-w" cargo run -- <folder>`
+  dispatches these keystrokes after launch like real key presses, logs the
+  workspace state after each one (`Workspace::debug_state`), then quits.
+  `NF_SMOKE_DELAY_MS` sets the pause between keys. Use it to check bindings
+  and routing without a mouse.
 
 ## Shared state
 
@@ -113,14 +163,21 @@ outgrows the plan, split it further, never merge it into something bigger.
 
 ## Actions and keybindings
 
-* Every user command is a GPUI action in `actions.rs` **and** a `KeyAction`
-  entry in `keymap/` with an id, a label, a category, and default bindings
-  for each preset. Settings › Keybindings lists every `KeyAction` and lets
-  the user rebind it; conflicts are detected.
-* Two presets ship: **macOS** (default) and **Windows Explorer** (for
-  switchers: Return opens, F2 renames, Delete moves to the Trash, Backspace
-  goes up, ⌘X/⌘V cut and paste, and so on). Users can override single
-  bindings on top of either preset.
+* Every user command is a GPUI action in `actions/<area>.rs` **and**, if
+  rebindable, a `KeyAction` entry next to it with an id (`nav.back`), a
+  label, a category, and default bindings for each preset. Settings ›
+  Keybindings lists every `KeyAction` and lets the user rebind it; conflicts
+  are found by `keymap::conflicts` (pure and tested; a test asserts that both
+  presets are conflict-free).
+* Two presets ship: **macOS** (default) and **Windows Explorer**
+  (`docs/specs/00-decisions.md` #13: Return opens, F2 renames, ⌫ goes back,
+  ⌥↑ goes up, F5 refreshes, ⌘L edits the path, …). Users override single
+  bindings on top of either preset; `keymap.json` stores the preset and the
+  overrides.
+* Rebindable actions are registered with the key context `!TextInput`, fixed
+  list keys with `Listing`. Fixed keys are registered first, so a user binding
+  on the same key wins (spec 35 §6). Text fields must put `TextInput` in their
+  key context so that typing never triggers commands.
 
 ## Platform notes
 

@@ -213,7 +213,7 @@ impl Listing {
         let hidden = entry.is_hidden;
         let icon = crate::icons::entry_icon(entry, is_local, cx);
         let text_override = selected.then_some(theme.row_selected_text).flatten();
-        let name_color = text_override.unwrap_or(if entry.is_dir {
+        let name_color = text_override.unwrap_or(if entry.is_navigable_dir() {
             theme.folder_name
         } else {
             theme.file_name
