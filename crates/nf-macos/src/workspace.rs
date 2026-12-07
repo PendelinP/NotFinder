@@ -43,3 +43,25 @@ pub fn is_package(path: &Path) -> bool {
             .isFilePackageAtPath(&NSString::from_str(&path.to_string_lossy()))
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn packages_are_detected_by_the_system() {
+        let root = std::env::temp_dir().join(format!("nf-macos-pkg-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("Tool.app/Contents")).unwrap();
+        std::fs::create_dir_all(root.join("Notes.rtfd")).unwrap();
+        std::fs::create_dir_all(root.join("release.v2")).unwrap();
+        std::fs::create_dir_all(root.join("Plain")).unwrap();
+        assert!(is_package(&root.join("Tool.app")));
+        assert!(is_package(&root.join("Notes.rtfd")));
+        assert!(!is_package(&root.join("release.v2")));
+        assert!(!is_package(&root.join("Plain")));
+        // A path ending in .app that doesn't exist is not a package.
+        assert!(!is_package(&root.join("Missing.app")));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+}

@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use rayon::prelude::*;
 
-use crate::entry::{extension_of, Entry};
+use crate::entry::Entry;
 use crate::kind;
 
 /// Why a folder could not be listed, in user-facing terms.
@@ -104,8 +104,7 @@ pub fn list_names(dir: &Path) -> Result<Vec<Entry>, ListError> {
             } else {
                 file_type.is_some_and(|t| t.is_dir())
             };
-            let is_package =
-                is_dir && extension_of(&name).is_some_and(|ext| kind::is_package_extension(&ext));
+            let is_package = is_dir && crate::package::is_package_dir(&path, &name);
             Entry {
                 is_hidden: name.starts_with('.'),
                 has_custom_icon: false,
@@ -149,8 +148,7 @@ fn build_entry(path: PathBuf, name: String, meta: &Metadata, kinds: &KindInterne
     };
     let effective = target_meta.as_ref().unwrap_or(meta);
     let is_dir = effective.is_dir();
-    let is_package =
-        is_dir && extension_of(&name).is_some_and(|ext| kind::is_package_extension(&ext));
+    let is_package = is_dir && crate::package::is_package_dir(&path, &name);
     let mode = unix_mode(effective);
     let kind = kinds.get(&name, is_dir, is_package);
 
@@ -295,6 +293,26 @@ mod tests {
         assert_eq!(entries.len(), 2);
         assert!(entries[0].is_dir && entries[0].name == "Sub");
         assert!(!entries[1].is_dir && entries[1].size.is_none() && entries[1].modified.is_none());
+    }
+
+    #[test]
+    fn packages_are_files_in_both_passes() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir_all(dir.path().join("Tool.app/Contents")).unwrap();
+        fs::create_dir(dir.path().join("Notes.rtfd")).unwrap();
+        fs::write(dir.path().join("Notes.rtfd/TXT.rtf"), b"{}").unwrap();
+        fs::create_dir(dir.path().join("release.v2")).unwrap();
+        fs::create_dir(dir.path().join("Plain")).unwrap();
+        fs::write(dir.path().join("a.txt"), b"x").unwrap();
+        for entries in [list_names(dir.path()).unwrap(), list_dir(dir.path()).unwrap()] {
+            let get = |name: &str| entries.iter().find(|e| e.name == name).unwrap();
+            assert!(get("Tool.app").is_package && !get("Tool.app").is_navigable_dir());
+            assert_eq!(&*get("Tool.app").kind, "Application");
+            assert!(get("Notes.rtfd").is_package);
+            assert!(get("release.v2").is_navigable_dir());
+            assert!(get("Plain").is_navigable_dir());
+            assert!(!get("a.txt").is_dir && !get("a.txt").is_package);
+        }
     }
 
     #[test]

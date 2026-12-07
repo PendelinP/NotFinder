@@ -6,10 +6,12 @@
 pub mod dir_size;
 pub mod entry;
 pub mod format;
+pub mod group;
 pub mod icon_key;
 pub mod kind;
 pub mod listing;
 pub mod natural;
+pub mod package;
 pub mod places;
 pub mod sort;
 pub mod space;

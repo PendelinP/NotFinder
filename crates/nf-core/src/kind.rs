@@ -62,7 +62,7 @@ pub fn describe(name: &str, is_dir: bool, is_package: bool) -> String {
     let ext = crate::entry::extension_of(name);
     if is_dir {
         return match ext.as_deref() {
-            Some("app") if is_package => "Application".to_string(),
+            Some(ext) if is_package => package_kind(ext),
             _ if is_package => "Package".to_string(),
             _ => "Directory".to_string(),
         };
@@ -89,6 +89,45 @@ pub fn describe(name: &str, is_dir: bool, is_package: bool) -> String {
     }
 }
 
+/// The kind of a package (spec 40 F23): "Application", or its document type.
+fn package_kind(ext: &str) -> String {
+    let label = match ext {
+        "app" => "Application",
+        "appex" => "App Extension",
+        "bundle" => "Bundle",
+        "framework" => "Framework",
+        "plugin" => "Plug-in",
+        "kext" => "Kernel Extension",
+        "xpc" => "XPC Service",
+        "prefpane" => "System Settings Pane",
+        "saver" => "Screen Saver",
+        "rtfd" => "RTFD Document",
+        "pages" => "Pages Document",
+        "numbers" => "Numbers Spreadsheet",
+        "key" => "Keynote Presentation",
+        "photoslibrary" | "photolibrary" => "Photos Library",
+        "musiclibrary" => "Music Library",
+        "tvlibrary" => "TV Library",
+        "xcodeproj" => "Xcode Project",
+        "xcworkspace" => "Xcode Workspace",
+        "playground" => "Xcode Playground",
+        "xcarchive" => "Xcode Archive",
+        "pkg" | "mpkg" => "Installer Package",
+        "scptd" => "Script Bundle",
+        "band" => "GarageBand Project",
+        "logicx" => "Logic Pro Project",
+        "fcpbundle" => "Final Cut Pro Library",
+        "imovielibrary" => "iMovie Library",
+        "dsym" => "Debug Symbols",
+        "docset" => "Documentation Set",
+        "workflow" => "Automator Workflow",
+        "action" => "Automator Action",
+        "sparsebundle" => "Sparse Bundle Disk Image",
+        _ => return format!("{} Package", ext.to_uppercase()),
+    };
+    label.to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -105,7 +144,10 @@ mod tests {
     fn descriptions() {
         assert_eq!(describe("Docs", true, false), "Directory");
         assert_eq!(describe("Safari.app", true, true), "Application");
-        assert_eq!(describe("Report.pages", true, true), "Package");
+        assert_eq!(describe("Report.pages", true, true), "Pages Document");
+        assert_eq!(describe("Notes.rtfd", true, true), "RTFD Document");
+        assert_eq!(describe("Thing.custompkg", true, true), "CUSTOMPKG Package");
+        assert_eq!(describe("release.v2", true, false), "Directory");
         assert_eq!(describe("photo.PNG", false, false), "PNG Image");
         assert_eq!(describe("a.jpeg", false, false), "JPEG Image");
         assert_eq!(describe("clip.mov", false, false), "MOV Video");

@@ -27,8 +27,16 @@ pub enum IconKey {
 
 /// The cache key for `entry`'s icon. `home` is the user's home folder.
 pub fn icon_key(entry: &Entry, home: &Path) -> IconKey {
-    if entry.has_custom_icon || entry.is_package {
+    if entry.has_custom_icon {
         return IconKey::Path(entry.path.clone());
+    }
+    // Apps have their own icons; other packages look like their document
+    // type and share an icon per extension (spec 40 F23).
+    if entry.is_package {
+        return match entry.extension() {
+            Some(ext) if !crate::package::has_own_icon(&ext) => IconKey::Extension(ext),
+            _ => IconKey::Path(entry.path.clone()),
+        };
     }
     if entry.is_dir {
         // Links to folders get the alias badge, so they are cached per path.
@@ -71,6 +79,15 @@ mod tests {
     }
 
     #[test]
+    fn pdfs_in_different_folders_share_an_icon() {
+        let home = Path::new("/Users/me");
+        assert_eq!(
+            icon_key(&entry("/a/one.pdf", false), home),
+            icon_key(&entry("/b/two.PDF", false), home)
+        );
+    }
+
+    #[test]
     fn folders_share_unless_special() {
         let home = Path::new("/Users/me");
         assert_eq!(
@@ -92,6 +109,12 @@ mod tests {
             icon_key(&app, home),
             IconKey::Path(PathBuf::from("/Applications/Safari.app"))
         );
+        let mut other_app = entry("/Applications/Notes.app", true);
+        other_app.is_package = true;
+        assert_ne!(icon_key(&app, home), icon_key(&other_app, home));
+        let mut doc = entry("/x/Report.pages", true);
+        doc.is_package = true;
+        assert_eq!(icon_key(&doc, home), IconKey::Extension("pages".into()));
         let mut custom = entry("/x/Pretty", true);
         custom.has_custom_icon = true;
         assert!(matches!(icon_key(&custom, home), IconKey::Path(_)));
