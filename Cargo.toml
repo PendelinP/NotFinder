@@ -45,6 +45,14 @@ futures = "0.3"
 parking_lot = "0.12"
 smallvec = "1"
 
+# Android phones over USB (MTP), pure Rust on top of nusb
+mtp-rs = "0.41"
+nusb = "0.2"
+bytes = "1"
+
+# Tests
+tempfile = "3"
+
 # File system / search
 rayon = "1"
 jwalk = "0.8"
