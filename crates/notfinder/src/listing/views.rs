@@ -42,13 +42,21 @@ type GroupCache = (Arc<Vec<u32>>, Arc<Vec<SectionRun>>);
 thread_local! {
     /// The size most recently measured by any listing.
     static LAST_SIZE: Cell<Size<Pixels>> = Cell::new(Size::default());
+    /// The column widths most recently set by dragging, so new tabs (and
+    /// the second pane of a split) start from them. Not persisted.
+    static LAST_WIDTHS: Cell<ColumnWidths> = Cell::new(ColumnWidths::default());
+}
+
+/// Remember widths the user just set for listings created later.
+pub(super) fn remember_widths(widths: ColumnWidths) {
+    LAST_WIDTHS.with(|last| last.set(widths));
 }
 
 impl Default for ViewState {
     fn default() -> Self {
         ViewState {
             size: Rc::new(Cell::new(LAST_SIZE.with(Cell::get))),
-            widths: ColumnWidths::default(),
+            widths: LAST_WIDTHS.with(Cell::get),
             resize: None,
             hscroll_drag: None,
             marquee: Default::default(),

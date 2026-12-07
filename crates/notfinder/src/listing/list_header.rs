@@ -128,6 +128,7 @@ fn tracker(cx: &mut Context<Listing>) -> impl IntoElement {
                         };
                         let dx = f32::from(event.position.x - drag.start_x);
                         this.views.widths = columns::resize(drag.start, drag.column, dx);
+                        super::views::remember_widths(this.views.widths);
                         cx.notify();
                     })
                     .ok();
