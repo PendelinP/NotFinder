@@ -59,7 +59,20 @@ impl Customization {
         };
         let mut problem = None;
         let theme = match serde_json::from_value::<Theme>(value.clone()) {
-            Ok(theme) => theme,
+            Ok(mut theme) => {
+                // A file from before F15 that holds an unmodified preset
+                // gets that preset's own selected-row colours.
+                if value.get("row_selected").is_none() {
+                    if let Some(preset) = crate::presets::builtin()
+                        .into_iter()
+                        .find(|p| p.palette == theme.palette)
+                    {
+                        theme.row_selected = preset.row_selected;
+                        theme.row_selected_text = preset.row_selected_text;
+                    }
+                }
+                theme
+            }
             Err(e) => {
                 problem = Some(format!("theme colours unreadable ({e}); using the default"));
                 Theme::default()
@@ -127,6 +140,23 @@ mod tests {
         assert_eq!(c.menu, MenuStyle::for_theme(&c.theme));
         assert_eq!(c.app_icon, AppIcon::default());
         assert_eq!(c.icon_pack, None);
+    }
+
+    #[test]
+    fn pre_f15_files_of_hand_tuned_presets_keep_their_selection() {
+        let old = serde_json::json!({
+            "name": "NotFinder Dark",
+            "palette": presets::default_theme().palette,
+        });
+        let (c, _) = Customization::from_json(&old.to_string());
+        assert_eq!(c.theme, presets::default_theme());
+        // A customised palette matches no preset: Explorer blue (F16).
+        let mut palette = presets::default_theme().palette;
+        palette.text = Rgba::hex(0xeeeeee);
+        let custom = serde_json::json!({ "palette": palette });
+        let (c, _) = Customization::from_json(&custom.to_string());
+        assert_eq!(c.theme.row_selected, None);
+        assert_eq!(c.theme.effective_row_selected(), Rgba::hex(0x264f78));
     }
 
     #[test]
