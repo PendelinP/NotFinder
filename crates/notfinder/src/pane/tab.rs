@@ -3,12 +3,13 @@
 
 use gpui::{
     div, prelude::*, AnyView, Context, Entity, EventEmitter, Focusable, IntoElement, Pixels, Point,
-    Render, Subscription, Window,
+    Render, ScrollHandle, Subscription, Window,
 };
 
 use super::content::{content_for, TabContent};
 use super::history::History;
 use super::location::TabLocation;
+use super::path_editor::PathEditor;
 use crate::listing::{Listing, ListingEvent};
 
 /// A place in the history, with the item that was focused there.
@@ -28,12 +29,28 @@ pub enum TabEvent {
         position: Point<Pixels>,
         item: Option<usize>,
     },
+    /// Right-click on the path bar (spec 14).
+    PathBarMenu {
+        position: Point<Pixels>,
+    },
+    /// Click on the current folder's breadcrumb segment: actions for it.
+    FolderActions {
+        position: Point<Pixels>,
+    },
 }
 
 pub struct Tab {
     location: TabLocation,
     history: History<Visit>,
     content: TabContent,
+    /// The deepest folder reached along the current path (breadcrumb tail).
+    pub(super) deepest: TabLocation,
+    /// The path bar's text field while the path is being edited.
+    pub(super) path_editor: Option<PathEditor>,
+    pub(super) breadcrumb_scroll: ScrollHandle,
+    /// Frames in which the breadcrumb still scrolls to the current folder
+    /// (the first layout of a new path needs a second pass).
+    pub(super) crumb_reveal_frames: std::cell::Cell<u8>,
     _subscription: Option<Subscription>,
 }
 
@@ -43,12 +60,36 @@ impl Tab {
     pub fn new(location: TabLocation, cx: &mut Context<Self>) -> Self {
         let content = content_for(&location, cx);
         let subscription = Self::subscribe(&content, cx);
-        Tab {
+        let tab = Tab {
+            deepest: location.clone(),
             location,
             history: History::default(),
             content,
+            path_editor: None,
+            breadcrumb_scroll: ScrollHandle::new(),
+            crumb_reveal_frames: Default::default(),
             _subscription: subscription,
+        };
+        tab.reveal_current_crumb();
+        tab
+    }
+
+    /// A new tab on `location` whose listing uses `view` and `sort` (session
+    /// restore).
+    pub fn restored(
+        location: TabLocation,
+        view: crate::listing::ViewMode,
+        sort: nf_core::SortSpec,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let tab = Tab::new(location, cx);
+        if let Some(listing) = tab.listing() {
+            listing.update(cx, |l, cx| {
+                l.set_view_mode(view, cx);
+                l.set_sort(sort, cx);
+            });
         }
+        tab
     }
 
     fn set_content(&mut self, content: TabContent, cx: &mut Context<Self>) {
@@ -105,6 +146,20 @@ impl Tab {
         self.history.can_go_forward()
     }
 
+    /// The folder this tab just came up from: the previous history entry,
+    /// when it lies directly inside the current folder (spec 40 F21).
+    pub fn came_up_from(&self) -> Option<TabLocation> {
+        let previous = self.history.back_entries().last().map(|v| &v.location);
+        super::trail::came_up_from(previous, &self.location)
+    }
+
+    /// Swipe right: back down into the folder the tab came up from.
+    pub fn go_back_down(&mut self, cx: &mut Context<Self>) {
+        if self.came_up_from().is_some() {
+            self.go_back(cx);
+        }
+    }
+
     fn current_visit(&self, cx: &gpui::App) -> Visit {
         let focused = self
             .listing()
@@ -148,7 +203,11 @@ impl Tab {
                 self.set_content(content, cx);
             }
         }
+        self.deepest = super::trail::deepest_after(Some(&self.deepest), &location);
         self.location = location;
+        self.reveal_current_crumb();
+        // Navigating by any means closes the path editor (spec 14).
+        self.path_editor = None;
         cx.emit(TabEvent::LocationChanged);
         cx.notify();
     }

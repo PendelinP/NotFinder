@@ -10,6 +10,7 @@
 //! app commands in `app/mod.rs`.
 
 pub mod app;
+pub mod chrome;
 pub mod file_ops;
 pub mod navigation;
 pub mod selection;
@@ -28,5 +29,6 @@ pub fn registry() -> Vec<KeyAction> {
     all.extend(selection::key_actions());
     all.extend(file_ops::key_actions());
     all.extend(view::key_actions());
+    all.extend(chrome::key_actions());
     all
 }

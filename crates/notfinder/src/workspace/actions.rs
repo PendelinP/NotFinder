@@ -19,6 +19,7 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
     let element = register_tabs(element, cx);
     let element = register_navigation(element, cx);
     let element = register_view(element, cx);
+    let element = super::chrome::register(element, cx);
     register_window(element, cx)
 }
 
@@ -48,6 +49,10 @@ impl Workspace {
 
     fn show_go_to_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         use super::go_to_folder::{GoToFolder, GoToFolderEvent};
+        // The path editor in the path bar (spec 14); the dialog elsewhere.
+        if self.edit_path_inline(window, cx) {
+            return;
+        }
         let current = self
             .active_tab(cx)
             .read(cx)
@@ -83,11 +88,10 @@ fn register_tabs(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Statefu
                 .update(cx, |pane, cx| pane.new_tab(window, cx));
         }))
         .on_action(cx.listener(|ws, _: &tabs::CloseTab, window, cx| {
-            let pane = ws.active_pane().clone();
-            // The last tab of the only pane is never closed (spec 11).
-            pane.update(cx, |pane, cx| {
-                pane.close_tab(pane.active_index(), window, cx)
-            });
+            // A split pane's last tab closes the pane; the last tab of the
+            // only pane is never closed (spec 11).
+            let index = ws.active_pane().read(cx).active_index();
+            ws.close_tab_at(ws.active_pane, index, window, cx);
         }))
         .on_action(cx.listener(|ws, _: &tabs::NextTab, window, cx| {
             ws.active_pane()

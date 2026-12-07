@@ -11,6 +11,7 @@ mod paths;
 mod prefs;
 mod sidebar;
 mod status_bar;
+mod terminal_bar;
 mod theme;
 mod title_strip;
 mod ui;
