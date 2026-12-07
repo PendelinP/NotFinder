@@ -48,6 +48,9 @@ fn file_menu() -> Menu {
             MenuItem::separator(),
             MenuItem::action("Rename", file_ops::Rename),
             MenuItem::separator(),
+            MenuItem::action("Get Info", crate::actions::preview::GetInfo),
+            MenuItem::action("Quick Look", crate::actions::preview::QuickLook),
+            MenuItem::separator(),
             MenuItem::action("Close Tab", tabs::CloseTab),
         ],
     }
@@ -89,6 +92,11 @@ fn view_menu() -> Menu {
             MenuItem::separator(),
             MenuItem::action("Show/Hide Hidden Files", view::ToggleHiddenFiles),
             MenuItem::action("Hide/Show Sidebar", view::ToggleSidebar),
+            MenuItem::action("Show/Hide Preview", crate::actions::preview::TogglePreview),
+            MenuItem::action(
+                "Show/Hide Information",
+                crate::actions::preview::ToggleInformation,
+            ),
             MenuItem::separator(),
             MenuItem::action("Refresh", nav::Refresh),
         ],

@@ -199,6 +199,14 @@ pub unsafe fn show(ns_view: *mut c_void, paths: &[PathBuf]) {
         let panel = QLPreviewPanel::sharedPreviewPanel(mtm);
         if let Some(panel) = panel {
             panel.updateController();
+            if panel.currentController().is_none() {
+                // The app window isn't key (the app is inactive): serve
+                // the panel directly instead of through the responder
+                // chain.
+                panel.setDataSource(Some(ProtocolObject::from_ref(&*controller)));
+                let delegate: &AnyObject = controller.as_ref();
+                panel.setDelegate(Some(delegate));
+            }
             panel.reloadData();
             panel.setCurrentPreviewItemIndex(0);
             panel.makeKeyAndOrderFront(None);
