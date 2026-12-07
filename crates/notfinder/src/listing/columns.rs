@@ -157,6 +157,11 @@ impl Fitted {
     }
 }
 
+/// The narrowest row in which every column gets its preferred width.
+pub fn unsqueezed_width(preferred: ColumnWidths) -> f32 {
+    preferred.as_array().iter().sum::<f32>() + NAME_MIN_WIDTH + 2.0 * ROW_PADDING
+}
+
 /// Fit the columns into a row `row_width` wide (padding included).
 pub fn fit(preferred: ColumnWidths, row_width: f32) -> Fitted {
     let available = (row_width - 2.0 * ROW_PADDING).max(0.0);
@@ -299,6 +304,16 @@ mod tests {
         // Size's edge: dragging left widens Size.
         assert_eq!(resize(start, Column::Size, -40.0).size, 130.0);
         assert_eq!(resize(start, Column::Size, 80.0).size, MIN_PREFERRED);
+    }
+
+    #[test]
+    fn unsqueezed_rows_keep_preferred_widths() {
+        let w = ColumnWidths::default();
+        let f = fit(w, unsqueezed_width(w));
+        assert_eq!(
+            (f.kind, f.date, f.size, f.name),
+            (165.0, 185.0, 90.0, 180.0)
+        );
     }
 
     #[test]

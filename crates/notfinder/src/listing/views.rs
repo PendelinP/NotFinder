@@ -16,9 +16,10 @@ use super::rows::RowMap;
 use super::{icon_view, list_header, marquee, sizes, Listing, ViewMode};
 use crate::pane::TabLocation;
 
-#[derive(Default)]
 pub(super) struct ViewState {
     /// The listing's size on screen in the last frame (the pane's width).
+    /// A new listing starts from the last size measured anywhere, so a new
+    /// tab's first frame is laid out for the right width.
     pub size: Rc<Cell<Size<Pixels>>>,
     /// Preferred widths of Kind, Date Modified and Size (List view).
     pub widths: ColumnWidths,
@@ -38,6 +39,27 @@ pub(super) struct ViewState {
 
 type GroupCache = (Arc<Vec<u32>>, Arc<Vec<SectionRun>>);
 
+thread_local! {
+    /// The size most recently measured by any listing.
+    static LAST_SIZE: Cell<Size<Pixels>> = Cell::new(Size::default());
+}
+
+impl Default for ViewState {
+    fn default() -> Self {
+        ViewState {
+            size: Rc::new(Cell::new(LAST_SIZE.with(Cell::get))),
+            widths: ColumnWidths::default(),
+            resize: None,
+            hscroll_drag: None,
+            marquee: Default::default(),
+            sizes: Default::default(),
+            columns: Default::default(),
+            groups: None,
+            hovered: None,
+        }
+    }
+}
+
 /// The colour of an item's name. Folders and files share the normal text
 /// colour (spec 40 F06; the icon tells them apart); selected rows use the
 /// theme's selected-row text colour when it has one.
@@ -55,6 +77,7 @@ pub(super) fn measure(size: Rc<Cell<Size<Pixels>>>) -> impl IntoElement {
         move |bounds, window, _| {
             if size.get() != bounds.size {
                 size.set(bounds.size);
+                LAST_SIZE.with(|last| last.set(bounds.size));
                 window.request_animation_frame();
             }
         },
@@ -165,7 +188,16 @@ impl Listing {
 
     /// Column widths on screen for the measured width.
     pub(super) fn fitted_columns(&self) -> Fitted {
-        columns::fit(self.views.widths, f32::from(self.measured_width()))
+        let width = f32::from(self.measured_width());
+        if width > 0.0 {
+            columns::fit(self.views.widths, width)
+        } else {
+            // Not measured yet: the preferred widths (Name fills anyway).
+            columns::fit(
+                self.views.widths,
+                columns::unsqueezed_width(self.views.widths),
+            )
+        }
     }
 
     /// Icon view: cells per grid row for the measured width.
