@@ -1,0 +1,115 @@
+//! Section headers (spec 13 "Section order and headers"): a disclosure
+//! arrow, the upper-case title, an optional trailing control (Bookmarks'
+//! **+**); a click folds the section. In the icon rail headers become 1 px
+//! dividers. Shared by the sidebar frame and by Groups, which draws one
+//! header per group.
+
+use gpui::{div, prelude::*, px, App, Div, FontWeight, MouseButton, SharedString, Stateful};
+
+use super::item::Handler;
+use super::{Emit, SidebarEvent, SidebarTarget};
+use crate::theme::ActiveTheme;
+
+/// A small control at the right end of a header.
+#[derive(Clone, Copy, Debug)]
+pub struct HeaderAccessory {
+    pub glyph: &'static str,
+    pub tooltip: &'static str,
+}
+
+pub struct Header {
+    /// The key the folded state is stored under (`collapsed_sections`).
+    pub key: SharedString,
+    pub title: SharedString,
+    pub accessory: Option<(HeaderAccessory, Handler)>,
+    /// Right-click target (group headers).
+    pub menu: Option<(SidebarTarget, Emit)>,
+}
+
+pub fn render_header(header: Header, cx: &App) -> Stateful<Div> {
+    let theme = cx.theme().clone();
+    let collapsed = crate::prefs::prefs(cx).sidebar.is_collapsed(&header.key);
+    let key = header.key.clone();
+    let accessory = header.accessory.map(|(accessory, on_click)| {
+        let (hover_text, hover_bg) = (theme.text, theme.hover);
+        div()
+            .id(SharedString::from(format!(
+                "sidebar-header-accessory-{key}"
+            )))
+            .flex_none()
+            .px(px(5.))
+            .rounded(px(4.))
+            .text_size(px(14.))
+            .font_weight(FontWeight::NORMAL)
+            .text_color(theme.text_dim)
+            .hover(move |s| s.text_color(hover_text).bg(hover_bg))
+            .child(accessory.glyph)
+            .tooltip(crate::ui::tooltip(accessory.tooltip))
+            .on_click(move |_, window, cx| {
+                cx.stop_propagation();
+                on_click(window, cx);
+            })
+    });
+    let toggle_key = header.key.clone();
+    let mut el = div()
+        .id(SharedString::from(format!("sidebar-header-{}", header.key)))
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(4.))
+        .px(px(12.))
+        .pt(px(16.))
+        .pb(px(4.))
+        .text_size(px(11.))
+        .font_weight(FontWeight::SEMIBOLD)
+        .text_color(theme.sidebar_heading)
+        .cursor_pointer()
+        .hover(|s| s.text_color(theme.text))
+        .child(
+            div()
+                .flex_none()
+                .w(px(10.))
+                .child(if collapsed { "▸" } else { "▾" }),
+        )
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .child(header.title.to_uppercase()),
+        )
+        .children(accessory)
+        .on_click(move |_, _, cx| {
+            let key = toggle_key.clone();
+            crate::prefs::update(cx, |p| p.sidebar.toggle_collapsed(&key));
+        });
+    if let Some((target, emit)) = header.menu {
+        el = el.on_mouse_down(MouseButton::Right, move |event, _, cx| {
+            cx.stop_propagation();
+            emit(
+                SidebarEvent::ContextMenu {
+                    position: event.position,
+                    target: target.clone(),
+                },
+                cx,
+            );
+        });
+    }
+    el
+}
+
+/// The 1 px divider that replaces headers in the icon rail.
+pub fn rail_divider(cx: &App) -> Div {
+    div().h(px(1.)).mx(px(8.)).my(px(4.)).bg(cx.theme().border)
+}
+
+/// A dim hint shown in an empty section ("Click + to pin a folder").
+pub fn empty_hint(text: &'static str, cx: &App) -> Div {
+    div()
+        .px(px(24.))
+        .py(px(3.))
+        .text_size(px(12.))
+        .text_color(cx.theme().text_dim)
+        .truncate()
+        .child(text)
+}

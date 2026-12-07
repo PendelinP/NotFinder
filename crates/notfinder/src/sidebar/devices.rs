@@ -1,74 +1,83 @@
-//! Devices: the startup disk ("Macintosh HD" at `/`) and every mounted
-//! volume in `/Volumes` (except `nobrowse` mounts). Re-scanned every 1.5 s
-//! in the background (spec 13 "Live updates").
-
-use std::time::Duration;
+//! Devices (spec 40 F11): the startup disk ("Macintosh HD" at `/`, no
+//! eject button), every local mounted volume (USB sticks, external disks,
+//! disk images) with its ⏏ button and Open / Eject menu, then the rows
+//! other areas add (Android phones, see `extra.rs`).
 
 use gpui::{
-    div, App, Context, EventEmitter, Global, IntoElement, ParentElement, Render, SharedString,
-    Styled, Task, Window,
+    div, App, Context, Entity, EventEmitter, IntoElement, ParentElement, Render, SharedString,
+    Styled, Window,
 };
-use nf_core::volumes::{list_volumes, Volume, DEFAULT_BOOT_NAME};
+use nf_core::volumes::Volume;
 
-use super::{render_item, SectionContext, SidebarEvent, SidebarItem, SidebarSection};
+use super::extra::{self, Slot};
+use super::item::eject_button;
+use super::places::Places;
+use super::tree::{rows, RowSpec};
+use super::{
+    emitter, Emit, SectionContext, SidebarEvent, SidebarItem, SidebarSection, SidebarTarget,
+};
 use crate::pane::TabLocation;
 
-const POLL: Duration = Duration::from_millis(1500);
-
-/// The startup disk's display name, learned from `/Volumes`.
-struct BootVolumeName(String);
-
-impl Global for BootVolumeName {}
-
-/// The startup disk's name ("Macintosh HD" until `/Volumes` was read).
-pub fn boot_volume_name(cx: &App) -> String {
-    cx.try_global::<BootVolumeName>()
-        .map(|g| g.0.clone())
-        .unwrap_or_else(|| DEFAULT_BOOT_NAME.to_string())
-}
+pub use super::places::boot_volume_name;
 
 pub struct Devices {
-    volumes: Vec<Volume>,
+    places: Entity<Places>,
     context: SectionContext,
-    _poll: Task<()>,
 }
 
 impl EventEmitter<SidebarEvent> for Devices {}
 
 impl Devices {
-    pub fn new(cx: &mut Context<Self>) -> Self {
-        let poll = cx.spawn(async move |this, cx| loop {
-            let volumes = cx
-                .background_executor()
-                .spawn(async { list_volumes() })
-                .await;
-            let alive = this
-                .update(cx, |this, cx| {
-                    if this.volumes != volumes {
-                        if let Some(boot) = volumes.iter().find(|v| v.is_boot) {
-                            cx.set_global(BootVolumeName(boot.name.clone()));
-                        }
-                        this.volumes = volumes;
-                        cx.notify();
-                    }
-                })
-                .is_ok();
-            if !alive {
-                break;
-            }
-            cx.background_executor().timer(POLL).await;
-        });
-        let boot = Volume {
-            name: DEFAULT_BOOT_NAME.into(),
-            path: "/".into(),
-            is_boot: true,
-        };
+    pub fn new(places: Entity<Places>, cx: &mut Context<Self>) -> Self {
+        cx.observe(&places, |_, _, cx| cx.notify()).detach();
         Devices {
-            volumes: vec![boot],
+            places,
             context: SectionContext::default(),
-            _poll: poll,
         }
     }
+}
+
+/// A volume row: navigates to the mount point, ⏏ ejects (not the boot
+/// disk), right-click offers Open / Eject.
+pub(super) fn volume_spec(
+    section: &'static str,
+    volume: &Volume,
+    emit: &Emit,
+    cx: &App,
+) -> RowSpec {
+    let item = SidebarItem {
+        id: SharedString::from(format!("{section}-volume-{}", volume.path.display())).into(),
+        label: volume.name.clone().into(),
+        path: Some(volume.path.clone()),
+        glyph: None,
+        location: TabLocation::Local(volume.path.clone()),
+    };
+    let mut spec = RowSpec::folder(section, item, volume.path.clone());
+    if !volume.is_boot {
+        let (name, path) = (volume.name.clone(), volume.path.clone());
+        let emit = emit.clone();
+        let button = eject_button(
+            format!("{section}-eject-{}", volume.path.display()),
+            &volume.name,
+            cx,
+            move |_, cx| {
+                emit(
+                    SidebarEvent::Eject {
+                        name: name.clone(),
+                        path: path.clone(),
+                    },
+                    cx,
+                )
+            },
+        );
+        spec = spec
+            .with_trailing(Some(button))
+            .with_menu(SidebarTarget::Volume {
+                name: volume.name.clone(),
+                path: volume.path.clone(),
+            });
+    }
+    spec
 }
 
 impl SidebarSection for Devices {
@@ -88,24 +97,17 @@ impl SidebarSection for Devices {
 
 impl Render for Devices {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let rows: Vec<_> = self
-            .volumes
-            .clone()
-            .into_iter()
-            .map(|volume| {
-                let item = SidebarItem {
-                    id: SharedString::from(format!("volume-{}", volume.path.display())).into(),
-                    label: volume.name.clone().into(),
-                    path: Some(volume.path.clone()),
-                    glyph: None,
-                    location: TabLocation::Local(volume.path.clone()),
-                };
-                let location = item.location.clone();
-                let on_click = cx
-                    .listener(move |_, _, _, cx| cx.emit(SidebarEvent::Navigate(location.clone())));
-                render_item(&item, &self.context, cx, on_click)
-            })
+        let emit = emitter(cx);
+        let volumes = self.places.read(cx).devices.clone();
+        let mut specs: Vec<RowSpec> = volumes
+            .iter()
+            .map(|v| volume_spec("devices", v, &emit, cx))
             .collect();
-        div().flex().flex_col().gap_px().children(rows)
+        specs.extend(extra::specs(cx, Slot::Devices, "devices"));
+        let mut children = Vec::new();
+        for spec in specs {
+            children.extend(rows(spec, &self.context, &emit, cx, |row| row));
+        }
+        div().flex().flex_col().gap_px().children(children)
     }
 }

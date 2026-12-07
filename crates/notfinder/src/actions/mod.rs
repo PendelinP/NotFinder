@@ -11,10 +11,12 @@
 
 pub mod app;
 pub mod chrome;
+pub mod cloud;
 pub mod file_ops;
 pub mod help;
 pub mod navigation;
 pub mod selection;
+pub mod sidebar;
 pub mod tabs;
 pub mod view;
 
