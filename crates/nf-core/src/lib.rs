@@ -3,6 +3,7 @@
 //! Keep modules small and focused (see docs/ARCHITECTURE.md). Every module
 //! here must be unit-testable without a window.
 
+pub mod dir_size;
 pub mod entry;
 pub mod format;
 pub mod icon_key;
@@ -11,6 +12,7 @@ pub mod listing;
 pub mod natural;
 pub mod places;
 pub mod sort;
+pub mod space;
 pub mod vfs;
 pub mod volumes;
 pub mod watch;

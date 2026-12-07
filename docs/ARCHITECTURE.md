@@ -135,6 +135,10 @@ area's own file plus at most one registration line elsewhere.
 | A text field | `cx.new(\|cx\| ui::TextInput::new(cx).with_text(…))`, render it as a child, subscribe to `TextInputEvent::{Changed, Submit, Cancel}`. Its editing keys live in `keymap/fixed.rs` (context `TextInput`); `workspace/go_to_folder.rs` is a complete example. |
 | A right-hand panel | `workspace.set_right_panel(Some(view.into()), cx)`. |
 | A notice | `notices::show(cx, "…")`, `notices::show_sticky`, `notices::show_error`. |
+| A status-bar flash ("Copied 3 items") | `status_bar::flash(cx, "…", status_bar::FLASH_DURATION)`. |
+| Menu contents | Build a `Vec<ui::MenuEntry>` (see `ui/menu_model.rs`) in your own module; the shared menu view renders it, shows shortcuts, and dispatches the actions. |
+| Folder totals | `nf_core::dir_size::dir_size(path, DEFAULT_WALK_CAP, &cancel)` (blocking, capped). |
+| Free space, local vs. network, drive roots | `nf_core::space::{space_info, is_volume_root}` (blocking statfs). |
 | Work on the disk or a timer | `cx.background_executor().spawn(…)` plus `cx.spawn(async move \|this, cx\| …)`; never block in `render` or a handler. |
 
 Events flow upward: `Listing` → `Tab` → `Pane` → `Workspace` (and
