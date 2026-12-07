@@ -10,9 +10,11 @@
 //! app commands in `app/mod.rs`.
 
 pub mod app;
+pub mod cloud;
 pub mod file_ops;
 pub mod navigation;
 pub mod selection;
+pub mod sidebar;
 pub mod tabs;
 pub mod view;
 

@@ -2,6 +2,7 @@
 
 mod actions;
 mod app;
+mod cloud;
 mod icons;
 mod keymap;
 mod listing;

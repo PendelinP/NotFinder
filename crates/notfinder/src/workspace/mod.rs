@@ -97,6 +97,10 @@ impl Workspace {
         self.active_pane().read(cx).active_listing(cx)
     }
 
+    pub fn sidebar(&self) -> &Entity<Sidebar> {
+        &self.sidebar
+    }
+
     /// Show a view right of the panes (inspector / preview), or remove it.
     #[allow(dead_code)] // the inspector uses this
     pub fn set_right_panel(&mut self, panel: Option<AnyView>, cx: &mut Context<Self>) {
@@ -177,6 +181,18 @@ impl Workspace {
                 })
                 .detach();
             }
+            SidebarEvent::ContextMenu { position, target } => {
+                // The context-menu widget shows
+                // `crate::sidebar::menus::entries(target, cx)` here at `position`.
+                log::debug!("sidebar menu requested at {position:?} for {target:?}");
+            }
+            SidebarEvent::Eject { name, path } => crate::sidebar::eject::eject(
+                name.clone(),
+                path.clone(),
+                &self.panes,
+                &self.sidebar,
+                cx,
+            ),
         }
     }
 

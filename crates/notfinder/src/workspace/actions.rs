@@ -19,6 +19,8 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
     let element = register_tabs(element, cx);
     let element = register_navigation(element, cx);
     let element = register_view(element, cx);
+    let element = crate::sidebar::actions::register(element, cx);
+    let element = crate::cloud::register(element, cx);
     register_window(element, cx)
 }
 
