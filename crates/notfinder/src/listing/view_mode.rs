@@ -53,9 +53,8 @@ pub(super) fn render(
 ) -> AnyElement {
     match listing.view_mode {
         ViewMode::List => super::list_view::render(listing, window, cx),
+        ViewMode::Gallery => super::gallery_view::render(listing, window, cx),
         // Not built yet: these fall back to the List view.
-        ViewMode::Icons | ViewMode::Columns | ViewMode::Gallery => {
-            super::list_view::render(listing, window, cx)
-        }
+        ViewMode::Icons | ViewMode::Columns => super::list_view::render(listing, window, cx),
     }
 }

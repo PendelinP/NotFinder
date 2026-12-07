@@ -10,6 +10,7 @@
 //! * `list_view.rs`, `columns.rs`, `scrollbar.rs`, `states.rs` — List view
 
 mod columns;
+mod gallery_view;
 mod keyboard;
 mod list_view;
 mod load;
@@ -89,6 +90,8 @@ pub struct Listing {
     last_click_navigation: Option<Instant>,
     scrollbar: scrollbar::ScrollbarState,
     _observe_prefs: Subscription,
+    /// Gallery view state (filmstrip scroll).
+    gallery: gallery_view::GalleryState,
 }
 
 impl EventEmitter<ListingEvent> for Listing {}
@@ -128,6 +131,7 @@ impl Listing {
             last_click_navigation: None,
             scrollbar: Default::default(),
             _observe_prefs: observe_prefs,
+            gallery: Default::default(),
         };
         listing.navigate(location, None, cx);
         listing
@@ -152,6 +156,9 @@ impl Listing {
     pub fn set_view_mode(&mut self, mode: ViewMode, cx: &mut Context<Self>) {
         if self.view_mode != mode {
             self.view_mode = mode;
+            if mode == ViewMode::Gallery {
+                self.enter_gallery(cx);
+            }
             cx.emit(ListingEvent::Changed);
             cx.notify();
         }

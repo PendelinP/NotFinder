@@ -53,7 +53,7 @@ pub struct Inspector {
     workspace: WeakEntity<Workspace>,
     listing: Option<Entity<Listing>>,
     _listing_events: Option<Subscription>,
-    _prefs: Subscription,
+    _globals: [Subscription; 2],
     subject: Option<Subject>,
     /// Whether the inspector is currently the workspace's right panel.
     shown: bool,
@@ -75,11 +75,13 @@ pub fn clamp_width(width: f32) -> f32 {
 impl Inspector {
     pub fn new(workspace: WeakEntity<Workspace>, cx: &mut Context<Self>) -> Self {
         let prefs = cx.observe_global::<crate::prefs::PrefsGlobal>(|this, cx| this.refresh(cx));
+        // The code-highlighting palette follows the theme.
+        let theme = cx.observe_global::<crate::theme::ThemeGlobal>(|this, cx| this.refresh(cx));
         Inspector {
             workspace,
             listing: None,
             _listing_events: None,
-            _prefs: prefs,
+            _globals: [prefs, theme],
             subject: None,
             shown: false,
             show_preview: false,

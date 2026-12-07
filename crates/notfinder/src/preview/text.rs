@@ -49,7 +49,9 @@ pub fn read_head(path: &Path) -> std::io::Result<(Vec<u8>, bool)> {
 pub fn decode(bytes: &[u8]) -> Option<String> {
     let utf16 = |little: bool| {
         let units = bytes[2..]
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|c| {
                 if little {
                     u16::from_le_bytes([c[0], c[1]])
