@@ -132,7 +132,7 @@ pub fn switch(id: impl Into<ElementId>, on: bool, theme: &Colors) -> Stateful<Di
         .h(px(20.))
         .flex_none()
         .rounded_full()
-        .p(px(2.))
+        .p(px(1.))
         .flex()
         .flex_row()
         .when(on, |d| d.justify_end())
@@ -144,7 +144,7 @@ pub fn switch(id: impl Into<ElementId>, on: bool, theme: &Colors) -> Stateful<Di
             theme.border_strong
         })
         .cursor_pointer()
-        .child(div().size(px(14.)).rounded_full().bg(gpui::white()))
+        .child(div().size(px(16.)).rounded_full().bg(gpui::white()))
 }
 
 /// A dimmed switch that can't be clicked (a preference another area wires
@@ -167,13 +167,13 @@ pub fn placeholder_switch(on: bool, theme: &Colors) -> Div {
                 .w(px(38.))
                 .h(px(20.))
                 .rounded_full()
-                .p(px(2.))
+                .p(px(1.))
                 .flex()
                 .when(on, |d| d.justify_end())
                 .bg(if on { theme.accent } else { theme.surface })
                 .border_1()
                 .border_color(theme.border_strong)
-                .child(div().size(px(14.)).rounded_full().bg(gpui::white())),
+                .child(div().size(px(16.)).rounded_full().bg(gpui::white())),
         )
 }
 

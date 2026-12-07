@@ -234,6 +234,17 @@ impl Render for ShortcutReference {
     }
 }
 
+/// The Help menu: "Keyboard Shortcuts" (spec 35 §10, optional addition).
+pub fn help_menu() -> gpui::Menu {
+    gpui::Menu {
+        name: "Help".into(),
+        items: vec![gpui::MenuItem::action(
+            "Keyboard Shortcuts",
+            help::ShowShortcuts,
+        )],
+    }
+}
+
 /// Handle `ShowShortcuts` in the main window (one line in
 /// `workspace/actions.rs`).
 pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful<Div> {

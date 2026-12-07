@@ -37,6 +37,7 @@ enum Step {
     Open,
     Reopen,
     CheckUpdate,
+    About,
     Log,
     Wait(u64),
 }
@@ -69,6 +70,7 @@ fn parse(script: &str) -> Vec<Step> {
                 "open" => Some(Step::Open),
                 "reopen" => Some(Step::Reopen),
                 "check-update" => Some(Step::CheckUpdate),
+                "about" => Some(Step::About),
                 "log" => Some(Step::Log),
                 "wait" => arg.parse().ok().map(Step::Wait),
                 _ => None,
@@ -185,6 +187,10 @@ fn run_step(step: &Step, cx: &mut App) -> bool {
             }
             super::window::close_window(cx);
             super::window::open_window(cx);
+            true
+        }
+        Step::About => {
+            crate::workspace::about::show(cx);
             true
         }
         Step::CheckUpdate => {

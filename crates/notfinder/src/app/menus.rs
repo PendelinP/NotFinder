@@ -15,6 +15,7 @@ pub fn install(cx: &mut App) {
         view_menu(),
         go_menu(),
         window_menu(),
+        crate::settings::shortcuts::help_menu(),
     ]);
 }
 

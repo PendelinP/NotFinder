@@ -95,8 +95,17 @@ pub fn color_block(
     let theme = cx.theme().clone();
     let value = current(target, app_theme::customization(cx));
     let field = super::hex_field_for(view, target, id, cx);
+    let view_handle = cx.weak_entity();
     let grid = widgets::swatch_grid(id, Some(value), &theme, move |color, cx| {
-        app_theme::update(cx, |c| apply(target, color, c))
+        app_theme::update(cx, |c| apply(target, color, c));
+        // A swatch click ends typing in that colour's hex field.
+        view_handle
+            .update(cx, |view, cx| {
+                if matches!(&view.capture, Some(Capture::Hex { target: t, .. }) if *t == target) {
+                    view.cancel_capture(cx);
+                }
+            })
+            .ok();
     });
     div()
         .px(px(16.))

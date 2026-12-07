@@ -9,7 +9,8 @@
 //!
 //! Debug builds skip the automatic check (so development runs don't spend
 //! GitHub's rate limit); set `NF_UPDATE_CHECK=1` to force it. The manual
-//! check in Settings always works.
+//! check in Settings always works. `NF_FAKE_UPDATE=v9.9.9` (debug builds)
+//! pretends that release was found, to look at the banner and Settings.
 
 pub mod banner;
 mod github;
@@ -70,6 +71,16 @@ fn change(cx: &mut App, f: impl FnOnce(&mut UpdaterGlobal)) {
 /// check once when the first main window opens.
 pub fn init(cx: &mut App) {
     cx.set_global(UpdaterGlobal::default());
+    if let Some(tag) = std::env::var("NF_FAKE_UPDATE")
+        .ok()
+        .filter(|_| cfg!(debug_assertions))
+    {
+        let release = Release::for_tag(&tag, None);
+        change(cx, |g| {
+            g.status = Status::Available(release.clone());
+            g.banner = Banner::Available(release);
+        });
+    }
     let signed = cx
         .background_executor()
         .spawn(async { install::can_self_update() });
