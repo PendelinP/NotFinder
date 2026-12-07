@@ -16,7 +16,7 @@ use objc2::runtime::{AnyObject, Imp, ProtocolObject, Sel};
 use objc2::{define_class, msg_send, sel, AllocAnyThread, DefinedClass, MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
     NSApplication, NSDragOperation, NSDraggingContext, NSDraggingItem, NSDraggingSession,
-    NSDraggingSource, NSEventModifierFlags, NSEventType, NSView, NSWorkspace,
+    NSDraggingSource, NSEvent, NSEventModifierFlags, NSEventType, NSView, NSWorkspace,
 };
 use objc2_foundation::{NSArray, NSObject, NSObjectProtocol, NSPoint, NSRect, NSSize, NSString};
 
@@ -30,6 +30,8 @@ const STACK_OFFSET: f64 = 6.0;
 #[derive(Default)]
 struct SourceIvars {
     on_end: RefCell<Option<Box<dyn FnOnce()>>>,
+    /// The view the drag started in (it never sees the mouse-up).
+    view: std::cell::Cell<usize>,
 }
 
 define_class!(
@@ -61,6 +63,7 @@ define_class!(
 
         #[unsafe(method(draggingSession:endedAtPoint:operation:))]
         fn ended(&self, _session: &NSDraggingSession, _point: NSPoint, _operation: NSDragOperation) {
+            release_mouse(self.ivars().view.get() as *mut c_void);
             if let Some(on_end) = self.ivars().on_end.borrow_mut().take() {
                 on_end();
             }
@@ -68,6 +71,35 @@ define_class!(
         }
     }
 );
+
+/// The drag session swallowed the mouse-up the view was waiting for: give
+/// it one far outside the window, so nothing stays pressed and nothing is
+/// clicked.
+fn release_mouse(view: *mut c_void) {
+    if view.is_null() {
+        return;
+    }
+    // SAFETY: `view` is the live NSView the drag started in.
+    let view: &NSView = unsafe { &*(view as *const NSView) };
+    let Some(window) = view.window() else {
+        return;
+    };
+    let event = NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
+        NSEventType::LeftMouseUp,
+        NSPoint::new(-10_000.0, -10_000.0),
+        NSEventModifierFlags::empty(),
+        0.0,
+        window.windowNumber(),
+        None,
+        0,
+        1,
+        0.0,
+    );
+    if let Some(event) = event {
+        // SAFETY: -[NSResponder mouseUp:] takes an NSEvent.
+        let _: () = unsafe { msg_send![view, mouseUp: &*event] };
+    }
+}
 
 thread_local! {
     /// The source of the running drag, kept alive until it ends.
@@ -81,8 +113,9 @@ pub fn is_dragging() -> bool {
 
 /// Start a native drag of `paths` from the current mouse event (call it
 /// while handling a left-mouse-dragged event). `on_end` runs when the
-/// session ends, wherever the items were dropped (the session swallows the
-/// mouse-up, so the caller resets its pointer state there). Returns false
+/// session ends, wherever the items were dropped (the view gets a
+/// synthetic mouse-up outside the window first, since the session
+/// swallows the real one). Returns false
 /// if no drag could start.
 ///
 /// # Safety
@@ -136,6 +169,7 @@ pub unsafe fn begin_file_drag(
             .collect();
         let source = FileDragSource::alloc(mtm).set_ivars(SourceIvars {
             on_end: RefCell::new(Some(on_end)),
+            view: std::cell::Cell::new(ns_view as usize),
         });
         // SAFETY: NSObject's init.
         let source: Retained<FileDragSource> = unsafe { msg_send![super(source), init] };

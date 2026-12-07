@@ -2,10 +2,12 @@
 
 mod actions;
 mod app;
+mod dialogs;
 mod icons;
 mod keymap;
 mod listing;
 mod notices;
+mod ops;
 mod pane;
 mod paths;
 mod prefs;

@@ -344,6 +344,7 @@ impl Listing {
                 None => {}
             }
         }
+        self.apply_pending_file_ops(cx);
         cx.emit(ListingEvent::Changed);
         cx.notify();
     }

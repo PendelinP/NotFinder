@@ -1,0 +1,59 @@
+//! Undo and redo of file operations (spec 20 "Undo and redo"): one
+//! history for the window, run as background jobs ("Undoing Move of 3
+//! items"), each recording its own inverse on the other stack.
+
+use gpui::App;
+use nf_core::ops::undo::{message, reverse, Direction};
+use nf_core::ops::Record;
+
+use super::{ops, run_job, SystemTrash};
+
+/// Record a finished operation (clears the redo stack).
+pub fn record(cx: &mut App, record: Record) {
+    ops(cx).update(cx, |ops, _| ops.journal.record(record));
+}
+
+/// Undo or redo the most recent entry; `refresh` runs afterwards (the
+/// caller re-lists its panes).
+pub fn step(direction: Direction, cx: &mut App, refresh: impl FnOnce(&mut App) + 'static) {
+    let ops = ops(cx);
+    let record = ops.update(cx, |ops, _| match direction {
+        Direction::Undo => ops.journal.take_undo(),
+        Direction::Redo => ops.journal.take_redo(),
+    });
+    let Some(record) = record else {
+        crate::notices::show(
+            cx,
+            match direction {
+                Direction::Undo => "Nothing to undo",
+                Direction::Redo => "Nothing to redo",
+            },
+        );
+        return;
+    };
+    let label = match direction {
+        Direction::Undo => format!("Undoing {}", record.label),
+        Direction::Redo => format!("Redoing {}", record.label),
+    };
+    run_job(
+        cx,
+        label,
+        move |progress, cancel| {
+            let reversal = reverse(&record, &SystemTrash, progress, cancel);
+            (record, reversal)
+        },
+        move |(record, reversal), cx| {
+            let (text, is_error) = message(direction, &record.label, &reversal);
+            ops.update(cx, |ops, _| match direction {
+                Direction::Undo => ops.journal.push_redo(reversal.inverse),
+                Direction::Redo => ops.journal.push_undo(reversal.inverse),
+            });
+            if is_error {
+                crate::notices::show_error(cx, text);
+            } else {
+                crate::notices::show(cx, text);
+            }
+            refresh(cx);
+        },
+    );
+}

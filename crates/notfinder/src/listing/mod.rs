@@ -10,10 +10,13 @@
 //! * `list_view.rs`, `columns.rs`, `scrollbar.rs`, `states.rs` — List view
 
 mod columns;
+mod drag_drop;
 mod keyboard;
 mod list_view;
 mod load;
 mod mouse;
+mod ops_state;
+mod rename;
 mod scrollbar;
 pub mod selection;
 mod states;
@@ -89,6 +92,8 @@ pub struct Listing {
     last_click_navigation: Option<Instant>,
     scrollbar: scrollbar::ScrollbarState,
     _observe_prefs: Subscription,
+    /// Inline rename, drag state, pending selection (file operations).
+    file_ops: ops_state::FileOpsState,
 }
 
 impl EventEmitter<ListingEvent> for Listing {}
@@ -128,6 +133,7 @@ impl Listing {
             last_click_navigation: None,
             scrollbar: Default::default(),
             _observe_prefs: observe_prefs,
+            file_ops: Default::default(),
         };
         listing.navigate(location, None, cx);
         listing
@@ -309,6 +315,7 @@ impl Listing {
 
 impl Render for Listing {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.prepare_rename(window, cx);
         let body = view_mode::render(self, window, cx);
         let element = div()
             .id("listing")

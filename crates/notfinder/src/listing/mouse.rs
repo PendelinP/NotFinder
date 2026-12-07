@@ -21,6 +21,9 @@ impl Listing {
     ) {
         cx.stop_propagation();
         window.focus(&self.focus_handle);
+        if self.suppress_click_after_drag() {
+            return;
+        }
         let Some(entry) = self.entry(ix) else { return };
         let is_folder = entry.is_navigable_dir();
         let mods = event.modifiers();

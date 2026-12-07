@@ -1,7 +1,10 @@
-//! File operations (spec 35 §2, spec 20). The file-operations module
-//! implements the handlers; this file only declares the commands.
+//! File operations and the file clipboard (spec 35 §2, spec 20). The
+//! handlers live in `workspace/file_ops.rs`; this file only declares the
+//! commands.
 
-use gpui::actions;
+use std::path::PathBuf;
+
+use gpui::{actions, Action};
 
 use crate::keymap::{Category, KeyAction};
 
@@ -10,10 +13,121 @@ actions!(
     [
         /// Inline rename of the focused item.
         Rename,
+        /// Batch rename the selection (a single item renames inline).
+        BatchRename,
+        /// The selection (or focused item) to the pasteboard as files.
+        CopyFiles,
+        /// Like Copy; the next paste of the same items moves them.
+        CutFiles,
+        /// Copy (or, after a cut, move) the pasteboard files here.
+        PasteFiles,
+        /// Always move the pasteboard files here (Finder's "Move Item Here").
+        MovePastedFilesHere,
+        /// The focused item's absolute path as text.
+        CopyPath,
+        Duplicate,
+        NewFolder,
+        NewFile,
+        MakeAlias,
+        /// Symlinks for the selection (into the other pane when split).
+        MakeSymlink,
+        /// Zip the focused item.
+        Compress,
+        MoveToTrash,
+        /// Asks, then deletes permanently.
+        DeleteImmediately,
+        /// Undo the last file operation.
+        Undo,
+        /// Redo the last undone file operation.
+        Redo,
+        RevealInFinder,
+        /// The system share picker for the selection.
+        Share,
     ]
 );
 
+/// A command from a context menu, with the items it acts on (the
+/// right-clicked item, or the whole selection when the item is part of it).
+#[derive(Clone, Debug, PartialEq, Action)]
+#[action(namespace = file, no_json)]
+pub struct FileCommand {
+    pub command: Command,
+    pub targets: Vec<PathBuf>,
+    /// Where the menu was opened (window coordinates), for Share.
+    pub anchor: Option<(f32, f32)>,
+}
+
+/// What a [`FileCommand`] does.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Command {
+    Open,
+    OpenWith(PathBuf),
+    Copy,
+    CopyPath,
+    /// Paste the pasteboard files into this folder.
+    PasteInto(PathBuf),
+    Rename,
+    Duplicate,
+    MakeAlias,
+    MakeSymlinks,
+    Compress,
+    ExtractHere,
+    Share,
+    BatchRename,
+    CopyToOtherPane,
+    MoveToOtherPane,
+    RevealInFinder,
+    /// Finder colour label 0–7 (0 = none).
+    Tag(u8),
+    MoveToTrash,
+    NewFolder,
+    NewFile,
+}
+
+/// Files dropped onto a folder (from NotFinder or another app).
+#[derive(Clone, Debug, PartialEq, Action)]
+#[action(namespace = file, no_json)]
+pub struct DropFiles {
+    pub paths: Vec<PathBuf>,
+    pub dest: PathBuf,
+    /// ⌥ was held: always copy.
+    pub force_copy: bool,
+    /// ⌘ was held: always move.
+    pub force_move: bool,
+}
+
 pub fn key_actions() -> Vec<KeyAction> {
-    use Category::FileOperations as C;
-    vec![KeyAction::new::<Rename>("file.rename", "Rename", C).mac(&["f2"])]
+    let clip = Category::SelectionAndClipboard;
+    let c = Category::FileOperations;
+    vec![
+        KeyAction::new::<CopyFiles>("clip.copy_files", "Copy files", clip).mac(&["cmd-c"]),
+        KeyAction::new::<CutFiles>("clip.cut_files", "Cut files (paste moves them)", clip)
+            .mac(&["cmd-x"]),
+        KeyAction::new::<PasteFiles>("clip.paste", "Paste files", clip).mac(&["cmd-v"]),
+        KeyAction::new::<MovePastedFilesHere>("clip.paste_move", "Move pasted files here", clip)
+            .mac(&["alt-cmd-v"]),
+        KeyAction::new::<CopyPath>("clip.copy_path", "Copy path", clip),
+        KeyAction::new::<NewFile>("file.new_file", "New file", c),
+        KeyAction::new::<NewFolder>("file.new_folder", "New folder", c).mac(&["cmd-shift-n"]),
+        KeyAction::new::<Rename>("file.rename", "Rename", c).mac(&["f2"]),
+        KeyAction::new::<BatchRename>("file.batch_rename", "Rename selected items…", c)
+            .mac(&["cmd-shift-r"]),
+        KeyAction::new::<Duplicate>("file.duplicate", "Duplicate", c).mac(&["cmd-d"]),
+        KeyAction::new::<MakeAlias>("file.alias", "Make alias", c),
+        KeyAction::new::<MakeSymlink>(
+            "file.symlink",
+            "Make symlink (in the other pane when split)",
+            c,
+        ),
+        KeyAction::new::<Compress>("file.compress", "Compress", c),
+        KeyAction::new::<MoveToTrash>("file.trash", "Move to Trash", c)
+            .mac(&["cmd-backspace"])
+            .hint("Also ⌦ (forward delete, fn⌫)"),
+        KeyAction::new::<DeleteImmediately>("file.delete_now", "Delete immediately…", c)
+            .mac(&["alt-cmd-backspace"]),
+        KeyAction::new::<Undo>("file.undo", "Undo last file operation", c).mac(&["cmd-z"]),
+        KeyAction::new::<Redo>("file.redo", "Redo", c).mac(&["cmd-shift-z"]),
+        KeyAction::new::<RevealInFinder>("file.reveal", "Reveal in Finder", c),
+        KeyAction::new::<Share>("file.share", "Share…", c).mac(&["cmd-shift-s"]),
+    ]
 }

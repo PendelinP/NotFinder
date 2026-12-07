@@ -67,6 +67,10 @@ pub(super) fn render(
         .child(rows)
         .children(hint.map(|text| states::hint(text, &theme)))
         .children(super::scrollbar::render(this, window, cx));
+    // File drags and drops, the rename pill (drag_drop.rs, rename.rs).
+    let body = this
+        .file_drop_body(body, cx)
+        .children(this.rename_pill(cx));
 
     div()
         .size_full()
@@ -185,7 +189,7 @@ impl Listing {
         let row_hover = theme.row_hover;
         self.row_base(("listing-parent", row), theme)
             .hover(move |s| s.bg(row_hover))
-            .child(name_cell(icon, "..".into(), theme.folder_name))
+            .child(self.file_drop_parent_cell(name_cell(icon, "..".into(), theme.folder_name), cx))
             .child(
                 cell(Column::Kind)
                     .text_color(theme.text_muted)
@@ -227,12 +231,20 @@ impl Listing {
         } else {
             theme.row_selected.opacity(0.7)
         };
+        // Inline rename replaces the name; the name cell drags and takes drops.
+        let name_cell = match self.rename_field(ix, cx) {
+            Some(field) => name_cell_with(icon, field),
+            None => name_cell(icon, name, name_color),
+        };
+        let name_cell = self.file_drag_name_cell(ix, name_cell, cx);
+        let menu_target = self.is_menu_target(ix);
 
         self.row_base(("listing-row", row), theme)
             .when(selected, |d| d.bg(selected_bg))
             .when(hidden, |d| d.opacity(0.6))
             .when(!selected, |d| d.hover(move |s| s.bg(row_hover)))
-            .child(name_cell(icon, name, name_color))
+            .when(menu_target && !selected, |d| d.bg(row_hover))
+            .child(name_cell)
             .children(texts.into_iter().map(|(column, text)| {
                 cell(column)
                     .text_color(muted)
@@ -258,6 +270,18 @@ fn name_cell(
     name: SharedString,
     color: gpui::Hsla,
 ) -> Div {
+    let text = div()
+        .flex_1()
+        .min_w_0()
+        .truncate()
+        .text_color(color)
+        .font_weight(FontWeight::NORMAL)
+        .child(name);
+    name_cell_with(icon, text.into_any_element())
+}
+
+/// The Name cell with any content after the icon (the rename field).
+fn name_cell_with(icon: Option<std::sync::Arc<gpui::RenderImage>>, content: AnyElement) -> Div {
     let icon_slot = div()
         .flex_none()
         .w(ICON_SLOT)
@@ -274,13 +298,5 @@ fn name_cell(
         .items_center()
         .gap(NAME_GAP)
         .child(icon_slot)
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .truncate()
-                .text_color(color)
-                .font_weight(FontWeight::NORMAL)
-                .child(name),
-        )
+        .child(content)
 }

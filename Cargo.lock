@@ -3571,6 +3571,7 @@ dependencies = [
  "nf-remote",
  "nf-search",
  "nf-theme",
+ "raw-window-handle",
  "serde",
  "serde_json",
  "smallvec",

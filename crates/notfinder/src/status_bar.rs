@@ -165,6 +165,15 @@ impl Render for StatusBar {
             .border_color(theme.border)
             .text_size(px(12.))
             .text_color(theme.status_text)
+            // A pending cut: "✂ N items to move" (spec 20).
+            .children(crate::ops::cut_pill(cx).map(|pill| {
+                div()
+                    .px(px(6.))
+                    .rounded(px(4.))
+                    .bg(theme.accent_tint)
+                    .text_color(theme.text)
+                    .child(pill)
+            }))
             .child(text)
     }
 }

@@ -35,5 +35,6 @@ chrono.workspace = true
 futures.workspace = true
 smallvec.workspace = true
 image.workspace = true
+raw-window-handle.workspace = true
 
 # nf-mtp is wired in once the Android/MTP crate lands (it is built in parallel).
