@@ -122,6 +122,29 @@ pub fn entry_icon(entry: &Entry, is_local: bool, cx: &mut App) -> Option<Arc<Ren
     get(key, &entry.path, SMALL, cx)
 }
 
+/// The icon of a listing entry at `points` (Icon view uses 52 pt). Until it
+/// is ready the 16 pt generic icon is shown.
+pub fn entry_icon_at(
+    entry: &Entry,
+    is_local: bool,
+    points: u32,
+    cx: &mut App,
+) -> Option<Arc<RenderImage>> {
+    if points == SMALL {
+        return entry_icon(entry, is_local, cx);
+    }
+    if !is_local {
+        let (key, path) = if entry.is_dir {
+            (IconKey::Folder, Path::new("/usr"))
+        } else {
+            (IconKey::Document, Path::new("/.notfinder-generic-document"))
+        };
+        return get(key, path, points, cx);
+    }
+    let key = icon_key(entry, &cx.global::<IconCache>().home);
+    get(key, &entry.path, points, cx)
+}
+
 /// The icon of a specific path (sidebar places, volumes) at 16 pt.
 pub fn path_icon(path: &Path, cx: &mut App) -> Option<Arc<RenderImage>> {
     get(IconKey::Path(path.to_path_buf()), path, SMALL, cx)

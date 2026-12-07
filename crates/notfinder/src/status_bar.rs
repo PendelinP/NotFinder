@@ -16,6 +16,7 @@ use crate::theme::ActiveTheme;
 pub const HEIGHT: gpui::Pixels = px(24.);
 
 /// How long a status flash stays by default.
+#[allow(dead_code)] // file operations flash their results
 pub const FLASH_DURATION: Duration = Duration::from_secs(2);
 
 /// A short message that replaces the status bar's summary for a moment,
@@ -27,6 +28,7 @@ impl Global for StatusFlash {}
 
 /// Show `text` in the status bar for `duration`, then return to the normal
 /// summary. A newer flash replaces an older one.
+#[allow(dead_code)] // file operations flash their results
 pub fn flash(cx: &mut App, text: impl Into<SharedString>, duration: Duration) {
     let until = Instant::now() + duration;
     cx.set_global(StatusFlash(Some((text.into(), until))));

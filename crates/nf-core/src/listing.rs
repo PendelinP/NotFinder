@@ -304,7 +304,10 @@ mod tests {
         fs::create_dir(dir.path().join("release.v2")).unwrap();
         fs::create_dir(dir.path().join("Plain")).unwrap();
         fs::write(dir.path().join("a.txt"), b"x").unwrap();
-        for entries in [list_names(dir.path()).unwrap(), list_dir(dir.path()).unwrap()] {
+        for entries in [
+            list_names(dir.path()).unwrap(),
+            list_dir(dir.path()).unwrap(),
+        ] {
             let get = |name: &str| entries.iter().find(|e| e.name == name).unwrap();
             assert!(get("Tool.app").is_package && !get("Tool.app").is_navigable_dir());
             assert_eq!(&*get("Tool.app").kind, "Application");

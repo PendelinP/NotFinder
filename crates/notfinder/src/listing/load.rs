@@ -125,6 +125,7 @@ impl Listing {
         self.selection.reset();
         self.type_select.reset();
         self.pending_reveal = reveal;
+        self.on_view_navigate();
         self.entries = Arc::default();
         self.order = Arc::default();
         self.scroll
@@ -141,6 +142,7 @@ impl Listing {
     /// Re-list the current folder, keeping rows, selection and scroll. If a
     /// load is running, one follow-up re-list is queued.
     pub fn reload(&mut self, cx: &mut Context<Self>) {
+        self.invalidate_totals_above(cx);
         if self.loader.loading {
             self.loader.reload_queued = true;
         } else {
@@ -292,6 +294,7 @@ impl Listing {
         snapshot: Option<Snapshot>,
         cx: &mut Context<Self>,
     ) {
+        let entries = self.with_known_totals(entries, cx);
         let arrangement = self.arrangement(cx);
         self.loader.arrange_generation += 1;
         if entries.len() <= SYNC_ARRANGE_LIMIT {
@@ -350,6 +353,7 @@ impl Listing {
 
     /// Watch the current folder while this listing is active (spec 17).
     pub(super) fn restart_watch(&mut self, cx: &mut Context<Self>) {
+        self.restart_column_watches(cx);
         self.loader.watch_task = None;
         let Some(path) = self
             .location

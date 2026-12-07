@@ -148,7 +148,10 @@ mod tests {
         assert_eq!(section_of(&file("a.tar")), Section::Archives);
         assert_eq!(section_of(&file("Setup.dmg")), Section::AppsAndInstallers);
         assert_eq!(section_of(&file("Makefile")), Section::Other);
-        assert_eq!(section_of(&Entry::synthetic("Docs", true)), Section::Folders);
+        assert_eq!(
+            section_of(&Entry::synthetic("Docs", true)),
+            Section::Folders
+        );
     }
 
     #[test]

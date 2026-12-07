@@ -5,7 +5,7 @@
 
 use gpui::{App, Menu, MenuItem, OsAction, SystemMenuType};
 
-use crate::actions::{app, file_ops, navigation as nav, selection as sel, tabs, view};
+use crate::actions::{app, file_ops, listing, navigation as nav, selection as sel, tabs, view};
 
 pub fn install(cx: &mut App) {
     cx.set_menus(vec![
@@ -84,6 +84,7 @@ fn view_menu() -> Menu {
                     MenuItem::action("Size", view::SortBySize),
                     MenuItem::separator(),
                     MenuItem::action("Keep Folders on Top", view::ToggleFoldersFirst),
+                    MenuItem::action("Group by Kind", listing::ToggleGroupByKind),
                 ],
             }),
             MenuItem::separator(),

@@ -11,6 +11,7 @@
 
 pub mod app;
 pub mod file_ops;
+pub mod listing;
 pub mod navigation;
 pub mod selection;
 pub mod tabs;

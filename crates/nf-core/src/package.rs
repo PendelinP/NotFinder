@@ -35,6 +35,11 @@ pub fn is_package_dir(path: &Path, name: &str) -> bool {
         return false;
     };
     match PROBE.get() {
+        // The system check doesn't follow links; ask about the target.
+        Some(probe) if path.is_symlink() => match std::fs::canonicalize(path) {
+            Ok(target) => probe(&target),
+            Err(_) => false,
+        },
         Some(probe) => probe(path),
         None => is_package_extension(&ext),
     }

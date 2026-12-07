@@ -1,22 +1,27 @@
 //! List view: column header and virtualized 24 px rows (spec 12 "List
 //! view"). Only visible rows are built, so huge folders scroll smoothly.
+//! Rows follow the row model of `rows.rs` (".." row, Group by Kind headers
+//! and spacers); the columns are fitted by `columns.rs` and scroll sideways
+//! together with the header when they are wider than the pane.
 
 use std::ops::Range;
 
 use gpui::{
     div, img, prelude::*, px, uniform_list, AnyElement, Context, Div, ElementId, FontWeight,
-    MouseButton, Pixels, SharedString, Window,
+    ListHorizontalSizingBehavior, MouseButton, Pixels, SharedString, Window,
 };
 
-use super::columns::{Column, LIST_COLUMNS, NAME_MIN_WIDTH};
+use super::columns::{Column, Fitted, NAME_MIN_WIDTH, ROW_PADDING};
+use super::rows::Row;
 use super::{states, Listing, LoadState};
 use crate::theme::{ActiveTheme, Colors};
 
 pub const ROW_HEIGHT: Pixels = px(24.);
-const ROW_PADDING: Pixels = px(12.);
-const ICON_SLOT: Pixels = px(18.);
+pub(super) const ICON_SLOT: Pixels = px(18.);
 const ICON_SIZE: Pixels = px(16.);
-const NAME_GAP: Pixels = px(8.);
+pub(super) const NAME_GAP: Pixels = px(8.);
+/// Left padding inside the Kind, Date and Size cells.
+const CELL_GAP: Pixels = px(8.);
 
 pub(super) fn render(
     this: &mut Listing,
@@ -29,8 +34,8 @@ pub(super) fn render(
         return states::error_view(error, &folder, &theme);
     }
 
-    let row_offset = this.row_offset(cx);
-    let row_count = this.order.len() + row_offset;
+    let fitted = this.fitted_columns();
+    let row_count = this.with_rows(cx, |rows| rows.row_count());
     let hint = match &this.state {
         LoadState::Loading { since } if since.elapsed().as_millis() >= 300 => Some("Loading…"),
         LoadState::Ready if this.order.is_empty() => Some(if this.entries.is_empty() {
@@ -48,16 +53,23 @@ pub(super) fn render(
             this.render_rows(range, window, cx)
         }),
     )
+    .with_horizontal_sizing_behavior(ListHorizontalSizingBehavior::Unconstrained)
     .track_scroll(this.scroll.clone())
     .size_full();
 
+    let overflow = super::hscroll::overflow(this, &fitted);
     let body = div()
         .id("listing-body")
         .relative()
         .flex_1()
         .min_h_0()
         .w_full()
+        .overflow_hidden()
         .on_click(cx.listener(Listing::on_background_click))
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(Listing::on_marquee_mouse_down),
+        )
         .on_mouse_down(
             MouseButton::Right,
             cx.listener(|this, event, window, cx| {
@@ -66,78 +78,52 @@ pub(super) fn render(
         )
         .child(rows)
         .children(hint.map(|text| states::hint(text, &theme)))
-        .children(super::scrollbar::render(this, window, cx));
+        .children(super::marquee::render(this, window, cx))
+        .children(super::scrollbar::render(this, window, cx))
+        .child(super::hscroll::wheel_router(this, overflow, cx));
 
     div()
         .size_full()
         .flex()
         .flex_col()
         .bg(theme.background)
-        .child(render_header(this, &theme, cx))
+        .child(super::list_header::render(
+            this, &fitted, &theme, window, cx,
+        ))
         .child(body)
+        .children(super::hscroll::render_bar(this, overflow, &theme, cx))
         .into_any_element()
 }
 
-/// A cell box with the column's width rules; Name fills the rest.
-fn cell(column: Column) -> Div {
-    match column.widths() {
-        None => div().flex_1().min_w(px(NAME_MIN_WIDTH)),
-        Some((preferred, min)) => {
+/// A row of the list (or the header) with the columns' widths: Name fills
+/// what the others leave.
+pub(super) fn row_frame(fitted: &Fitted) -> Div {
+    div()
+        .w_full()
+        .min_w(px(fitted.row_width()))
+        .px(px(ROW_PADDING))
+        .flex()
+        .flex_row()
+        .items_center()
+}
+
+/// A cell box with the column's fitted width; Name fills the rest.
+pub(super) fn cell(column: Column, fitted: &Fitted) -> Div {
+    match column {
+        Column::Name => div().flex_1().min_w(px(NAME_MIN_WIDTH)).overflow_hidden(),
+        _ => {
             let d = div()
-                .w(px(preferred))
-                .min_w(px(min))
-                .flex_shrink()
-                .pl(px(8.));
+                .flex_none()
+                .w(px(fitted.width(column)))
+                .pl(CELL_GAP)
+                .truncate();
             if column.right_aligned() {
-                d.flex().justify_end()
+                d.text_right()
             } else {
                 d
             }
         }
     }
-}
-
-fn render_header(this: &Listing, theme: &Colors, cx: &mut Context<Listing>) -> impl IntoElement {
-    let sort = this.sort;
-    div()
-        .flex()
-        .flex_row()
-        .flex_none()
-        .w_full()
-        .px(ROW_PADDING)
-        .py(px(4.))
-        .border_b_1()
-        .border_color(theme.border)
-        .text_size(px(12.))
-        .text_color(theme.header_text)
-        .children(LIST_COLUMNS.iter().enumerate().map(|(i, &column)| {
-            let active = sort.key == column.sort_key();
-            let label: SharedString = if active {
-                format!("{} {}", column.label(), sort.direction.arrow()).into()
-            } else {
-                column.label().into()
-            };
-            let hover_color = theme.header_text_active;
-            let content = div()
-                .id(("listing-header", i))
-                .truncate()
-                .cursor_pointer()
-                .when(active, |d| d.text_color(theme.header_text_active))
-                .hover(move |s| s.text_color(hover_color))
-                .child(label)
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    let sort = this.sort.clicked(column.sort_key());
-                    this.set_sort(sort, cx);
-                }));
-            let cell = cell(column);
-            // Line the Name label up with the names, past the icon.
-            let cell = if column == Column::Name {
-                cell.pl(ICON_SLOT + NAME_GAP)
-            } else {
-                cell
-            };
-            cell.child(content)
-        }))
 }
 
 impl Listing {
@@ -148,29 +134,37 @@ impl Listing {
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let theme = cx.theme().clone();
-        let row_offset = self.row_offset(cx);
+        let fitted = self.fitted_columns();
         let is_local = matches!(self.location, crate::pane::TabLocation::Local(_));
         let focused = self.focus_handle.contains_focused(window, cx);
+        let runs = self.section_runs();
+        let kinds: Vec<Row> =
+            self.with_rows(cx, |rows| range.clone().map(|r| rows.row(r)).collect());
         range
-            .map(|row| {
-                if row < row_offset {
-                    self.render_parent_row(row, &theme, cx)
-                } else {
-                    self.render_item_row(row, row - row_offset, is_local, focused, &theme, cx)
+            .zip(kinds)
+            .map(|(row, kind)| match kind {
+                Row::Parent => self.render_parent_row(row, &fitted, &theme, cx),
+                Row::Item(ix) => {
+                    self.render_item_row(row, ix, is_local, focused, &fitted, &theme, cx)
                 }
+                Row::Header(k) => {
+                    let run = runs.as_ref().and_then(|r| r.get(k).copied());
+                    render_section_header(run, &fitted, &theme)
+                }
+                Row::Spacer => row_frame(&fitted).h(ROW_HEIGHT).into_any_element(),
             })
             .collect()
     }
 
-    fn row_base(&self, id: impl Into<ElementId>, theme: &Colors) -> gpui::Stateful<Div> {
-        div()
+    fn row_base(
+        &self,
+        id: impl Into<ElementId>,
+        fitted: &Fitted,
+        theme: &Colors,
+    ) -> gpui::Stateful<Div> {
+        row_frame(fitted)
             .id(id)
             .h(ROW_HEIGHT)
-            .w_full()
-            .px(ROW_PADDING)
-            .flex()
-            .flex_row()
-            .items_center()
             .text_size(px(13.))
             .active(|s| s.bg(theme.pressed))
     }
@@ -178,34 +172,42 @@ impl Listing {
     fn render_parent_row(
         &mut self,
         row: usize,
+        fitted: &Fitted,
         theme: &Colors,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let icon = crate::icons::folder_icon(cx);
         let row_hover = theme.row_hover;
-        self.row_base(("listing-parent", row), theme)
+        self.row_base(("listing-parent", row), fitted, theme)
             .hover(move |s| s.bg(row_hover))
-            .child(name_cell(icon, "..".into(), theme.folder_name))
+            .child(name_cell(icon, "..".into(), theme.file_name, fitted))
             .child(
-                cell(Column::Kind)
+                cell(Column::Kind, fitted)
                     .text_color(theme.text_muted)
-                    .child(div().truncate().child("Directory")),
+                    .child("Directory"),
             )
-            .child(cell(Column::DateModified))
-            .child(cell(Column::Size).text_color(theme.text_muted).child("--"))
+            .child(cell(Column::DateModified, fitted))
+            .child(cell(Column::Size, fitted))
             .on_click(cx.listener(Listing::on_parent_row_click))
             .into_any_element()
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn render_item_row(
         &mut self,
         row: usize,
         ix: usize,
         is_local: bool,
         listing_focused: bool,
+        fitted: &Fitted,
         theme: &Colors,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        // Folder and package totals are computed once their row is drawn.
+        let total = match self.entry(ix) {
+            Some(e) if e.is_dir && e.size.is_none() => self.folder_total(ix, cx),
+            _ => None,
+        };
         let Some(entry) = self.entry(ix) else {
             return div().h(ROW_HEIGHT).into_any_element();
         };
@@ -213,14 +215,19 @@ impl Listing {
         let hidden = entry.is_hidden;
         let icon = crate::icons::entry_icon(entry, is_local, cx);
         let text_override = selected.then_some(theme.row_selected_text).flatten();
-        let name_color = text_override.unwrap_or(if entry.is_navigable_dir() {
-            theme.folder_name
-        } else {
-            theme.file_name
-        });
+        // Folders and files share the normal text colour (spec 40 F06).
+        let name_color = text_override.unwrap_or(theme.file_name);
         let muted = text_override.unwrap_or(theme.text_muted);
         let name: SharedString = entry.name.clone().into();
-        let texts = [Column::Kind, Column::DateModified, Column::Size].map(|c| (c, c.text(entry)));
+        let size_text = match total {
+            Some(total) => nf_core::format::format_size(total).into(),
+            None => Column::Size.text(entry),
+        };
+        let texts = [
+            (Column::Kind, Column::Kind.text(entry)),
+            (Column::DateModified, Column::DateModified.text(entry)),
+            (Column::Size, size_text),
+        ];
         let row_hover = theme.row_hover;
         let selected_bg = if listing_focused {
             theme.row_selected
@@ -228,16 +235,16 @@ impl Listing {
             theme.row_selected.opacity(0.7)
         };
 
-        self.row_base(("listing-row", row), theme)
+        self.row_base(("listing-row", row), fitted, theme)
             .when(selected, |d| d.bg(selected_bg))
             .when(hidden, |d| d.opacity(0.6))
             .when(!selected, |d| d.hover(move |s| s.bg(row_hover)))
-            .child(name_cell(icon, name, name_color))
-            .children(texts.into_iter().map(|(column, text)| {
-                cell(column)
-                    .text_color(muted)
-                    .child(div().truncate().child(text))
-            }))
+            .child(name_cell(icon, name, name_color, fitted))
+            .children(
+                texts
+                    .into_iter()
+                    .map(|(column, text)| cell(column, fitted).text_color(muted).child(text)),
+            )
             .on_click(
                 cx.listener(move |this, event, window, cx| {
                     this.on_row_click(ix, event, window, cx)
@@ -253,10 +260,12 @@ impl Listing {
     }
 }
 
-fn name_cell(
+/// The Name cell: an 18 px icon slot with a 16 px icon, then the name.
+pub(super) fn name_cell(
     icon: Option<std::sync::Arc<gpui::RenderImage>>,
     name: SharedString,
     color: gpui::Hsla,
+    fitted: &Fitted,
 ) -> Div {
     let icon_slot = div()
         .flex_none()
@@ -268,7 +277,7 @@ fn name_cell(
         Some(image) => icon_slot.child(img(image).size(ICON_SIZE)),
         None => icon_slot,
     };
-    cell(Column::Name)
+    cell(Column::Name, fitted)
         .flex()
         .flex_row()
         .items_center()
@@ -283,4 +292,35 @@ fn name_cell(
                 .font_weight(FontWeight::NORMAL)
                 .child(name),
         )
+}
+
+/// A Group by Kind header: the section name, then "N items" in dim small
+/// text, on a faint band.
+fn render_section_header(
+    run: Option<nf_core::group::SectionRun>,
+    fitted: &Fitted,
+    theme: &Colors,
+) -> AnyElement {
+    let Some(run) = run else {
+        return row_frame(fitted).h(ROW_HEIGHT).into_any_element();
+    };
+    let count = nf_core::format::format_count(run.len, "item", "items");
+    row_frame(fitted)
+        .h(ROW_HEIGHT)
+        .gap(px(8.))
+        .bg(theme.border.opacity(0.33))
+        .child(
+            div()
+                .text_size(px(13.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(theme.text)
+                .child(run.section.label()),
+        )
+        .child(
+            div()
+                .text_size(px(11.))
+                .text_color(theme.text_dim)
+                .child(count),
+        )
+        .into_any_element()
 }

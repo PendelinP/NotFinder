@@ -144,11 +144,34 @@ impl Selection {
         }
         next
     }
+
+    /// Marquee: exactly `items` are selected. Focus and pivot are kept.
+    pub fn set_selected(&mut self, items: impl IntoIterator<Item = usize>) {
+        self.selected.clear();
+        self.selected.extend(items);
+    }
+
+    /// Focus `ix` without changing the selection (end of a marquee).
+    pub fn set_focused(&mut self, ix: Option<usize>) {
+        self.focused = ix;
+        self.anchor = ix;
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn marquee_sets_the_selection_only() {
+        let mut s = Selection::default();
+        s.set_selected(3..=5);
+        assert_eq!(s.sorted(), vec![3, 4, 5]);
+        assert_eq!(s.focused(), None);
+        s.set_focused(Some(5));
+        s.extend_to(7);
+        assert_eq!(s.sorted(), vec![5, 6, 7]);
+    }
 
     #[test]
     fn click_toggle_and_range() {
