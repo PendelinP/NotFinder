@@ -57,7 +57,7 @@ pub(super) fn render(
         _ => None,
     };
 
-    let grid = uniform_list(
+    let mut grid = uniform_list(
         "icon-rows",
         rows,
         cx.processor(move |this: &mut Listing, range: Range<usize>, window, cx| {
@@ -66,6 +66,8 @@ pub(super) fn render(
     )
     .track_scroll(this.scroll.clone())
     .size_full();
+    // Sideways swipes (back / forward gestures) don't scroll the grid.
+    grid.style().restrict_scroll_to_axis = Some(true);
 
     let body = div()
         .id("icon-body")

@@ -35,7 +35,7 @@ pub(super) fn render(
         .map(|col| render_column(this, col, &theme, cx))
         .collect();
 
-    div()
+    let mut strip = div()
         .id("column-strip")
         .size_full()
         .flex()
@@ -43,8 +43,10 @@ pub(super) fn render(
         .overflow_x_scroll()
         .track_scroll(&this.views.columns.hscroll)
         .bg(theme.background)
-        .children(columns)
-        .into_any_element()
+        .children(columns);
+    // A vertical gesture scrolls a column, never the row of columns.
+    strip.style().restrict_scroll_to_axis = Some(true);
+    strip.into_any_element()
 }
 
 fn render_column(
@@ -65,7 +67,7 @@ fn render_column(
             (column.scroll.clone(), message)
         }
     };
-    let rows = uniform_list(
+    let mut rows = uniform_list(
         ("column", col),
         len,
         cx.processor(move |this: &mut Listing, range: Range<usize>, window, cx| {
@@ -74,6 +76,8 @@ fn render_column(
     )
     .track_scroll(scroll.clone())
     .size_full();
+    // Sideways gestures scroll the row of columns, not this column.
+    rows.style().restrict_scroll_to_axis = Some(true);
 
     div()
         .id(("column-box", col))
