@@ -1,0 +1,270 @@
+//! The system Quick Look panel (QLPreviewPanel) for a list of files
+//! (docs/specs/22-open-with-and-default-app.md "Quick Look").
+//!
+//! The panel looks for its controller along the key window's responder
+//! chain. [`show`] inserts a small controller object right after the app
+//! window in that chain; it serves the current items as the panel's data
+//! source and forwards arrow keys pressed in the panel to the app window,
+//! so the file list's selection moves and [`update`] makes the panel
+//! follow. Main thread only.
+
+use std::cell::RefCell;
+use std::ffi::c_void;
+use std::path::PathBuf;
+
+use objc2::rc::{Retained, Weak};
+use objc2::runtime::{AnyObject, NSObjectProtocol, ProtocolObject};
+use objc2::{define_class, msg_send, ClassType, DefinedClass, MainThreadMarker, MainThreadOnly};
+use objc2_app_kit::{NSEvent, NSEventType, NSResponder, NSView, NSWindow, NSWindowDelegate};
+use objc2_foundation::{NSInteger, NSString, NSURL};
+use objc2_quick_look_ui::{
+    QLPreviewItem, QLPreviewPanel, QLPreviewPanelDataSource, QLPreviewPanelDelegate,
+};
+
+#[derive(Default)]
+struct State {
+    items: Vec<Retained<NSURL>>,
+    controller: Option<Retained<Controller>>,
+}
+
+thread_local! {
+    static STATE: RefCell<State> = RefCell::new(State::default());
+}
+
+struct ControllerIvars {
+    /// The app window whose list the panel follows.
+    window: RefCell<Weak<NSWindow>>,
+}
+
+define_class!(
+    // SAFETY: NSResponder has no subclassing requirements; no Drop impl.
+    #[unsafe(super(NSResponder))]
+    #[thread_kind = MainThreadOnly]
+    #[name = "NFQuickLookController"]
+    #[ivars = ControllerIvars]
+    struct Controller;
+
+    impl Controller {
+        #[unsafe(method(acceptsPreviewPanelControl:))]
+        fn accepts_preview_panel_control(&self, _panel: Option<&QLPreviewPanel>) -> bool {
+            true
+        }
+
+        #[unsafe(method(beginPreviewPanelControl:))]
+        fn begin_preview_panel_control(&self, panel: Option<&QLPreviewPanel>) {
+            if let Some(panel) = panel {
+                // SAFETY: the controller outlives its use as data source
+                // and delegate (it is kept in STATE).
+                unsafe {
+                    panel.setDataSource(Some(ProtocolObject::from_ref(self)));
+                    let delegate: &AnyObject = self.as_ref();
+                    panel.setDelegate(Some(delegate));
+                    panel.reloadData();
+                }
+            }
+        }
+
+        #[unsafe(method(endPreviewPanelControl:))]
+        fn end_preview_panel_control(&self, panel: Option<&QLPreviewPanel>) {
+            if let Some(panel) = panel {
+                // SAFETY: clearing the unretained references.
+                unsafe {
+                    panel.setDataSource(None);
+                    panel.setDelegate(None);
+                }
+            }
+        }
+    }
+
+    unsafe impl NSObjectProtocol for Controller {}
+
+    unsafe impl NSWindowDelegate for Controller {}
+
+    unsafe impl QLPreviewPanelDataSource for Controller {
+        #[unsafe(method(numberOfPreviewItemsInPreviewPanel:))]
+        fn number_of_preview_items(&self, _panel: Option<&QLPreviewPanel>) -> NSInteger {
+            STATE.with(|s| s.borrow().items.len() as NSInteger)
+        }
+
+        #[unsafe(method_id(previewPanel:previewItemAtIndex:))]
+        fn preview_item_at_index(
+            &self,
+            _panel: Option<&QLPreviewPanel>,
+            index: NSInteger,
+        ) -> Option<Retained<ProtocolObject<dyn QLPreviewItem>>> {
+            STATE
+                .with(|s| s.borrow().items.get(index.max(0) as usize).cloned())
+                .map(ProtocolObject::from_retained)
+        }
+    }
+
+    unsafe impl QLPreviewPanelDelegate for Controller {
+        #[unsafe(method(previewPanel:handleEvent:))]
+        fn handle_event(&self, _panel: Option<&QLPreviewPanel>, event: Option<&NSEvent>) -> bool {
+            event.is_some_and(|event| self.forward_arrow_key(event))
+        }
+    }
+);
+
+/// Left, right, down and up arrow key codes.
+fn is_arrow_key(code: u16) -> bool {
+    (123..=126).contains(&code)
+}
+
+impl Controller {
+    /// Arrow keys pressed in the panel move the selection in the app
+    /// window (the panel then follows through [`update`]).
+    fn forward_arrow_key(&self, event: &NSEvent) -> bool {
+        if event.r#type() != NSEventType::KeyDown || !is_arrow_key(event.keyCode()) {
+            return false;
+        }
+        let window = self.ivars().window.borrow().load();
+        match window {
+            Some(window) => {
+                window.sendEvent(event);
+                true
+            }
+            None => false,
+        }
+    }
+
+    fn new(mtm: MainThreadMarker) -> Retained<Self> {
+        let this = Self::alloc(mtm).set_ivars(ControllerIvars {
+            window: RefCell::new(Weak::default()),
+        });
+        // SAFETY: NSResponder's init has this signature.
+        unsafe { msg_send![super(this), init] }
+    }
+}
+
+fn urls(paths: &[PathBuf]) -> Vec<Retained<NSURL>> {
+    paths
+        .iter()
+        .map(|p| NSURL::fileURLWithPath(&NSString::from_str(&p.to_string_lossy())))
+        .collect()
+}
+
+/// Put the controller into `window`'s responder chain (once).
+fn attach(controller: &Controller, window: &NSWindow) {
+    *controller.ivars().window.borrow_mut() = Weak::from(window);
+    let own: *const NSResponder = controller.as_super();
+    // SAFETY: walking and extending the responder chain of a live window on
+    // the main thread; the controller is kept alive in STATE.
+    unsafe {
+        let mut responder = window.nextResponder();
+        while let Some(r) = responder {
+            if std::ptr::eq(&*r, own) {
+                return;
+            }
+            responder = r.nextResponder();
+        }
+        controller.setNextResponder(window.nextResponder().as_deref());
+        window.setNextResponder(Some(controller.as_super()));
+    }
+}
+
+/// Show the Quick Look panel for `paths` in front of the window that owns
+/// `ns_view` (a pointer to the app window's content NSView). An empty list
+/// closes the panel.
+///
+/// # Safety
+///
+/// `ns_view` must point to a live NSView. Call on the main thread.
+pub unsafe fn show(ns_view: *mut c_void, paths: &[PathBuf]) {
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    if paths.is_empty() {
+        close();
+        return;
+    }
+    // SAFETY: the caller passes a live NSView.
+    let Some(view) = (unsafe { ns_view.cast::<NSView>().as_ref() }) else {
+        return;
+    };
+    let Some(window) = view.window() else {
+        return;
+    };
+    let controller = STATE.with(|s| {
+        let mut state = s.borrow_mut();
+        state.items = urls(paths);
+        state
+            .controller
+            .get_or_insert_with(|| Controller::new(mtm))
+            .clone()
+    });
+    attach(&controller, &window);
+    // SAFETY: plain AppKit calls on the main thread.
+    unsafe {
+        let panel = QLPreviewPanel::sharedPreviewPanel(mtm);
+        if let Some(panel) = panel {
+            panel.updateController();
+            panel.reloadData();
+            panel.setCurrentPreviewItemIndex(0);
+            panel.makeKeyAndOrderFront(None);
+        }
+    }
+}
+
+/// Replace the panel's items while it is open (the selection moved).
+pub fn update(paths: &[PathBuf]) {
+    if !is_visible() {
+        return;
+    }
+    if paths.is_empty() {
+        return;
+    }
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    let changed = STATE.with(|s| {
+        let mut state = s.borrow_mut();
+        let new = urls(paths);
+        let same = new.len() == state.items.len()
+            && new
+                .iter()
+                .zip(&state.items)
+                .all(|(a, b)| a.isEqual(Some(b)));
+        if !same {
+            state.items = new;
+        }
+        !same
+    });
+    if changed {
+        // SAFETY: plain AppKit calls on the main thread.
+        unsafe {
+            if let Some(panel) = QLPreviewPanel::sharedPreviewPanel(mtm) {
+                panel.reloadData();
+                panel.setCurrentPreviewItemIndex(0);
+            }
+        }
+    }
+}
+
+/// True while the panel is on screen.
+pub fn is_visible() -> bool {
+    let Some(mtm) = MainThreadMarker::new() else {
+        return false;
+    };
+    // SAFETY: plain AppKit calls on the main thread.
+    unsafe {
+        QLPreviewPanel::sharedPreviewPanelExists(mtm)
+            && QLPreviewPanel::sharedPreviewPanel(mtm).is_some_and(|p| p.isVisible())
+    }
+}
+
+/// Close the panel if it is open.
+pub fn close() {
+    if !is_visible() {
+        return;
+    }
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    // SAFETY: plain AppKit calls on the main thread.
+    unsafe {
+        if let Some(panel) = QLPreviewPanel::sharedPreviewPanel(mtm) {
+            panel.orderOut(None);
+        }
+    }
+}

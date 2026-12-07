@@ -1,7 +1,15 @@
 //! Safe wrappers around macOS APIs. No UI code. See docs/ARCHITECTURE.md.
 
+pub mod bitmap;
 pub mod icons;
+pub mod image_props;
+pub mod media;
+pub mod pdf;
+pub mod quicklook;
+pub mod thumbnail;
+pub mod tools;
 pub mod workspace;
 
+pub use bitmap::ImagePixels;
 pub use icons::{icon_for_path, IconPixels};
 pub use workspace::{is_package, open_path, reveal_in_finder};
