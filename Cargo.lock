@@ -3481,13 +3481,16 @@ name = "nf-search"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "chrono",
  "jwalk",
  "log",
  "nf-core",
  "nucleo-matcher",
  "rayon",
  "serde",
+ "tempfile",
  "unicode-normalization",
+ "unicode-segmentation",
 ]
 
 [[package]]

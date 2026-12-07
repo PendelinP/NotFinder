@@ -15,4 +15,9 @@ rayon.workspace = true
 jwalk.workspace = true
 nucleo-matcher.workspace = true
 unicode-normalization.workspace = true
+unicode-segmentation.workspace = true
+chrono.workspace = true
 log.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

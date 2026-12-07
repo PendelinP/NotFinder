@@ -59,6 +59,7 @@ jwalk = "0.8"
 notify = "8"
 nucleo-matcher = "0.3"
 unicode-normalization = "0.1"
+unicode-segmentation = "1"
 libc = "0.2"
 
 # Preview
@@ -89,6 +90,10 @@ opt-level = 1
 
 # Listing and natural-sorting 100,000-entry folders is slow unoptimized.
 [profile.dev.package.nf-core]
+opt-level = 2
+
+# Fuzzy search over a million index entries is slow unoptimized.
+[profile.dev.package.nf-search]
 opt-level = 2
 
 [profile.release]
