@@ -5,6 +5,7 @@
 
 pub mod dir_size;
 pub mod entry;
+pub mod flat;
 pub mod format;
 pub mod icon_key;
 pub mod kind;
