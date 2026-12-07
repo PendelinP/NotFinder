@@ -345,6 +345,20 @@ impl Workspace {
         });
     }
 
+    /// The inspector's width, restored from the session (260–1100 px).
+    #[allow(dead_code)] // the inspector reads it
+    pub fn inspector_width(&self) -> f32 {
+        self.chrome.inspector_width
+    }
+
+    /// Set the inspector's width (saved with the session); a double-click
+    /// on its grip resets it to [`DEFAULT_INSPECTOR_WIDTH`].
+    #[allow(dead_code)] // the inspector's resize grip calls it
+    pub fn set_inspector_width(&mut self, width: f32, cx: &mut Context<Self>) {
+        self.chrome.inspector_width = clamp_inspector_width(width);
+        cx.notify();
+    }
+
     /// Remember the active tab's folder as the launch fallback.
     pub(super) fn note_last_folder(&mut self, cx: &App) {
         if let Some(path) = self.active_tab(cx).read(cx).location().local_path() {

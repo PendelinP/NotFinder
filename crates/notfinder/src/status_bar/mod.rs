@@ -178,10 +178,13 @@ impl Render for StatusBar {
             .hover(move |s| s.text_color(link_hover))
             .child("F1 · Shortcuts")
             .on_click(|_, window, cx| {
-                // Whatever F1 is bound to (the shortcut reference).
-                if let Ok(keystroke) = Keystroke::parse("f1") {
-                    window.dispatch_keystroke(keystroke, cx);
-                }
+                // Whatever F1 is bound to (the shortcut reference), once
+                // this click is handled.
+                window.defer(cx, |window, cx| {
+                    if let Ok(keystroke) = Keystroke::parse("f1") {
+                        window.dispatch_keystroke(keystroke, cx);
+                    }
+                });
             });
         let pill = (cut > 0).then(|| {
             div()
