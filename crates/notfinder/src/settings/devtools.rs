@@ -38,6 +38,7 @@ enum Step {
     Reopen,
     CheckUpdate,
     About,
+    Reference,
     Log,
     Wait(u64),
 }
@@ -71,6 +72,7 @@ fn parse(script: &str) -> Vec<Step> {
                 "reopen" => Some(Step::Reopen),
                 "check-update" => Some(Step::CheckUpdate),
                 "about" => Some(Step::About),
+                "reference" => Some(Step::Reference),
                 "log" => Some(Step::Log),
                 "wait" => arg.parse().ok().map(Step::Wait),
                 _ => None,
@@ -192,6 +194,21 @@ fn run_step(step: &Step, cx: &mut App) -> bool {
         Step::About => {
             crate::workspace::about::show(cx);
             true
+        }
+        Step::Reference => {
+            // The F1 reference in a window of its own, to look at it.
+            let options = gpui::WindowOptions {
+                window_bounds: Some(gpui::WindowBounds::Windowed(gpui::Bounds::centered(
+                    None,
+                    gpui::size(gpui::px(540.), gpui::px(580.)),
+                    cx,
+                ))),
+                ..Default::default()
+            };
+            cx.open_window(options, |window, cx| {
+                cx.new(|cx| super::shortcuts::ShortcutReference::new(window, cx))
+            })
+            .is_ok()
         }
         Step::CheckUpdate => {
             crate::updater::check(true, cx);
