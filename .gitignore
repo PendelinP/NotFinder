@@ -6,6 +6,8 @@
 /dist/
 *.dmg
 /NotFinder.app/
+# Intermediate icon renders (packaging/icon/build_icon.sh); AppIcon.icns is committed
+*.iconset/
 
 # Local tooling state
 .claude/

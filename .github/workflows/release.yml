@@ -1,0 +1,343 @@
+# Release: push a tag vX.Y.Z (equal to the workspace version) and this builds a
+# universal NotFinder.app, packs it as a DMG and a zip, attests build provenance
+# and publishes a GitHub release. See docs/RELEASING.md.
+#
+# Run it manually (Actions › Release › Run workflow) for a dry run: everything is
+# built and uploaded as a workflow artifact, but nothing is published or attested.
+#
+# Optional repository secrets (Settings › Secrets and variables › Actions).
+# Without them the app is ad-hoc signed, not notarized, and the release notes
+# explain how to open it the first time.
+#
+#   Code signing (Developer ID):
+#     MACOS_CERTIFICATE_P12        base64 of a .p12 export of the "Developer ID
+#                                  Application" certificate with its private key
+#     MACOS_CERTIFICATE_PASSWORD   password of that .p12
+#     MACOS_SIGN_IDENTITY          optional, e.g. "Developer ID Application: Jane
+#                                  Doe (ABCDE12345)"; found in the .p12 if unset
+#
+#   Notarization (only used when signing is configured; one complete set):
+#     App Store Connect API key (preferred):
+#       NOTARY_API_KEY_P8          the AuthKey_XXXXXXXXXX.p8 file, as text or base64
+#       NOTARY_API_KEY_ID          its key id
+#       NOTARY_API_ISSUER_ID       issuer id (required for team keys)
+#     Apple ID:
+#       NOTARY_APPLE_ID            Apple ID e-mail
+#       NOTARY_APP_PASSWORD        app-specific password (appleid.apple.com)
+#       NOTARY_TEAM_ID             team id
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  MACOSX_DEPLOYMENT_TARGET: "12.0"
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: macos-26
+    timeout-minutes: 120
+    permissions:
+      contents: write # create the release and upload assets
+      id-token: write # Sigstore certificate for the attestation
+      attestations: write # store the attestation
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the version
+        id: version
+        run: |
+          . packaging/lib.sh
+          version="$(workspace_version)"
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+          case "$version" in *-*) prerelease=true ;; *) prerelease=false ;; esac
+          echo "prerelease=$prerelease" >>"$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match the workspace version $version. Bump with packaging/bump_version.sh and tag v$version."
+              exit 1
+            fi
+            echo "publish=true" >>"$GITHUB_OUTPUT"
+            echo "Releasing NotFinder $version"
+          else
+            echo "publish=false" >>"$GITHUB_OUTPUT"
+            echo "Dry run for NotFinder $version: nothing will be published"
+          fi
+
+      - name: Detect signing and notarization secrets
+        id: secrets
+        env:
+          P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          P12_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          API_KEY: ${{ secrets.NOTARY_API_KEY_P8 }}
+          API_KEY_ID: ${{ secrets.NOTARY_API_KEY_ID }}
+          APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          APP_PASSWORD: ${{ secrets.NOTARY_APP_PASSWORD }}
+          TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+        run: |
+          sign=false
+          notary=false
+          if [ -n "$P12" ] && [ -n "$P12_PASSWORD" ]; then sign=true; fi
+          if [ -n "$API_KEY" ] && [ -n "$API_KEY_ID" ]; then notary=true; fi
+          if [ -n "$APPLE_ID" ] && [ -n "$APP_PASSWORD" ] && [ -n "$TEAM_ID" ]; then notary=true; fi
+          if [ "$notary" = true ] && [ "$sign" != true ]; then
+            echo "::warning::Notary secrets are set but the signing certificate is not; skipping notarization."
+            notary=false
+          fi
+          echo "sign=$sign" >>"$GITHUB_OUTPUT"
+          echo "notary=$notary" >>"$GITHUB_OUTPUT"
+          echo "Developer ID signing: $sign, notarization: $notary"
+
+      - name: Install Rust (stable, both macOS targets)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+
+      - name: Check the Metal compiler
+        id: metal
+        run: |
+          # GPUI precompiles its shaders when the Metal toolchain works; newer
+          # Xcode versions ship it as a separate download.
+          probe() {
+            printf 'kernel void probe_kernel() {}\n' >"$RUNNER_TEMP/probe.metal"
+            xcrun -sdk macosx metal -c "$RUNNER_TEMP/probe.metal" -o "$RUNNER_TEMP/probe.air" &&
+              xcrun -sdk macosx metallib "$RUNNER_TEMP/probe.air" -o "$RUNNER_TEMP/probe.metallib"
+          } >/dev/null 2>&1
+          xcodebuild -version
+          if ! probe; then
+            echo "Metal compiler not usable; downloading the Metal toolchain"
+            xcodebuild -downloadComponent MetalToolchain || sudo xcodebuild -downloadComponent MetalToolchain || true
+          fi
+          if probe; then
+            echo "features=--no-default-features" >>"$GITHUB_OUTPUT"
+            echo "Shaders: precompiled"
+          else
+            echo "::warning::No usable Metal compiler; building with runtime-compiled shaders."
+            echo "features=" >>"$GITHUB_OUTPUT"
+          fi
+
+      - name: Build release binaries (aarch64 + x86_64)
+        id: build
+        env:
+          FEATURES: ${{ steps.metal.outputs.features }}
+        run: |
+          build() {
+            for target in aarch64-apple-darwin x86_64-apple-darwin; do
+              cargo build --release --locked -p notfinder --target "$target" "$@" || return 1
+            done
+          }
+          if [ -n "$FEATURES" ] && build $FEATURES; then
+            echo "shaders=precompiled" >>"$GITHUB_OUTPUT"
+          else
+            if [ -n "$FEATURES" ]; then
+              echo "::warning::Release build with precompiled shaders failed; retrying with runtime-compiled shaders."
+            fi
+            build
+            echo "shaders=runtime" >>"$GITHUB_OUTPUT"
+          fi
+
+      - name: Import the Developer ID certificate
+        id: keychain
+        if: steps.secrets.outputs.sign == 'true'
+        env:
+          P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          P12_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+        run: |
+          keychain="$RUNNER_TEMP/notfinder-signing.keychain-db"
+          keychain_password="$(uuidgen)"
+          echo "::add-mask::$keychain_password"
+          printf '%s' "$P12" | base64 --decode >"$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -f pkcs12 \
+            -P "$P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          rm -f "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "$keychain_password" "$keychain" >/dev/null
+          # shellcheck disable=SC2046
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          echo "keychain=$keychain" >>"$GITHUB_OUTPUT"
+          if [ -z "$IDENTITY" ]; then
+            IDENTITY="$(security find-identity -v -p codesigning "$keychain" |
+              sed -n 's/.*"\(Developer ID Application: .*\)"$/\1/p' | head -n 1)"
+          fi
+          if [ -z "$IDENTITY" ]; then
+            echo "::error::No \"Developer ID Application\" identity in MACOS_CERTIFICATE_P12"
+            exit 1
+          fi
+          echo "NOTFINDER_SIGN_IDENTITY=$IDENTITY" >>"$GITHUB_ENV"
+          echo "Signing as: $IDENTITY"
+
+      - name: Assemble NotFinder.app
+        env:
+          NOTFINDER_UNIVERSAL: "1"
+        run: |
+          ./packaging/make_app.sh
+          lipo -archs dist/NotFinder.app/Contents/MacOS/notfinder
+          xcrun vtool -show-build dist/NotFinder.app/Contents/MacOS/notfinder | grep -E 'architecture|minos' || true
+
+      - name: Build the DMG (notarized when configured)
+        env:
+          NOTARIZE: ${{ steps.secrets.outputs.notary }}
+          API_KEY: ${{ secrets.NOTARY_API_KEY_P8 }}
+          NOTARY_API_KEY_ID: ${{ secrets.NOTARY_API_KEY_ID }}
+          NOTARY_API_ISSUER_ID: ${{ secrets.NOTARY_API_ISSUER_ID }}
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_APP_PASSWORD }}
+          NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+        run: |
+          if [ "$NOTARIZE" = true ]; then
+            if [ -n "$API_KEY" ] && [ -n "$NOTARY_API_KEY_ID" ]; then
+              export NOTARY_API_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+              trap 'rm -f "$NOTARY_API_KEY_PATH"' EXIT
+              case "$API_KEY" in
+                *"BEGIN PRIVATE KEY"*) printf '%s\n' "$API_KEY" >"$NOTARY_API_KEY_PATH" ;;
+                *) printf '%s' "$API_KEY" | base64 --decode >"$NOTARY_API_KEY_PATH" ;;
+              esac
+            fi
+          else
+            unset NOTARY_API_KEY_ID NOTARY_API_ISSUER_ID NOTARY_APPLE_ID NOTARY_PASSWORD NOTARY_TEAM_ID
+          fi
+          ./packaging/make_dmg.sh
+
+      - name: Zip the app and write checksums
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          cd dist
+          # --norsrc: leave out extended attributes (com.apple.provenance), which
+          # would otherwise become ._ files that break the seal under plain unzip.
+          ditto -c -k --norsrc --keepParent NotFinder.app "NotFinder-$VERSION.zip"
+          shasum -a 256 "NotFinder-$VERSION.dmg" NotFinder.dmg "NotFinder-$VERSION.zip" >checksums.txt
+          cat checksums.txt
+
+      - name: Verify the artifacts
+        id: verify
+        run: |
+          app=dist/NotFinder.app
+          archs="$(lipo -archs "$app/Contents/MacOS/notfinder")"
+          case "$archs" in *arm64*x86_64* | *x86_64*arm64*) ;; *) echo "::error::not universal: $archs"; exit 1 ;; esac
+          plutil -lint "$app/Contents/Info.plist"
+          codesign --verify --strict --deep --verbose=2 "$app"
+          mnt="$(mktemp -d)"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mnt" dist/NotFinder.dmg
+          test -d "$mnt/NotFinder.app"
+          test -L "$mnt/Applications"
+          codesign --verify --strict --deep "$mnt/NotFinder.app"
+          hdiutil detach "$mnt" || hdiutil detach -force "$mnt"
+          (cd dist && shasum -a 256 -c checksums.txt)
+          if xcrun stapler validate -q dist/NotFinder.dmg; then
+            echo "notarized=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "notarized=false" >>"$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: NotFinder-${{ steps.version.outputs.version }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/checksums.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Attest build provenance
+        if: steps.version.outputs.publish == 'true'
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            dist/NotFinder-${{ steps.version.outputs.version }}.dmg
+            dist/NotFinder.dmg
+            dist/NotFinder-${{ steps.version.outputs.version }}.zip
+
+      - name: Publish the GitHub release
+        if: steps.version.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+          NOTARIZED: ${{ steps.verify.outputs.notarized }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          repo="$GITHUB_REPOSITORY"
+          notes="$RUNNER_TEMP/notes.md"
+          {
+            echo "## Download"
+            echo
+            echo "**[NotFinder-$VERSION.dmg](https://github.com/$repo/releases/download/$tag/NotFinder-$VERSION.dmg)**: universal (Apple silicon and Intel), macOS 12 Monterey or later. Open it and drag NotFinder to Applications."
+            echo
+            if [ "$NOTARIZED" = true ]; then
+              echo "Signed with a Developer ID and notarized by Apple."
+            else
+              echo "### Opening NotFinder the first time"
+              echo
+              echo "This build is not signed with an Apple Developer ID yet, so macOS blocks the first launch. Use one of these once:"
+              echo
+              echo "- In Finder, right-click (or Control-click) NotFinder in Applications, choose **Open**, then **Open** again."
+              echo "- Or try to open it, then go to **System Settings › Privacy & Security** and click **Open Anyway** next to the message about NotFinder."
+              echo "- Or in Terminal: \`xattr -dr com.apple.quarantine /Applications/NotFinder.app\`"
+            fi
+            echo
+            echo "### Verify the download"
+            echo
+            echo '```sh'
+            echo "gh attestation verify NotFinder-$VERSION.dmg -R $repo"
+            echo "grep ' NotFinder-$VERSION.dmg\$' checksums.txt | shasum -a 256 -c"
+            echo '```'
+          } >"$notes"
+          files=("dist/NotFinder-$VERSION.dmg" dist/NotFinder.dmg "dist/NotFinder-$VERSION.zip" dist/checksums.txt)
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag exists; replacing its assets"
+            gh release upload "$tag" "${files[@]}" --clobber
+          else
+            args=(--title "NotFinder $VERSION" --notes "$(cat "$notes")" --generate-notes --verify-tag)
+            if [ "$PRERELEASE" = true ]; then
+              args+=(--prerelease --latest=false)
+            else
+              args+=(--latest)
+            fi
+            gh release create "$tag" "${files[@]}" "${args[@]}"
+          fi
+
+      - name: Summary
+        if: always()
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          PUBLISH: ${{ steps.version.outputs.publish }}
+          SHADERS: ${{ steps.build.outputs.shaders }}
+          SIGNED: ${{ steps.secrets.outputs.sign }}
+          NOTARIZED: ${{ steps.verify.outputs.notarized }}
+        run: |
+          {
+            echo "### NotFinder $VERSION"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Published | ${PUBLISH:-false} |"
+            echo "| Shaders | ${SHADERS:-n/a} |"
+            echo "| Developer ID signed | ${SIGNED:-false} |"
+            echo "| Notarized | ${NOTARIZED:-false} |"
+          } >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the signing keychain
+        if: always() && steps.keychain.outputs.keychain != ''
+        env:
+          KEYCHAIN: ${{ steps.keychain.outputs.keychain }}
+        run: security delete-keychain "$KEYCHAIN" || true

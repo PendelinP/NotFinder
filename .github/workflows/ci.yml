@@ -1,0 +1,60 @@
+# Build, lint and test on every pull request and on pushes to main.
+#
+# Uses the default `runtime-shaders` feature, so it does not depend on the
+# Metal compiler being available on the runner (release.yml handles that).
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  MACOSX_DEPLOYMENT_TARGET: "12.0"
+
+jobs:
+  check:
+    name: fmt, clippy, test, build
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust (stable, both macOS targets)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+          components: rustfmt, clippy
+
+      - name: Cache cargo registry and target dir
+        uses: Swatinem/rust-cache@v2
+        with:
+          # Only main writes the cache; PRs restore it.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: cargo fmt
+        run: cargo fmt --all --check
+
+      - name: cargo clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: cargo test
+        run: cargo test --workspace --locked
+
+      - name: cargo build (debug app)
+        run: cargo build --locked
+
+      - name: Check packaging scripts
+        run: |
+          for f in packaging/*.sh packaging/icon/*.sh; do bash -n "$f"; done
+          plutil -lint packaging/Info.plist.in
