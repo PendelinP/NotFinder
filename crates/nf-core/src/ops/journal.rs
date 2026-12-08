@@ -200,6 +200,16 @@ pub fn trash_question(targets: &[PathBuf]) -> String {
     }
 }
 
+/// The hint under [`trash_question`] for `n` items: "it" for one, "them"
+/// for several.
+pub fn trash_hint(n: usize) -> &'static str {
+    if n == 1 {
+        "You can put it back from the Trash, or undo with ⌘Z."
+    } else {
+        "You can put them back from the Trash, or undo with ⌘Z."
+    }
+}
+
 /// "Rename of “new name”" or "Rename of N items".
 pub fn rename_label(names: &[String]) -> String {
     match names {
@@ -258,6 +268,14 @@ mod tests {
         assert_eq!(
             trash_question(&[PathBuf::from("/a"), PathBuf::from("/b")]),
             "Move 2 items to the Trash?"
+        );
+        assert_eq!(
+            trash_hint(1),
+            "You can put it back from the Trash, or undo with ⌘Z."
+        );
+        assert_eq!(
+            trash_hint(3),
+            "You can put them back from the Trash, or undo with ⌘Z."
         );
         assert_eq!(rename_label(&["b.txt".into()]), "Rename of “b.txt”");
         assert_eq!(rename_label(&["a".into(), "b".into()]), "Rename of 2 items");

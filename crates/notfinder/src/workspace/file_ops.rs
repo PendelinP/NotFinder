@@ -7,7 +7,9 @@ use std::path::{Path, PathBuf};
 
 use gpui::{prelude::*, App, AppContext, Context, Div, Stateful, Window};
 use nf_core::ops::create::{self, NewKind};
-use nf_core::ops::journal::{items, new_label, rename_label, trash_label, trash_question};
+use nf_core::ops::journal::{
+    items, new_label, rename_label, trash_hint, trash_label, trash_question,
+};
 use nf_core::ops::undo::Direction;
 use nf_core::ops::{sys, Mode, Record, Step};
 
@@ -448,7 +450,7 @@ impl Workspace {
         let dialog = cx.new(|cx| {
             ConfirmDialog::new(
                 trash_question(&targets),
-                "You can put the items back from the Trash, or undo with ⌘Z.",
+                trash_hint(targets.len()),
                 "Move to Trash",
                 true,
                 move |_, cx| {
