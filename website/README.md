@@ -36,7 +36,8 @@ creates the DNS record and the certificate itself.
 **Automatically:** the Worker is connected to this repository with Workers
 Builds (Cloudflare dashboard › Workers & Pages › notfinder-website ›
 Settings › Build): root directory `website`, deploy command
-`npx wrangler deploy`. Every push to `main` deploys.
+`npx wrangler deploy`, build watch path `website/*`. A push to `main` deploys
+when it changes something under `website/`; other pushes are skipped.
 
 **By hand:**
 
