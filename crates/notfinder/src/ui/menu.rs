@@ -21,7 +21,7 @@ use gpui::{
 };
 
 use super::menu_model::{MenuEntry, MenuItem};
-use crate::theme::{ActiveTheme, Colors};
+use crate::theme::ActiveTheme;
 use crate::ui::text_input;
 
 const ROW_HEIGHT: f32 = 26.;
@@ -35,7 +35,6 @@ const HINT_GAP: f32 = 24.;
 /// Keep panels this far from the window edges.
 const MARGIN: f32 = 8.;
 const MIN_WIDTH: f32 = 210.;
-const FONT_SIZE: f32 = 13.;
 /// A different flyout opens only if the pointer stays this long.
 const SWITCH_GRACE: Duration = Duration::from_millis(260);
 
@@ -72,16 +71,51 @@ fn selectable(entry: &MenuEntry) -> bool {
     }
 }
 
-fn entry_height(entry: &MenuEntry) -> f32 {
-    match entry {
-        MenuEntry::Separator => SEPARATOR_HEIGHT,
-        MenuEntry::Header(_) => HEADER_HEIGHT,
-        _ => ROW_HEIGHT,
+/// Colours and sizes of the menus: Settings › Customization › Menu
+/// (`theme::menu_style`), plus the theme's accent for the highlight.
+#[derive(Clone, Copy)]
+struct Look {
+    background: gpui::Hsla,
+    text: gpui::Hsla,
+    dim: gpui::Hsla,
+    border: gpui::Hsla,
+    accent: gpui::Hsla,
+    on_accent: gpui::Hsla,
+    destructive: gpui::Hsla,
+    font: f32,
+    /// Row height: about 26 px, taller for larger text.
+    row: f32,
+}
+
+impl Look {
+    fn new(cx: &App) -> Look {
+        let style = crate::theme::menu_style(cx);
+        let theme = cx.theme();
+        let font = f32::from(style.font_size);
+        Look {
+            background: style.background,
+            text: style.text,
+            dim: style.text.opacity(0.45),
+            border: style.border,
+            accent: theme.accent,
+            on_accent: theme.on_accent,
+            destructive: theme.error,
+            font,
+            row: (font + 12.).max(ROW_HEIGHT),
+        }
     }
 }
 
-fn panel_height(entries: &[MenuEntry]) -> f32 {
-    entries.iter().map(entry_height).sum::<f32>() + 2. * PADDING_Y
+fn entry_height(entry: &MenuEntry, row: f32) -> f32 {
+    match entry {
+        MenuEntry::Separator => SEPARATOR_HEIGHT,
+        MenuEntry::Header(_) => HEADER_HEIGHT,
+        _ => row,
+    }
+}
+
+fn panel_height(entries: &[MenuEntry], row: f32) -> f32 {
+    entries.iter().map(|e| entry_height(e, row)).sum::<f32>() + 2. * PADDING_Y
 }
 
 /// The next selectable row from `from` in direction `delta`, wrapping.
@@ -337,45 +371,45 @@ fn hint_for(item: &MenuItem, window: &Window) -> Option<SharedString> {
     (!keys.is_empty()).then(|| keys.join(" ").into())
 }
 
-fn text_width(text: &str, window: &Window) -> f32 {
+fn text_width(text: &str, font: f32, window: &Window) -> f32 {
     if text.is_empty() {
         return 0.;
     }
     let run = window.text_style().to_run(text.len());
     let line = window.text_system().shape_line(
         SharedString::from(text.to_string()),
-        px(FONT_SIZE),
+        px(font),
         &[run],
         None,
     );
     f32::from(line.width)
 }
 
-fn panel_width(entries: &[MenuEntry], window: &Window) -> f32 {
+fn panel_width(entries: &[MenuEntry], font: f32, window: &Window) -> f32 {
     let widest = entries
         .iter()
         .map(|entry| match entry {
             MenuEntry::Item(item) => {
                 let hint = hint_for(item, window)
-                    .map(|h| HINT_GAP + text_width(&h, window))
+                    .map(|h| HINT_GAP + text_width(&h, font, window))
                     .unwrap_or(0.);
-                text_width(&item.label, window) + hint
+                text_width(&item.label, font, window) + hint
             }
-            MenuEntry::Submenu { label, .. } => text_width(label, window) + HINT_GAP + 8.,
-            MenuEntry::Header(label) => text_width(label, window),
+            MenuEntry::Submenu { label, .. } => text_width(label, font, window) + HINT_GAP + 8.,
+            MenuEntry::Header(label) => text_width(label, font, window),
             MenuEntry::Separator => 0.,
         })
         .fold(0., f32::max);
     (2. * PADDING_X + LEAD_SLOT + GAP + widest + 4.).max(MIN_WIDTH)
 }
 
-fn row_tops(entries: &[MenuEntry]) -> Vec<f32> {
+fn row_tops(entries: &[MenuEntry], row: f32) -> Vec<f32> {
     let mut y = PADDING_Y;
     entries
         .iter()
         .map(|entry| {
             let top = y;
-            y += entry_height(entry);
+            y += entry_height(entry, row);
             top
         })
         .collect()
@@ -394,7 +428,7 @@ impl ContextMenu {
         ix: usize,
         entry: &MenuEntry,
         highlighted: bool,
-        theme: &Colors,
+        look: &Look,
         window: &Window,
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
@@ -405,7 +439,7 @@ impl ContextMenu {
                 .flex()
                 .items_center()
                 .px(px(8.))
-                .child(div().h(px(1.)).w_full().bg(theme.border))
+                .child(div().h(px(1.)).w_full().bg(look.border))
                 .into_any_element(),
             MenuEntry::Header(label) => div()
                 .h(px(HEADER_HEIGHT))
@@ -413,7 +447,7 @@ impl ContextMenu {
                 .flex()
                 .items_center()
                 .text_size(px(11.))
-                .text_color(theme.text_dim)
+                .text_color(look.dim)
                 .child(label.clone())
                 .into_any_element(),
             MenuEntry::Item(_) | MenuEntry::Submenu { .. } => {
@@ -433,13 +467,13 @@ impl ContextMenu {
                     _ => unreachable!(),
                 };
                 let text_color = if !enabled {
-                    theme.text_dim
+                    look.dim
                 } else if highlighted {
-                    theme.on_accent
+                    look.on_accent
                 } else if destructive {
-                    theme.error
+                    look.destructive
                 } else {
-                    theme.text
+                    look.text
                 };
                 let lead = div()
                     .flex_none()
@@ -456,7 +490,7 @@ impl ContextMenu {
                     });
                 div()
                     .id(id)
-                    .h(px(ROW_HEIGHT))
+                    .h(px(look.row))
                     .mx(px(4.))
                     .px(px(PADDING_X - 4.))
                     .flex()
@@ -465,7 +499,7 @@ impl ContextMenu {
                     .gap(px(GAP))
                     .rounded(px(4.))
                     .text_color(text_color)
-                    .when(highlighted && enabled, |d| d.bg(theme.accent))
+                    .when(highlighted && enabled, |d| d.bg(look.accent))
                     .child(lead)
                     .child(div().flex_1().min_w_0().truncate().child(label))
                     .when_some(trailing, |d, hint| {
@@ -473,9 +507,9 @@ impl ContextMenu {
                             div()
                                 .flex_none()
                                 .text_color(if highlighted && enabled {
-                                    theme.on_accent
+                                    look.on_accent
                                 } else {
-                                    theme.text_dim
+                                    look.dim
                                 })
                                 .child(hint),
                         )
@@ -499,7 +533,7 @@ impl ContextMenu {
         entries: &[MenuEntry],
         origin: (f32, f32),
         width: f32,
-        theme: &Colors,
+        look: &Look,
         window: &Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
@@ -511,7 +545,7 @@ impl ContextMenu {
             .iter()
             .enumerate()
             .map(|(ix, entry)| {
-                self.render_row(level, ix, entry, highlight == Some(ix), theme, window, cx)
+                self.render_row(level, ix, entry, highlight == Some(ix), look, window, cx)
             })
             .collect();
         div()
@@ -523,12 +557,12 @@ impl ContextMenu {
             .py(px(PADDING_Y))
             .flex()
             .flex_col()
-            .bg(theme.surface)
+            .bg(look.background)
             .border_1()
-            .border_color(theme.border_strong)
+            .border_color(look.border)
             .rounded(px(7.))
             .shadow_lg()
-            .text_size(px(FONT_SIZE))
+            .text_size(px(look.font))
             .occlude()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
@@ -538,11 +572,11 @@ impl ContextMenu {
 
 impl Render for ContextMenu {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = cx.theme().clone();
+        let look = Look::new(cx);
         let viewport = window.viewport_size();
         let bounds = (f32::from(viewport.width), f32::from(viewport.height));
-        let root_width = panel_width(&self.entries, window);
-        let root_size = (root_width, panel_height(&self.entries));
+        let root_width = panel_width(&self.entries, look.font, window);
+        let root_size = (root_width, panel_height(&self.entries, look.row));
         let root = clamp_origin(
             (f32::from(self.at.x), f32::from(self.at.y)),
             root_size,
@@ -550,16 +584,16 @@ impl Render for ContextMenu {
         );
         let flyout = self.open_sub.and_then(|ix| {
             let entries = self.sub_entries()?;
-            let width = panel_width(entries, window);
-            let top = root.1 + row_tops(&self.entries)[ix];
-            let origin = flyout_origin(root, root_width, top, (width, panel_height(entries)), bounds);
-            Some((origin, width))
+            let width = panel_width(entries, look.font, window);
+            let top = root.1 + row_tops(&self.entries, look.row)[ix];
+            let size = (width, panel_height(entries, look.row));
+            Some((flyout_origin(root, root_width, top, size, bounds), width))
         });
-        let root_panel = self.render_panel(Level::Root, &self.entries, root, root_width, &theme, window, cx);
+        let root_panel =
+            self.render_panel(Level::Root, &self.entries, root, root_width, &look, window, cx);
         let flyout_panel = flyout.map(|(origin, width)| {
-            let entries: Vec<MenuEntry> = Vec::new();
-            let sub = self.sub_entries().unwrap_or(&entries);
-            self.render_panel(Level::Sub, sub, origin, width, &theme, window, cx)
+            let sub = self.sub_entries().unwrap_or(&[]);
+            self.render_panel(Level::Sub, sub, origin, width, &look, window, cx)
         });
         div()
             .id("context-menu")
@@ -568,11 +602,13 @@ impl Render for ContextMenu {
             .w(viewport.width)
             .h(viewport.height)
             .relative()
-            .text_color(theme.text)
+            .text_color(look.text)
             .on_mouse_down(MouseButton::Left, cx.listener(|this, _, _, cx| this.dismiss(cx)))
             .on_mouse_down(MouseButton::Right, cx.listener(|this, _, _, cx| this.dismiss(cx)))
             .on_key_down(cx.listener(Self::on_key_down))
-            .on_action(cx.listener(|this, _: &text_input::Submit, window, cx| this.on_submit(window, cx)))
+            .on_action(cx.listener(|this, _: &text_input::Submit, window, cx| {
+                this.on_submit(window, cx)
+            }))
             .on_action(cx.listener(|this, _: &text_input::Cancel, _, cx| this.dismiss(cx)))
             .on_action(cx.listener(|this, _: &text_input::Right, _, cx| this.on_right(cx)))
             .on_action(cx.listener(|this, _: &text_input::Left, _, cx| this.on_left(cx)))

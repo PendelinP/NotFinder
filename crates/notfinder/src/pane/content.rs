@@ -26,7 +26,7 @@ pub fn content_for(location: &TabLocation, cx: &mut App) -> TabContent {
             format!("Search results for “{}” will appear here.", query.text),
             cx,
         ),
-        TabLocation::Settings => placeholder("Settings will appear here.".to_string(), cx),
+        TabLocation::Settings => TabContent::View(crate::settings::tab_view(cx).into()),
     }
 }
 

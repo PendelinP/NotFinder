@@ -2,9 +2,22 @@
 //!
 //! Views read colors with `cx.theme()` (see [`ActiveTheme`]). To add a role:
 //! add it to `nf_theme::roles::ThemeColors` and to the list in [`colors!`].
+//!
+//! The global also holds the rest of Settings › Customization
+//! ([`nf_theme::Customization`]): pop-up menu style ([`menu_style`]), the
+//! Dock icon (`theme/dock_icon.rs`), the icon pack and "Match macOS
+//! appearance" (`theme/appearance.rs`). Change the theme with [`set_theme`]
+//! and the rest with [`update`]; both apply live and persist `theme.json`.
 
-use gpui::{App, Global, Hsla, Rgba};
-use nf_theme::{Theme, ThemeColors};
+mod appearance;
+mod dock_icon;
+pub mod icon_pack;
+
+use gpui::{px, App, Global, Hsla, Pixels, Rgba};
+use nf_theme::{Customization, Theme, ThemeColors};
+
+pub use appearance::{choose_preset, set_match_appearance};
+pub use dock_icon::{preview as dock_icon_preview, store_icon_image};
 
 fn hsla(c: nf_theme::Rgba) -> Hsla {
     let [r, g, b, a] = c.to_f32();
@@ -82,17 +95,24 @@ colors!(
 );
 
 pub struct ThemeGlobal {
-    #[allow(dead_code)] // Settings › Customization reads the current theme
+    /// The current theme (the same as `custom.theme`).
+    #[allow(dead_code)] // for views that want the plain theme (is_dark, …)
     pub theme: Theme,
     pub colors: Colors,
+    /// Everything on Settings › Customization, as persisted in `theme.json`.
+    pub custom: Customization,
 }
 
 impl Global for ThemeGlobal {}
 
 impl ThemeGlobal {
-    fn new(theme: Theme) -> Self {
-        let colors = Colors::from_roles(&theme.colors());
-        ThemeGlobal { theme, colors }
+    fn new(custom: Customization) -> Self {
+        let colors = Colors::from_roles(&custom.theme.colors());
+        ThemeGlobal {
+            theme: custom.theme.clone(),
+            colors,
+            custom,
+        }
     }
 }
 
@@ -107,31 +127,85 @@ impl ActiveTheme for App {
     }
 }
 
-/// Load `theme.json` (falling back to the default theme) into the global.
+/// Load `theme.json` (falling back to the defaults per part) into the
+/// global, set the Dock icon and start following the macOS appearance.
 pub fn init(cx: &mut App) {
     let path = crate::paths::theme_file();
-    let theme = match nf_theme::config::load(&path) {
-        Ok(Some(theme)) => theme,
-        Ok(None) => Theme::default(),
-        Err(e) => {
-            log::warn!("{e} ({}); using the default theme", path.display());
-            Theme::default()
-        }
-    };
-    cx.set_global(ThemeGlobal::new(theme));
+    let loaded = nf_theme::config::load(&path);
+    if let Some(problem) = &loaded.problem {
+        log::warn!("{problem} ({})", path.display());
+    }
+    let mut custom = loaded.customization;
+    // Non-custom menu colours follow the loaded theme (spec 33 §4).
+    custom.menu.follow(&custom.theme.clone());
+    cx.set_global(ThemeGlobal::new(custom));
+    dock_icon::apply_dock_icon(cx);
+    appearance::init(cx);
 }
 
-/// Switch the theme live in every window and persist it.
-#[allow(dead_code)] // the Settings › Customization page calls this
+/// The current customisation (theme, menu style, Dock icon, icon pack,
+/// appearance matching).
+pub fn customization(cx: &App) -> &Customization {
+    &cx.global::<ThemeGlobal>().custom
+}
+
+/// Switch the theme live in every window and persist it. A menu style that
+/// follows the theme follows it.
 pub fn set_theme(theme: Theme, cx: &mut App) {
-    cx.set_global(ThemeGlobal::new(theme.clone()));
+    update(cx, |c| c.set_theme(theme));
+}
+
+/// Change the customisation: updates the global, refreshes every window and
+/// saves `theme.json` in the background. Observers of [`ThemeGlobal`] are
+/// notified.
+pub fn update(cx: &mut App, change: impl FnOnce(&mut Customization)) {
+    let before = customization(cx).clone();
+    let mut custom = before.clone();
+    change(&mut custom);
+    if custom == before {
+        return;
+    }
+    let icon_changed = custom.app_icon != before.app_icon;
+    cx.set_global(ThemeGlobal::new(custom.clone()));
     cx.background_executor()
         .spawn(async move {
             let path = crate::paths::theme_file();
-            if let Err(e) = nf_theme::config::save(&path, &theme) {
+            if let Err(e) = nf_theme::config::save(&path, &custom) {
                 log::error!("can't save {}: {e}", path.display());
             }
         })
         .detach();
+    if icon_changed {
+        dock_icon::apply_dock_icon(cx);
+    }
     cx.refresh_windows();
+}
+
+/// How NotFinder's own pop-up menus look (spec 33 §4). The shared menu
+/// widget reads this; outline and separators use the theme's strong border.
+#[derive(Clone, Copy, Debug)]
+pub struct MenuStyle {
+    /// Menu background with the user's opacity applied.
+    pub background: Hsla,
+    pub text: Hsla,
+    /// Outline and separators.
+    pub border: Hsla,
+    pub font_size: Pixels,
+}
+
+/// The current pop-up menu style.
+pub fn menu_style(cx: &App) -> MenuStyle {
+    let global = cx.global::<ThemeGlobal>();
+    let menu = &global.custom.menu;
+    MenuStyle {
+        background: hsla(menu.background_with_opacity()),
+        text: hsla(menu.text),
+        border: global.colors.border_strong,
+        font_size: px(menu.font_size as f32),
+    }
+}
+
+/// An `nf_theme` colour as a GPUI colour.
+pub fn to_hsla(c: nf_theme::Rgba) -> Hsla {
+    hsla(c)
 }

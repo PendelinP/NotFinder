@@ -3448,6 +3448,7 @@ dependencies = [
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",
+ "tempfile",
 ]
 
 [[package]]
@@ -3565,6 +3566,7 @@ dependencies = [
  "futures",
  "gpui",
  "image",
+ "libc",
  "log",
  "nf-core",
  "nf-macos",

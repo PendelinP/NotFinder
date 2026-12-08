@@ -15,7 +15,7 @@ pub enum MenuEntry {
     /// A thin divider line.
     Separator,
     /// A non-clickable caption, e.g. "Open With".
-    #[allow(dead_code)] // for other areas' menus
+    #[allow(dead_code)] // no menu has captions yet
     Header(SharedString),
     /// A row that opens a flyout with more entries.
     Submenu {
@@ -62,7 +62,6 @@ impl MenuItem {
         self
     }
 
-    #[allow(dead_code)] // for other areas' menus
     pub fn checked(mut self, checked: bool) -> Self {
         self.checked = checked;
         self
@@ -73,7 +72,7 @@ impl MenuItem {
         self
     }
 
-    #[allow(dead_code)] // for other areas' menus
+    #[allow(dead_code)] // no menu has icons yet
     pub fn icon(mut self, glyph: impl Into<SharedString>) -> Self {
         self.icon = Some(glyph.into());
         self
@@ -91,7 +90,6 @@ impl MenuItem {
 }
 
 impl MenuEntry {
-    #[allow(dead_code)] // for other areas' menus
     pub fn item(label: impl Into<SharedString>, action: impl Action) -> Self {
         MenuEntry::Item(MenuItem::new(label, action))
     }

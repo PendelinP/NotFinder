@@ -8,9 +8,14 @@
 
 use std::path::PathBuf;
 
-use gpui::{App, Context};
+use std::time::Duration;
+
+use gpui::Context;
 
 use super::Ops;
+
+/// How often a pending cut checks whether the pasteboard still holds it.
+const CUT_WATCH: Duration = Duration::from_secs(1);
 
 #[derive(Clone, Debug)]
 pub struct CutState {
@@ -22,11 +27,34 @@ impl Ops {
     /// Put `paths` on the pasteboard as files; `cut` marks them for a move.
     pub fn put_files(&mut self, paths: Vec<PathBuf>, cut: bool, cx: &mut Context<Self>) {
         let change_count = nf_macos::pasteboard::write_files(&paths);
+        crate::status_bar::set_cut_count(cx, if cut { paths.len() } else { 0 });
         self.cut = cut.then_some(CutState {
             paths,
             change_count,
         });
+        if cut {
+            self.watch_cut(cx);
+        }
         cx.notify();
+    }
+
+    /// While a cut is pending, notice when another app (or a Copy here)
+    /// replaces the pasteboard: the cut is then void and its pill goes.
+    fn watch_cut(&mut self, cx: &mut Context<Self>) {
+        self.cut_watch = Some(cx.spawn(async move |this, cx| loop {
+            cx.background_executor().timer(CUT_WATCH).await;
+            let pending = this
+                .update(cx, |ops, cx| {
+                    if ops.current_cut().is_none() && ops.cut.take().is_some() {
+                        crate::status_bar::set_cut_count(cx, 0);
+                    }
+                    ops.cut.is_some()
+                })
+                .unwrap_or(false);
+            if !pending {
+                break;
+            }
+        }));
     }
 
     /// The pending cut, if the pasteboard still holds it.
@@ -42,6 +70,8 @@ impl Ops {
         let Some(cut) = self.cut.take() else {
             return false;
         };
+        self.cut_watch = None;
+        crate::status_bar::set_cut_count(cx, 0);
         cx.notify();
         let mut a = cut.paths.clone();
         let mut b = sources.to_vec();
@@ -51,12 +81,3 @@ impl Ops {
     }
 }
 
-/// The status-bar pill while a cut is pending: "✂ 3 items to move".
-pub fn cut_pill(cx: &App) -> Option<String> {
-    let ops = cx.try_global::<super::OpsGlobal>()?.0.read(cx);
-    let cut = ops.current_cut()?;
-    Some(format!(
-        "✂ {} to move",
-        nf_core::ops::journal::items(cut.paths.len())
-    ))
-}

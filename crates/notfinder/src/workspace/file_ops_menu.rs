@@ -2,9 +2,10 @@
 //! the background menu, built once when the menu opens and shown with the
 //! shared menu widget (`ui::menu`).
 //!
-//! Entries for features other areas build (Quick Look, Get Info, Show
-//! Package Contents, cloud, bookmarks, groups, scripts, Quick Actions,
-//! Services) are marked "SPOT" below: add them when their actions exist.
+//! Other areas add their entries through [`MenuExtras`] (cloud, bookmarks,
+//! groups). Entries for features not built yet (Quick Look, Get Info, Show
+//! Package Contents, scripts, Quick Actions, Services) are marked "SPOT"
+//! below: add them when their actions exist.
 
 use std::path::PathBuf;
 
@@ -37,6 +38,17 @@ pub struct MenuFacts {
     pub return_opens_items: bool,
     /// Where the menu opens (for Share).
     pub anchor: (f32, f32),
+}
+
+/// Entries other areas contribute, built when the menu opens.
+#[derive(Default)]
+pub struct MenuExtras {
+    /// Cloud entries for a single target (spec 23): Sync Now, Download,
+    /// Free Up Space; or the background menu's "Sync Now with …".
+    pub cloud: Vec<MenuEntry>,
+    /// Sidebar entries for a single target: Add to Bookmarks / Remove
+    /// Bookmark, Add to Group ›.
+    pub sidebar: Vec<MenuEntry>,
 }
 
 fn n_items(n: usize, one: &str, many: &str) -> String {
@@ -75,7 +87,7 @@ fn folder_label(path: &std::path::Path) -> String {
 }
 
 /// The item menu (spec 21 "Item menu on a local tab").
-pub fn item_menu(facts: &MenuFacts) -> Vec<MenuEntry> {
+pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
     let n = facts.targets.len();
     let single = n == 1;
     let mut out = Vec::new();
@@ -107,7 +119,7 @@ pub fn item_menu(facts: &MenuFacts) -> Vec<MenuEntry> {
     out.push(MenuEntry::Separator);
 
     // Group 2: cloud, type-specific, scripts.
-    // SPOT (SIDEBAR cloud): Sync Now / Download Now / Free Up Space.
+    out.extend(extras.cloud);
     if single && facts.single_archive {
         out.push(item("Extract Here", facts, Command::ExtractHere));
     }
@@ -172,7 +184,7 @@ pub fn item_menu(facts: &MenuFacts) -> Vec<MenuEntry> {
     }
     if single {
         out.push(item("Reveal in Finder", facts, Command::RevealInFinder));
-        // SPOT (SIDEBAR): Add to Bookmarks / Remove Bookmark, Add to Group ›.
+        out.extend(extras.sidebar);
     }
     out.push(MenuEntry::Separator);
 
@@ -209,7 +221,7 @@ fn new_items(facts: &MenuFacts) -> [MenuEntry; 2] {
 }
 
 /// The background menu (spec 21 "Background menu on a local tab").
-pub fn background_menu(facts: &MenuFacts) -> Vec<MenuEntry> {
+pub fn background_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
     let mut out = Vec::new();
     if facts.pasteboard_files > 0 {
         out.push(item(
@@ -219,7 +231,10 @@ pub fn background_menu(facts: &MenuFacts) -> Vec<MenuEntry> {
         ));
         out.push(MenuEntry::Separator);
     }
-    // SPOT (SIDEBAR cloud): "Sync Now with <Provider>".
+    if !extras.cloud.is_empty() {
+        out.extend(extras.cloud);
+        out.push(MenuEntry::Separator);
+    }
     out.extend(new_items(facts));
     out
 }
@@ -288,9 +303,20 @@ impl Workspace {
                     ..facts_base
                 };
                 let entries = if facts.targets.is_empty() {
-                    background_menu(&facts)
+                    let extras = MenuExtras {
+                        cloud: crate::cloud::background_entries(&facts.folder, cx),
+                        sidebar: Vec::new(),
+                    };
+                    background_menu(&facts, extras)
                 } else {
-                    item_menu(&facts)
+                    let extras = match facts.targets.as_slice() {
+                        [one] => MenuExtras {
+                            cloud: crate::cloud::menu_entries(one, single_folder, cx),
+                            sidebar: crate::sidebar::menus::item_entries(one, cx),
+                        },
+                        _ => MenuExtras::default(),
+                    };
+                    item_menu(&facts, extras)
                 };
                 let clear = listing.downgrade();
                 let menu = cx.new(|cx| {
@@ -346,7 +372,7 @@ mod tests {
 
     #[test]
     fn single_item_menu() {
-        let l = labels(&item_menu(&facts(&["/d/a.txt"])));
+        let l = labels(&item_menu(&facts(&["/d/a.txt"]), MenuExtras::default()));
         assert_eq!(
             l,
             [
@@ -361,7 +387,7 @@ mod tests {
     fn multi_item_menu_in_split_view() {
         let mut f = facts(&["/d/a", "/d/b", "/d/c"]);
         f.other_pane = Some(PathBuf::from("/e/Projects"));
-        let l = labels(&item_menu(&f));
+        let l = labels(&item_menu(&f, MenuExtras::default()));
         for expected in [
             "Open 3 Items",
             "Copy 3 Items",
@@ -383,10 +409,13 @@ mod tests {
     #[test]
     fn background_menu_offers_paste() {
         let mut f = facts(&[]);
-        assert_eq!(labels(&background_menu(&f)), ["New Folder", "New File"]);
+        assert_eq!(
+            labels(&background_menu(&f, MenuExtras::default())),
+            ["New Folder", "New File"]
+        );
         f.pasteboard_files = 2;
         assert_eq!(
-            labels(&background_menu(&f)),
+            labels(&background_menu(&f, MenuExtras::default())),
             ["Paste 2 Items", "—", "New Folder", "New File"]
         );
     }
@@ -396,6 +425,6 @@ mod tests {
         let mut f = facts(&["/d/folder"]);
         f.single_folder = true;
         f.pasteboard_files = 1;
-        assert!(labels(&item_menu(&f)).contains(&"Paste 1 Item Into Folder".to_string()));
+        assert!(labels(&item_menu(&f, MenuExtras::default())).contains(&"Paste 1 Item Into Folder".to_string()));
     }
 }

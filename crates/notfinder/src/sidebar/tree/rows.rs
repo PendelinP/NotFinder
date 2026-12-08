@@ -1,0 +1,296 @@
+//! Drawing a sidebar row together with its expanded subfolders.
+//!
+//! Every section describes its rows as [`RowSpec`]s and calls [`rows`].
+//! With a tree on (F01's Explorer tree, or the waterfall), folder rows get
+//! a disclosure triangle (or a spacer while the list loads or when there
+//! are no visible subfolders) and expanded folders list their subfolders
+//! below them, recursively. Clicks follow F01: a click opens, a click on
+//! the triangle only toggles, a double-click toggles the row the first
+//! click hit.
+
+use std::path::PathBuf;
+use std::rc::Rc;
+
+use gpui::{
+    canvas, prelude::*, AnyElement, App, ClickEvent, Div, MouseButton, SharedString, Stateful,
+    Styled, Window,
+};
+use nf_core::subfolders::Subfolder;
+
+use super::THIS_MAC;
+use crate::pane::TabLocation;
+use crate::sidebar::item::{is_current, render_row, Disclosure, Handler, RowStyle, ToggleHandler};
+use crate::sidebar::{Emit, SectionContext, SidebarEvent, SidebarItem, SidebarTarget};
+
+/// Indentation per tree level (F01: about 16 px).
+pub const TREE_INDENT: f32 = 16.0;
+
+/// What a click on a row does.
+#[derive(Clone)]
+pub enum RowAction {
+    /// Show this location in the active pane.
+    Navigate(TabLocation),
+    /// A bookmark or group member: navigate if it is a folder, open it
+    /// with its default app otherwise. A missing item does nothing.
+    Open(PathBuf),
+    /// Anything else (Connect to Server…, phones, saved servers).
+    Run(Handler),
+}
+
+/// One row as a section describes it.
+pub struct RowSpec {
+    /// Expansion key of the section ("favorites", "group:Work", ...).
+    pub section: SharedString,
+    pub item: SidebarItem,
+    /// The folder the row stands for, if it is one (gets a triangle in a
+    /// tree). Files, servers and actions leave it `None` (spacer).
+    pub folder: Option<PathBuf>,
+    pub action: RowAction,
+    /// Right-click menu target; rows without one have no menu.
+    pub menu: Option<SidebarTarget>,
+    pub trailing: Option<AnyElement>,
+    pub generic_folder_icon: bool,
+    pub never_current: bool,
+    pub tooltip: Option<SharedString>,
+    /// Draw as a tree row even when F01 is off (the waterfall).
+    pub always_tree: bool,
+    pub indent: f32,
+}
+
+impl RowSpec {
+    pub fn new(section: impl Into<SharedString>, item: SidebarItem, action: RowAction) -> Self {
+        RowSpec {
+            section: section.into(),
+            item,
+            folder: None,
+            action,
+            menu: None,
+            trailing: None,
+            generic_folder_icon: false,
+            never_current: false,
+            tooltip: None,
+            always_tree: false,
+            indent: TREE_INDENT,
+        }
+    }
+
+    /// A folder row that navigates to `path`.
+    pub fn folder(section: impl Into<SharedString>, item: SidebarItem, path: PathBuf) -> Self {
+        let action = RowAction::Navigate(TabLocation::Local(path.clone()));
+        let mut spec = RowSpec::new(section, item, action);
+        spec.folder = Some(path);
+        spec
+    }
+
+    pub fn with_menu(mut self, target: SidebarTarget) -> Self {
+        self.menu = Some(target);
+        self
+    }
+
+    pub fn with_trailing(mut self, trailing: Option<AnyElement>) -> Self {
+        self.trailing = trailing;
+        self
+    }
+
+    pub fn generic_icon(mut self) -> Self {
+        self.generic_folder_icon = true;
+        self
+    }
+
+    pub fn never_current(mut self) -> Self {
+        self.never_current = true;
+        self
+    }
+
+    pub fn with_tooltip(mut self, tooltip: impl Into<SharedString>) -> Self {
+        self.tooltip = Some(tooltip.into());
+        self
+    }
+
+    fn child(&self, sub: &Subfolder, depth: usize) -> RowSpec {
+        let item = SidebarItem {
+            // The depth keeps ids unique when a folder shows up twice in a section.
+            id: SharedString::from(format!("{}:{depth}:{}", self.section, sub.path.display()))
+                .into(),
+            label: sub.name.clone().into(),
+            path: Some(sub.path.clone()),
+            glyph: None,
+            location: TabLocation::Local(sub.path.clone()),
+        };
+        let mut spec = RowSpec::folder(self.section.clone(), item, sub.path.clone()).generic_icon();
+        spec.always_tree = self.always_tree;
+        spec.indent = self.indent;
+        spec
+    }
+}
+
+type Decorate = Box<dyn FnOnce(Stateful<Div>) -> Stateful<Div>>;
+
+/// The row for `spec` followed by its expanded subfolders. `decorate`
+/// adds section-specific handlers to the top row (bookmark drag and drop).
+pub fn rows(
+    spec: RowSpec,
+    context: &SectionContext,
+    emit: &Emit,
+    cx: &mut App,
+    decorate: impl FnOnce(Stateful<Div>) -> Stateful<Div> + 'static,
+) -> Vec<AnyElement> {
+    let mut out = Vec::new();
+    push_rows(
+        spec,
+        0,
+        context,
+        emit,
+        cx,
+        Some(Box::new(decorate)),
+        &mut out,
+    );
+    out
+}
+
+fn push_rows(
+    mut spec: RowSpec,
+    depth: usize,
+    context: &SectionContext,
+    emit: &Emit,
+    cx: &mut App,
+    decorate: Option<Decorate>,
+    out: &mut Vec<AnyElement>,
+) {
+    let tree = context.tree.clone();
+    let tree_on = !context.rail && tree.is_some() && (spec.always_tree || context.explorer_tree);
+    let mut disclosure = if tree_on {
+        Disclosure::Spacer
+    } else {
+        Disclosure::None
+    };
+    let mut children: Vec<Subfolder> = Vec::new();
+    if let (true, Some(folder), Some(tree)) = (tree_on, &spec.folder, &tree) {
+        if let Some(list) = tree.update(cx, |t, cx| t.children(folder, cx)) {
+            let visible: Vec<Subfolder> = list
+                .iter()
+                .filter(|s| context.show_hidden || !s.hidden)
+                .cloned()
+                .collect();
+            if !visible.is_empty() {
+                if tree.read(cx).is_expanded(&spec.section, folder) {
+                    disclosure = Disclosure::Expanded;
+                    children = visible;
+                } else {
+                    disclosure = Disclosure::Collapsed;
+                }
+            }
+        }
+    }
+
+    let tree_folder = spec.folder.clone().filter(|_| tree_on);
+    let on_toggle: Option<ToggleHandler> = match (&tree, &tree_folder) {
+        (Some(tree), Some(folder)) => {
+            let (tree, folder, section) = (tree.clone(), folder.clone(), spec.section.clone());
+            Some(Rc::new(move |_: &mut Window, cx: &mut App| {
+                tree.update(cx, |t, cx| t.toggle(&section, &folder, cx));
+            }))
+        }
+        _ => None,
+    };
+    let on_click = {
+        let (tree, folder, section) = (tree.clone(), tree_folder, spec.section.clone());
+        let (action, emit) = (spec.action.clone(), emit.clone());
+        move |event: &ClickEvent, window: &mut Window, cx: &mut App| {
+            if event.click_count() >= 2 {
+                if let (Some(tree), Some(_)) = (&tree, &folder) {
+                    tree.update(cx, |t, cx| t.toggle_last_clicked(cx));
+                }
+                return;
+            }
+            if let (Some(tree), Some(folder)) = (&tree, &folder) {
+                tree.update(cx, |t, _| t.record_click(&section, folder));
+            }
+            run_action(&action, &emit, window, cx);
+        }
+    };
+
+    let track_bounds = spec.section == THIS_MAC
+        && !spec.never_current
+        && is_current(&spec.item, context)
+        && !context.rail;
+    let style = RowStyle {
+        depth,
+        indent: spec.indent,
+        disclosure,
+        on_toggle,
+        generic_folder_icon: spec.generic_folder_icon,
+        trailing: spec.trailing.take(),
+        tooltip: spec.tooltip.clone(),
+        never_current: spec.never_current,
+    };
+    let mut row = render_row(&spec.item, context, style, cx, on_click);
+    if let Some(target) = spec.menu.clone() {
+        let emit = emit.clone();
+        row = row.on_mouse_down(MouseButton::Right, move |event, _, cx| {
+            cx.stop_propagation();
+            emit(
+                SidebarEvent::ContextMenu {
+                    position: event.position,
+                    target: target.clone(),
+                },
+                cx,
+            );
+        });
+    }
+    if let (true, Some(tree)) = (track_bounds, &tree) {
+        let cell = tree.read(cx).current_row_bounds.clone();
+        row = row.relative().child(
+            canvas(move |bounds, _, _| cell.set(Some(bounds)), |_, _, _, _| {})
+                .absolute()
+                .top_0()
+                .left_0()
+                .size_full(),
+        );
+    }
+    if let Some(decorate) = decorate {
+        row = decorate(row);
+    }
+    out.push(row.into_any_element());
+    for sub in &children {
+        push_rows(
+            spec.child(sub, depth + 1),
+            depth + 1,
+            context,
+            emit,
+            cx,
+            None,
+            out,
+        );
+    }
+}
+
+/// Run a row's click action.
+pub fn run_action(action: &RowAction, emit: &Emit, window: &mut Window, cx: &mut App) {
+    match action {
+        RowAction::Navigate(location) => emit(SidebarEvent::Navigate(location.clone()), cx),
+        RowAction::Open(path) => match crate::sidebar::store::is_folder(cx, path) {
+            Some(true) => emit(SidebarEvent::Navigate(TabLocation::Local(path.clone())), cx),
+            Some(false) => emit(SidebarEvent::OpenFile(path.clone()), cx),
+            None => {
+                // Not checked yet: look in the background, then act.
+                let check = path.clone();
+                let kind = cx
+                    .background_executor()
+                    .spawn(async move { std::fs::metadata(&check).map(|m| m.is_dir()).ok() });
+                let (path, emit) = (path.clone(), emit.clone());
+                cx.spawn(async move |cx| {
+                    let kind = kind.await;
+                    cx.update(|cx| match kind {
+                        Some(true) => emit(SidebarEvent::Navigate(TabLocation::Local(path)), cx),
+                        Some(false) => emit(SidebarEvent::OpenFile(path), cx),
+                        None => log::info!("sidebar item {} is gone", path.display()),
+                    })
+                    .ok();
+                })
+                .detach();
+            }
+        },
+        RowAction::Run(run) => run(window, cx),
+    }
+}

@@ -18,7 +18,7 @@ pub mod messages;
 use gpui::{App, AppContext, Entity, Global, Task};
 use nf_core::ops::Journal;
 
-pub use clipboard::{cut_pill, CutState};
+pub use clipboard::CutState;
 pub use jobs::{jobs_panel, run_job};
 
 /// The shared file-operation state of the app.
@@ -28,6 +28,7 @@ pub struct Ops {
     jobs: Vec<jobs::Job>,
     next_job: u64,
     cut: Option<CutState>,
+    cut_watch: Option<Task<()>>,
     ticker: Option<Task<()>>,
     panel: Option<Entity<jobs::JobsPanel>>,
 }

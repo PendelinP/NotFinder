@@ -227,6 +227,13 @@ palettes, 15–22 bold single-hue darks, 23–28 light themes.
   * Image mode: the image is scaled to **cover** the icon (aspect preserved,
     high-quality Lanczos resampling) and each background pixel takes the
     image pixel at the same position, keeping the base pixel's alpha.
+  * *Implementation note:* NotFinder's actual artwork (`assets/logo.png`) is a
+    white folder and a warm slash on a **violet** squircle, so the rule is
+    adapted: a pixel is background when it is not fully transparent, blue is
+    its strongest channel and (brightest − darkest channel) > 26 (the cool,
+    saturated squircle). Colour mode scales the colour by each pixel's
+    brightest channel relative to the brightest background pixel, so the
+    lightest corner gets exactly the chosen colour (`nf_theme::app_icon`).
 * The composed icon is set as the running app's Dock / ⌘-Tab icon via
   `NSApplication`'s application icon image, immediately and again at every
   launch. (It affects the running app; when NotFinder is not running, macOS

@@ -15,7 +15,6 @@ use super::Workspace;
 use crate::theme::ActiveTheme;
 
 #[derive(Clone, Copy, Debug)]
-#[allow(dead_code)] // Top: command palette; At: context menus
 pub enum Placement {
     /// Centered on a dimmed backdrop (dialogs).
     Modal,

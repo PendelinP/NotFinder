@@ -20,6 +20,7 @@ mod rename;
 mod scrollbar;
 pub mod selection;
 mod states;
+pub mod swipe;
 mod type_select;
 pub mod view_mode;
 
@@ -178,7 +179,6 @@ impl Listing {
     }
 
     /// The selected entries in display order.
-    #[allow(dead_code)] // file operations, inspector
     pub fn selected_entries(&self) -> Vec<&Entry> {
         self.selection
             .sorted()
@@ -188,7 +188,6 @@ impl Listing {
     }
 
     /// The focused entry (anchor of keyboard moves, rename and Open).
-    #[allow(dead_code)] // inspector, rename
     pub fn focused_entry(&self) -> Option<&Entry> {
         self.selection.focused().and_then(|ix| self.entry(ix))
     }

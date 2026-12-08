@@ -2,6 +2,7 @@
 
 mod actions;
 mod app;
+mod cloud;
 mod dialogs;
 mod icons;
 mod keymap;
@@ -11,11 +12,14 @@ mod ops;
 mod pane;
 mod paths;
 mod prefs;
+mod settings;
 mod sidebar;
 mod status_bar;
+mod terminal_bar;
 mod theme;
 mod title_strip;
 mod ui;
+mod updater;
 mod workspace;
 
 fn main() {
