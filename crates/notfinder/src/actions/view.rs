@@ -21,6 +21,8 @@ actions!(
         SortByDateModified,
         SortByDateCreated,
         SortBySize,
+        /// Recents only (spec 40 F27): not in the menu bar's Sort By.
+        SortByDateLastOpened,
         /// Keep folders above files for every sort key.
         ToggleFoldersFirst,
     ]
@@ -42,6 +44,11 @@ pub fn key_actions() -> Vec<KeyAction> {
         KeyAction::new::<SortByDateModified>("view.sort_modified", "Sort by Date Modified", C),
         KeyAction::new::<SortByDateCreated>("view.sort_created", "Sort by Date Created", C),
         KeyAction::new::<SortBySize>("view.sort_size", "Sort by Size", C),
+        KeyAction::new::<SortByDateLastOpened>(
+            "view.sort_last_opened",
+            "Sort by Date Last Opened (Recents)",
+            C,
+        ),
         KeyAction::new::<ToggleFoldersFirst>("view.folders_first", "Keep folders on top", C),
     ]
 }

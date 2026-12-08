@@ -11,6 +11,7 @@
 //! * [`frecency`] — folder visit history and its bias
 //! * [`browse`] — the palette's path browsing (`/…`, `~/…`)
 //! * [`spotlight`] — `mdfind` name and content searches
+//! * [`recents`] — the files Finder calls Recents, through Spotlight
 //! * [`history`] — palette query history
 //! * [`hits`] — turning search hits into listing entries (results tab)
 
@@ -23,6 +24,7 @@ pub mod hits;
 pub mod index;
 pub mod operators;
 pub mod query;
+pub mod recents;
 pub mod spotlight;
 pub mod text_score;
 

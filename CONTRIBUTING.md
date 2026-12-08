@@ -24,6 +24,9 @@ You don't need to write code to shape NotFinder.
 * **Small and focused wins.** One feature or fix per PR is far easier to review
   and merge than a bundle. If your PR builds on another open PR, say so in the
   description.
+* **Show what changed.** If your PR changes something you can see in the app,
+  add a screenshot or a short screen recording to the description where you
+  can. It's the quickest way for reviewers to see what the feature does.
 * **Open an issue first for big changes** so we can agree on the approach
   before you invest a weekend.
 * **We'd rather merge than let a PR rot.** If a PR is close, maintainers may

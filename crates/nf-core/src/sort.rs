@@ -29,6 +29,9 @@ pub enum SortKey {
     /// By the containing folder's path, natural order (the "Found in"
     /// column of search results, spec 40 F19).
     FoundIn,
+    /// When the file was last opened (Recents, spec 40 F27). Offered only
+    /// where that date is known.
+    DateLastOpened,
 }
 
 impl SortKey {
@@ -51,6 +54,7 @@ impl SortKey {
             SortKey::Size => "Size",
             SortKey::Relevance => "Relevance",
             SortKey::FoundIn => "Found in",
+            SortKey::DateLastOpened => "Date Last Opened",
         }
     }
 }
@@ -140,6 +144,7 @@ fn compare_key(a: &Entry, b: &Entry, key: SortKey) -> Ordering {
         // Items without a value sort first when ascending.
         SortKey::DateModified => a.modified.cmp(&b.modified),
         SortKey::DateCreated => a.created.cmp(&b.created),
+        SortKey::DateLastOpened => a.last_opened.cmp(&b.last_opened),
         SortKey::Size => a.size.cmp(&b.size),
         SortKey::Relevance => Ordering::Equal,
         SortKey::FoundIn => natural_cmp(
@@ -155,8 +160,9 @@ pub struct Arrangement {
     pub sort: SortSpec,
     pub folders_first: bool,
     pub show_hidden: bool,
-    /// Split the order into Group by Kind sections (List view only).
-    pub group_by_kind: bool,
+    /// Split the order into sections (List view only). Date grouping
+    /// needs no reordering: it is used only while sorted by that date.
+    pub grouping: crate::group::Grouping,
 }
 
 /// Filter and sort `entries`, returning indices into `entries` in display
@@ -183,7 +189,7 @@ pub fn arrange(
     // Sequential on purpose: the parallel stat pass of a big folder keeps
     // rayon's pool busy, and a parallel sort would queue behind it.
     order.sort_by(cmp);
-    if arrangement.group_by_kind {
+    if arrangement.grouping == crate::group::Grouping::Kind {
         // Sorting by Kind descending reverses the section order too.
         let reversed = arrangement.sort.key == SortKey::Kind
             && arrangement.sort.direction == SortDirection::Descending;
@@ -446,7 +452,7 @@ mod tests {
         let mut arrangement = Arrangement {
             sort: spec(SortKey::Name, SortDirection::Ascending),
             show_hidden: true,
-            group_by_kind: true,
+            grouping: crate::group::Grouping::Kind,
             ..Default::default()
         };
         let order = arrange(&entries, &arrangement, None);
@@ -454,6 +460,19 @@ mod tests {
         arrangement.sort = spec(SortKey::Kind, SortDirection::Descending);
         let order = arrange(&entries, &arrangement, None);
         assert_eq!(names(&entries, &order), vec!["b.txt", "a.png", "z"]);
+    }
+
+    #[test]
+    fn date_last_opened_sorts_newest_first_when_descending() {
+        let opened = |name: &str, secs: u64| {
+            let mut e = file(name, 1, 1);
+            e.last_opened = Some(SystemTime::UNIX_EPOCH + Duration::from_secs(secs));
+            e
+        };
+        let entries = vec![opened("old", 10), opened("new", 30), opened("mid", 20)];
+        let desc = spec(SortKey::DateLastOpened, SortDirection::Descending);
+        assert_eq!(arranged(&entries, desc, false), vec!["new", "mid", "old"]);
+        assert_eq!(SortKey::DateLastOpened.label(), "Date Last Opened");
     }
 
     #[test]

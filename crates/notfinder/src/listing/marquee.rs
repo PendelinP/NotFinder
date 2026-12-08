@@ -13,7 +13,7 @@ use gpui::{
 
 use super::columns::ROW_PADDING;
 use super::icon_view::{CELL_HEIGHT, CELL_WIDTH, GRID_PADDING};
-use super::list_view::ROW_HEIGHT;
+use super::list_view::row_height;
 use super::rows::Row;
 use super::{Listing, ViewMode};
 use crate::theme::ActiveTheme;
@@ -141,7 +141,7 @@ impl Listing {
         let (x, y) = (f32::from(content.x), f32::from(content.y));
         match self.view_mode {
             ViewMode::List => {
-                let row = (y / f32::from(ROW_HEIGHT)).floor().max(0.0) as usize;
+                let row = (y / f32::from(row_height(cx))).floor().max(0.0) as usize;
                 let name_right = ROW_PADDING + self.fitted_columns().name;
                 let on_row = self.with_rows(cx, |rows| {
                     row < rows.row_count() && matches!(rows.row(row), Row::Item(_) | Row::Parent)
@@ -234,7 +234,7 @@ impl Listing {
         );
         match self.view_mode {
             ViewMode::List => {
-                let row_h = f32::from(ROW_HEIGHT);
+                let row_h = f32::from(row_height(cx));
                 let range = (hi.y >= 0.0)
                     .then(|| {
                         let first = (lo.y.max(0.0) / row_h).floor() as usize;

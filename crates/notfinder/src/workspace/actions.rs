@@ -169,6 +169,9 @@ fn register_navigation(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
             cx.listener(|ws, _: &nav::GoComputer, w, cx| ws.go_to(TabLocation::local("/"), w, cx)),
         )
         .on_action(
+            cx.listener(|ws, _: &nav::GoRecents, w, cx| ws.go_to(TabLocation::Recents, w, cx)),
+        )
+        .on_action(
             cx.listener(|ws, _: &nav::GoToFolder, window, cx| ws.show_go_to_folder(window, cx)),
         )
         .on_action(cx.listener(|ws, _: &sel::SelectAll, _, cx| {
@@ -223,6 +226,9 @@ fn register_view(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Statefu
             ws.sort_by(SortKey::DateCreated, cx)
         }))
         .on_action(cx.listener(|ws, _: &view::SortBySize, _, cx| ws.sort_by(SortKey::Size, cx)))
+        .on_action(cx.listener(|ws, _: &view::SortByDateLastOpened, _, cx| {
+            ws.sort_by(SortKey::DateLastOpened, cx)
+        }))
 }
 
 fn register_window(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful<Div> {

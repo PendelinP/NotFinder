@@ -36,6 +36,7 @@ mod load;
 mod marquee;
 mod mouse;
 mod ops_state;
+mod recents;
 mod rename;
 mod results;
 mod rows;
@@ -272,7 +273,7 @@ impl Listing {
             sort: self.view_sort(),
             folders_first: prefs.listing.folders_first,
             show_hidden: prefs.listing.show_hidden_files,
-            group_by_kind: self.view_grouping(cx),
+            grouping: self.view_grouping(cx),
         }
     }
 
@@ -331,7 +332,7 @@ impl Listing {
             return;
         }
         match &self.location {
-            TabLocation::Local(_) | TabLocation::SearchResults(_) => {
+            TabLocation::Local(_) | TabLocation::SearchResults(_) | TabLocation::Recents => {
                 let path = entry.path.clone();
                 let open = cx
                     .background_executor()

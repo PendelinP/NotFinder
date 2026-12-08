@@ -2,6 +2,12 @@
 
 **Priority:** P1
 
+**Origin:** began as a pull request to
+[Shuffle](https://github.com/WizenPainter/shuffle) by
+[marcelkb](https://github.com/marcelkb),
+[WizenPainter/shuffle#65](https://github.com/WizenPainter/shuffle/pull/65),
+and was re-implemented for NotFinder from this spec.
+
 A phone plugged into the Mac over USB shows up under **Devices** in the
 sidebar and opens in a tab, the same way an SFTP server does. The user can
 browse its storages, preview files, rename, delete, create folders and files,

@@ -3,6 +3,13 @@
 These decisions settle open questions and conflicts between the specs. When a
 spec and this file disagree, this file wins.
 
+The specs were first written with
+[Shuffle](https://github.com/WizenPainter/shuffle) by Jaime Guzman, the file
+manager NotFinder started from, as the reference. "The reference" below means
+Shuffle, including the pull requests to it that
+[40-extended-features.md](40-extended-features.md#where-these-features-come-from)
+and [41-android-phones.md](41-android-phones.md) are based on.
+
 1. **Extended features win.** `40-extended-features.md` and `41-android-phones.md`
    describe features that change the base behaviour described in `1x`–`3x`.
    Where they disagree, the 4x spec wins. For example:

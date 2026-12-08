@@ -1,6 +1,6 @@
 ## What
 
-<!-- What changes for the user? Screenshots help. -->
+<!-- What changes for the user? If it's visible in the app, add a screenshot or a short screen recording. -->
 
 ## Why
 

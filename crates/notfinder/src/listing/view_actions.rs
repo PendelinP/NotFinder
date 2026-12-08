@@ -14,10 +14,20 @@ use crate::pane::TabLocation;
 use crate::ui::{MenuEntry, MenuItem};
 use crate::workspace::Workspace;
 
-/// The Sort By menu: the keys (the current one marked • or ▲/▼; choosing
-/// it again flips the direction), then Group by Kind.
-pub fn sort_menu(sort: SortSpec, grouped: bool) -> Vec<MenuEntry> {
-    let mut entries: Vec<MenuEntry> = SortKey::ALL
+/// The sort keys a location offers: Recents adds Date Last Opened
+/// (spec 40 F27).
+pub fn sort_keys(location: &TabLocation) -> Vec<SortKey> {
+    let mut keys = SortKey::ALL.to_vec();
+    if matches!(location, TabLocation::Recents) {
+        keys.push(SortKey::DateLastOpened);
+    }
+    keys
+}
+
+/// The Sort By menu: the `keys` (the current one marked • or ▲/▼;
+/// choosing it again flips the direction), then Group by Kind.
+pub fn sort_menu(sort: SortSpec, grouped: bool, keys: &[SortKey]) -> Vec<MenuEntry> {
+    let mut entries: Vec<MenuEntry> = keys
         .iter()
         .map(|&key| {
             let item = match key {
@@ -27,6 +37,7 @@ pub fn sort_menu(sort: SortSpec, grouped: bool) -> Vec<MenuEntry> {
                 SortKey::DateModified => MenuItem::new(key.label(), view::SortByDateModified),
                 SortKey::DateCreated => MenuItem::new(key.label(), view::SortByDateCreated),
                 SortKey::Size => MenuItem::new(key.label(), view::SortBySize),
+                SortKey::DateLastOpened => MenuItem::new(key.label(), view::SortByDateLastOpened),
                 // Search results only; not in `SortKey::ALL`.
                 SortKey::Relevance | SortKey::FoundIn => {
                     MenuItem::new(key.label(), view::SortByNone)
@@ -99,7 +110,7 @@ pub(crate) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
                 return;
             }
             let grouped = crate::prefs::prefs(cx).listing.group_by_kind;
-            let entries = sort_menu(listing.sort(), grouped);
+            let entries = sort_menu(listing.sort(), grouped, &sort_keys(listing.location()));
             ws.show_menu(entries, action.position, window, cx);
         }))
         .on_action(cx.listener(|ws, action: &ShowViewMenu, window, cx| {
@@ -162,16 +173,33 @@ mod tests {
             key: SortKey::Size,
             direction: SortDirection::Descending,
         };
-        let entries = sort_menu(sort, true);
+        let entries = sort_menu(sort, true, &SortKey::ALL);
         assert_eq!(entries.len(), 8);
         assert!(matches!(entries[6], MenuEntry::Separator));
         let items = labels_and_marks(&entries);
         assert_eq!(items[0], ("None".into(), None, false));
         assert_eq!(items[5], ("Size".into(), Some("▼".into()), false));
         assert_eq!(items[6], ("Group by Kind".into(), None, true));
-        let none = labels_and_marks(&sort_menu(SortSpec::default(), false));
+        let none = labels_and_marks(&sort_menu(SortSpec::default(), false, &SortKey::ALL));
         assert_eq!(none[0].1.as_deref(), Some("•"));
         assert!(!none[6].2);
+    }
+
+    #[test]
+    fn recents_offers_date_last_opened() {
+        let folder = crate::pane::TabLocation::local("/tmp");
+        assert!(!sort_keys(&folder).contains(&SortKey::DateLastOpened));
+        let keys = sort_keys(&crate::pane::TabLocation::Recents);
+        assert_eq!(keys.last(), Some(&SortKey::DateLastOpened));
+        let sort = SortSpec {
+            key: SortKey::DateLastOpened,
+            direction: SortDirection::Descending,
+        };
+        let items = labels_and_marks(&sort_menu(sort, false, &keys));
+        assert_eq!(
+            items[6],
+            ("Date Last Opened".into(), Some("▼".into()), false)
+        );
     }
 
     #[test]

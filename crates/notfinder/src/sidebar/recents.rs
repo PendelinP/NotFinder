@@ -1,7 +1,9 @@
-//! Recents (spec 13): the most recently visited local folders, newest
-//! first. The sidebar records every local navigation of the active tab
-//! (`Sidebar::set_current`). Shows the first N ("Recent folders" setting,
-//! 0 hides the section). Generic folder icons; no right-click menu.
+//! Recent Folders (spec 13 "Recents"): the most recently visited local
+//! folders, newest first. The sidebar records every local navigation of
+//! the active tab (`Sidebar::set_current`). Shows the first N ("Recent
+//! folders" setting, 0 hides the section). Generic folder icons; no
+//! right-click menu. Recently opened *files* are Recents in Favorites
+//! (spec 40 F27).
 
 use gpui::{
     div, prelude::*, App, Context, EventEmitter, IntoElement, ParentElement, Render, SharedString,
@@ -34,7 +36,7 @@ impl SidebarSection for Recents {
     }
 
     fn title(&self) -> SharedString {
-        "Recents".into()
+        "Recent Folders".into()
     }
 
     fn set_context(&mut self, context: &SectionContext, cx: &mut Context<Self>) {

@@ -7,8 +7,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui::{canvas, prelude::*, App, Context, Hsla, Pixels, Size};
-use nf_core::group::SectionRun;
-use nf_core::{Entry, SortSpec};
+use nf_core::group::{Grouping, SectionRun};
+use nf_core::{Entry, SortKey, SortSpec};
 
 use super::column_state::Columns;
 use super::columns::{self, ColumnWidths, Fitted};
@@ -174,9 +174,21 @@ impl Listing {
         }
     }
 
-    /// Group by Kind applies to List view only (spec 12).
-    pub(super) fn view_grouping(&self, cx: &App) -> bool {
-        self.view_mode == ViewMode::List && crate::prefs::prefs(cx).listing.group_by_kind
+    /// Groups apply to List view only (spec 12). Recents sorted by date
+    /// last opened is grouped by that date (spec 40 F27); otherwise Group
+    /// by Kind when it is on.
+    pub(super) fn view_grouping(&self, cx: &App) -> Grouping {
+        if self.view_mode != ViewMode::List {
+            Grouping::None
+        } else if matches!(self.location, TabLocation::Recents)
+            && self.sort.key == SortKey::DateLastOpened
+        {
+            Grouping::DateLastOpened
+        } else if crate::prefs::prefs(cx).listing.group_by_kind {
+            Grouping::Kind
+        } else {
+            Grouping::None
+        }
     }
 
     /// Call after the view mode changed.
@@ -246,13 +258,18 @@ impl Listing {
     /// Section runs of the current order when it is grouped.
     pub(super) fn section_runs(&mut self) -> Option<Arc<Vec<SectionRun>>> {
         // No sections while filtering (spec 31 §1).
-        if !self.arranged_with.group_by_kind || self.is_filtering() || self.order.is_empty() {
+        let grouping = self.arranged_with.grouping;
+        if grouping == Grouping::None || self.is_filtering() || self.order.is_empty() {
             return None;
         }
         match &self.views.groups {
             Some((order, runs)) if Arc::ptr_eq(order, &self.order) => Some(runs.clone()),
             _ => {
-                let runs = Arc::new(nf_core::group::section_runs(&self.entries, &self.order));
+                let runs = Arc::new(nf_core::group::runs_for(
+                    &self.entries,
+                    &self.order,
+                    grouping,
+                ));
                 self.views.groups = Some((self.order.clone(), runs.clone()));
                 Some(runs)
             }
@@ -302,8 +319,9 @@ impl Listing {
     /// Column view column).
     pub(super) fn location_of(&self, entry: &Entry) -> Option<TabLocation> {
         match &self.location {
-            // Search results hold items from anywhere on this Mac.
-            TabLocation::Local(_) | TabLocation::SearchResults(_) => {
+            // Search results and Recents hold items from anywhere on this
+            // Mac.
+            TabLocation::Local(_) | TabLocation::SearchResults(_) | TabLocation::Recents => {
                 Some(TabLocation::Local(entry.path.clone()))
             }
             other => other.child(&entry.name),

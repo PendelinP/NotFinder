@@ -19,6 +19,8 @@ pub enum Column {
     Size,
     /// The folder a search hit is in (results tabs, spec 40 F19).
     FoundIn,
+    /// When the file was last opened (Recents, spec 40 F27).
+    DateLastOpened,
 }
 
 /// Columns of the List view, left to right.
@@ -37,10 +39,19 @@ pub const RESULTS_COLUMNS: [Column; 4] = [
     Column::Size,
 ];
 
+/// Columns of Recents (spec 40 F27).
+pub const RECENTS_COLUMNS: [Column; 4] = [
+    Column::Name,
+    Column::FoundIn,
+    Column::DateLastOpened,
+    Column::Size,
+];
+
 /// The List view columns for a location.
 pub fn columns_for(location: &crate::pane::TabLocation) -> &'static [Column] {
     match location {
         crate::pane::TabLocation::SearchResults(_) => &RESULTS_COLUMNS,
+        crate::pane::TabLocation::Recents => &RECENTS_COLUMNS,
         _ => &LIST_COLUMNS,
     }
 }
@@ -60,6 +71,7 @@ impl Column {
             Column::DateModified => "Date Modified",
             Column::Size => "Size",
             Column::FoundIn => "Found in",
+            Column::DateLastOpened => "Date Last Opened",
         }
     }
 
@@ -70,6 +82,7 @@ impl Column {
             Column::DateModified => SortKey::DateModified,
             Column::Size => SortKey::Size,
             Column::FoundIn => SortKey::FoundIn,
+            Column::DateLastOpened => SortKey::DateLastOpened,
         }
     }
 
@@ -78,7 +91,7 @@ impl Column {
         match self {
             Column::Name => None,
             Column::Kind => Some((165.0, 70.0)),
-            Column::DateModified => Some((185.0, 110.0)),
+            Column::DateModified | Column::DateLastOpened => Some((185.0, 110.0)),
             Column::Size => Some((90.0, 60.0)),
             Column::FoundIn => Some((240.0, 100.0)),
         }
@@ -94,11 +107,8 @@ impl Column {
         match self {
             Column::Name => entry.name.clone().into(),
             Column::Kind => SharedString::from(entry.kind.to_string()),
-            Column::DateModified => entry
-                .modified
-                .map(format::format_date)
-                .unwrap_or_else(|| "--".into())
-                .into(),
+            Column::DateModified => date_text(entry.modified),
+            Column::DateLastOpened => date_text(entry.last_opened),
             Column::Size => match entry.size {
                 Some(size) => format::format_size(size).into(),
                 None => "--".into(),
@@ -111,6 +121,12 @@ impl Column {
                 .into(),
         }
     }
+}
+
+fn date_text(date: Option<std::time::SystemTime>) -> SharedString {
+    date.map(format::format_date)
+        .unwrap_or_else(|| "--".into())
+        .into()
 }
 
 /// Preferred widths of Kind, Date Modified and Size (per listing; not
@@ -148,15 +164,22 @@ pub struct Fitted {
     pub size: f32,
 }
 
+impl Column {
+    /// The slot a column fills: 0 Name, 1 Kind (or Found in), 2 the date,
+    /// 3 Size. Results tabs and Recents swap columns within a slot.
+    fn slot(self) -> usize {
+        match self {
+            Column::Name => 0,
+            Column::Kind | Column::FoundIn => 1,
+            Column::DateModified | Column::DateLastOpened => 2,
+            Column::Size => 3,
+        }
+    }
+}
+
 impl Fitted {
     pub fn width(&self, column: Column) -> f32 {
-        match column {
-            Column::Name => self.name,
-            // Found in takes Kind's place in search results.
-            Column::Kind | Column::FoundIn => self.kind,
-            Column::DateModified => self.date,
-            Column::Size => self.size,
-        }
+        [self.name, self.kind, self.date, self.size][column.slot()]
     }
 
     /// Width of a whole row, padding included.
@@ -166,14 +189,9 @@ impl Fitted {
 
     /// X of a column's right edge within a row (padding included).
     pub fn right_edge(&self, column: Column) -> f32 {
-        let mut x = ROW_PADDING;
-        for c in LIST_COLUMNS {
-            x += self.width(c);
-            if c == column {
-                break;
-            }
-        }
-        x
+        LIST_COLUMNS[..=column.slot()]
+            .iter()
+            .fold(ROW_PADDING, |x, &c| x + self.width(c))
     }
 
     pub fn widths(&self) -> ColumnWidths {
@@ -239,7 +257,7 @@ pub fn resize(start: Fitted, column: Column, dx: f32) -> ColumnWidths {
             w.kind = start.kind + dx;
             w.date = start.date - dx;
         }
-        Column::DateModified => {
+        Column::DateModified | Column::DateLastOpened => {
             let dx = dx.clamp(MIN_PREFERRED - start.date, start.size - MIN_PREFERRED);
             w.date = start.date + dx;
             w.size = start.size - dx;
@@ -365,5 +383,23 @@ mod tests {
         let f = fit(ColumnWidths::default(), 1000.0);
         assert_eq!(f.right_edge(Column::Name), 12.0 + f.name);
         assert_eq!(f.right_edge(Column::Size), 1000.0 - 12.0);
+        // Swapped columns use the edge of their slot.
+        assert_eq!(f.right_edge(Column::FoundIn), f.right_edge(Column::Kind));
+        assert_eq!(
+            f.right_edge(Column::DateLastOpened),
+            f.right_edge(Column::DateModified)
+        );
+    }
+
+    #[test]
+    fn recents_shows_the_date_last_opened() {
+        let mut file = Entry::synthetic("a.txt", false);
+        assert_eq!(Column::DateLastOpened.text(&file), "--");
+        file.last_opened = Some(std::time::SystemTime::now());
+        assert_ne!(Column::DateLastOpened.text(&file), "--");
+        let columns = columns_for(&crate::pane::TabLocation::Recents);
+        assert_eq!(columns[1], Column::FoundIn);
+        assert_eq!(columns[2], Column::DateLastOpened);
+        assert_eq!(Column::DateLastOpened.sort_key(), SortKey::DateLastOpened);
     }
 }

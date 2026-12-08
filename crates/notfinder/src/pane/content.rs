@@ -18,8 +18,9 @@ pub fn content_for(location: &TabLocation, cx: &mut App) -> TabContent {
             let location = location.clone();
             TabContent::Listing(cx.new(|cx| Listing::new(location, cx)))
         }
-        // A listing whose reader runs the search (listing/results.rs).
-        TabLocation::SearchResults(_) => {
+        // A listing whose reader runs the search (listing/results.rs) or
+        // the Recents query (listing/recents.rs).
+        TabLocation::SearchResults(_) | TabLocation::Recents => {
             let location = location.clone();
             TabContent::Listing(cx.new(|cx| Listing::new(location, cx)))
         }

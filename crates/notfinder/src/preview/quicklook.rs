@@ -8,16 +8,12 @@ use std::path::PathBuf;
 use gpui::{App, Window};
 
 use crate::listing::Listing;
-use crate::pane::TabLocation;
 
 /// The items Quick Look shows: the selection sorted by path, else the
-/// focused item. Empty for remote tabs (search results are files on this
-/// Mac).
+/// focused item. Empty for remote tabs (search results and Recents are
+/// files on this Mac).
 pub fn targets(listing: &Listing) -> Vec<PathBuf> {
-    if !matches!(
-        listing.location(),
-        TabLocation::Local(_) | TabLocation::SearchResults(_)
-    ) {
+    if !listing.location().has_mac_items() {
         return Vec::new();
     }
     let mut paths: Vec<PathBuf> = listing

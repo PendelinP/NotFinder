@@ -191,6 +191,14 @@ pub fn leave_for_mac(tab: WeakEntity<Tab>, location: TabLocation, cx: &mut App) 
     .detach();
 }
 
+/// Recents was chosen while `tab` shows a server or phone: Recents is
+/// always there, so the tab turns into a Mac tab right away (spec 40 F27,
+/// spec 41), and the caller can focus the new list.
+pub fn leave_for_recents(tab: &mut Tab, cx: &mut gpui::Context<Tab>) {
+    errors::clear(cx);
+    tab.reset_to(TabLocation::Recents, cx);
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;

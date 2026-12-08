@@ -1,5 +1,5 @@
 //! Saved Searches (spec 40 F14): shown once a search is saved, after
-//! Recents and before Cloud. Each row reopens its folder in the active
+//! Recent Folders and before Cloud. Each row reopens its folder in the active
 //! pane with the query in the filter. Rows are never highlighted as the
 //! current location and have no context menu.
 

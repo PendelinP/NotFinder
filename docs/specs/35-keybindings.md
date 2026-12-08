@@ -90,6 +90,7 @@ Keybinds page groups rows under the category headings in this order.
 | `nav.downloads` | Go to Downloads | ⌥⌘L | |
 | `nav.documents` | Go to Documents | ⇧⌘O | |
 | `nav.applications` | Go to Applications | ⇧⌘A | `/Applications` |
+| `nav.recents` | Go to Recents | ⇧⌘F | The files opened lately (spec 40 F27) |
 | `nav.refresh` | Refresh (syncs cloud folders) | ⌘R | Re-lists the folder; inside a cloud-provider folder, also asks the provider to sync |
 
 ### Selection & clipboard
@@ -363,6 +364,7 @@ shortcuts and act on the focused main window's active pane.
 | **Go** | Back | `nav.back` | ⌘[ |
 | | Forward | `nav.forward` | ⌘] |
 | | — separator — | | |
+| | Recents | `nav.recents` | ⇧⌘F |
 | | Home | `nav.home` | ⇧⌘H |
 | | Applications | `nav.applications` | ⇧⌘A |
 | | Computer | go to `/` (shown as "Macintosh HD") | — |

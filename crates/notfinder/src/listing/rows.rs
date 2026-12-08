@@ -1,6 +1,6 @@
 //! The rows of the List view: the optional ".." row, then the items, split
-//! into Group by Kind sections when grouping is on (spec 12 "Group by
-//! Kind"). Each section after the first is preceded by an empty spacer row,
+//! into sections when grouping is on (spec 12 "Group by Kind", or by date
+//! in Recents, spec 40 F27). Each section after the first is preceded by an empty spacer row,
 //! then a header row. Pure: maps between display rows and item indices.
 
 use nf_core::group::SectionRun;
@@ -106,17 +106,17 @@ impl<'a> RowMap<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nf_core::group::Section;
+    use nf_core::group::{Group, Section};
 
     fn runs() -> Vec<SectionRun> {
         vec![
             SectionRun {
-                section: Section::Folders,
+                group: Group::Kind(Section::Folders),
                 start: 0,
                 len: 2,
             },
             SectionRun {
-                section: Section::Images,
+                group: Group::Kind(Section::Images),
                 start: 2,
                 len: 1,
             },

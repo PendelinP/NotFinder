@@ -119,12 +119,9 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
 }
 
 /// Locations whose items are files on this Mac: local folders (flat view
-/// included) and search results.
+/// included), search results and Recents.
 fn shows_local_items(location: &TabLocation) -> bool {
-    matches!(
-        location,
-        TabLocation::Local(_) | TabLocation::SearchResults(_)
-    )
+    location.has_mac_items()
 }
 
 fn reveal(paths: Vec<PathBuf>, cx: &mut App) {
@@ -189,8 +186,8 @@ impl Workspace {
     }
 
     /// Keyboard targets: the selection of the active pane, else its
-    /// focused item, sorted by path (local folders and search results,
-    /// whose items are files on this Mac).
+    /// focused item, sorted by path (local folders, search results and
+    /// Recents, whose items are files on this Mac).
     pub(super) fn targets(&self, cx: &App) -> Vec<PathBuf> {
         let Some(listing) = self.active_listing(cx) else {
             return Vec::new();

@@ -28,6 +28,9 @@ pub struct Entry {
     pub size: Option<u64>,
     pub modified: Option<SystemTime>,
     pub created: Option<SystemTime>,
+    /// When the file was last opened (Spotlight's `kMDItemLastUsedDate`).
+    /// Only Recents fills it in; folder listings leave it `None`.
+    pub last_opened: Option<SystemTime>,
     /// Unix permission bits (`st_mode & 0o7777`), 0 when unknown.
     pub mode: u32,
     /// Human-readable kind ("Directory", "PNG Image", ...). Shared between
@@ -68,6 +71,7 @@ impl Entry {
             size: if is_dir { None } else { Some(0) },
             modified: None,
             created: None,
+            last_opened: None,
             mode: 0o644,
             kind: Arc::from(if is_dir { "Directory" } else { "Document" }),
         }

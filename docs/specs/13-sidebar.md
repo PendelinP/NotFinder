@@ -47,7 +47,8 @@ Baseline order, top to bottom:
 2. **Bookmarks**
 3. **Groups** — one section per group, only when the "Sidebar groups" setting
    is on
-4. **Recents** — only when the Recents count setting is above 0
+4. **Recent Folders** — only when the "Recent folders" count setting is
+   above 0 (recently opened *files* are Recents in Favorites, spec 40 F27)
 5. **Cloud** — only when at least one cloud location exists
 6. **Servers**
 7. **Waterfall** — only when the "Waterfall folder tree" setting is on, the
@@ -75,8 +76,10 @@ Baseline order, top to bottom:
 
 ### Behaviour
 - Expanded row: rounded, 8 px horizontal margin, 8 px horizontal padding, 4 px
-  vertical padding, a 16 px icon, 8 px gap, the label (single line, clipped),
-  and an optional trailing control (the ⏏ eject button on volumes).
+  vertical padding, a 16 px icon, 8 px gap, the label (single line, clipped,
+  in the Text size of Settings › General › Explorer, 13 px by default, spec
+  12; the row grows with it), and an optional trailing control (the ⏏ eject
+  button on volumes).
 - Rail row: icon only, centred, 4 px horizontal margin; trailing controls and
   labels are hidden.
 - Colours: muted text normally; hover background on hover; selection
@@ -189,7 +192,11 @@ Baseline order, top to bottom:
 
 ---
 
-## Recents [important]
+## Recent Folders [important]
+
+Titled "Recents" before spec 40 F27 brought Finder's Recents (recently opened
+files) into Favorites; this section lists folders and is titled **Recent
+Folders**.
 
 ### Behaviour
 - The most recently visited **local** folders, newest first, without
@@ -329,7 +336,7 @@ The section contains, in order:
   - SFTP server: Connect / Edit… / Remove.
 - If a menu would be empty it shows a single disabled "No actions" row.
 - A left or right click anywhere outside the menu closes it.
-- Favorites, Recents, Cloud rows and the waterfall have no right-click menu in the
+- Favorites, Recent Folders, Cloud rows and the waterfall have no right-click menu in the
   baseline.
 
 ---

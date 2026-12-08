@@ -86,13 +86,16 @@ defectors 👋) right where Explorer left them:
 * **Flat view:** every file in all subfolders in one sortable list.
 * Back and forward, go up, and **two-finger swipes** on the trackpad.
 * A resizable sidebar with Favorites (hide the ones you never use), Devices,
-  cloud drives, bookmarks, recents, and **saved searches**.
+  cloud drives, bookmarks, recent folders, and **saved searches**.
 
 **Find anything**
 * **Command palette** (`⌘P` / `⌘F`): millisecond fuzzy search over your home
   folder, with typo tolerance and path browsing.
 * `⇧↩` opens **all hits in a results tab** with sortable columns, and `⌘↩`
   jumps to the file's folder.
+* **Recents** (`⇧⌘F`, or at the top of Favorites): every file you opened
+  lately, from any folder, grouped into Today, Yesterday, Previous 7 Days and
+  so on, the same list Finder shows.
 * **In-place filter** (`/`, or just start typing) with operators like
   `kind:image`, `ext:rs`, `size:>10mb`, `date:7d`, and `content:todo`.
 
@@ -197,6 +200,23 @@ That's how it gets better.
 The roadmap is whatever the community upvotes. Browse the
 [ideas](https://github.com/PendelinP/NotFinder/issues?q=is%3Aissue+label%3Aidea+sort%3Areactions-%2B1-desc)
 sorted by 👍, or add yours.
+
+## 🙏 Acknowledgements
+
+NotFinder started from **[Shuffle](https://github.com/WizenPainter/shuffle)**
+by [Jaime Guzman](https://github.com/WizenPainter). Shuffle's behaviour was the
+reference for NotFinder's specs, and NotFinder keeps its ideas, much of its
+feature set and some of its texts. Shuffle is MIT-licensed; its copyright
+notice is in [NOTICE](NOTICE).
+
+Most of the extended features (F03–F26 in the
+[feature specs](docs/specs/40-extended-features.md#where-these-features-come-from))
+and the Android phone support began as
+[pull requests to Shuffle by marcelkb](https://github.com/WizenPainter/shuffle/pulls?q=is%3Apr+author%3Amarcelkb):
+the Replace / Keep Both / Skip dialog, the Devices section, folder sizes and
+free space in the status bar, saved searches, the results tab, flat view and
+many more. NotFinder re-implements them, but the ideas and the design work are
+marcelkb's. Thank you both.
 
 ## License
 

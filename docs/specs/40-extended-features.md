@@ -6,6 +6,45 @@ Settings). Each section briefly restates the baseline it changes, so it can be
 read and implemented on its own. Android phones over USB are large enough to
 get their own document: see [41-android-phones.md](41-android-phones.md).
 
+## Where these features come from
+
+F01–F26 began as pull requests to
+[Shuffle](https://github.com/WizenPainter/shuffle) by Jaime Guzman, the file
+manager NotFinder started from, and were re-implemented for NotFinder from
+these specs. F03–F26 and the Android phone support
+([41-android-phones.md](41-android-phones.md),
+[#65](https://github.com/WizenPainter/shuffle/pull/65)) are the ideas and
+design work of [marcelkb](https://github.com/marcelkb).
+
+| ID | Shuffle pull request | By |
+| :-- | :-- | :-- |
+| F01 | [#41](https://github.com/WizenPainter/shuffle/pull/41) | [Philipp Pendelin](https://github.com/PendelinP) |
+| F02 | [#42](https://github.com/WizenPainter/shuffle/pull/42) | [Philipp Pendelin](https://github.com/PendelinP) |
+| F03 | [#44](https://github.com/WizenPainter/shuffle/pull/44) | [marcelkb](https://github.com/marcelkb) |
+| F04 | [#45](https://github.com/WizenPainter/shuffle/pull/45) | [marcelkb](https://github.com/marcelkb) |
+| F05 | [#46](https://github.com/WizenPainter/shuffle/pull/46) | [marcelkb](https://github.com/marcelkb) |
+| F06 | [#47](https://github.com/WizenPainter/shuffle/pull/47) | [marcelkb](https://github.com/marcelkb) |
+| F07 | [#48](https://github.com/WizenPainter/shuffle/pull/48) | [marcelkb](https://github.com/marcelkb) |
+| F08 | [#49](https://github.com/WizenPainter/shuffle/pull/49) | [marcelkb](https://github.com/marcelkb) |
+| F09 | [#50](https://github.com/WizenPainter/shuffle/pull/50) | [marcelkb](https://github.com/marcelkb) |
+| F10 | [#51](https://github.com/WizenPainter/shuffle/pull/51) | [marcelkb](https://github.com/marcelkb) |
+| F11 | [#52](https://github.com/WizenPainter/shuffle/pull/52) | [marcelkb](https://github.com/marcelkb) |
+| F12 | [#53](https://github.com/WizenPainter/shuffle/pull/53) | [marcelkb](https://github.com/marcelkb) |
+| F13 | [#54](https://github.com/WizenPainter/shuffle/pull/54) | [marcelkb](https://github.com/marcelkb) |
+| F14 | [#55](https://github.com/WizenPainter/shuffle/pull/55) | [marcelkb](https://github.com/marcelkb) |
+| F15 | [#56](https://github.com/WizenPainter/shuffle/pull/56) | [marcelkb](https://github.com/marcelkb) |
+| F16 | [#57](https://github.com/WizenPainter/shuffle/pull/57) | [marcelkb](https://github.com/marcelkb) |
+| F17 | [#58](https://github.com/WizenPainter/shuffle/pull/58) | [marcelkb](https://github.com/marcelkb) |
+| F18 | [#59](https://github.com/WizenPainter/shuffle/pull/59) | [marcelkb](https://github.com/marcelkb) |
+| F19 | [#60](https://github.com/WizenPainter/shuffle/pull/60) | [marcelkb](https://github.com/marcelkb) |
+| F20 | [#61](https://github.com/WizenPainter/shuffle/pull/61) | [marcelkb](https://github.com/marcelkb) |
+| F21 | [#62](https://github.com/WizenPainter/shuffle/pull/62) | [marcelkb](https://github.com/marcelkb) |
+| F22 | [#63](https://github.com/WizenPainter/shuffle/pull/63) | [marcelkb](https://github.com/marcelkb) |
+| F23 | [#66](https://github.com/WizenPainter/shuffle/pull/66) | [marcelkb](https://github.com/marcelkb) |
+| F24 | [#67](https://github.com/WizenPainter/shuffle/pull/67) | [marcelkb](https://github.com/marcelkb) |
+| F25 | [#68](https://github.com/WizenPainter/shuffle/pull/68) | [marcelkb](https://github.com/marcelkb) |
+| F26 | [#69](https://github.com/WizenPainter/shuffle/pull/69) | [marcelkb](https://github.com/marcelkb) |
+
 **Priority legend**
 
 * **P0**: safety or data-integrity behaviour; ship with the feature it guards.
@@ -52,6 +91,7 @@ get their own document: see [41-android-phones.md](41-android-phones.md).
 | F24 | Match the macOS light / dark appearance | P2 | nf-theme, Settings › Appearance, window |
 | F25 | Remove default Favorites and bring them back | P2 | sidebar, Settings › General, persistence |
 | F26 | About NotFinder panel with version and build ID | P2 | app menu, AppKit |
+| F27 | Recents: the files opened lately | P1 | sidebar, tabs, list view, Spotlight, keymap |
 
 ### Combined sidebar order
 
@@ -59,11 +99,12 @@ With F01, F11, F14, F25 and the phone feature in place, the expanded sidebar
 reads top to bottom:
 
 1. collapse / expand toggle
-2. **Favorites** (the default folders the user hasn't removed, F25)
+2. **Favorites**: Recents (F27), then the default folders the user hasn't
+   removed (F25)
 3. **Devices**: boot disk, local drives, then plugged-in phones (F11, doc 41)
 4. **Bookmarks**
 5. **Groups** (when that feature is on)
-6. **Recents**
+6. **Recent Folders** (spec 13; titled "Recents" before F27)
 7. **Saved Searches** (only once one exists, F14)
 8. **Cloud** (only when a provider is present)
 9. **This Mac** (only while the Explorer folder tree is on, F01)
@@ -704,7 +745,7 @@ had to be typed again each time.
 * If exactly that search (same folder, same query) is already saved, the same
   menu item reads **Forget This Saved Search** and removes it.
 * A **Saved Searches** sidebar section appears once at least one search
-  exists, after Recents and before Cloud. Rows are listed in the order they
+  exists, after Recent Folders and before Cloud. Rows are listed in the order they
   were saved; each shows a folder icon, the label ("query" in Folder) and a
   tooltip with the label and the folder's friendly path.
 * Clicking a row opens its folder in the active pane (like any sidebar
@@ -1185,8 +1226,10 @@ dark mode did not change NotFinder.
     modes, including Auto).
 * **Turning it on** keeps the preset currently in use for its own mode (if the
   current colours are an unmodified preset).
-* Defaults: light = **GitHub Light**, dark = NotFinder's own default dark
-  preset.
+* Defaults: the switch is **on** (a new install and "Reset Customization to
+  Default"), so NotFinder is dark while macOS is dark and light while it is
+  light. Light = **GitHub Light**, dark = NotFinder's own default dark preset.
+  A saved `theme.json` keeps its stored value, so turning it off sticks.
 * With the switch **off**, presets work exactly as before.
 
 ### Details & edge cases
@@ -1239,7 +1282,8 @@ Movies were always listed under Favorites (each only if the folder exists).
 ### Details & edge cases
 
 * Hiding the same folder twice keeps a single entry.
-* Other sidebar rows (Recents, Cloud, …) don't get this menu.
+* Other sidebar rows (Recent Folders, Cloud, …) don't get this menu. The
+  Recents row (F27) has its own: Open, Remove from Favorites.
 * With F01 on, Favorites rows carry both the triangle and this menu.
 * "Reset General to Default" should show all default Favorites again.
 
@@ -1289,6 +1333,98 @@ Movies were always listed under Favorites (each only if the folder exists).
 
 ---
 
+## F27 · Recents: the files opened lately
+
+**Priority:** P1
+
+**Baseline.** Finder's sidebar starts with **Recents**: every document the
+user opened lately, from any folder, newest first. NotFinder had only a list
+of recently visited *folders* (spec 13), so a file opened yesterday had to be
+found again by name.
+
+### How Finder does it
+
+Finder's Recents is not a folder but a saved Spotlight query
+(`Finder.app/Contents/Resources/MyLibraries/myDocuments.cannedSearch`):
+
+```
+(kMDItemLastUsedDate = "*") && ((kMDItemContentTypeTree = public.content)
+  || (kMDItemContentTypeTree = "com.microsoft.*"cdw)
+  || (kMDItemContentTypeTree = public.archive))
+```
+
+in the user's own files (home folder, iCloud Drive included). Every file with
+a "last used" date that is a document, image, media file, Office file or
+archive matches; folders and apps never do. macOS sets that date when a file
+is opened through LaunchServices (a double-click in Finder or NotFinder,
+`open`, an app's Open dialog), not when a file is only copied, changed, or
+opened by a terminal tool. NotFinder runs the same query with `mdfind -0
+-onlyin ~ -attr kMDItemLastUsedDate`, so both apps list the same files.
+
+### Behaviour
+
+* **Recents** is the first row of **Favorites**: a clock icon in the accent
+  colour and the label "Recents". Clicking it shows Recents in the active
+  tab; the row is highlighted while the tab shows it.
+* **Go › Recents** and the rebindable **Go to Recents** (`nav.recents`,
+  **⇧⌘F**, as in Finder) do the same.
+* The tab and the breadcrumb read **Recents**; the title strip (F20) shows
+  "Recents". It is a list of Mac files, not a folder: like a results tab
+  (F19) it refuses paste, background drops, New Folder and New File with the
+  notice "Recents isn't a folder: paste or create files in a real folder".
+  Open, Quick Look, the preview, Get Info, copy, drag out, rename and Move
+  to Trash work as in a folder.
+* List view columns **Name / Found in / Date Last Opened / Size**. Found in
+  is the friendly path of the file's folder (as in F19).
+* Recents starts sorted by **Date Last Opened, newest first**. While it is
+  sorted by that date, List view splits it into Finder's date groups, each
+  with the usual section header and item count: **Today**, **Yesterday**,
+  **Previous 7 Days** (2–7 days ago), **Previous 30 Days** (8–30 days ago),
+  then the earlier months of this year by name ("October"), then earlier
+  years ("2024"). Clicking another column header sorts by it and shows one
+  list without groups (Group by Kind applies there when it is on).
+* The toolbar's Sort menu offers **Date Last Opened** in Recents (also the
+  action `view.sort_last_opened`, unbound by default); the menu bar's Sort By
+  doesn't list it.
+* While Recents is the active tab it is **read again every 5 seconds**, so a
+  file opened in another app appears without a refresh; selection and scroll
+  are kept (the selection follows each item by path). Refresh re-reads it at
+  once. A background Recents tab isn't read until it comes to the front.
+* Status bar with nothing selected: "N items".
+
+### Details & edge cases
+
+* At most the **5,000** most recently opened files are listed.
+* Files that no longer exist are dropped; so are paths that became folders.
+* Hidden files follow "Show hidden files" as everywhere.
+* Volumes Spotlight doesn't index, and files that were never opened through
+  LaunchServices, never appear. When Spotlight is off the list is empty.
+* Choosing Recents in a server or phone tab turns it into a Mac tab at once
+  (spec 41), with a fresh history.
+* The old sidebar section of recently visited folders is now titled **Recent
+  Folders** (spec 13); its setting is unchanged.
+* Right-click on the Recents row: **Open** and **Remove from Favorites**.
+  Settings › General › Sidebar lists **Show Recents in Favorites** above the
+  folder switches; it is stored with the hidden Favorites (F25) under the id
+  `recents`.
+* Recents is not saved in the session (like results tabs).
+
+### Tests worth writing
+
+* An `mdfind -attr` record gives the path and the date (any UTC offset);
+  `(null)` dates and records without a path are skipped.
+* Only the newest N files are kept, newest first.
+* Entries carry their last-opened date; folders and vanished files are
+  dropped.
+* Date sections: today, a future date, yesterday, 2 and 7 days ago, 8 and 30
+  days ago, an earlier month this year, last December seen from early
+  January, an earlier year, no date.
+* Date runs follow a date-sorted order and carry the right labels.
+* Recents offers Date Last Opened in the Sort menu; folders don't.
+* The Recents columns are Name / Found in / Date Last Opened / Size.
+
+---
+
 ## Cross-feature interactions (summary)
 
 * **Paste pipeline:** F08 (naming beside the original) → F10 (questions for
@@ -1296,13 +1432,13 @@ Movies were always listed under Favorites (each only if the folder exists).
   status flash). Search-results tabs refuse pastes (F19); phone and SFTP tabs
   route pastes to upload/download (doc 41).
 * **Status bar text** with nothing selected, in priority order: Settings tab →
-  search-results tab (Searching… / N items found, F19) → remote tab (count
-  only) → drive root (F13) → local folder (F12).
+  search-results tab (Searching… / N items found, F19) → Recents and remote
+  tabs (count only, F27) → drive root (F13) → local folder (F12).
 * **Selection colours:** F06 (unselected names in normal text) + F15
   (selected-row background and optional text colour) + F16 (blue fallback);
   F24 picks among presets using the same brightness rule as F16.
 * **Sidebar:** F01 tree slots appear on F11 drives, F25 favorites, bookmarks,
-  groups, recents, cloud, shares; F02 lets the tree grow; F14 adds a section;
+  groups, recent folders, cloud, shares; F02 lets the tree grow; F14 adds a section;
   phones (doc 41) sit in F11's Devices section.
 * **Title strip (F20)** shows SFTP and phone URLs (doc 41) and the results
   tab's title (F19).

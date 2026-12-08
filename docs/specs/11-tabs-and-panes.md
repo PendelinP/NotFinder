@@ -43,7 +43,10 @@ Column widths of the List view are per **pane**, not per tab.
   with a 1 px hairline border along its bottom. Chips are laid out left to
   right with 4 px gaps and 4 px side padding, followed by a **+** button
   (22 × 22 px, rounded, muted, hover background).
-- A tab chip is 24 px high, rounded, at most **180 px** wide. It shows the tab
+- A tab chip is 24 px high, rounded, at most **180 px** wide. Its title is
+  12 px. With a larger Text size (spec 12) the title is 1 px smaller than the
+  rows and chip and strip grow with the row height (chip = row height, strip =
+  row height + 6 px). It shows the tab
   title (truncated with an ellipsis) and a small **×** close button on the
   right, always visible, dim until hovered.
 - Tab title:
@@ -262,7 +265,7 @@ Clicking outside the menu closes it.
 - *Not in the baseline, recommended [nice]:* mouse buttons 4/5 for back/forward.
 - The breadcrumb's "forward tail" (spec 14) is derived from the deepest folder
   visited along the current path, not from the history list.
-- Local navigation also records the folder in Recents (spec 13), in the
+- Local navigation also records the folder in Recent Folders (spec 13), in the
   palette's visit ranking, and as the "last folder" used at launch.
 
 ### Shortcuts

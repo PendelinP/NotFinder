@@ -68,6 +68,8 @@ pub struct RowStyle {
     pub tooltip: Option<SharedString>,
     /// Never highlight this row (phones, servers, actions).
     pub never_current: bool,
+    /// A monochrome icon instead of a file icon (Recents, spec 40 F27).
+    pub icon: Option<crate::ui::glyphs::Glyph>,
 }
 
 /// Draw `item`. `on_click` runs when the row is clicked. With the Explorer
@@ -130,10 +132,19 @@ pub fn render_row(
             .as_ref()
             .and_then(|p| crate::icons::path_icon(p, cx))
     };
-    let icon_el = match (icon, item.glyph) {
-        (Some(image), _) => img(image).size(px(16.)).flex_none().into_any_element(),
-        (None, Some(glyph)) => glyph_element(glyph),
-        (None, None) => div().size(px(16.)).flex_none().into_any_element(),
+    let icon_el = match (style.icon, icon, item.glyph) {
+        // Monochrome icons take the accent, like Finder's sidebar symbols.
+        (Some(glyph), _, _) => {
+            let color = if current {
+                theme.sidebar_current_text
+            } else {
+                theme.accent
+            };
+            crate::ui::glyphs::glyph(glyph, 16., color).into_any_element()
+        }
+        (None, Some(image), _) => img(image).size(px(16.)).flex_none().into_any_element(),
+        (None, None, Some(glyph)) => glyph_element(glyph),
+        (None, None, None) => div().size(px(16.)).flex_none().into_any_element(),
     };
     let tooltip = style
         .tooltip
@@ -158,7 +169,7 @@ pub fn render_row(
         .gap(px(8.))
         .rounded(px(6.))
         .py(px(4.))
-        .text_size(px(13.))
+        .text_size(px(crate::prefs::prefs(cx).listing.text_size()))
         .cursor_pointer()
         .when(rail, |d| d.mx(px(4.)).justify_center())
         .when(!rail, |d| d.mx(px(8.)).pl(px(8. + indent)).pr(px(8.)))
