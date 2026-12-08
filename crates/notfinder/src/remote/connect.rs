@@ -28,6 +28,7 @@ pub fn options(cx: &App) -> Options {
         use_ssh_config: crate::prefs::prefs(cx).connections.use_ssh_config,
         socket_dir: crate::paths::support_dir().join("ssh"),
         askpass: std::env::current_exe().ok(),
+        sftp_server: None,
     }
 }
 

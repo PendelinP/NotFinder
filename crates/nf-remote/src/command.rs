@@ -40,6 +40,10 @@ pub struct Options {
     pub socket_dir: PathBuf,
     /// The program ssh runs to ask for a password (NotFinder itself).
     pub askpass: Option<PathBuf>,
+    /// Tests: talk to this local `sftp-server` program over pipes (`sftp
+    /// -D`) instead of connecting to the host. No ssh is involved. `None`
+    /// in the app.
+    pub sftp_server: Option<PathBuf>,
 }
 
 /// What a command is for.
@@ -106,6 +110,11 @@ pub fn ssh_options(
     opt("ServerAliveInterval=15".into());
     opt("ServerAliveCountMax=3".into());
     opt("LogLevel=ERROR".into());
+    // A command or terminal configured for the host would break the sftp
+    // subsystem; forwardings don't belong to a file transfer either.
+    opt("RemoteCommand=none".into());
+    opt("RequestTTY=no".into());
+    opt("ClearAllForwardings=yes".into());
     opt(format!("ControlPath={}", config_value(control)));
     let persist = if server.password_auth {
         PASSWORD_PERSIST_SECS
@@ -172,6 +181,14 @@ pub fn sftp_args(
     control: &Path,
     stage: Stage,
 ) -> Vec<String> {
+    if let Some(local) = &options.sftp_server {
+        return vec![
+            "-D".into(),
+            local.to_string_lossy().into_owned(),
+            "-b".into(),
+            "-".into(),
+        ];
+    }
     let mut args = ssh_options(server, options, control, stage);
     // After the -o options: `-b` adds "BatchMode yes" itself, and ssh keeps
     // the first value it sees.
@@ -239,6 +256,7 @@ mod tests {
             askpass: Some(PathBuf::from(
                 "/Applications/NotFinder.app/Contents/MacOS/notfinder",
             )),
+            sftp_server: None,
         }
     }
 
@@ -347,5 +365,39 @@ mod tests {
         assert!(b.as_os_str().len() <= MAX_SOCKET_PATH);
         assert_eq!(config_value(support), format!("\"{}\"", support.display()));
         assert_eq!(config_value(Path::new("/a%b")), "/a%%b");
+    }
+
+    /// The real `ssh` accepts every option we pass (`-G` prints the
+    /// resulting configuration and connects nowhere).
+    #[test]
+    fn ssh_accepts_the_options() {
+        let mut key = ServerConfig::new("example.invalid", "me", Some(2222));
+        key.key_path = Some(PathBuf::from("/nonexistent/id ed25519"));
+        let mut password = ServerConfig::new("example.invalid", "me", None);
+        password.password_auth = true;
+        let control = Path::new("/tmp/nf test/0123456789abcdef");
+        for (server, stage) in [
+            (&key, Stage::Batch),
+            (&password, Stage::Batch),
+            (&password, Stage::PasswordLogin),
+        ] {
+            let mut args = ssh_options(server, &options(false), control, stage);
+            args.extend(["-G".into(), server.host.clone()]);
+            let out = std::process::Command::new("ssh")
+                .args(&args)
+                .output()
+                .unwrap();
+            let config = String::from_utf8_lossy(&out.stdout);
+            assert!(
+                out.status.success(),
+                "{}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            assert!(
+                config.contains("controlpath /tmp/nf test/0123456789abcdef"),
+                "{config}"
+            );
+            assert!(config.contains("stricthostkeychecking accept-new"));
+        }
     }
 }

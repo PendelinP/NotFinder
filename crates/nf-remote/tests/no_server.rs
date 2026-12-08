@@ -14,6 +14,7 @@ fn options(socket_dir: PathBuf) -> Options {
         use_ssh_config: false,
         socket_dir,
         askpass: None,
+        sftp_server: None,
     }
 }
 
