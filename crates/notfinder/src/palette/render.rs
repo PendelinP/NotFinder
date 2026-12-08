@@ -67,12 +67,12 @@ impl Palette {
             }
             (RowKind::Command(_), _) => crate::icons::folder_icon(cx),
             (RowKind::Folder | RowKind::File, Some(path)) => {
-                let is_dir = row.kind == RowKind::Folder;
+                // Packages are File rows (rows.rs) but keep their own icon.
+                let package = row.kind == RowKind::File && super::rows::is_package_name(&row.title);
+                let is_dir = row.kind == RowKind::Folder || package;
                 let mut entry = nf_core::Entry::synthetic(&row.title, is_dir);
                 entry.path = path.clone();
-                entry.is_package = is_dir
-                    && nf_core::entry::extension_of(&row.title)
-                        .is_some_and(|e| nf_core::kind::is_package_extension(&e));
+                entry.is_package = package;
                 crate::icons::entry_icon(&entry, true, cx)
             }
             _ => None,

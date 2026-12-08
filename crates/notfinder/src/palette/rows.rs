@@ -61,10 +61,18 @@ pub struct Row {
     pub subtitle_highlights: Vec<Range<usize>>,
 }
 
+/// Whether a folder called `name` is a package by its extension.
+pub fn is_package_name(name: &str) -> bool {
+    nf_core::entry::extension_of(name).is_some_and(|e| nf_core::kind::is_package_extension(&e))
+}
+
 impl Row {
+    /// A file or folder hit. Packages (apps, `.rtfd`, …) are files: they
+    /// open instead of being entered (spec 40 F23); the extension decides,
+    /// so building rows needs no system call.
     pub fn item(path: PathBuf, title: String, subtitle: String, is_dir: bool) -> Row {
         Row {
-            kind: if is_dir {
+            kind: if is_dir && !is_package_name(&title) {
                 RowKind::Folder
             } else {
                 RowKind::File
@@ -156,5 +164,18 @@ mod tests {
         );
         assert_eq!(folder.enter_label(), "Open folder");
         assert_eq!(command.enter_label(), "Run");
+    }
+
+    #[test]
+    fn packages_are_files() {
+        let app = Row::item("/A/Tool.app".into(), "Tool.app".into(), "/A".into(), true);
+        assert_eq!(app.kind, RowKind::File);
+        let dotted = Row::item(
+            "/A/release.v2".into(),
+            "release.v2".into(),
+            "/A".into(),
+            true,
+        );
+        assert_eq!(dotted.kind, RowKind::Folder);
     }
 }
