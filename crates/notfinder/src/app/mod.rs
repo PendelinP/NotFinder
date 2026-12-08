@@ -18,32 +18,40 @@ pub fn run() {
     let application = Application::new();
     application.on_reopen(|cx| {
         if cx.windows().is_empty() {
-            window::open_main_window(start_location(), cx);
+            window::open_main_window(None, cx);
         }
     });
-    application.run(|cx: &mut App| {
+    // Folders and files from macOS (Dock, Open With, `open`), spec 11.
+    let (url_tx, url_rx) = futures::channel::mpsc::unbounded();
+    application.on_open_urls(move |urls| {
+        let _ = url_tx.unbounded_send(urls);
+    });
+    application.run(move |cx: &mut App| {
         crate::prefs::init(cx);
         crate::theme::init(cx);
         crate::icons::init(cx);
         crate::keymap::init(cx); // also installs the menus
+        crate::updater::init(cx);
+        crate::settings::init(cx);
         register_app_actions(cx);
         crate::palette::init(cx); // the file index starts building now
         crate::search::saved::init(cx);
 
         window::open_main_window(start_location(), cx);
         cx.activate(true);
+        crate::workspace::external::listen(url_rx, |cx| window::open_main_window(None, cx), cx);
         smoke::run_if_requested(cx);
     });
 }
 
-/// The folder to show at launch: a folder given on the command line, else
-/// the home folder. (Session restore will take over here.)
-fn start_location() -> TabLocation {
-    let from_args = std::env::args_os()
+/// A folder given on the command line, opened in a tab next to the
+/// restored session (spec 11).
+fn start_location() -> Option<TabLocation> {
+    std::env::args_os()
         .nth(1)
         .map(PathBuf::from)
-        .filter(|p| p.is_dir());
-    TabLocation::Local(from_args.unwrap_or_else(nf_core::places::home_dir))
+        .filter(|p| p.is_dir())
+        .map(TabLocation::Local)
 }
 
 fn register_app_actions(cx: &mut App) {
@@ -51,15 +59,7 @@ fn register_app_actions(cx: &mut App) {
     cx.on_action(|_: &app_actions::Hide, cx| cx.hide());
     cx.on_action(|_: &app_actions::HideOthers, cx| cx.hide_other_apps());
     cx.on_action(|_: &app_actions::ShowAll, cx| cx.unhide_other_apps());
-    // Without a window (all closed), reopen one for window-level commands.
-    cx.on_action(|_: &app_actions::About, cx| {
-        if cx.windows().is_empty() {
-            window::open_main_window(start_location(), cx);
-        }
-    });
-    cx.on_action(|_: &app_actions::OpenSettings, cx| {
-        if cx.windows().is_empty() {
-            window::open_main_window(start_location(), cx);
-        }
-    });
+    // Outside a main window (Settings window, or no window at all).
+    cx.on_action(|_: &app_actions::About, cx| crate::workspace::about::show(cx));
+    cx.on_action(|_: &app_actions::OpenSettings, cx| crate::settings::open(cx));
 }

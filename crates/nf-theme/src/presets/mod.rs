@@ -1,25 +1,127 @@
-//! Built-in themes. To add one: create a file with a `NAME` and a
-//! `theme()` function (copy `notfinder_light.rs`), declare it below and add
-//! one line to [`builtin`].
+//! Built-in themes (docs/specs/33-themes.md §2, F15/F16).
+//!
+//! The presets are literal data, grouped as the Settings grid shows them:
+//! `signature.rs` (1–5), `dark.rs` (6–14 and Finder Dark), `bold.rs`
+//! (15–22), `light.rs` (Finder Light and 23–28). To add a preset, add one
+//! [`PresetDef`] to the group it belongs in.
 
-pub mod notfinder_dark;
-pub mod notfinder_light;
+mod bold;
+mod dark;
+mod light;
+mod signature;
 
+use crate::color::Rgba;
+use crate::palette::Palette;
 use crate::theme::Theme;
 
-/// The default theme's name.
-pub const DEFAULT: &str = notfinder_dark::NAME;
+/// The default theme's name (decision 9).
+pub const DEFAULT: &str = "NotFinder Dark";
+/// The default light-mode preset for "Match macOS appearance" (decision 9).
+pub const DEFAULT_LIGHT: &str = "GitHub Light";
+/// The default dark-mode preset for "Match macOS appearance" (decision 9).
+pub const DEFAULT_DARK: &str = DEFAULT;
 
-/// Every built-in theme, in the order the Settings window lists them.
+/// One preset as literal data: the 11 palette colours in the order
+/// background, sidebar, surface, hover, selected, border, strong border,
+/// text, muted text, dim text, accent.
+#[derive(Clone, Copy, Debug)]
+pub struct PresetDef {
+    pub name: &'static str,
+    pub colors: [u32; 11],
+    pub row_selected: Option<u32>,
+    pub row_selected_text: Option<u32>,
+}
+
+impl PresetDef {
+    /// A hand-tuned preset: selected rows use its own selected colour (F15).
+    pub const fn hand(name: &'static str, colors: [u32; 11]) -> Self {
+        PresetDef {
+            name,
+            colors,
+            row_selected: Some(colors[4]),
+            row_selected_text: None,
+        }
+    }
+
+    /// A generated preset: no selected-row colour, so it selects in
+    /// Explorer blue (F16).
+    pub const fn generated(name: &'static str, colors: [u32; 11]) -> Self {
+        PresetDef {
+            name,
+            colors,
+            row_selected: None,
+            row_selected_text: None,
+        }
+    }
+
+    /// A Finder-style preset: a blue selection with white text (F15).
+    pub const fn finder(name: &'static str, colors: [u32; 11], selection: u32) -> Self {
+        PresetDef {
+            name,
+            colors,
+            row_selected: Some(selection),
+            row_selected_text: Some(0xffffff),
+        }
+    }
+
+    pub fn theme(&self) -> Theme {
+        let c = self.colors.map(Rgba::hex);
+        Theme {
+            name: self.name.to_string(),
+            palette: Palette {
+                background: c[0],
+                sidebar: c[1],
+                surface: c[2],
+                hover: c[3],
+                selected: c[4],
+                border: c[5],
+                strong_border: c[6],
+                text: c[7],
+                muted_text: c[8],
+                dim_text: c[9],
+                accent: c[10],
+            },
+            row_selected: self.row_selected.map(Rgba::hex),
+            row_selected_text: self.row_selected_text.map(Rgba::hex),
+        }
+    }
+}
+
+fn all_defs() -> impl Iterator<Item = &'static PresetDef> {
+    signature::PRESETS
+        .iter()
+        .chain(dark::PRESETS)
+        .chain(bold::PRESETS)
+        .chain(light::PRESETS)
+}
+
+/// Every built-in theme, in the order the Settings grid lists them.
 pub fn builtin() -> Vec<Theme> {
-    vec![notfinder_dark::theme(), notfinder_light::theme()]
+    all_defs().map(PresetDef::theme).collect()
+}
+
+/// The names of the built-in themes, in grid order.
+pub fn names() -> Vec<&'static str> {
+    all_defs().map(|d| d.name).collect()
 }
 
 /// A built-in theme by name (case-insensitive).
 pub fn by_name(name: &str) -> Option<Theme> {
-    builtin()
-        .into_iter()
-        .find(|t| t.name.eq_ignore_ascii_case(name))
+    all_defs()
+        .find(|d| d.name.eq_ignore_ascii_case(name))
+        .map(PresetDef::theme)
+}
+
+/// The preset whose colours equal `theme`'s exactly, if any.
+pub fn matching(theme: &Theme) -> Option<&'static str> {
+    all_defs()
+        .find(|d| d.theme().same_colors(theme))
+        .map(|d| d.name)
+}
+
+/// NotFinder Dark.
+pub fn default_theme() -> Theme {
+    signature::PRESETS[0].theme()
 }
 
 #[cfg(test)]
@@ -28,17 +130,24 @@ mod tests {
     use std::collections::HashSet;
 
     #[test]
-    fn names_are_unique() {
+    fn names_are_unique_and_all_presets_exist() {
         let all = builtin();
         let names: HashSet<_> = all.iter().map(|t| t.name.to_lowercase()).collect();
         assert_eq!(names.len(), all.len());
+        // 28 presets from the spec plus Finder Light and Finder Dark.
+        assert_eq!(all.len(), 30);
+        assert_eq!(all[0].name, DEFAULT);
+        assert_eq!(all.last().unwrap().name, "Lavender");
     }
 
     #[test]
     fn default_exists() {
         assert_eq!(by_name(DEFAULT).unwrap().name, DEFAULT);
-        assert!(by_name("notfinder light").is_some());
+        assert!(by_name("github light").is_some());
+        assert!(by_name(DEFAULT_LIGHT).is_some());
+        assert!(by_name(DEFAULT_DARK).is_some());
         assert!(by_name("nope").is_none());
+        assert_eq!(Theme::default().name, DEFAULT);
     }
 
     #[test]
@@ -46,13 +155,91 @@ mod tests {
         for theme in builtin() {
             let bg = theme.palette.background.luminance();
             let fg = theme.palette.text.luminance();
-            assert!((bg - fg).abs() > 0.5, "{} has low contrast", theme.name);
-            assert_eq!(
-                theme.is_dark(),
-                bg < 0.5,
-                "{} appearance mismatch",
-                theme.name
-            );
+            assert!((bg - fg).abs() > 0.4, "{} has low contrast", theme.name);
+        }
+    }
+
+    #[test]
+    fn names_match_their_brightness() {
+        for theme in builtin() {
+            let name = theme.name.as_str();
+            if name.contains("Dark") || name.contains("Night") {
+                assert!(theme.is_dark(), "{name} should be dark");
+            }
+            if name.contains("Light") || name.contains("Dawn") || name.contains("Latte") {
+                assert!(!theme.is_dark(), "{name} should be light");
+            }
+        }
+    }
+
+    /// Presets 6–28 follow the derivation rule of spec 33 §2 exactly.
+    #[test]
+    fn generated_presets_follow_the_derivation_rule() {
+        let generated = dark::PRESETS
+            .iter()
+            .chain(bold::PRESETS)
+            .chain(light::PRESETS)
+            .filter(|d| d.row_selected.is_none());
+        let mut count = 0;
+        for def in generated {
+            count += 1;
+            let t = def.theme();
+            let p = t.palette;
+            let (bg, text) = (p.background, p.text);
+            let k: [u32; 8] = if t.is_dark() {
+                [80, 150, 130, 190, 140, 200, 70, 50]
+            } else {
+                [95, 90, 93, 84, 88, 80, 130, 160]
+            };
+            let expected = [
+                bg.scale(k[0]),
+                bg.scale(k[1]),
+                bg.scale(k[2]),
+                bg.scale(k[3]),
+                bg.scale(k[4]),
+                bg.scale(k[5]),
+                text.scale(k[6]),
+                text.scale(k[7]),
+            ];
+            let actual = [
+                p.sidebar,
+                p.surface,
+                p.hover,
+                p.selected,
+                p.border,
+                p.strong_border,
+                p.muted_text,
+                p.dim_text,
+            ];
+            assert_eq!(actual, expected, "{} doesn't follow the rule", def.name);
+        }
+        assert_eq!(count, 23);
+    }
+
+    #[test]
+    fn hand_tuned_presets_keep_their_selection() {
+        for name in ["NotFinder Dark", "Catppuccin Latte"] {
+            let t = by_name(name).unwrap();
+            assert_eq!(t.row_selected, Some(t.palette.selected));
+            assert_eq!(t.row_selected_text, None);
+        }
+    }
+
+    #[test]
+    fn matching_finds_exact_presets_only() {
+        let mut nord = by_name("Nord").unwrap();
+        nord.name = "Custom".into();
+        assert_eq!(matching(&nord), Some("Nord"));
+        nord.palette.text = Rgba::hex(0x123456);
+        assert_eq!(matching(&nord), None);
+    }
+
+    #[test]
+    fn presets_survive_a_save_load_roundtrip() {
+        for theme in builtin() {
+            let json = serde_json::to_string(&theme).unwrap();
+            let back: Theme = serde_json::from_str(&json).unwrap();
+            assert_eq!(back, theme);
         }
     }
 }

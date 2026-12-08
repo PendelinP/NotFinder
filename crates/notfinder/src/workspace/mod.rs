@@ -11,12 +11,16 @@
 //! * Right-hand panel (inspector / preview): [`Workspace::set_right_panel`].
 //! * Banners: `crate::notices::{show, show_sticky, show_error}`.
 
-mod about;
+pub mod about;
 mod actions;
+mod chrome;
+pub mod external;
 mod go_to_folder;
 mod layout;
 pub mod overlays;
+mod panes;
 pub mod session;
+mod settings_tab;
 
 use gpui::{AnyView, AppContext, Context, Entity, FocusHandle, Focusable, Subscription, Window};
 
@@ -37,6 +41,8 @@ pub struct Workspace {
     right_panel: Option<AnyView>,
     focus_handle: FocusHandle,
     _subscriptions: Vec<Subscription>,
+    /// Split canvas, terminal bar, session saver (`chrome.rs`).
+    chrome: chrome::ChromeState,
 }
 
 impl Focusable for Workspace {
@@ -46,7 +52,9 @@ impl Focusable for Workspace {
 }
 
 impl Workspace {
-    pub fn new(location: TabLocation, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    /// The main window's workspace: the saved session, plus `location` (a
+    /// folder handed over at launch) in a new tab.
+    pub fn new(location: Option<TabLocation>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let notices = cx.new(|_| Notices::default());
         cx.set_global(NoticesGlobal(notices.downgrade()));
         let sidebar = cx.new(Sidebar::new);
@@ -62,18 +70,17 @@ impl Workspace {
             right_panel: None,
             focus_handle: cx.focus_handle(),
             _subscriptions: vec![sidebar_events],
+            chrome: chrome::ChromeState::new(window, cx),
         };
-        let pane = cx.new(|cx| Pane::new(location, window, cx));
-        workspace.add_pane(pane, window, cx);
+        workspace.restore_session(location, window, cx);
         workspace
     }
 
     /// Add a pane to the canvas (split panes add a second one) and make it
     /// active.
+    #[allow(dead_code)]
     pub fn add_pane(&mut self, pane: Entity<Pane>, window: &mut Window, cx: &mut Context<Self>) {
-        self._subscriptions
-            .push(cx.subscribe_in(&pane, window, Self::on_pane_event));
-        self.panes.push(pane);
+        self.insert_pane(self.panes.len(), pane, window, cx);
         self.activate_pane(self.panes.len() - 1, window, cx);
     }
 
@@ -97,6 +104,10 @@ impl Workspace {
         self.active_pane().read(cx).active_listing(cx)
     }
 
+    pub fn sidebar(&self) -> &Entity<Sidebar> {
+        &self.sidebar
+    }
+
     /// Show a view right of the panes (inspector / preview), or remove it.
     #[allow(dead_code)] // the inspector uses this
     pub fn set_right_panel(&mut self, panel: Option<AnyView>, cx: &mut Context<Self>) {
@@ -115,6 +126,7 @@ impl Workspace {
         self.status_bar
             .update(cx, |s, cx| s.set_listing(listing, cx));
         window.set_window_title(&location.title(&crate::sidebar::boot_volume_name(cx)));
+        self.sync_chrome(cx);
         cx.notify();
     }
 
@@ -177,6 +189,18 @@ impl Workspace {
                 })
                 .detach();
             }
+            SidebarEvent::ContextMenu { position, target } => {
+                // The context-menu widget shows
+                // `crate::sidebar::menus::entries(target, cx)` here at `position`.
+                log::debug!("sidebar menu requested at {position:?} for {target:?}");
+            }
+            SidebarEvent::Eject { name, path } => crate::sidebar::eject::eject(
+                name.clone(),
+                path.clone(),
+                &self.panes,
+                &self.sidebar,
+                cx,
+            ),
         }
     }
 
@@ -202,6 +226,7 @@ impl Workspace {
                 // The context-menu module builds menus here (spec 21).
                 log::debug!("context menu requested at {position:?} for {item:?}");
             }
+            other => self.on_chrome_pane_event(pane, other, window, cx),
         }
     }
 }

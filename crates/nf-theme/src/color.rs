@@ -69,6 +69,67 @@ impl Rgba {
         0.2126 * r + 0.7152 * g + 0.0722 * b
     }
 
+    /// Perceived brightness on 0–255 channels: (299·R + 587·G + 114·B) / 1000
+    /// (docs/specs/40-extended-features.md F16). Alpha is ignored.
+    pub fn brightness(self) -> f32 {
+        (299.0 * self.r as f32 + 587.0 * self.g as f32 + 114.0 * self.b as f32) / 1000.0
+    }
+
+    /// The one "is this dark?" rule used everywhere (F16, F24, code
+    /// highlighting): perceived brightness below 128.
+    pub fn is_dark(self) -> bool {
+        self.brightness() < 128.0
+    }
+
+    /// Multiply R, G and B by `percent` / 100, rounding down and clamping to
+    /// 255 (the preset derivation rule of docs/specs/33-themes.md §2).
+    pub fn scale(self, percent: u32) -> Self {
+        let s = |c: u8| (c as u32 * percent / 100).min(255) as u8;
+        Rgba {
+            r: s(self.r),
+            g: s(self.g),
+            b: s(self.b),
+            a: self.a,
+        }
+    }
+
+    /// An opaque color from hue (degrees), saturation and lightness (0–1),
+    /// each channel rounded.
+    pub fn from_hsl(hue: f32, saturation: f32, lightness: f32) -> Self {
+        let h = hue.rem_euclid(360.0) / 360.0;
+        let (s, l) = (saturation.clamp(0.0, 1.0), lightness.clamp(0.0, 1.0));
+        let channel = |t: f32| -> u8 {
+            let q = if l < 0.5 {
+                l * (1.0 + s)
+            } else {
+                l + s - l * s
+            };
+            let p = 2.0 * l - q;
+            let t = t.rem_euclid(1.0);
+            let v = if t < 1.0 / 6.0 {
+                p + (q - p) * 6.0 * t
+            } else if t < 0.5 {
+                q
+            } else if t < 2.0 / 3.0 {
+                p + (q - p) * (2.0 / 3.0 - t) * 6.0
+            } else {
+                p
+            };
+            (v * 255.0).round().clamp(0.0, 255.0) as u8
+        };
+        Rgba {
+            r: channel(h + 1.0 / 3.0),
+            g: channel(h),
+            b: channel(h - 1.0 / 3.0),
+            a: 0xff,
+        }
+    }
+
+    /// The same color, fully opaque.
+    pub fn opaque(self) -> Self {
+        Rgba { a: 0xff, ..self }
+    }
+
     /// `#rrggbb`, or `#rrggbbaa` when not opaque.
     pub fn to_hex(self) -> String {
         if self.a == 0xff {
@@ -165,6 +226,30 @@ mod tests {
         assert_eq!(json, "\"#ff0000\"");
         let back: Rgba = serde_json::from_str("\"#00ff0080\"").unwrap();
         assert_eq!(back, Rgba::hexa(0x00ff0080));
+    }
+
+    #[test]
+    fn brightness_rule() {
+        assert!(Rgba::hex(0x1e1e22).is_dark());
+        assert!(!Rgba::hex(0xffffff).is_dark());
+        // 299·128 + 587·128 + 114·128 = 128 000 → exactly 128: light.
+        assert!(!Rgba::hex(0x808080).is_dark());
+        assert!(Rgba::hex(0x7f7f7f).is_dark());
+    }
+
+    #[test]
+    fn scaling_rounds_down_and_clamps() {
+        assert_eq!(Rgba::hex(0x282a36).scale(80), Rgba::hex(0x20212b));
+        assert_eq!(Rgba::hex(0xf8f8f2).scale(70), Rgba::hex(0xadada9));
+        assert_eq!(Rgba::hex(0xc8c8c8).scale(160), Rgba::hex(0xffffff));
+    }
+
+    #[test]
+    fn hsl() {
+        assert_eq!(Rgba::from_hsl(0.0, 1.0, 0.5), Rgba::hex(0xff0000));
+        assert_eq!(Rgba::from_hsl(120.0, 1.0, 0.5), Rgba::hex(0x00ff00));
+        assert_eq!(Rgba::from_hsl(240.0, 1.0, 0.25), Rgba::hex(0x000080));
+        assert_eq!(Rgba::from_hsl(0.0, 0.0, 1.0), Rgba::hex(0xffffff));
     }
 
     #[test]

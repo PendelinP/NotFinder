@@ -24,6 +24,7 @@ mod results;
 mod scrollbar;
 pub mod selection;
 mod states;
+pub mod swipe;
 pub mod view_mode;
 
 use std::sync::Arc;

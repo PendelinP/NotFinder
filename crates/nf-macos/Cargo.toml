@@ -15,3 +15,6 @@ objc2.workspace = true
 block2.workspace = true
 objc2-foundation = { workspace = true, features = ["NSString", "NSData", "NSURL", "NSArray", "NSError", "NSValue", "NSDictionary", "NSFileManager"] }
 objc2-app-kit = { workspace = true, features = ["NSWorkspace", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSGraphics", "NSGraphicsContext", "NSApplication", "NSPasteboard", "NSResponder", "NSView", "NSEvent"] }
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -9,11 +9,13 @@ mod explorer;
 mod listing;
 mod palette;
 mod sidebar;
+mod terminal;
 
 pub use explorer::ExplorerPrefs;
 pub use listing::ListingPrefs;
 pub use palette::PalettePrefs;
 pub use sidebar::SidebarPrefs;
+pub use terminal::TerminalPrefs;
 
 use gpui::{App, Global};
 use serde::{Deserialize, Serialize};
@@ -30,6 +32,8 @@ pub struct Prefs {
     pub sidebar: SidebarPrefs,
     /// General › Command Palette.
     pub palette: PalettePrefs,
+    /// General › Terminal mode and Terminal history.
+    pub terminal: TerminalPrefs,
 }
 
 impl Prefs {

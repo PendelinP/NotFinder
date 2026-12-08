@@ -11,11 +11,17 @@ use crate::workspace::Workspace;
 const DEFAULT_SIZE: (f32, f32) = (1100.0, 720.0);
 const MIN_SIZE: (f32, f32) = (640.0, 400.0);
 
-/// Open the main window showing `location`.
-pub fn open_main_window(location: TabLocation, cx: &mut App) {
+/// Open the main window with the saved session (spec 11), plus `location`
+/// in a new tab if given.
+pub fn open_main_window(location: impl Into<Option<TabLocation>>, cx: &mut App) {
+    let location = location.into();
     let bounds = Bounds::centered(None, size(px(DEFAULT_SIZE.0), px(DEFAULT_SIZE.1)), cx);
+    // The saved frame when it still fits on its display (spec 10).
+    let (window_bounds, display_id) = crate::workspace::session::initial_window(cx)
+        .unwrap_or((WindowBounds::Windowed(bounds), None));
     let options = WindowOptions {
-        window_bounds: Some(WindowBounds::Windowed(bounds)),
+        window_bounds: Some(window_bounds),
+        display_id,
         titlebar: Some(TitlebarOptions {
             title: Some("NotFinder".into()),
             appears_transparent: true,

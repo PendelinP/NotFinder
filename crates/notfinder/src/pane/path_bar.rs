@@ -1,12 +1,15 @@
-//! The path bar under the tab strip (spec 14 "Path bar"): back/forward,
-//! a breadcrumb of the current folder, and the pane toolbar on the right.
+//! The path bar under the tab strip (spec 14 "Path bar", "Breadcrumb"):
+//! back/forward, the breadcrumb (or the path editor while editing), and
+//! the pane toolbar on the right. Right-click anywhere opens the path bar
+//! menu.
 
 use gpui::{
-    div, prelude::*, px, Context, IntoElement, ParentElement, SharedString, Styled, Window,
+    div, prelude::*, px, Context, IntoElement, MouseButton, MouseDownEvent, ParentElement,
+    SharedString, Styled, Window,
 };
 
 use super::location::TabLocation;
-use super::tab::Tab;
+use super::tab::{Tab, TabEvent};
 use crate::theme::ActiveTheme;
 use crate::ui::{icon_button, tooltip};
 
@@ -18,8 +21,33 @@ pub(super) fn render(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> i
     let forward = icon_button("path-forward", "›", tab.can_go_forward(), cx)
         .tooltip(tooltip("Forward"))
         .on_click(cx.listener(|tab, _, _, cx| tab.go_forward(cx)));
+    let middle = match &tab.path_editor {
+        Some(editor) => {
+            let border = if editor.invalid {
+                theme.error
+            } else {
+                theme.accent
+            };
+            div()
+                .flex_1()
+                .min_w_0()
+                .h(px(22.))
+                .px(px(8.))
+                .flex()
+                .items_center()
+                .rounded(px(5.))
+                .bg(theme.surface)
+                .border_1()
+                .border_color(border)
+                .text_size(px(13.))
+                .child(editor.input.clone())
+                .into_any_element()
+        }
+        None => breadcrumb(tab, window, cx).into_any_element(),
+    };
 
     div()
+        .id("path-bar")
         .flex_none()
         .w_full()
         .flex()
@@ -31,65 +59,117 @@ pub(super) fn render(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> i
         .bg(theme.background)
         .border_b_1()
         .border_color(theme.border)
+        .on_mouse_down(
+            MouseButton::Right,
+            cx.listener(|_, event: &MouseDownEvent, _, cx| {
+                cx.stop_propagation();
+                cx.emit(TabEvent::PathBarMenu {
+                    position: event.position,
+                });
+            }),
+        )
         .child(back)
         .child(forward)
-        .child(breadcrumb(tab, cx))
+        .child(middle)
         .child(super::toolbar::render(tab, window, cx))
 }
 
-/// Segments from the disk root to the current folder; click to go there.
-fn breadcrumb(tab: &Tab, cx: &mut Context<Tab>) -> impl IntoElement {
+/// Segments from the disk root to the deepest folder visited along the
+/// current path; the ones after the current folder (the forward tail) are
+/// dim. Click a segment to go there, the current one for its actions, the
+/// empty space after the last one to edit the path.
+fn breadcrumb(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> impl IntoElement {
     let theme = cx.theme().clone();
-    let segments = segments(tab.location(), &crate::sidebar::boot_volume_name(cx));
-    let last = segments.len().saturating_sub(1);
+    let boot = crate::sidebar::boot_volume_name(cx);
+    let current = current_index(tab.location());
+    let segments = segments(&tab.deepest, &boot);
     let hover = theme.hover;
+    let is_local = tab.location().local_path().is_some();
+    let children = segments
+        .into_iter()
+        .enumerate()
+        .flat_map(|(i, (label, location))| {
+            let separator = (i > 0).then(|| {
+                div()
+                    .flex_none()
+                    .px(px(2.))
+                    .text_color(theme.text_dim)
+                    .child("/")
+            });
+            let color = match i.cmp(&current) {
+                std::cmp::Ordering::Less => theme.text_muted,
+                std::cmp::Ordering::Equal => theme.text,
+                std::cmp::Ordering::Greater => theme.text_dim,
+            };
+            let text_hover = theme.text;
+            let segment = div()
+                .id(("crumb", i))
+                .flex_none()
+                .h(px(20.))
+                .px(px(4.))
+                .flex()
+                .items_center()
+                .rounded(px(4.))
+                .whitespace_nowrap()
+                .text_color(color)
+                .cursor_pointer()
+                .hover(move |s| s.bg(hover).text_color(text_hover))
+                .child(label);
+            let segment = if i == current {
+                segment
+                    .when(is_local, |d| d.tooltip(tooltip("Actions for this folder…")))
+                    .on_click(cx.listener(move |tab, event: &gpui::ClickEvent, _, cx| {
+                        if tab.location().local_path().is_some() {
+                            cx.emit(TabEvent::FolderActions {
+                                position: event.position(),
+                            });
+                        }
+                    }))
+            } else {
+                segment.on_click(cx.listener(move |tab, _, _, cx| {
+                    tab.navigate(location.clone(), None, cx);
+                }))
+            };
+            [
+                separator.map(|s| s.into_any_element()),
+                Some(segment.into_any_element()),
+            ]
+            .into_iter()
+            .flatten()
+        })
+        .collect::<Vec<_>>();
+    tab.apply_crumb_reveal();
+    if tab.crumb_reveal_frames.get() > 0 {
+        window.request_animation_frame();
+    }
     div()
         .id("breadcrumb")
         .flex_1()
         .min_w_0()
+        .h(px(22.))
         .flex()
         .flex_row()
         .items_center()
         .overflow_x_scroll()
+        .track_scroll(&tab.breadcrumb_scroll)
         .text_size(px(13.))
-        .children(
-            segments
-                .into_iter()
-                .enumerate()
-                .flat_map(move |(i, (label, location))| {
-                    let separator =
-                        (i > 0).then(|| div().px(px(2.)).text_color(theme.text_dim).child("/"));
-                    let is_current = i == last;
-                    let segment = div()
-                        .id(("crumb", i))
-                        .flex_none()
-                        .h(px(20.))
-                        .px(px(4.))
-                        .flex()
-                        .items_center()
-                        .rounded(px(4.))
-                        .whitespace_nowrap()
-                        .text_color(if is_current {
-                            theme.text
-                        } else {
-                            theme.text_muted
-                        })
-                        .hover(move |s| s.bg(hover))
-                        .child(label)
-                        .when(!is_current, |d| {
-                            d.cursor_pointer()
-                                .on_click(cx.listener(move |tab, _, _, cx| {
-                                    tab.navigate(location.clone(), None, cx);
-                                }))
-                        });
-                    [
-                        separator.map(|s| s.into_any_element()),
-                        Some(segment.into_any_element()),
-                    ]
-                    .into_iter()
-                    .flatten()
-                }),
+        .children(children)
+        .child(
+            div()
+                .id("breadcrumb-empty")
+                .flex_1()
+                .min_w(px(24.))
+                .h_full()
+                .cursor_text()
+                .on_click(cx.listener(|tab, _, window, cx| {
+                    tab.edit_path(window, cx);
+                })),
         )
+}
+
+/// Index of the current folder's segment: the number of its ancestors.
+fn current_index(location: &TabLocation) -> usize {
+    std::iter::successors(location.parent(), |l| l.parent()).count()
 }
 
 /// Labels and locations of the breadcrumb, root first.
@@ -110,6 +190,24 @@ fn segments(location: &TabLocation, boot_name: &str) -> Vec<(SharedString, TabLo
     out
 }
 
+impl Tab {
+    /// Scroll the breadcrumb so the current folder's segment is in view
+    /// (during the next frames: a new path is laid out first).
+    pub(super) fn reveal_current_crumb(&self) {
+        self.crumb_reveal_frames.set(2);
+    }
+
+    fn apply_crumb_reveal(&self) {
+        let frames = self.crumb_reveal_frames.get();
+        if frames > 0 {
+            self.crumb_reveal_frames.set(frames - 1);
+            // Segments and separators alternate: segment `i` is child `2 i`.
+            let index = current_index(self.location());
+            self.breadcrumb_scroll.scroll_to_item(index * 2);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -120,5 +218,7 @@ mod tests {
         let labels: Vec<_> = segs.iter().map(|(l, _)| l.to_string()).collect();
         assert_eq!(labels, vec!["Macintosh HD", "Users", "me", "Docs"]);
         assert_eq!(segs[1].1, TabLocation::local("/Users"));
+        assert_eq!(current_index(&TabLocation::local("/Users/me")), 2);
+        assert_eq!(current_index(&TabLocation::local("/")), 0);
     }
 }

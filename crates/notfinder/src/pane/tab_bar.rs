@@ -1,9 +1,15 @@
 //! The 30 px tab strip (spec 11 "Tab strip"): chips up to 180 px wide that
-//! shrink to 80 px and then scroll, each with a close button, and a + button.
+//! shrink to 80 px and then scroll, each with a close button, and a +
+//! button. Chips can be dragged to reorder them, onto the other pane's
+//! strip, or to the split zone; right-click opens the tab menu.
 
-use gpui::{div, prelude::*, px, Context, IntoElement, MouseButton, ParentElement, Styled, Window};
+use gpui::{
+    div, prelude::*, px, Context, IntoElement, MouseButton, MouseDownEvent, ParentElement, Styled,
+    Window,
+};
 
-use super::Pane;
+use super::split::{TabDrag, TabDragChip};
+use super::{Pane, PaneEvent};
 use crate::theme::ActiveTheme;
 
 pub(super) fn render(
@@ -13,6 +19,7 @@ pub(super) fn render(
 ) -> impl IntoElement {
     let theme = cx.theme().clone();
     let boot = crate::sidebar::boot_volume_name(cx);
+    let pane_id = cx.entity_id();
     let chips = pane.tabs().enumerate().map(|(index, tab)| {
         let title = tab.read(cx).location().title(&boot);
         let active = index == pane.active;
@@ -25,7 +32,13 @@ pub(super) fn render(
             (None, theme.tab_text)
         };
         let (hover, pressed, dim) = (theme.tab_hover, theme.pressed, theme.text_dim);
+        let drop_tint = theme.accent.opacity(0.2);
         let close_hover = theme.text;
+        let drag = TabDrag {
+            pane: pane_id,
+            index,
+            title: title.clone().into(),
+        };
         div()
             .id(("tab-chip", index))
             .flex_shrink()
@@ -60,15 +73,38 @@ pub(super) fn render(
                     .hover(move |s| s.bg(hover).text_color(close_hover))
                     .child("×")
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                    .on_click(cx.listener(move |pane, _, window, cx| {
+                    .on_click(cx.listener(move |_, _, _, cx| {
                         cx.stop_propagation();
-                        pane.close_tab(index, window, cx);
+                        cx.emit(PaneEvent::CloseTabRequested { index });
                     })),
             )
             .on_click(cx.listener(move |pane, _, window, cx| pane.activate(index, window, cx)))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |_, event: &MouseDownEvent, _, cx| {
+                    cx.stop_propagation();
+                    cx.emit(PaneEvent::TabMenu {
+                        position: event.position,
+                        index,
+                    });
+                }),
+            )
+            .on_drag(drag, |drag: &TabDrag, _offset, _window, cx| {
+                cx.new(|_| TabDragChip {
+                    title: drag.title.clone(),
+                })
+            })
+            .drag_over::<TabDrag>(move |style, _, _, _| style.bg(drop_tint))
+            .on_drop(cx.listener(move |_, drag: &TabDrag, _, cx| {
+                cx.emit(PaneEvent::TabDropped {
+                    drag: drag.clone(),
+                    index: Some(index),
+                });
+            }))
     });
 
     let plus_hover = theme.hover;
+    let strip_drop = theme.hover;
     div()
         .id("tab-strip")
         .flex_none()
@@ -83,6 +119,13 @@ pub(super) fn render(
         .border_b_1()
         .border_color(theme.border)
         .overflow_x_scroll()
+        .drag_over::<TabDrag>(move |style, _, _, _| style.bg(strip_drop))
+        .on_drop(cx.listener(|_, drag: &TabDrag, _, cx| {
+            cx.emit(PaneEvent::TabDropped {
+                drag: drag.clone(),
+                index: None,
+            });
+        }))
         .children(chips)
         .child(
             div()
