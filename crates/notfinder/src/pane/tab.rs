@@ -289,6 +289,11 @@ impl Tab {
         }
     }
 
+    /// Whether there is an enclosing folder to go up to.
+    pub fn can_go_to_parent(&self) -> bool {
+        self.location.parent().is_some()
+    }
+
     /// Enclosing folder, then select the folder you came from.
     pub fn go_to_parent(&mut self, cx: &mut Context<Self>) {
         if let Some(parent) = self.location.parent() {

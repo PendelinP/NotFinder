@@ -63,6 +63,7 @@ defectors 👋) right where Explorer left them:
 | Replace / Skip / Keep both | A **conflict dialog** for every taken name. Replacing never destroys anything: the old file goes to the Trash and one ⌘Z brings it back. |
 | Free space shown on the drive | **Free and total space** in the status bar at a drive's root, and the folder's size everywhere else. |
 | The address bar | The **full path in the title strip**: one click copies it. |
+| The Up arrow next to Back and Forward | An **Up button** in the path bar that goes to the enclosing folder and selects the one you came from. |
 | The blue selection | **Windows-blue row selection** in every theme that doesn't bring its own. |
 
 <p align="center">

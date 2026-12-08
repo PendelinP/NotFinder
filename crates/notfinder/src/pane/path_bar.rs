@@ -1,5 +1,5 @@
 //! The path bar under the tab strip (spec 14 "Path bar", "Breadcrumb"):
-//! back/forward, the breadcrumb (or the path editor while editing), and
+//! back/forward/up, the breadcrumb (or the path editor while editing), and
 //! the pane toolbar on the right. Right-click anywhere opens the path bar
 //! menu.
 
@@ -27,6 +27,9 @@ pub(super) fn render(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> i
     )
     .tooltip(tooltip("Forward"))
     .on_click(cx.listener(|tab, _, _, cx| tab.go_forward(cx)));
+    let up = icon_button("path-up", Glyph::ArrowUp, tab.can_go_to_parent(), cx)
+        .tooltip(tooltip(up_tooltip(tab, cx)))
+        .on_click(cx.listener(|tab, _, _, cx| tab.go_to_parent(cx)));
     let middle = match &tab.path_editor {
         Some(editor) => {
             let border = if editor.invalid {
@@ -75,6 +78,7 @@ pub(super) fn render(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> i
         )
         .child(back)
         .child(forward)
+        .child(up)
         .child(middle)
         .child(super::toolbar::render(tab, window, cx))
 }
@@ -83,6 +87,18 @@ pub(super) fn render(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> i
 /// current path; the ones after the current folder (the forward tail) are
 /// dim. Click a segment to go there, the current one for its actions, the
 /// empty space after the last one to edit the path.
+/// "Up to “Documents”", like Explorer's Up button; "Enclosing Folder" at
+/// the top, where the button is disabled.
+fn up_tooltip(tab: &Tab, cx: &Context<Tab>) -> SharedString {
+    match tab.location().parent() {
+        Some(parent) => {
+            let boot = crate::sidebar::boot_volume_name(cx);
+            format!("Up to “{}”", parent.title(&boot)).into()
+        }
+        None => "Enclosing Folder".into(),
+    }
+}
+
 fn breadcrumb(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> impl IntoElement {
     let theme = cx.theme().clone();
     let boot = crate::sidebar::boot_volume_name(cx);

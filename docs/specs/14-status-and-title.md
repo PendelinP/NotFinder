@@ -34,6 +34,11 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
   1. **Back** (‹) and **Forward** (›) arrows, 22 × 22 px, rounded. Enabled:
      primary text, hover background, clickable. Disabled (nothing in that
      direction of the tab's history): dim and inert.
+     Then **Up** (↑), the same size: goes to the enclosing folder and selects
+     the folder you came from, like "Enclosing folder" (⌘↑, ⌥↑ in the Windows
+     preset). Its tooltip names the target ("Up to “Documents”"). Disabled at
+     the top of a disk, a server or a phone, and in search results and
+     Settings.
   2. The **breadcrumb**, or the **path editor** while editing (both fill the
      available width and shrink first when the pane is narrow).
   3. The pane toolbar (spec 10).

@@ -25,6 +25,7 @@ pub enum Glyph {
     ChevronDown,
     ChevronLeft,
     ChevronRight,
+    ArrowUp,
 }
 
 macro_rules! icon {
@@ -37,7 +38,7 @@ macro_rules! icon {
 }
 
 impl Glyph {
-    pub const ALL: [Glyph; 12] = [
+    pub const ALL: [Glyph; 13] = [
         Glyph::NewFolder,
         Glyph::Share,
         Glyph::Trash,
@@ -50,6 +51,7 @@ impl Glyph {
         Glyph::ChevronDown,
         Glyph::ChevronLeft,
         Glyph::ChevronRight,
+        Glyph::ArrowUp,
     ];
 
     /// The asset path and the SVG source.
@@ -67,6 +69,7 @@ impl Glyph {
             Glyph::ChevronDown => icon!("chevron-down.svg"),
             Glyph::ChevronLeft => icon!("chevron-left.svg"),
             Glyph::ChevronRight => icon!("chevron-right.svg"),
+            Glyph::ArrowUp => icon!("arrow-up.svg"),
         }
     }
 
