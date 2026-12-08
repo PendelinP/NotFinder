@@ -325,7 +325,7 @@ impl Workspace {
                 Ok(path) => {
                     let name = nf_core::entry::display_name(&path);
                     let record = Record::new(new_label(std::slice::from_ref(&name))).created(&path);
-                    Ok((name, record))
+                    Ok((path, record))
                 }
                 Err(e) => Err(create::explain_failure(
                     kind,
@@ -337,11 +337,13 @@ impl Workspace {
         cx.spawn(async move |_, cx| {
             let result = task.await;
             cx.update(|cx| match result {
-                Ok((name, record)) => {
+                Ok((path, record)) => {
                     history::record(cx, record);
                     if let Some(listing) = listing {
+                        // In the listing, or in Column view in the column
+                        // that lists the folder (it re-lists by itself).
                         listing.update(cx, |l, cx| {
-                            l.rename_when_listed(name, cx);
+                            l.rename_path_when_listed(path, cx);
                             l.reload(cx);
                         });
                     }

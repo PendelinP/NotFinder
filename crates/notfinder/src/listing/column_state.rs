@@ -360,6 +360,8 @@ impl Listing {
                 self.views.columns.remember(path, entries);
                 // A folder whose column was open may have gone.
                 self.check_column_after(index + 1);
+                // A new folder or file waiting for its inline rename.
+                self.apply_pending_column_rename(cx);
             }
             Err(error) => {
                 column.state = ColumnLoad::Failed(error);

@@ -206,6 +206,7 @@ impl Listing {
         self.views.marquee.cancel();
         self.views.groups = None;
         self.views.hovered = None;
+        self.file_ops.pending_column_rename = None;
     }
 
     /// A row or cell was entered (`true`) or left by the pointer.
