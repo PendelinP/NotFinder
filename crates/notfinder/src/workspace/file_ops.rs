@@ -83,6 +83,17 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
             let at = window.mouse_position();
             share(&targets, (f32::from(at.x), f32::from(at.y)), window)
         }))
+        .on_action(cx.listener(|ws, _: &fa::ShowContextMenu, window, cx| {
+            let pane = ws.active_pane().clone();
+            let item = ws
+                .active_listing(cx)
+                .and_then(|l| l.read(cx).selection().focused());
+            let size = window.viewport_size();
+            let at = window.mouse_position();
+            let inside = at.x > gpui::px(0.) && at.y > gpui::px(0.) && at.x < size.width && at.y < size.height;
+            let at = if inside { at } else { gpui::point(gpui::px(260.), gpui::px(160.)) };
+            ws.show_file_menu(&pane, at, item, window, cx)
+        }))
         .on_action(cx.listener(|ws, action: &FileCommand, window, cx| {
             ws.run_command(action.clone(), window, cx)
         }))

@@ -43,6 +43,8 @@ actions!(
         RevealInFinder,
         /// The system share picker for the selection.
         Share,
+        /// The context menu of the selection, from the keyboard.
+        ShowContextMenu,
     ]
 );
 
@@ -129,5 +131,7 @@ pub fn key_actions() -> Vec<KeyAction> {
         KeyAction::new::<Redo>("file.redo", "Redo", c).mac(&["cmd-shift-z"]),
         KeyAction::new::<RevealInFinder>("file.reveal", "Reveal in Finder", c),
         KeyAction::new::<Share>("file.share", "Share…", c).mac(&["cmd-shift-s"]),
+        KeyAction::new::<ShowContextMenu>("file.context_menu", "Show the context menu", c)
+            .mac(&["shift-f10"]),
     ]
 }
