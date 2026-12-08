@@ -15,6 +15,7 @@ pub fn install(cx: &mut App) {
         view_menu(),
         go_menu(),
         window_menu(),
+        crate::settings::shortcuts::help_menu(),
     ]);
 }
 
@@ -97,6 +98,10 @@ fn view_menu() -> Menu {
                 "Show/Hide Information",
                 crate::actions::preview::ToggleInformation,
             ),
+            MenuItem::action(
+                "Show/Hide Terminal Bar",
+                crate::actions::chrome::ToggleTerminalBar,
+            ),
             MenuItem::separator(),
             MenuItem::action("Refresh", nav::Refresh),
         ],
@@ -132,6 +137,7 @@ fn window_menu() -> Menu {
             MenuItem::separator(),
             MenuItem::action("Show Next Tab", tabs::NextTab),
             MenuItem::action("Show Previous Tab", tabs::PreviousTab),
+            MenuItem::action("Move Tab to Split View", tabs::SplitRight),
         ],
     }
 }

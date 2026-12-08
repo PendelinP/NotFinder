@@ -134,3 +134,9 @@ DMG must contain `NotFinder.app` at its top level.
 
 **Settings/persistence**: only the dismissed version (see above). The build id
 is compiled in.
+
+*Implementation note:* the build id is read at compile time from
+`NOTFINDER_BUILD_ID` if set, else the first 7 characters of `GITHUB_SHA`
+(which GitHub Actions sets in every job, so the release workflow stamps it
+without changes), else "dev" (`updater::version::build_id`). Debug builds
+skip the automatic launch check unless `NF_UPDATE_CHECK=1`.

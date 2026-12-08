@@ -1,6 +1,11 @@
 //! Safe wrappers around macOS APIs. No UI code. See docs/ARCHITECTURE.md.
 
+pub mod about;
 pub mod bitmap;
+pub mod cloud_helper;
+pub mod default_handler;
+pub mod dock_icon;
+pub mod eject;
 pub mod icons;
 pub mod image_props;
 pub mod media;

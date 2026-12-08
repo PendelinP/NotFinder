@@ -18,6 +18,7 @@ mod mouse;
 mod scrollbar;
 pub mod selection;
 mod states;
+pub mod swipe;
 mod type_select;
 pub mod view_mode;
 

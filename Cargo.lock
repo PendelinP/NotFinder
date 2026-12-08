@@ -3493,6 +3493,7 @@ dependencies = [
  "objc2-image-io",
  "objc2-quick-look-thumbnailing",
  "objc2-quick-look-ui",
+ "tempfile",
 ]
 
 [[package]]
@@ -3610,6 +3611,7 @@ dependencies = [
  "futures",
  "gpui",
  "image",
+ "libc",
  "log",
  "nf-core",
  "nf-macos",

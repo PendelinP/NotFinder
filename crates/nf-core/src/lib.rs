@@ -4,6 +4,7 @@
 //! here must be unit-testable without a window.
 
 pub mod archive;
+pub mod cloud;
 pub mod dir_size;
 pub mod entry;
 pub mod format;
@@ -15,6 +16,7 @@ pub mod natural;
 pub mod places;
 pub mod sort;
 pub mod space;
+pub mod subfolders;
 pub mod vfs;
 pub mod volumes;
 pub mod watch;
