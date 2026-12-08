@@ -14,7 +14,9 @@ pub mod chrome;
 pub mod cloud;
 pub mod file_ops;
 pub mod help;
+pub mod listing;
 pub mod navigation;
+pub mod preview;
 pub mod search;
 pub mod selection;
 pub mod sidebar;
@@ -36,5 +38,6 @@ pub fn registry() -> Vec<KeyAction> {
     all.extend(view::key_actions());
     all.extend(help::key_actions());
     all.extend(chrome::key_actions());
+    all.extend(preview::key_actions());
     all
 }

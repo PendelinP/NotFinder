@@ -1,0 +1,400 @@
+//! The inspector: the right-hand panel with the focused item's header,
+//! preview and Information section (docs/specs/32-preview-and-inspector.md
+//! §1–2, spec 10 "Right panel").
+//!
+//! The workspace creates one per window and tells it which listing is
+//! active ([`Inspector::set_listing`]); from then on it follows that
+//! listing's focused item and shows or hides itself through
+//! `Workspace::set_right_panel`. Preview content lives in
+//! `preview::pane`, the Information rows in `preview::info`.
+
+use std::sync::Arc;
+
+use gpui::{
+    div, img, prelude::*, px, App, Context, CursorStyle, DragMoveEvent, Entity, FontWeight,
+    IntoElement, Render, SharedString, Subscription, WeakEntity, Window,
+};
+use nf_core::info::Fingerprint;
+use nf_core::vfs::Vfs;
+use nf_core::Entry;
+
+use crate::listing::{Listing, ListingEvent, ViewMode};
+use crate::pane::TabLocation;
+use crate::preview::info::InfoPanel;
+use crate::preview::pane::{PreviewPane, PreviewSubject};
+use crate::theme::ActiveTheme;
+use crate::workspace::session::{clamp_inspector_width, DEFAULT_INSPECTOR_WIDTH};
+use crate::workspace::Workspace;
+
+const PADDING: f32 = 16.0;
+const GRIP: f32 = 6.0;
+
+/// The focused item and where it lives.
+#[derive(Clone)]
+struct Subject {
+    entry: Entry,
+    remote: Option<Arc<dyn Vfs>>,
+}
+
+/// Payload of the grip drag.
+struct GripDrag;
+
+struct EmptyDragView;
+
+impl Render for EmptyDragView {
+    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+    }
+}
+
+pub struct Inspector {
+    workspace: WeakEntity<Workspace>,
+    listing: Option<Entity<Listing>>,
+    _listing_events: Option<Subscription>,
+    _globals: [Subscription; 2],
+    subject: Option<Subject>,
+    /// Whether the inspector is currently the workspace's right panel.
+    shown: bool,
+    /// Which parts are visible.
+    show_preview: bool,
+    show_info: bool,
+    /// Syntax highlighting data was loaded.
+    warmed_up: bool,
+    preview: Entity<PreviewPane>,
+    info: Entity<InfoPanel>,
+}
+
+/// Which parts of the inspector show (`(preview, information)`), or
+/// `None` if it is hidden (spec 32 §1): Preview or Information must be on
+/// and an item focused; Column view shows the preview as its last column,
+/// Gallery shows its own (only Information can show there); remote items
+/// have no Information (the header still shows).
+pub fn visible_parts(
+    prefs: &crate::prefs::InspectorPrefs,
+    has_focus: bool,
+    view_mode: ViewMode,
+    local: bool,
+) -> Option<(bool, bool)> {
+    let preview = prefs.preview && view_mode != ViewMode::Gallery;
+    let show = has_focus
+        && (preview || prefs.information)
+        && !(prefs.preview && view_mode == ViewMode::Columns);
+    show.then_some((preview, prefs.information && local))
+}
+
+impl Inspector {
+    pub fn new(workspace: WeakEntity<Workspace>, cx: &mut Context<Self>) -> Self {
+        let prefs = cx.observe_global::<crate::prefs::PrefsGlobal>(|this, cx| this.refresh(cx));
+        // The code-highlighting palette follows the theme.
+        let theme = cx.observe_global::<crate::theme::ThemeGlobal>(|this, cx| this.refresh(cx));
+        Inspector {
+            workspace,
+            listing: None,
+            _listing_events: None,
+            _globals: [prefs, theme],
+            subject: None,
+            shown: false,
+            show_preview: false,
+            show_info: false,
+            warmed_up: false,
+            preview: cx.new(PreviewPane::new),
+            info: cx.new(InfoPanel::new),
+        }
+    }
+
+    /// The width, kept by the workspace with the window session.
+    fn width(&self, cx: &App) -> f32 {
+        self.workspace
+            .upgrade()
+            .map(|ws| ws.read(cx).inspector_width())
+            .unwrap_or(DEFAULT_INSPECTOR_WIDTH)
+    }
+
+    fn set_width(&mut self, width: f32, cx: &mut Context<Self>) {
+        if let Some(ws) = self.workspace.upgrade() {
+            ws.update(cx, |ws, cx| ws.set_inspector_width(width, cx));
+        }
+        cx.notify();
+    }
+
+    /// Follow another listing (the active pane's active tab changed).
+    pub fn set_listing(&mut self, listing: Option<Entity<Listing>>, cx: &mut Context<Self>) {
+        if self.listing == listing {
+            self.refresh(cx);
+            return;
+        }
+        self._listing_events = listing.as_ref().map(|listing| {
+            cx.subscribe(listing, |this, _, event: &ListingEvent, cx| {
+                if matches!(event, ListingEvent::Changed) {
+                    this.refresh(cx);
+                }
+            })
+        });
+        self.listing = listing;
+        self.refresh(cx);
+    }
+
+    /// Recompute the subject and what is visible.
+    fn refresh(&mut self, cx: &mut Context<Self>) {
+        let prefs = crate::prefs::prefs(cx).inspector.clone();
+        let (subject, view_mode) = match &self.listing {
+            Some(listing) => {
+                let listing = listing.read(cx);
+                crate::preview::quicklook::follow(listing);
+                let remote = match listing.location() {
+                    TabLocation::Remote(remote) => Some(remote.vfs.clone()),
+                    _ => None,
+                };
+                let subject = listing.focused_entry().map(|entry| Subject {
+                    entry: entry.clone(),
+                    remote,
+                });
+                (subject, listing.view_mode())
+            }
+            None => (None, ViewMode::List),
+        };
+        let local = subject.as_ref().is_some_and(|s| s.remote.is_none());
+        let parts = visible_parts(&prefs, subject.is_some(), view_mode, local);
+        let show = parts.is_some();
+        (self.show_preview, self.show_info) = parts.unwrap_or_default();
+
+        self.subject = subject;
+        // Unchanged requests are ignored by the pane; settings that change
+        // the content (PDF page controls, theme) make a new one.
+        let preview_subject = self
+            .subject
+            .as_ref()
+            .filter(|_| self.show_preview)
+            .map(|s| PreviewSubject {
+                entry: s.entry.clone(),
+                remote: s.remote.clone(),
+            });
+        if preview_subject.is_some() && !self.warmed_up {
+            self.warmed_up = true;
+            crate::preview::warm_up(cx);
+        }
+        self.preview
+            .update(cx, |p, cx| p.set_subject(preview_subject, cx));
+        if !self.show_preview {
+            self.preview.read(cx).hide_player();
+        }
+        let info_subject = self.subject.as_ref().filter(|_| self.show_info).map(|s| {
+            (
+                s.entry.path.clone(),
+                Fingerprint::new(s.entry.size, s.entry.modified),
+            )
+        });
+        self.info
+            .update(cx, |i, cx| i.set_subject(info_subject, cx));
+        self.set_shown(show, cx);
+        cx.notify();
+    }
+
+    /// Become (or stop being) the workspace's right panel.
+    fn set_shown(&mut self, show: bool, cx: &mut Context<Self>) {
+        if self.shown == show {
+            return;
+        }
+        self.shown = show;
+        if !show {
+            self.preview.read(cx).hide_player();
+        }
+        let panel = show.then(|| cx.entity().into());
+        let workspace = self.workspace.clone();
+        // The workspace may be the one updating us right now.
+        cx.defer(move |cx| {
+            workspace
+                .update(cx, |ws, cx| ws.set_right_panel(panel, cx))
+                .ok();
+        });
+    }
+
+    /// ⌥↑ / ⌥↓.
+    pub fn scroll_preview(&mut self, delta: f32, cx: &mut Context<Self>) {
+        if self.shown && self.show_preview {
+            self.preview.update(cx, |p, cx| p.scroll_by(delta, cx));
+        }
+    }
+
+    /// ⌘= / ⌘− / ⌘0 (PDFs).
+    pub fn zoom_preview(&mut self, steps: isize, cx: &mut Context<Self>) {
+        if self.shown && self.show_preview {
+            self.preview.update(cx, |p, cx| p.zoom(steps, cx));
+        }
+    }
+
+    fn render_header(&self, subject: &Subject, cx: &mut App) -> impl IntoElement {
+        let theme = cx.theme().clone();
+        let entry = &subject.entry;
+        let icon = crate::icons::entry_icon_at(entry, subject.remote.is_none(), 36, cx);
+        let name: SharedString = if entry.path == std::path::Path::new("/") {
+            crate::sidebar::boot_volume_name(cx).into()
+        } else {
+            entry.name.clone().into()
+        };
+        let mut details = vec![entry.kind.to_string()];
+        if !entry.is_dir {
+            if let Some(size) = entry.size {
+                details.push(nf_core::format::format_size(size));
+            }
+        }
+        if let Some(modified) = entry.modified {
+            details.push(nf_core::format::format_date(modified));
+        }
+        div()
+            .flex_none()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(10.))
+            .child(
+                div()
+                    .flex_none()
+                    .size(px(36.))
+                    .children(icon.map(|i| img(i).size(px(36.)))),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .gap(px(2.))
+                    .child(
+                        div()
+                            .truncate()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(theme.text)
+                            .child(name),
+                    )
+                    .child(
+                        div()
+                            .truncate()
+                            .text_size(px(11.))
+                            .text_color(theme.text_dim)
+                            .child(SharedString::from(details.join(" · "))),
+                    ),
+            )
+    }
+
+    fn render_grip(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let accent = cx.theme().accent;
+        let dragging = cx.has_active_drag();
+        div()
+            .id("inspector-grip")
+            .absolute()
+            .top_0()
+            .bottom_0()
+            .left(px(-GRIP / 2.0 - 1.0))
+            .w(px(GRIP))
+            .cursor(CursorStyle::ResizeLeftRight)
+            .when(dragging, |d| d.bg(accent.opacity(0.6)))
+            .hover(move |s| s.bg(accent.opacity(0.35)))
+            .on_drag(GripDrag, |_, _, _, cx| cx.new(|_| EmptyDragView))
+            .on_click(cx.listener(|this, event: &gpui::ClickEvent, _, cx| {
+                if event.click_count() >= 2 {
+                    this.set_width(DEFAULT_INSPECTOR_WIDTH, cx);
+                }
+            }))
+    }
+}
+
+impl Render for Inspector {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let Some(subject) = self.subject.clone() else {
+            return div().into_any_element();
+        };
+        let overlay_open = self
+            .workspace
+            .upgrade()
+            .is_some_and(|ws| ws.read(cx).has_overlay());
+        let width = self.width(cx);
+        let content_width = width - 2.0 * PADDING;
+        self.preview
+            .update(cx, |p, cx| p.set_layout(content_width, !overlay_open, cx));
+        let header = self.render_header(&subject, cx);
+        let grip = self.render_grip(cx);
+        let preview = self.show_preview.then(|| {
+            div()
+                .flex_1()
+                .min_h(px(160.))
+                .w_full()
+                .child(self.preview.clone())
+        });
+        let info = self.show_info.then(|| {
+            div()
+                .when(!self.show_preview, |d| d.flex_1().min_h_0())
+                .flex_none()
+                .w_full()
+                .child(self.info.clone())
+        });
+        div()
+            .id("inspector")
+            .relative()
+            .flex_none()
+            .w(px(width))
+            .h_full()
+            .p(px(PADDING))
+            .flex()
+            .flex_col()
+            .gap(px(12.))
+            .text_size(px(13.))
+            .on_drag_move(cx.listener(|this, event: &DragMoveEvent<GripDrag>, _, cx| {
+                let right = event.bounds.right();
+                let width = clamp_inspector_width(f32::from(right - event.event.position.x));
+                if (width - this.width(cx)).abs() >= 0.5 {
+                    this.set_width(width, cx);
+                }
+            }))
+            .child(header)
+            .children(preview)
+            .children(info)
+            .child(grip)
+            .into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn visibility_rules() {
+        use crate::prefs::InspectorPrefs;
+        let prefs = |preview, information| InspectorPrefs {
+            preview,
+            information,
+            ..InspectorPrefs::default()
+        };
+        let both = prefs(true, true);
+        assert_eq!(
+            visible_parts(&both, true, ViewMode::List, true),
+            Some((true, true))
+        );
+        assert_eq!(visible_parts(&both, false, ViewMode::List, true), None);
+        assert_eq!(
+            visible_parts(&prefs(false, false), true, ViewMode::List, true),
+            None
+        );
+        // Column view: the preview is the last column, no inspector.
+        assert_eq!(visible_parts(&both, true, ViewMode::Columns, true), None);
+        assert_eq!(
+            visible_parts(&prefs(false, true), true, ViewMode::Columns, true),
+            Some((false, true))
+        );
+        // Gallery: only Information.
+        assert_eq!(
+            visible_parts(&both, true, ViewMode::Gallery, true),
+            Some((false, true))
+        );
+        assert_eq!(
+            visible_parts(&prefs(true, false), true, ViewMode::Gallery, true),
+            None
+        );
+        // Remote: no Information, the header still shows.
+        assert_eq!(
+            visible_parts(&prefs(false, true), true, ViewMode::List, false),
+            Some((false, false))
+        );
+    }
+}

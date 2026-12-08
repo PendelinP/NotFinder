@@ -43,6 +43,8 @@ pub struct Workspace {
     _subscriptions: Vec<Subscription>,
     /// Split canvas, terminal bar, session saver (`chrome.rs`).
     chrome: chrome::ChromeState,
+    /// The right-hand inspector (shows itself via `set_right_panel`).
+    inspector: Entity<crate::inspector::Inspector>,
 }
 
 impl Focusable for Workspace {
@@ -71,6 +73,10 @@ impl Workspace {
             focus_handle: cx.focus_handle(),
             _subscriptions: vec![sidebar_events],
             chrome: chrome::ChromeState::new(window, cx),
+            inspector: {
+                let workspace = cx.weak_entity();
+                cx.new(|cx| crate::inspector::Inspector::new(workspace, cx))
+            },
         };
         workspace.restore_session(location, window, cx);
         workspace
@@ -104,12 +110,16 @@ impl Workspace {
         self.active_pane().read(cx).active_listing(cx)
     }
 
+    /// The inspector of this window.
+    pub fn inspector(&self) -> &Entity<crate::inspector::Inspector> {
+        &self.inspector
+    }
+
     pub fn sidebar(&self) -> &Entity<Sidebar> {
         &self.sidebar
     }
 
     /// Show a view right of the panes (inspector / preview), or remove it.
-    #[allow(dead_code)] // the inspector uses this
     pub fn set_right_panel(&mut self, panel: Option<AnyView>, cx: &mut Context<Self>) {
         self.right_panel = panel;
         cx.notify();
@@ -123,6 +133,8 @@ impl Workspace {
         let listing = tab.read(cx).listing().cloned();
         self.sidebar
             .update(cx, |s, cx| s.set_current(Some(location.clone()), cx));
+        self.inspector
+            .update(cx, |i, cx| i.set_listing(listing.clone(), cx));
         self.status_bar
             .update(cx, |s, cx| s.set_listing(listing, cx));
         window.set_window_title(&location.title(&crate::sidebar::boot_volume_name(cx)));

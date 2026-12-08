@@ -3,7 +3,9 @@
 mod actions;
 mod app;
 mod cloud;
+mod dialogs;
 mod icons;
+mod inspector;
 mod keymap;
 mod listing;
 mod notices;
@@ -11,6 +13,7 @@ mod palette;
 mod pane;
 mod paths;
 mod prefs;
+mod preview;
 mod search;
 mod settings;
 mod sidebar;

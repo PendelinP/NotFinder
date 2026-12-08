@@ -5,7 +5,7 @@
 
 use gpui::{App, Menu, MenuItem, OsAction, SystemMenuType};
 
-use crate::actions::{app, file_ops, navigation as nav, selection as sel, tabs, view};
+use crate::actions::{app, file_ops, listing, navigation as nav, selection as sel, tabs, view};
 
 pub fn install(cx: &mut App) {
     cx.set_menus(vec![
@@ -49,6 +49,9 @@ fn file_menu() -> Menu {
             MenuItem::separator(),
             MenuItem::action("Rename", file_ops::Rename),
             MenuItem::separator(),
+            MenuItem::action("Get Info", crate::actions::preview::GetInfo),
+            MenuItem::action("Quick Look", crate::actions::preview::QuickLook),
+            MenuItem::separator(),
             MenuItem::action("Close Tab", tabs::CloseTab),
         ],
     }
@@ -85,6 +88,7 @@ fn view_menu() -> Menu {
                     MenuItem::action("Size", view::SortBySize),
                     MenuItem::separator(),
                     MenuItem::action("Keep Folders on Top", view::ToggleFoldersFirst),
+                    MenuItem::action("Group by Kind", listing::ToggleGroupByKind),
                 ],
             }),
             MenuItem::separator(),
@@ -94,6 +98,11 @@ fn view_menu() -> Menu {
             MenuItem::separator(),
             MenuItem::action("Show/Hide Hidden Files", view::ToggleHiddenFiles),
             MenuItem::action("Hide/Show Sidebar", view::ToggleSidebar),
+            MenuItem::action("Show/Hide Preview", crate::actions::preview::TogglePreview),
+            MenuItem::action(
+                "Show/Hide Information",
+                crate::actions::preview::ToggleInformation,
+            ),
             MenuItem::action(
                 "Show/Hide Terminal Bar",
                 crate::actions::chrome::ToggleTerminalBar,

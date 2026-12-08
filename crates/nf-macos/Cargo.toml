@@ -13,8 +13,16 @@ log.workspace = true
 libc.workspace = true
 objc2.workspace = true
 block2.workspace = true
-objc2-foundation = { workspace = true, features = ["NSString", "NSData", "NSURL", "NSArray", "NSError", "NSValue", "NSDictionary", "NSFileManager"] }
-objc2-app-kit = { workspace = true, features = ["NSWorkspace", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSGraphics", "NSGraphicsContext", "NSApplication", "NSPasteboard", "NSResponder", "NSView", "NSEvent"] }
+objc2-foundation = { workspace = true, features = ["NSString", "NSData", "NSURL", "NSArray", "NSError", "NSValue", "NSDictionary", "NSFileManager", "NSGeometry"] }
+objc2-app-kit = { workspace = true, features = ["NSWorkspace", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSGraphics", "NSGraphicsContext", "NSApplication", "NSPasteboard", "NSResponder", "NSView", "NSEvent", "NSWindow", "NSPanel"] }
+# Preview (thumbnails, PDF pages, image headers, Quick Look panel, media player)
+objc2-core-foundation = { workspace = true, features = ["CFURL", "CFString", "CFCGTypes", "CFDictionary"] }
+objc2-core-graphics = { workspace = true, features = ["CGBitmapContext", "CGContext", "CGColorSpace", "CGImage", "CGPDFDocument", "CGPDFPage", "CGAffineTransform"] }
+objc2-quick-look-thumbnailing = { workspace = true, features = ["std", "QLThumbnailGenerator", "QLThumbnailGenerationRequest", "QLThumbnailRepresentation", "block2", "bitflags", "objc2-core-graphics", "objc2-core-foundation"] }
+objc2-image-io = { workspace = true, features = ["std", "CGImageSource", "CGImageProperties"] }
+objc2-quick-look-ui = { workspace = true, features = ["std", "QLPreviewPanel", "QLPreviewItem", "objc2-app-kit"] }
+objc2-av-kit = { workspace = true, features = ["std", "AVPlayerView", "objc2-app-kit", "objc2-av-foundation"] }
+objc2-av-foundation = { workspace = true, features = ["std", "AVPlayer", "AVPlayerItem", "AVAsset"] }
 
 [dev-dependencies]
 tempfile.workspace = true

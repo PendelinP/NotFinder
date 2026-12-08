@@ -159,3 +159,72 @@ pub fn path_icon(path: &Path, cx: &mut App) -> Option<Arc<RenderImage>> {
 pub fn folder_icon(cx: &App) -> Option<Arc<RenderImage>> {
     generic(&IconKey::Folder, cx)
 }
+
+/// The 16 pt icon of files named `name` that don't exist locally (archive
+/// entries): the type icon of its extension, shared with listed files.
+pub fn name_icon(name: &str, cx: &mut App) -> Option<Arc<RenderImage>> {
+    let Some(ext) = nf_core::entry::extension_of(name) else {
+        return generic(&IconKey::Document, cx);
+    };
+    let slot_key = (IconKey::Extension(ext.clone()), SMALL);
+    match cx.global::<IconCache>().slots.get(&slot_key) {
+        Some(Slot::Ready(image)) => return Some(image.clone()),
+        Some(Slot::Loading | Slot::Failed) => return generic(&IconKey::Document, cx),
+        None => {}
+    }
+    cx.global_mut::<IconCache>()
+        .slots
+        .insert(slot_key.clone(), Slot::Loading);
+    let task = cx.background_executor().spawn(async move {
+        nf_macos::icons::icon_for_extension(&ext, SMALL * SCALE).and_then(to_render_image)
+    });
+    cx.spawn(async move |cx| {
+        let image = task.await;
+        cx.update(|cx| {
+            let slot = image.map(Slot::Ready).unwrap_or(Slot::Failed);
+            cx.global_mut::<IconCache>().slots.insert(slot_key, slot);
+            cx.refresh_windows();
+        })
+        .ok();
+    })
+    .detach();
+    generic(&IconKey::Document, cx)
+}
+
+/// The icon of a listing entry at `points` pt (Icon view, inspector header,
+/// Gallery, "No preview"). Shows the 16 pt icon until the larger one is ready.
+pub fn entry_icon_at(
+    entry: &Entry,
+    is_local: bool,
+    points: u32,
+    cx: &mut App,
+) -> Option<Arc<RenderImage>> {
+    if points == SMALL {
+        return entry_icon(entry, is_local, cx);
+    }
+    if !is_local {
+        let (key, path) = if entry.is_dir {
+            (IconKey::Folder, Path::new("/usr"))
+        } else {
+            (IconKey::Document, Path::new("/.notfinder-generic-document"))
+        };
+        return get(key, path, points, cx);
+    }
+    let key = icon_key(entry, &cx.global::<IconCache>().home);
+    let small = matches!(
+        cx.global::<IconCache>().slots.get(&(key.clone(), SMALL)),
+        Some(Slot::Ready(_))
+    );
+    match get(key, &entry.path, points, cx) {
+        // `get` falls back to the generic icon; the entry's own small icon
+        // is a better stand-in while the large one renders.
+        image if small && !is_ready(entry, points, cx) => entry_icon(entry, is_local, cx).or(image),
+        image => image,
+    }
+}
+
+fn is_ready(entry: &Entry, points: u32, cx: &App) -> bool {
+    let cache = cx.global::<IconCache>();
+    let key = icon_key(entry, &cache.home);
+    matches!(cache.slots.get(&(key, points)), Some(Slot::Ready(_)))
+}

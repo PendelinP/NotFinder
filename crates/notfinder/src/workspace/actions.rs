@@ -23,6 +23,8 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
     let element = super::chrome::register(element, cx);
     let element = crate::sidebar::actions::register(element, cx);
     let element = crate::cloud::register(element, cx);
+    let element = crate::preview::actions::register(element, cx);
+    let element = crate::listing::view_actions::register(element, cx);
     let element = crate::search::register(element, cx);
     register_window(element, cx)
 }

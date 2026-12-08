@@ -6,12 +6,14 @@
 //! Every struct uses `#[serde(default)]` so old and new files keep loading.
 
 mod explorer;
+mod inspector;
 mod listing;
 mod palette;
 mod sidebar;
 mod terminal;
 
 pub use explorer::ExplorerPrefs;
+pub use inspector::InspectorPrefs;
 pub use listing::ListingPrefs;
 pub use palette::PalettePrefs;
 pub use sidebar::SidebarPrefs;
@@ -34,6 +36,8 @@ pub struct Prefs {
     pub palette: PalettePrefs,
     /// General › Terminal mode and Terminal history.
     pub terminal: TerminalPrefs,
+    /// General › Inspector: preview and information panel.
+    pub inspector: InspectorPrefs,
 }
 
 impl Prefs {

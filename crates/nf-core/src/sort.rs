@@ -155,6 +155,8 @@ pub struct Arrangement {
     pub sort: SortSpec,
     pub folders_first: bool,
     pub show_hidden: bool,
+    /// Split the order into Group by Kind sections (List view only).
+    pub group_by_kind: bool,
 }
 
 /// Filter and sort `entries`, returning indices into `entries` in display
@@ -181,6 +183,12 @@ pub fn arrange(
     // Sequential on purpose: the parallel stat pass of a big folder keeps
     // rayon's pool busy, and a parallel sort would queue behind it.
     order.sort_by(cmp);
+    if arrangement.group_by_kind {
+        // Sorting by Kind descending reverses the section order too.
+        let reversed = arrangement.sort.key == SortKey::Kind
+            && arrangement.sort.direction == SortDirection::Descending;
+        crate::group::group_order(entries, &mut order, reversed);
+    }
     order
 }
 
@@ -214,6 +222,7 @@ mod tests {
                 sort,
                 folders_first,
                 show_hidden: true,
+                ..Default::default()
             },
             None,
         );
@@ -389,6 +398,7 @@ mod tests {
                 sort: spec(SortKey::FoundIn, SortDirection::Ascending),
                 folders_first: false,
                 show_hidden: true,
+                ..Default::default()
             },
             None,
         );
@@ -420,6 +430,7 @@ mod tests {
                 sort: spec(SortKey::Name, SortDirection::Ascending),
                 folders_first: false,
                 show_hidden: true,
+                ..Default::default()
             },
             None,
         );
@@ -427,6 +438,22 @@ mod tests {
             entries[order[0] as usize].path,
             std::path::PathBuf::from("/a/notes.txt")
         );
+    }
+
+    #[test]
+    fn group_by_kind_splits_sections() {
+        let entries = vec![file("b.txt", 1, 1), dir("z"), file("a.png", 1, 1)];
+        let mut arrangement = Arrangement {
+            sort: spec(SortKey::Name, SortDirection::Ascending),
+            show_hidden: true,
+            group_by_kind: true,
+            ..Default::default()
+        };
+        let order = arrange(&entries, &arrangement, None);
+        assert_eq!(names(&entries, &order), vec!["z", "a.png", "b.txt"]);
+        arrangement.sort = spec(SortKey::Kind, SortDirection::Descending);
+        let order = arrange(&entries, &arrangement, None);
+        assert_eq!(names(&entries, &order), vec!["b.txt", "a.png", "z"]);
     }
 
     #[test]

@@ -1,0 +1,66 @@
+//! Quick Look (spec 22 "Quick Look", spec 32 §5): ⇧Space and ⌘Y show the
+//! system Quick Look panel for the selection (or the focused item), local
+//! items only. While it is open the panel follows the selection, and arrow
+//! keys pressed in the panel move the list.
+
+use std::path::PathBuf;
+
+use gpui::{App, Window};
+
+use crate::listing::Listing;
+use crate::pane::TabLocation;
+
+/// The items Quick Look shows: the selection sorted by path, else the
+/// focused item. Empty for remote tabs.
+pub fn targets(listing: &Listing) -> Vec<PathBuf> {
+    if !matches!(listing.location(), TabLocation::Local(_)) {
+        return Vec::new();
+    }
+    let mut paths: Vec<PathBuf> = listing
+        .selected_entries()
+        .into_iter()
+        .map(|e| e.path.clone())
+        .collect();
+    if paths.is_empty() {
+        paths.extend(listing.focused_entry().map(|e| e.path.clone()));
+    }
+    paths.sort();
+    paths
+}
+
+/// The window's content NSView, for native panels and views.
+pub fn ns_view(window: &Window) -> Option<*mut std::ffi::c_void> {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    let handle = HasWindowHandle::window_handle(window).ok()?;
+    match handle.as_raw() {
+        RawWindowHandle::AppKit(appkit) => Some(appkit.ns_view.as_ptr()),
+        _ => None,
+    }
+}
+
+/// ⇧Space / ⌘Y: open the panel, or close it if it is open.
+pub fn toggle(listing: &Listing, window: &Window, _cx: &App) {
+    if nf_macos::quicklook::is_visible() {
+        nf_macos::quicklook::close();
+        return;
+    }
+    let paths = targets(listing);
+    if paths.is_empty() {
+        return;
+    }
+    if let Some(view) = ns_view(window) {
+        // SAFETY: GPUI's window handle points at the live content NSView;
+        // actions run on the main thread.
+        unsafe { nf_macos::quicklook::show(view, &paths) };
+    }
+}
+
+/// Keep an open panel on the current selection.
+pub fn follow(listing: &Listing) {
+    if nf_macos::quicklook::is_visible() {
+        let paths = targets(listing);
+        if !paths.is_empty() {
+            nf_macos::quicklook::update(&paths);
+        }
+    }
+}

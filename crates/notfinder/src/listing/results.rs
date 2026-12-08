@@ -5,7 +5,7 @@
 
 use gpui::{App, Context};
 use nf_core::format::format_count;
-use nf_core::{Entry, SortKey, SortSpec};
+use nf_core::{SortKey, SortSpec};
 
 use super::load::ListResult;
 use super::Listing;
@@ -25,15 +25,6 @@ impl Listing {
             self.location,
             TabLocation::Local(_) | TabLocation::SearchResults(_)
         )
-    }
-
-    /// Where opening a folder entry goes: its own path in a results tab,
-    /// the child location elsewhere.
-    pub(super) fn child_location(&self, entry: &Entry) -> Option<TabLocation> {
-        match &self.location {
-            TabLocation::SearchResults(_) => Some(TabLocation::Local(entry.path.clone())),
-            location => location.child(&entry.name),
-        }
     }
 
     /// The status bar text of a results tab with nothing selected:

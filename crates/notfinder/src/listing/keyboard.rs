@@ -8,7 +8,7 @@ use crate::actions::selection::*;
 
 /// How far a key moves the focus.
 #[derive(Clone, Copy)]
-enum Step {
+pub(super) enum Step {
     By(isize),
     First,
     Last,
@@ -43,6 +43,10 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Listing>) -> Sta
 
 impl Listing {
     fn step(&mut self, step: Step, extend: bool, cx: &mut Context<Self>) {
+        // Icon and Column view move differently (`view_keys.rs`).
+        if self.view_step(step, extend, cx) {
+            return;
+        }
         let len = self.order.len();
         let page = self.page_size(cx) as isize;
         self.selection.move_focus(len, extend, |focus| {

@@ -18,7 +18,6 @@ pub enum ViewMode {
 }
 
 impl ViewMode {
-    #[allow(dead_code)] // the folded view menu lists the modes
     pub const ALL: [ViewMode; 4] = [
         ViewMode::List,
         ViewMode::Icons,
@@ -53,9 +52,8 @@ pub(super) fn render(
 ) -> AnyElement {
     match listing.view_mode {
         ViewMode::List => super::list_view::render(listing, window, cx),
-        // Not built yet: these fall back to the List view.
-        ViewMode::Icons | ViewMode::Columns | ViewMode::Gallery => {
-            super::list_view::render(listing, window, cx)
-        }
+        ViewMode::Gallery => super::gallery_view::render(listing, window, cx),
+        ViewMode::Icons => super::icon_view::render(listing, window, cx),
+        ViewMode::Columns => super::column_view::render(listing, window, cx),
     }
 }

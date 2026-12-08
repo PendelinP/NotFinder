@@ -216,24 +216,30 @@ fn explorer_card(cx: &App) -> AnyElement {
 }
 
 fn inspector_card(cx: &App) -> AnyElement {
-    // PLACEHOLDER: inspector prefs (PREVIEW area).
+    let p = &prefs::prefs(cx).inspector;
     let rows = vec![
-        placeholder_row(
+        toggle_row(
+            "settings-inspector-preview",
             "Preview",
             "Clicking a file shows its preview in the inspector. Space toggles it too.",
-            false,
+            p.preview,
+            |p, v| p.inspector.preview = v,
             cx,
         ),
-        placeholder_row(
+        toggle_row(
+            "settings-inspector-page-controls",
             "Preview page controls",
             "PDFs scroll through every page and can be zoomed; off: the first page only.",
-            true,
+            p.page_controls,
+            |p, v| p.inspector.page_controls = v,
             cx,
         ),
-        placeholder_row(
+        toggle_row(
+            "settings-inspector-information",
             "Information",
             "Shows the focused item's details (kind, size, dates, dimensions, signature).",
-            false,
+            p.information,
+            |p, v| p.inspector.information = v,
             cx,
         ),
     ];
