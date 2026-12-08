@@ -118,7 +118,7 @@ fn row_icon(row: &ListRow, cx: &mut App) -> Option<Arc<gpui::RenderImage>> {
             crate::icons::entry_icon(&entry, true, cx)
         }
         None if row.is_dir => crate::icons::folder_icon(cx),
-        None => crate::icons::document_icon(cx),
+        None => crate::icons::name_icon(&row.name, cx),
     }
 }
 

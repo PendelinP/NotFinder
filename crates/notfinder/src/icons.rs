@@ -132,8 +132,34 @@ pub fn folder_icon(cx: &App) -> Option<Arc<RenderImage>> {
     generic(&IconKey::Folder, cx)
 }
 
-/// The generic document icon at 16 pt.
-pub fn document_icon(cx: &App) -> Option<Arc<RenderImage>> {
+/// The 16 pt icon of files named `name` that don't exist locally (archive
+/// entries): the type icon of its extension, shared with listed files.
+pub fn name_icon(name: &str, cx: &mut App) -> Option<Arc<RenderImage>> {
+    let Some(ext) = nf_core::entry::extension_of(name) else {
+        return generic(&IconKey::Document, cx);
+    };
+    let slot_key = (IconKey::Extension(ext.clone()), SMALL);
+    match cx.global::<IconCache>().slots.get(&slot_key) {
+        Some(Slot::Ready(image)) => return Some(image.clone()),
+        Some(Slot::Loading | Slot::Failed) => return generic(&IconKey::Document, cx),
+        None => {}
+    }
+    cx.global_mut::<IconCache>()
+        .slots
+        .insert(slot_key.clone(), Slot::Loading);
+    let task = cx.background_executor().spawn(async move {
+        nf_macos::icons::icon_for_extension(&ext, SMALL * SCALE).and_then(to_render_image)
+    });
+    cx.spawn(async move |cx| {
+        let image = task.await;
+        cx.update(|cx| {
+            let slot = image.map(Slot::Ready).unwrap_or(Slot::Failed);
+            cx.global_mut::<IconCache>().slots.insert(slot_key, slot);
+            cx.refresh_windows();
+        })
+        .ok();
+    })
+    .detach();
     generic(&IconKey::Document, cx)
 }
 

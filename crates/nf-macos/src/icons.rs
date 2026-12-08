@@ -37,6 +37,16 @@ pub fn icon_for_path(path: &Path, size_px: u32) -> Option<IconPixels> {
     })
 }
 
+/// The icon macOS shows for files with extension `ext` (without the dot),
+/// for items that don't exist locally (archive entries).
+pub fn icon_for_extension(ext: &str, size_px: u32) -> Option<IconPixels> {
+    autoreleasepool(|_| {
+        #[allow(deprecated)] // iconForContentType needs a UTType; this is equivalent
+        let image = NSWorkspace::sharedWorkspace().iconForFileType(&NSString::from_str(ext));
+        render(&image, size_px)
+    })
+}
+
 fn render(image: &NSImage, size: u32) -> Option<IconPixels> {
     if size == 0 || size > 1024 {
         return None;

@@ -67,6 +67,24 @@ pub struct Inspector {
     info: Entity<InfoPanel>,
 }
 
+/// Which parts of the inspector show (`(preview, information)`), or
+/// `None` if it is hidden (spec 32 §1): Preview or Information must be on
+/// and an item focused; Column view shows the preview as its last column,
+/// Gallery shows its own (only Information can show there); remote items
+/// have no Information (the header still shows).
+pub fn visible_parts(
+    prefs: &crate::prefs::InspectorPrefs,
+    has_focus: bool,
+    view_mode: ViewMode,
+    local: bool,
+) -> Option<(bool, bool)> {
+    let preview = prefs.preview && view_mode != ViewMode::Gallery;
+    let show = has_focus
+        && (preview || prefs.information)
+        && !(prefs.preview && view_mode == ViewMode::Columns);
+    show.then_some((preview, prefs.information && local))
+}
+
 /// Clamp a width to 260–1,100 px.
 pub fn clamp_width(width: f32) -> f32 {
     width.clamp(MIN_WIDTH, MAX_WIDTH)
@@ -143,13 +161,9 @@ impl Inspector {
             None => (None, ViewMode::List),
         };
         let local = subject.as_ref().is_some_and(|s| s.remote.is_none());
-        let preview_part = prefs.preview && view_mode != ViewMode::Gallery;
-        let info_part = prefs.information;
-        let show = subject.is_some()
-            && (preview_part || info_part)
-            && !(prefs.preview && view_mode == ViewMode::Columns);
-        self.show_preview = show && preview_part;
-        self.show_info = show && info_part && local;
+        let parts = visible_parts(&prefs, subject.is_some(), view_mode, local);
+        let show = parts.is_some();
+        (self.show_preview, self.show_info) = parts.unwrap_or_default();
 
         self.subject = subject;
         // Unchanged requests are ignored by the pane; settings that change
@@ -351,6 +365,46 @@ impl Render for Inspector {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn visibility_rules() {
+        use crate::prefs::InspectorPrefs;
+        let prefs = |preview, information| InspectorPrefs {
+            preview,
+            information,
+            ..InspectorPrefs::default()
+        };
+        let both = prefs(true, true);
+        assert_eq!(
+            visible_parts(&both, true, ViewMode::List, true),
+            Some((true, true))
+        );
+        assert_eq!(visible_parts(&both, false, ViewMode::List, true), None);
+        assert_eq!(
+            visible_parts(&prefs(false, false), true, ViewMode::List, true),
+            None
+        );
+        // Column view: the preview is the last column, no inspector.
+        assert_eq!(visible_parts(&both, true, ViewMode::Columns, true), None);
+        assert_eq!(
+            visible_parts(&prefs(false, true), true, ViewMode::Columns, true),
+            Some((false, true))
+        );
+        // Gallery: only Information.
+        assert_eq!(
+            visible_parts(&both, true, ViewMode::Gallery, true),
+            Some((false, true))
+        );
+        assert_eq!(
+            visible_parts(&prefs(true, false), true, ViewMode::Gallery, true),
+            None
+        );
+        // Remote: no Information, the header still shows.
+        assert_eq!(
+            visible_parts(&prefs(false, true), true, ViewMode::List, false),
+            Some((false, false))
+        );
+    }
 
     #[test]
     fn widths_are_clamped() {

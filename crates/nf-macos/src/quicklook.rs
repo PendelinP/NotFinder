@@ -100,11 +100,14 @@ define_class!(
 
     unsafe impl QLPreviewPanelDelegate for Controller {
         #[unsafe(method(previewPanel:handleEvent:))]
-        fn handle_event(&self, _panel: Option<&QLPreviewPanel>, event: Option<&NSEvent>) -> bool {
-            event.is_some_and(|event| self.forward_arrow_key(event))
+        fn handle_event(&self, panel: Option<&QLPreviewPanel>, event: Option<&NSEvent>) -> bool {
+            event.is_some_and(|event| self.handle_key(panel, event))
         }
     }
 );
+
+/// The space bar's key code.
+const SPACE_KEY: u16 = 49;
 
 /// Left, right, down and up arrow key codes.
 fn is_arrow_key(code: u16) -> bool {
@@ -112,10 +115,21 @@ fn is_arrow_key(code: u16) -> bool {
 }
 
 impl Controller {
-    /// Arrow keys pressed in the panel move the selection in the app
-    /// window (the panel then follows through [`update`]).
-    fn forward_arrow_key(&self, event: &NSEvent) -> bool {
-        if event.r#type() != NSEventType::KeyDown || !is_arrow_key(event.keyCode()) {
+    /// Keys pressed while the panel has the keyboard: arrows move the
+    /// selection in the app window (the panel then follows through
+    /// [`update`]); Space closes the panel, as in Finder.
+    fn handle_key(&self, panel: Option<&QLPreviewPanel>, event: &NSEvent) -> bool {
+        if event.r#type() != NSEventType::KeyDown {
+            return false;
+        }
+        let code = event.keyCode();
+        if code == SPACE_KEY {
+            if let Some(panel) = panel {
+                panel.orderOut(None);
+            }
+            return true;
+        }
+        if !is_arrow_key(code) {
             return false;
         }
         let window = self.ivars().window.borrow().load();
