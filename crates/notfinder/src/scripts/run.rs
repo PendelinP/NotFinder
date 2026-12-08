@@ -50,6 +50,11 @@ pub fn start(action: &RunScript, ws: &mut Workspace, cx: &mut Context<Workspace>
         .spawn(move || {
             let outcome = match discover::load(&script) {
                 Some(found) => {
+                    let mut spec = spec;
+                    // A folder deleted meanwhile: run from the default directory.
+                    if spec.cwd.as_ref().is_some_and(|dir| !dir.is_dir()) {
+                        spec.cwd = None;
+                    }
                     let spec = match found.limit {
                         Limit::Unlimited => spec,
                         Limit::After(limit) => spec.timeout(limit),
@@ -106,7 +111,7 @@ fn spec_for(action: &RunScript) -> Spec {
     let mut spec = paths
         .iter()
         .fold(Spec::new(&action.script), |spec, path| spec.arg(path));
-    spec.cwd = action.folder.is_dir().then(|| action.folder.clone());
+    spec.cwd = Some(action.folder.clone());
     spec.env = environment(&paths, &action.folder, std::env::var_os("PATH").as_deref());
     spec
 }
