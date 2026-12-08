@@ -16,6 +16,10 @@ file manager, especially those who just moved over from Windows.
 
 </div>
 
+<p align="center">
+  <img src="assets/screenshot.png" alt="NotFinder showing a folder in List view with folder sizes, the sidebar with Favorites, Devices, Recents and Cloud, and a Markdown preview in the inspector" width="900" />
+</p>
+
 ---
 
 > **Yes, it's a pun.** NotFinder is *not* Finder. It's what you reach for when
@@ -58,6 +62,10 @@ defectors 👋) right where Explorer left them:
 | Free space shown on the drive | **Free and total space** in the status bar at a drive's root, and the folder's size everywhere else. |
 | The address bar | The **full path in the title strip**: one click copies it. |
 | The blue selection | **Windows-blue row selection** in every theme that doesn't bring its own. |
+
+<p align="center">
+  <img src="assets/screenshot-palette.png" alt="NotFinder with the Explorer-style folder tree in the sidebar, a USB volume with an eject button under Devices, and the command palette finding a PDF by fuzzy search" width="900" />
+</p>
 
 ## ✨ Features
 
