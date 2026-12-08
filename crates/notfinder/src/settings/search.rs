@@ -61,6 +61,11 @@ pub const ENTRIES: &[Entry] = &[
         "default app folder handler finder open .",
     ),
     general(0, "Filter button", "pill search slash"),
+    general(
+        0,
+        "Ask before moving to Trash",
+        "confirm confirmation delete dialog",
+    ),
     general(0, "Terminal mode", "command bar shell"),
     general(0, "Terminal history", "scrollback output commands"),
     // General › Inspector
@@ -259,6 +264,7 @@ mod tests {
     fn finds_by_related_words() {
         assert_eq!(titles("dark mode"), ["Match macOS appearance"]);
         assert!(titles("fps").contains(&"Frame rate meter"));
+        assert_eq!(titles("confirm delete"), ["Ask before moving to Trash"]);
     }
 
     #[test]
