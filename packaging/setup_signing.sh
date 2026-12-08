@@ -16,8 +16,8 @@
 # Secrets are never printed. The key and the .p12 live only in dist/signing/
 # (private, git-ignored) and are deleted at the end. A copy of the identity
 # goes into your login keychain, so you can sign locally and the key is never
-# lost. If you stop halfway, run the script again: it picks up the key it
-# already made.
+# lost. If you stop halfway, run the script again: it reuses the key and the
+# request it already made, and finds the matching certificate in Downloads.
 #
 # Needs: gh (logged in, admin on the repository), Xcode Command Line Tools.
 # Self-test hooks (not for real use): NF_GH, NF_OPEN, NF_DEVID_CA_FILE,
@@ -55,9 +55,15 @@ heading() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 ask() {
     local answer hint="[y/N]"
     [ "$2" = y ] && hint="[Y/n]"
-    read -r -p "$1 $hint " answer || answer=""
-    [ -z "$answer" ] && answer="$2"
-    case "$answer" in [yY]*) return 0 ;; *) return 1 ;; esac
+    while :; do
+        read -r -p "$1 $hint " answer || answer="$2"
+        [ -z "$answer" ] && answer="$2"
+        case "$answer" in
+            [yY] | [yY][eE][sS] | [jJ] | [jJ][aA]) return 0 ;;
+            [nN] | [nN][oO] | [nN][eE][iI][nN]) return 1 ;;
+        esac
+        say "Please answer y or n."
+    done
 }
 
 # read_path "Prompt" default: a path typed or dragged into the terminal.
@@ -76,6 +82,24 @@ read_path() {
 }
 
 newest() { ls -t "$@" 2>/dev/null | head -n 1 || true; }
+
+# The public key of a certificate file (DER or PEM).
+cert_pubkey() {
+    "$SSL" x509 -inform DER -in "$1" -noout -pubkey 2>/dev/null ||
+        "$SSL" x509 -in "$1" -noout -pubkey 2>/dev/null || true
+}
+
+# The newest certificate in Downloads that Apple made from our request.
+matching_download() {
+    local want
+    want="$("$SSL" req -in "$CSR" -noout -pubkey)"
+    ls -t "$HOME"/Downloads/*.cer 2>/dev/null | while IFS= read -r f; do
+        if [ "$(cert_pubkey "$f")" = "$want" ]; then
+            printf '%s\n' "$f"
+            break
+        fi
+    done || true
+}
 
 # --- Preconditions ---------------------------------------------------------
 
@@ -97,14 +121,18 @@ say "the account's name (a company account shows the company) on every release."
 
 heading "1/3  Developer ID Application certificate"
 
-if [ -f "$KEY" ] && ask "A key from an earlier run is in dist/signing. Use it (its request is already uploaded)?" y; then
-    say "Using the existing key."
+# A request can be uploaded any number of times, so a key, once made, is
+# reused until the setup succeeds. To start over, delete dist/signing.
+if [ -f "$KEY" ]; then
+    [ -f "$CSR" ] || "$SSL" req -new -key "$KEY" -out "$CSR" \
+        -subj "/CN=NotFinder Developer ID" 2>/dev/null ||
+        die "couldn't create the certificate request"
+    say "Reusing the key and request from your earlier run (dist/signing)."
 else
-    rm -f "$KEY" "$CSR"
     "$SSL" req -new -newkey rsa:2048 -nodes -keyout "$KEY" -out "$CSR" \
         -subj "/CN=NotFinder Developer ID" 2>/dev/null ||
         die "couldn't create the key and certificate request"
-    say "Created a new key and the request $CSR"
+    say "Created a key and the request $CSR"
 fi
 
 say ""
@@ -114,13 +142,23 @@ say "  2. Choose \"Developer ID\", then \"Developer ID Application\", Continue."
 say "     (Only the Account Holder of a team can create this certificate.)"
 say "  3. Profile Type \"G2 Sub-CA\". Upload NotFinder.certSigningRequest from the"
 say "     Finder window that opens now, Continue, then Download."
-"$OPEN" "$CERT_PAGE" || true
-"$OPEN" -R "$CSR" || true
+say "  Already made one from this request? Click it in the list of certificates"
+say "  and Download it again."
+cer_default="$(matching_download)"
+if [ -n "$cer_default" ]; then
+    say ""
+    say "Found the matching certificate in Downloads: press Return to use it."
+else
+    "$OPEN" "$CERT_PAGE" || true
+    "$OPEN" -R "$CSR" || true
+fi
 say ""
 
-cer_default="$(newest "$HOME"/Downloads/developerID_application*.cer)"
 cer="$(read_path "Downloaded certificate (drag it here)" "$cer_default")"
 [ -f "$cer" ] || die "no certificate at \"$cer\". Run the script again when you have it; the key is kept."
+case "$cer" in
+    *.certSigningRequest) die "that's the request you upload to Apple. Give the .cer file Apple lets you download." ;;
+esac
 
 "$SSL" x509 -inform DER -in "$cer" -out "$STATE/certificate.pem" 2>/dev/null ||
     "$SSL" x509 -in "$cer" -out "$STATE/certificate.pem" 2>/dev/null ||
@@ -152,8 +190,8 @@ chain_args=()
     -name "NotFinder Developer ID" -passout env:P12_PASSWORD -out "$STATE/identity.p12" ||
     die "couldn't build the .p12"
 
-# Import it the way the release workflow does, to read the identity's name
-# and check that macOS accepts it.
+# Import it the way the release workflow does, to check that macOS takes it
+# and to read the identity's name, then check the certificate's chain.
 TEMP_KEYCHAIN="$STATE/check.keychain-db"
 TEMP_KEYCHAIN_PASSWORD="$("$SSL" rand -hex 16)"
 security delete-keychain "$TEMP_KEYCHAIN" >/dev/null 2>&1 || true
@@ -164,7 +202,9 @@ identity="$(security find-identity -p codesigning "$TEMP_KEYCHAIN" |
     sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -n 1)"
 [ -n "$identity" ] ||
     die "this isn't a \"Developer ID Application\" certificate. Create that type and run the script again."
-if ! security find-identity -v -p codesigning "$TEMP_KEYCHAIN" | grep -qF "\"$identity\""; then
+verify_args=(-c "$STATE/certificate.pem")
+[ -s "$STATE/chain.pem" ] && verify_args+=(-c "$STATE/chain.pem")
+if ! security verify-cert "${verify_args[@]}" -p codeSign >/dev/null 2>&1; then
     if [ "${NF_SIGNING_SELFTEST:-}" = 1 ]; then
         warn "self-test: macOS can't verify this certificate's chain; going on"
     else
