@@ -113,7 +113,15 @@ listing/                   the folder content of one tab (its mod.rs lists the
 palette/                   ⌘P / ⌘F command palette, file index service, frecency
 preview/                   preview types (text, markdown, table, image, PDF, media,
                              listings), the preview pane, Information, Quick Look
-dialogs/                   conflict (F10), confirm, batch rename, Get Info
+dialogs/                   conflict (F10), confirm, batch rename, Get Info,
+                             Connect to Server (+ the first-run SSH choice)
+remote/                    servers (SFTP) and phones (MTP) in tabs: guard.rs and
+  mod.rs  guard.rs  …        intercept.rs route every file command in a remote tab
+                             to a remote operation or a refusal; transfer, paste,
+                             drag (Mac ⇄ remote), menu, connect, servers, phones,
+                             settings, dev (debug builds only)
+scripts/                   script actions from the Scripts folder (spec 26)
+image_tools/               Quick Actions and Services (spec 26), nf-cutout helper
 ops/                       job runner and progress panel, file clipboard, undo history
 search/                    saved searches (F14), the search area's menu entries
 sidebar/                   one file per section behind the SidebarSection trait;
@@ -128,6 +136,14 @@ updater/                   GitHub release check, banner, self-install (spec 28)
 
 Keep it this way when features land: a new module per concern, and split a
 file into a module folder before it passes ~800 lines.
+
+**Remote entries never carry a usable local path.** Items listed in a server
+or phone tab have `Entry::path` values under `/dev/null` (for example
+`/dev/null/srv/x.txt`): nothing can exist, be read or be created below a
+device, so Mac code that forgets to check the tab fails harmlessly. Use
+`remote::guard::remote_path` to get the real remote path, and route new
+file commands through `remote::intercept` (its `route` function is pure and
+tested; every command must map to a remote operation or a refusal).
 
 ## Extension points
 
@@ -196,7 +212,13 @@ Environment variables (grep the code for `env::var("NF_` to find them):
 * `NF_FAKE_UPDATE=v9.9.9` (debug builds) pretends that release is
   available; `NF_UPDATE_CHECK=1` makes a debug build check GitHub at
   launch like a release build.
-* `NOTFINDER_CLOUD_HELPER=<path>` uses another `nf-cloud` helper binary.
+* `NOTFINDER_CLOUD_HELPER=<path>` / `NOTFINDER_CUTOUT_HELPER=<path>` use
+  another `nf-cloud` / `nf-cutout` helper binary (development builds have
+  no bundle to find them in).
+* `NF_DEV_REMOTE=<folder>` (debug builds) opens a Mac folder as a server
+  tab; `NF_DEV_REMOTE=sftp:<folder>` does the same through the real `sftp`
+  and macOS's local `sftp-server` (no ssh, no network).
+  `NF_DEV_CONNECT=1|quick|credentials` opens Connect to Server at launch.
 * `NF_EJECT_TEST=/Volumes/X` (and `NF_EJECT_BUSY`) drive the ignored
   `nf-macos` eject test with a throwaway disk image.
 
