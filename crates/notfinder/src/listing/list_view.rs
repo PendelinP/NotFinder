@@ -20,6 +20,8 @@ pub const ROW_HEIGHT: Pixels = px(24.);
 pub(super) const ICON_SLOT: Pixels = px(18.);
 const ICON_SIZE: Pixels = px(16.);
 pub(super) const NAME_GAP: Pixels = px(8.);
+/// Font size of the rows.
+const TEXT_SIZE: f32 = 13.0;
 /// Left padding inside the Kind, Date and Size cells.
 const CELL_GAP: Pixels = px(8.);
 
@@ -111,19 +113,26 @@ pub(super) fn row_frame(fitted: &Fitted) -> Div {
 pub(super) fn cell(column: Column, fitted: &Fitted) -> Div {
     match column {
         Column::Name => div().flex_1().min_w(px(NAME_MIN_WIDTH)).overflow_hidden(),
-        _ => {
-            let d = div()
-                .flex_none()
-                .w(px(fitted.width(column)))
-                .pl(CELL_GAP)
-                .truncate();
-            if column.right_aligned() {
-                d.text_right()
-            } else {
-                d
-            }
-        }
+        _ => div()
+            .flex_none()
+            .w(px(fitted.width(column)))
+            .pl(CELL_GAP)
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .when(column.right_aligned(), |d| d.text_right()),
     }
+}
+
+/// A Kind, Date or Size cell showing `text`, cut with an ellipsis when it
+/// doesn't fit.
+pub(super) fn text_cell(
+    column: Column,
+    fitted: &Fitted,
+    text: impl Into<SharedString>,
+    cx: &gpui::App,
+) -> Div {
+    let width = fitted.width(column) - f32::from(CELL_GAP);
+    cell(column, fitted).child(super::views::fit_text(text, width, TEXT_SIZE, cx))
 }
 
 impl Listing {
@@ -180,12 +189,8 @@ impl Listing {
         let row_hover = theme.row_hover;
         self.row_base(("listing-parent", row), fitted, theme)
             .hover(move |s| s.bg(row_hover))
-            .child(name_cell(icon, "..".into(), theme.file_name, fitted))
-            .child(
-                cell(Column::Kind, fitted)
-                    .text_color(theme.text_muted)
-                    .child("Directory"),
-            )
+            .child(name_cell(icon, "..".into(), theme.file_name, fitted, cx))
+            .child(text_cell(Column::Kind, fitted, "Directory", cx).text_color(theme.text_muted))
             .child(cell(Column::DateModified, fitted))
             .child(cell(Column::Size, fitted))
             .on_click(cx.listener(Listing::on_parent_row_click))
@@ -238,11 +243,11 @@ impl Listing {
             .when(selected, |d| d.bg(selected_bg))
             .when(hidden, |d| d.opacity(0.6))
             .when(!selected, |d| d.hover(move |s| s.bg(row_hover)))
-            .child(name_cell(icon, name, name_color, fitted))
+            .child(name_cell(icon, name, name_color, fitted, cx))
             .children(
                 texts
                     .into_iter()
-                    .map(|(column, text)| cell(column, fitted).text_color(muted).child(text)),
+                    .map(|(column, text)| text_cell(column, fitted, text, cx).text_color(muted)),
             )
             .on_click(
                 cx.listener(move |this, event, window, cx| {
@@ -266,7 +271,10 @@ pub(super) fn name_cell(
     name: SharedString,
     color: gpui::Hsla,
     fitted: &Fitted,
+    cx: &gpui::App,
 ) -> Div {
+    let width = fitted.name - f32::from(ICON_SLOT + NAME_GAP);
+    let name = super::views::fit_text(name, width, TEXT_SIZE, cx);
     let icon_slot = div()
         .flex_none()
         .w(ICON_SLOT)
@@ -287,7 +295,8 @@ pub(super) fn name_cell(
             div()
                 .flex_1()
                 .min_w_0()
-                .truncate()
+                .overflow_hidden()
+                .whitespace_nowrap()
                 .text_color(color)
                 .font_weight(FontWeight::NORMAL)
                 .child(name),

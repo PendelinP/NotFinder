@@ -199,7 +199,9 @@ impl Listing {
         let is_folder = entry.is_navigable_dir();
         let text_override = selected.then_some(theme.row_selected_text).flatten();
         let name_color = super::views::name_color(entry, selected, theme);
-        let name: SharedString = entry.name.clone().into();
+        // Padding, icon, gaps and the folder chevron.
+        let room = COLUMN_WIDTH - 16.0 - ICON_SIZE - 8.0 - if is_folder { 18.0 } else { 0.0 };
+        let name: SharedString = super::views::fit_text(entry.name.clone(), room, 13.0, cx);
         let hidden = entry.is_hidden;
         // The selected path in columns without the focus is dimmer.
         let selected_bg = if column_focused {

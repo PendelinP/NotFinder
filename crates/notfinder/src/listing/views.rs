@@ -78,6 +78,26 @@ pub(super) fn name_color(_entry: &Entry, selected: bool, theme: &crate::theme::C
         .unwrap_or(theme.file_name)
 }
 
+/// `text` shortened with "…" so it fits `width` px at `font_size` in the
+/// UI font. GPUI's own ellipsis doesn't kick in for the listing's cells
+/// (a no-wrap text keeps the size of its first, unconstrained measurement),
+/// so the views shorten their texts themselves.
+pub(super) fn fit_text(
+    text: impl Into<gpui::SharedString>,
+    width: f32,
+    font_size: f32,
+    cx: &App,
+) -> gpui::SharedString {
+    let text = text.into();
+    if width <= 0.0 {
+        return text;
+    }
+    let font = gpui::TextStyle::default().font();
+    let mut wrapper = cx.text_system().line_wrapper(font, gpui::px(font_size));
+    // A little slack for kerning and rounding.
+    wrapper.truncate_line(text, gpui::px(width - 2.0), "…", &mut Vec::new())
+}
+
 /// An invisible element that records the listing's size and asks for one
 /// more frame when it changed (views lay out from the measured width).
 pub(super) fn measure(size: Rc<Cell<Size<Pixels>>>) -> impl IntoElement {

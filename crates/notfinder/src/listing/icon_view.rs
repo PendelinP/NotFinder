@@ -147,7 +147,12 @@ impl Listing {
         let hidden = entry.is_hidden;
         let icon = crate::icons::entry_icon_at(entry, is_local, ICON_SIZE, cx);
         let name_color = super::views::name_color(entry, selected, theme);
-        let name: SharedString = entry.name.clone().into();
+        let name: SharedString = super::views::fit_text(
+            entry.name.clone(),
+            CELL_WIDTH - 2.0 * CELL_PADDING,
+            12.0,
+            cx,
+        );
         let hover = theme.row_hover;
         let pressed = theme.pressed;
         let selected_bg = if listing_focused {
