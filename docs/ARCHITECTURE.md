@@ -203,7 +203,8 @@ Environment variables (grep the code for `env::var("NF_` to find them):
   or `hex:<target>` starts with a shortcut being recorded or a colour field
   being edited. `NF_SETTINGS_SCRIPT="wait:500;key:escape;log:"` runs steps
   in the Settings window; every step is `kind:arg` (also `about:`, `open:`,
-  `reopen:`, `preset:<name>`, `record:<id>`; see `settings/devtools.rs`).
+  `reopen:`, `preset:<name>`, `record:<id>`, `search:<query>`; see
+  `settings/devtools.rs`).
 * `NF_DEV_ON_TOP=1` floats the main window above others, so it keeps
   drawing while screenshots are taken (macOS stops redrawing covered
   windows; with a locked screen only the first frame is drawn).

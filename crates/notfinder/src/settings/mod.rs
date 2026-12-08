@@ -5,7 +5,8 @@
 //! Files: `window.rs` (opening the window or the tab), `general.rs`,
 //! `keybinds.rs` and `customization/` (one per page), `widgets.rs` (cards,
 //! rows, switches), `capture.rs` (hex entry and shortcut recording),
-//! `shortcuts.rs` (the F1 shortcut reference overlay).
+//! `shortcuts.rs` (the F1 shortcut reference overlay), `search.rs` (the
+//! search field's index and results).
 //!
 //! Every control applies immediately and persists at once.
 
@@ -14,20 +15,22 @@ mod customization;
 mod devtools;
 mod general;
 mod keybinds;
+mod search;
 pub mod shortcuts;
 pub(crate) mod widgets;
 mod window;
 
 use gpui::{
-    div, prelude::*, px, Action, AnyElement, AnyWindowHandle, App, Context, Div, FocusHandle,
-    Focusable, FontWeight, IntoElement, KeystrokeEvent, Render, ScrollHandle, SharedString,
-    Stateful, Subscription, Window,
+    div, prelude::*, px, Action, AnyElement, AnyWindowHandle, App, Context, Div, Entity,
+    FocusHandle, Focusable, FontWeight, IntoElement, KeystrokeEvent, Render, ScrollHandle,
+    SharedString, Stateful, Subscription, Window,
 };
 
 pub use window::{open, open_from_workspace, tab_focus_handle, tab_view};
 
 use crate::actions::{app, file_ops, navigation as nav, selection as sel, view};
 use crate::theme::ActiveTheme;
+use crate::ui::{TextInput, TextInputEvent};
 use capture::Capture;
 
 /// Developer tool: with `NF_SETTINGS_PAGE` set, Settings opens on that
@@ -105,6 +108,11 @@ pub struct SettingsView {
     /// The window this view is drawn in (updated every frame).
     window: Option<AnyWindowHandle>,
     blur: Option<Subscription>,
+    /// The search field at the top of the rail and what it holds; while
+    /// it isn't empty the content shows the results (search.rs).
+    search: Entity<TextInput>,
+    query: String,
+    _search_events: Subscription,
     _interceptor: Subscription,
 }
 
@@ -123,6 +131,15 @@ impl SettingsView {
             }
         });
         general::FolderApp::ensure_loaded(cx);
+        let search = cx.new(|cx| TextInput::new(cx).with_placeholder("Search settings"));
+        let search_events = cx.subscribe(&search, |this, input, event, cx| match event {
+            TextInputEvent::Changed => {
+                this.query = input.read(cx).text().to_string();
+                cx.notify();
+            }
+            TextInputEvent::Cancel => this.clear_search(cx),
+            TextInputEvent::Submit => {}
+        });
         let mut view = SettingsView {
             focus_handle: cx.focus_handle(),
             in_window,
@@ -132,6 +149,9 @@ impl SettingsView {
             capture: None,
             window: None,
             blur: None,
+            search,
+            query: String::new(),
+            _search_events: search_events,
             _interceptor: interceptor,
         };
         view.open_requested_page();
@@ -216,6 +236,23 @@ impl SettingsView {
         cx.notify();
     }
 
+    fn clear_search(&mut self, cx: &mut Context<Self>) {
+        self.query.clear();
+        self.search.update(cx, |input, cx| input.set_text("", cx));
+        cx.notify();
+    }
+
+    /// A search result was clicked: leave the search and show the
+    /// setting's page at its section.
+    fn open_result(&mut self, entry: &search::Entry, window: &mut Window, cx: &mut Context<Self>) {
+        self.clear_search(cx);
+        self.show_page(entry.page, cx);
+        if !entry.page.sections().is_empty() {
+            self.show_section(entry.section, cx);
+        }
+        window.focus(&self.focus_handle);
+    }
+
     fn render_rail(&self, cx: &mut Context<Self>) -> Div {
         let theme = cx.theme().clone();
         let mut rail = div()
@@ -237,6 +274,18 @@ impl SettingsView {
                     .font_weight(FontWeight::BOLD)
                     .text_color(theme.text)
                     .child("Settings"),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .mb(px(8.))
+                    .px(px(8.))
+                    .rounded(px(6.))
+                    .bg(theme.background)
+                    .border_1()
+                    .border_color(theme.border)
+                    .child(self.search.clone()),
             );
         for page in Page::ALL {
             let active = page == self.page;
@@ -362,6 +411,7 @@ impl Render for SettingsView {
         }
         let theme = cx.theme().clone();
         let blocks: Vec<AnyElement> = match self.page {
+            _ if !self.query.trim().is_empty() => search::render(self, cx),
             Page::General => general::render(self, window, cx),
             Page::Keybinds => keybinds::render(self, window, cx),
             Page::Customization => customization::render(self, window, cx),

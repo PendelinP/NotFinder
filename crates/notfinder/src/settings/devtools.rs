@@ -10,7 +10,8 @@
 //!   that shortcut being recorded or that colour field being edited.
 //! * `NF_SETTINGS_SCRIPT` runs steps once the first Settings view is drawn,
 //!   separated by `;`, each logged: `page:<General|Keybinds|Customization>`,
-//!   `section:<n>`, `record:<action id>` (click that shortcut chip),
+//!   `section:<n>`, `search:<query>` (type into the search field),
+//!   `record:<action id>` (click that shortcut chip),
 //!   `hex:<background|text|hover|menu-background|menu-text>` (click that
 //!   field), `preset:<name>` (click a preset card), `key:<keystroke>` (a key
 //!   press in the Settings view's window, GPUI syntax), `open:` (⌘, outside
@@ -30,6 +31,7 @@ use super::{Page, SettingsView};
 enum Step {
     Page(String),
     Section(usize),
+    Search(String),
     Record(String),
     Hex(HexTarget),
     Preset(String),
@@ -64,6 +66,7 @@ fn parse(script: &str) -> Vec<Step> {
             let parsed = match kind {
                 "page" => Some(Step::Page(arg.to_string())),
                 "section" => arg.parse().ok().map(Step::Section),
+                "search" => Some(Step::Search(arg.to_string())),
                 "record" => Some(Step::Record(arg.to_string())),
                 "hex" => hex_target(arg).map(Step::Hex),
                 "preset" => Some(Step::Preset(arg.to_string())),
@@ -133,6 +136,15 @@ fn run_step(step: &Step, cx: &mut App) -> bool {
         }
         Step::Section(i) => with_view(cx, |view, _, cx| {
             view.update(cx, |v, cx| v.show_section(*i, cx));
+            true
+        }),
+        Step::Search(query) => with_view(cx, |view, _, cx| {
+            view.update(cx, |v, cx| {
+                v.search
+                    .update(cx, |input, cx| input.set_text(query.clone(), cx));
+                v.query = query.clone();
+                cx.notify();
+            });
             true
         }),
         Step::Record(id) => {
