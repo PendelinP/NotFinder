@@ -6,6 +6,7 @@ pub mod default_handler;
 pub mod dock_icon;
 pub mod eject;
 pub mod icons;
+pub mod services;
 pub mod workspace;
 
 pub use icons::{icon_for_path, IconPixels};

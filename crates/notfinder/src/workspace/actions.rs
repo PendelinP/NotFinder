@@ -24,6 +24,7 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
     let element = crate::sidebar::actions::register(element, cx);
     let element = crate::cloud::register(element, cx);
     let element = crate::scripts::register(element, cx);
+    let element = crate::image_tools::register(element, cx);
     register_window(element, cx)
 }
 

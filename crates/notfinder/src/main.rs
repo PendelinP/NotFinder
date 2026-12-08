@@ -4,6 +4,7 @@ mod actions;
 mod app;
 mod cloud;
 mod icons;
+mod image_tools;
 mod keymap;
 mod listing;
 mod notices;

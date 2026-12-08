@@ -34,6 +34,7 @@ pub fn run() {
         crate::updater::init(cx);
         crate::settings::init(cx);
         crate::scripts::init(cx);
+        crate::image_tools::init(cx);
         register_app_actions(cx);
 
         window::open_main_window(start_location(), cx);
