@@ -3,6 +3,7 @@
 mod actions;
 mod app;
 mod cloud;
+mod dialogs;
 mod icons;
 mod keymap;
 mod listing;
@@ -10,6 +11,7 @@ mod notices;
 mod pane;
 mod paths;
 mod prefs;
+mod remote;
 mod settings;
 mod sidebar;
 mod status_bar;
@@ -21,6 +23,10 @@ mod updater;
 mod workspace;
 
 fn main() {
+    // ssh starts NotFinder as its password helper (spec 24); answer and quit.
+    if let Some(code) = nf_remote::askpass::run_if_requested() {
+        std::process::exit(code);
+    }
     app::logging::init();
     app::run();
 }

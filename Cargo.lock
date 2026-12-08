@@ -3576,6 +3576,7 @@ dependencies = [
  "log",
  "nf-core",
  "nf-macos",
+ "nf-mtp",
  "nf-remote",
  "nf-search",
  "nf-theme",

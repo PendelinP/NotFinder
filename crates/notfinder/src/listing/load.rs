@@ -66,10 +66,13 @@ fn reader(location: &TabLocation, cheap: bool) -> Option<Box<dyn FnOnce() -> Lis
             let path = path.clone();
             Some(Box::new(move || nf_core::list_dir(&path)))
         }
+        // One listing per navigation: remote calls are slow and phones
+        // handle one at a time.
+        TabLocation::Remote(_) if cheap => None,
         TabLocation::Remote(remote) => {
             let (vfs, dir) = (remote.vfs.clone(), remote.path.clone());
             Some(Box::new(move || {
-                let items = vfs.list(&dir).map_err(|e| ListError::from_io(&e))?;
+                let items = vfs.list(&dir).map_err(|e| crate::remote::list_error(&e))?;
                 Ok(items.iter().map(|item| remote_entry(&dir, item)).collect())
             }))
         }
@@ -250,6 +253,7 @@ impl Listing {
         if last {
             self.loader.loading = false;
             self.loader.hint_task = None;
+            crate::remote::listing_finished(&self.location, result.as_ref().err(), cx);
         }
         match result {
             Ok(entries) => {

@@ -61,8 +61,4 @@ pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful
         .on_action(|a: &act::ShowFavorite, _, cx| {
             crate::prefs::update(cx, |p| p.sidebar.set_favorite_hidden(&a.id, false));
         })
-        .on_action(|_: &act::ConnectToServer, _, cx| {
-            // The SFTP area replaces this with the Connect to Server dialog.
-            crate::notices::show(cx, "Connect to Server isn't available yet");
-        })
 }

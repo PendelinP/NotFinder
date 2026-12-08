@@ -5,11 +5,13 @@
 //! To add a section, create `prefs/<area>.rs` and add one field to [`Prefs`].
 //! Every struct uses `#[serde(default)]` so old and new files keep loading.
 
+mod connections;
 mod explorer;
 mod listing;
 mod sidebar;
 mod terminal;
 
+pub use connections::ConnectionsPrefs;
 pub use explorer::ExplorerPrefs;
 pub use listing::ListingPrefs;
 pub use sidebar::SidebarPrefs;
@@ -30,6 +32,8 @@ pub struct Prefs {
     pub sidebar: SidebarPrefs,
     /// General › Terminal mode and Terminal history.
     pub terminal: TerminalPrefs,
+    /// General › Connections (SFTP servers).
+    pub connections: ConnectionsPrefs,
 }
 
 impl Prefs {
@@ -101,6 +105,8 @@ mod tests {
         assert!(!p.explorer.double_click_opens_folders);
         assert!(p.explorer.show_parent_row);
         assert!(!p.sidebar.rail);
+        assert!(p.connections.use_ssh_config);
+        assert!(!p.connections.ssh_choice_made);
     }
 
     #[test]

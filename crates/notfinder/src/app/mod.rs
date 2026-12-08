@@ -33,6 +33,7 @@ pub fn run() {
         crate::keymap::init(cx); // also installs the menus
         crate::updater::init(cx);
         crate::settings::init(cx);
+        crate::remote::init(cx);
         register_app_actions(cx);
 
         window::open_main_window(start_location(), cx);

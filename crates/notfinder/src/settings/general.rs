@@ -454,33 +454,7 @@ fn sidebar_card(cx: &App) -> AnyElement {
 }
 
 fn connections_card(cx: &App) -> AnyElement {
-    let theme = cx.theme();
-    // PLACEHOLDER: SFTP prefs and the saved-server list (servers area).
-    let rows = vec![
-        placeholder_row(
-            "Use my ~/.ssh configuration",
-            "Connect with your SSH keys, ~/.ssh/config aliases and known_hosts; nothing is \
-             stored in NotFinder. Off: use each server's private-key path.",
-            true,
-            cx,
-        ),
-        div()
-            .px(px(16.))
-            .py(px(12.))
-            .child(widgets::note(
-                "No saved servers. Add one from the sidebar's \"Connect to Server…\" by \
-                 entering sftp://user@host or an SSH alias.",
-                theme,
-            ))
-            .into_any_element(),
-    ];
-    card(
-        "Connections",
-        Some("SFTP servers — browse remote hosts over SSH from the sidebar."),
-        rows,
-        theme,
-    )
-    .into_any_element()
+    crate::remote::settings::card_element(cx)
 }
 
 fn scripts_card(cx: &App) -> AnyElement {

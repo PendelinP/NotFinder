@@ -14,6 +14,11 @@ impl Workspace {
         self.panes.iter().position(|p| p.entity_id() == id)
     }
 
+    /// The canvas's panes, left to right.
+    pub fn panes(&self) -> &[Entity<Pane>] {
+        &self.panes
+    }
+
     pub fn is_split(&self) -> bool {
         self.panes.len() > 1
     }
