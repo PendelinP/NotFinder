@@ -115,7 +115,7 @@ Header: "General" — how the explorer behaves and what the side panels show.
 |---|---|---|---|
 | **Open Settings in a tab** | toggle | off | Settings opens as a main-window tab instead of its own window (⌘, switches to an existing Settings tab) |
 | **Show ".." (up one level)** | toggle | on | List view shows a leading ".." row that navigates to the parent folder (never at `/`, never while filtering) |
-| **Text size** | stepper | 13 px (11–20) | Font size of file and folder names in List and Column view; rows grow with it above 13 px (spec 12) |
+| **Text size** | stepper | 13 px (11–20) | Font size of file and folder names in List and Column view, the sidebar rows and the tab titles (1 px smaller); rows and tabs grow with it above 13 px (spec 12) |
 | **Double-click to open folders** | toggle | off | A single click only selects a folder; double-click opens it (Finder-like). Off: a single click opens folders |
 | **Return opens items** | toggle | off | Return enters the selected folder / opens the selected file. Off: Return renames (Finder-like); F2 always renames |
 | **Open folders in NotFinder** | toggle | reflects the system | Makes NotFinder the default handler for folders (see below) |
@@ -282,7 +282,7 @@ Sections and their behaviour are in `33-themes.md`:
 |---|---|---|
 | Open Settings in a tab | off | General › Explorer |
 | Show ".." row | on | General › Explorer |
-| Text size (List and Column view) | 13 px (11–20) | General › Explorer |
+| Text size (lists, sidebar, tabs) | 13 px (11–20) | General › Explorer |
 | Double-click to open folders | off | General › Explorer |
 | Return opens items | off | General › Explorer |
 | Filter button | on | General › Explorer |

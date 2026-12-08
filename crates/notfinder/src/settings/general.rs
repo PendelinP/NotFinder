@@ -133,7 +133,8 @@ fn text_size_row(cx: &App) -> AnyElement {
         .child(widgets::step_button(("settings-text-size", 1usize), "+", theme).on_click(step(1)));
     row(
         "Text size",
-        "The size of file and folder names in List and Column view, 11–20 px.",
+        "The size of file and folder names in List and Column view, the sidebar and the \
+         tabs, 11–20 px.",
         stepper,
         theme,
     )

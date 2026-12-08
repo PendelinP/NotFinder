@@ -19,6 +19,8 @@ pub(super) fn render(
 ) -> impl IntoElement {
     let theme = cx.theme().clone();
     let boot = crate::sidebar::boot_volume_name(cx);
+    let listing = &crate::prefs::prefs(cx).listing;
+    let (chip_height, chip_text) = (listing.row_height(), listing.tab_text_size());
     let pane_id = cx.entity_id();
     let chips = pane.tabs().enumerate().map(|(index, tab)| {
         let title = tab.read(cx).location().title(&boot);
@@ -45,14 +47,14 @@ pub(super) fn render(
             .min_w(px(80.))
             .max_w(px(180.))
             .w(px(180.))
-            .h(px(24.))
+            .h(px(chip_height))
             .px(px(8.))
             .gap(px(4.))
             .flex()
             .flex_row()
             .items_center()
             .rounded(px(6.))
-            .text_size(px(12.))
+            .text_size(px(chip_text))
             .text_color(fg)
             .cursor_pointer()
             .when_some(bg, |d, bg| d.bg(bg))
@@ -114,7 +116,7 @@ pub(super) fn render(
     div()
         .id("tab-strip")
         .flex_none()
-        .h(px(30.))
+        .h(px(chip_height + 6.))
         .flex()
         .flex_row()
         .items_center()

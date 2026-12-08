@@ -158,7 +158,7 @@ pub fn render_row(
         .gap(px(8.))
         .rounded(px(6.))
         .py(px(4.))
-        .text_size(px(13.))
+        .text_size(px(crate::prefs::prefs(cx).listing.text_size()))
         .cursor_pointer()
         .when(rail, |d| d.mx(px(4.)).justify_center())
         .when(!rail, |d| d.mx(px(8.)).pl(px(8. + indent)).pr(px(8.)))

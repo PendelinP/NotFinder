@@ -75,8 +75,10 @@ Baseline order, top to bottom:
 
 ### Behaviour
 - Expanded row: rounded, 8 px horizontal margin, 8 px horizontal padding, 4 px
-  vertical padding, a 16 px icon, 8 px gap, the label (single line, clipped),
-  and an optional trailing control (the ⏏ eject button on volumes).
+  vertical padding, a 16 px icon, 8 px gap, the label (single line, clipped,
+  in the Text size of Settings › General › Explorer, 13 px by default, spec
+  12; the row grows with it), and an optional trailing control (the ⏏ eject
+  button on volumes).
 - Rail row: icon only, centred, 4 px horizontal margin; trailing controls and
   labels are hidden.
 - Colours: muted text normally; hover background on hover; selection

@@ -52,6 +52,11 @@ impl ListingPrefs {
     pub fn row_height(&self) -> f32 {
         (self.text_size() + 11.0).max(Self::ROW_HEIGHT_MIN)
     }
+
+    /// Tab titles are 1 px smaller than the rows (12 px at the default).
+    pub fn tab_text_size(&self) -> f32 {
+        self.text_size() - 1.0
+    }
 }
 
 #[cfg(test)]
@@ -72,6 +77,14 @@ mod tests {
         assert_eq!((p.text_size(), p.row_height()), (14.0, 25.0));
         p.step_text_size(6);
         assert_eq!((p.text_size(), p.row_height()), (20.0, 31.0));
+    }
+
+    #[test]
+    fn tab_titles_follow_one_px_smaller() {
+        let mut p = ListingPrefs::default();
+        assert_eq!(p.tab_text_size(), 12.0);
+        p.step_text_size(3);
+        assert_eq!(p.tab_text_size(), 15.0);
     }
 
     #[test]
