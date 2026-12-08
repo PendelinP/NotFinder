@@ -1,6 +1,7 @@
 //! Small shared widgets. Keep them dumb: they take colors from the theme and
 //! callbacks from the caller.
 
+pub mod glyphs;
 pub mod menu;
 pub mod menu_model;
 pub mod text_input;
@@ -15,16 +16,18 @@ use gpui::{
 
 use crate::theme::ActiveTheme;
 
-/// A 22 × 22 rounded glyph button (path bar arrows, toolbar).
+/// A 22 × 22 rounded icon button (the path bar's back and forward), with
+/// a monochrome icon from `glyphs`.
 pub fn icon_button(
     id: impl Into<ElementId>,
-    glyph: impl Into<SharedString>,
+    icon: glyphs::Glyph,
     enabled: bool,
     cx: &App,
 ) -> Stateful<gpui::Div> {
     let theme = cx.theme();
     let hover = theme.hover;
     let pressed = theme.pressed;
+    let color = if enabled { theme.text } else { theme.text_dim };
     div()
         .id(id)
         .flex_none()
@@ -33,14 +36,12 @@ pub fn icon_button(
         .items_center()
         .justify_center()
         .rounded(px(5.))
-        .text_size(px(13.))
-        .text_color(if enabled { theme.text } else { theme.text_dim })
         .when(enabled, |d| {
             d.cursor_pointer()
                 .hover(move |s| s.bg(hover))
                 .active(move |s| s.bg(pressed))
         })
-        .child(glyph.into())
+        .child(glyphs::glyph(icon, 14., color))
 }
 
 /// A plain text tooltip: `.tooltip(ui::tooltip("Back"))`.

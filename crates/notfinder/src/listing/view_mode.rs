@@ -6,6 +6,7 @@ use gpui::{AnyElement, Context, Window};
 use serde::{Deserialize, Serialize};
 
 use super::Listing;
+use crate::ui::glyphs::Glyph;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -34,13 +35,13 @@ impl ViewMode {
         }
     }
 
-    /// A small glyph for the toolbar.
-    pub fn glyph(self) -> &'static str {
+    /// The toolbar icon.
+    pub fn icon(self) -> Glyph {
         match self {
-            ViewMode::List => "☰",
-            ViewMode::Icons => "▦",
-            ViewMode::Columns => "▥",
-            ViewMode::Gallery => "▭",
+            ViewMode::List => Glyph::ViewList,
+            ViewMode::Icons => Glyph::ViewIcons,
+            ViewMode::Columns => Glyph::ViewColumns,
+            ViewMode::Gallery => Glyph::ViewGallery,
         }
     }
 }

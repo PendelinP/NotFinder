@@ -15,7 +15,8 @@ use crate::pane::TabLocation;
 
 pub fn run() {
     log::info!("NotFinder {} starting", env!("CARGO_PKG_VERSION"));
-    let application = Application::new();
+    // The UI icons (ui/glyphs.rs) are the app's assets.
+    let application = Application::new().with_assets(crate::ui::glyphs::Assets);
     application.on_reopen(|cx| {
         if cx.windows().is_empty() {
             window::open_main_window(None, cx);

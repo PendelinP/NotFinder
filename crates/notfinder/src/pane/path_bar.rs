@@ -11,16 +11,22 @@ use gpui::{
 use super::location::TabLocation;
 use super::tab::{Tab, TabEvent};
 use crate::theme::ActiveTheme;
+use crate::ui::glyphs::Glyph;
 use crate::ui::{icon_button, tooltip};
 
 pub(super) fn render(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> impl IntoElement {
     let theme = cx.theme().clone();
-    let back = icon_button("path-back", "‹", tab.can_go_back(), cx)
+    let back = icon_button("path-back", Glyph::ChevronLeft, tab.can_go_back(), cx)
         .tooltip(tooltip("Back"))
         .on_click(cx.listener(|tab, _, _, cx| tab.go_back(cx)));
-    let forward = icon_button("path-forward", "›", tab.can_go_forward(), cx)
-        .tooltip(tooltip("Forward"))
-        .on_click(cx.listener(|tab, _, _, cx| tab.go_forward(cx)));
+    let forward = icon_button(
+        "path-forward",
+        Glyph::ChevronRight,
+        tab.can_go_forward(),
+        cx,
+    )
+    .tooltip(tooltip("Forward"))
+    .on_click(cx.listener(|tab, _, _, cx| tab.go_forward(cx)));
     let middle = match &tab.path_editor {
         Some(editor) => {
             let border = if editor.invalid {
@@ -55,7 +61,7 @@ pub(super) fn render(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> i
         .gap(px(4.))
         .px(px(8.))
         .py(px(4.))
-        .bg(theme.background)
+        .bg(theme.tab_bar)
         .border_b_1()
         .border_color(theme.border)
         .on_mouse_down(

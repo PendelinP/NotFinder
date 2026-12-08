@@ -315,10 +315,17 @@ impl DeferInTab for Context<'_, Tab> {
     }
 }
 
+impl Tab {
+    /// Folders and search results show the path bar (with the toolbar)
+    /// under the tab strip; Settings doesn't.
+    pub fn shows_path_bar(&self) -> bool {
+        self.location.is_folder() || matches!(self.location, TabLocation::SearchResults(_))
+    }
+}
+
 impl Render for Tab {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let show_path_bar =
-            self.location.is_folder() || matches!(self.location, TabLocation::SearchResults(_));
+        let show_path_bar = self.shows_path_bar();
         div()
             .size_full()
             .flex()
