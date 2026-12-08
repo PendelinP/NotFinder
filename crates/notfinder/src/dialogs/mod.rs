@@ -5,4 +5,6 @@ pub mod batch_rename;
 pub mod common;
 pub mod confirm;
 pub mod conflict;
+pub mod connect_server;
+pub mod connect_server_choice;
 pub mod get_info;

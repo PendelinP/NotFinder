@@ -235,6 +235,9 @@ impl Tab {
             }
             return;
         }
+        if matches!(self.location, TabLocation::Remote(_)) && location.local_path().is_some() {
+            return crate::remote::leave_for_mac(cx.weak_entity(), location, cx);
+        }
         let visit = self.current_visit(cx);
         self.history.visit(visit);
         self.show(location, reveal, cx);
@@ -262,6 +265,14 @@ impl Tab {
         self.path_editor = None;
         cx.emit(TabEvent::LocationChanged);
         cx.notify();
+    }
+
+    /// Show `location` with a fresh history (a remote tab turning into a
+    /// Mac tab, a server tab reaching its login folder). View mode and sort
+    /// stay; selection is cleared.
+    pub fn reset_to(&mut self, location: TabLocation, cx: &mut Context<Self>) {
+        self.history = History::default();
+        self.show(location, None, cx);
     }
 
     pub fn go_back(&mut self, cx: &mut Context<Self>) {

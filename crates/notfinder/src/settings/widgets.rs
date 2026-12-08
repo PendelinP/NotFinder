@@ -147,36 +147,6 @@ pub fn switch(id: impl Into<ElementId>, on: bool, theme: &Colors) -> Stateful<Di
         .child(div().size(px(16.)).rounded_full().bg(gpui::white()))
 }
 
-/// A dimmed switch that can't be clicked (a preference another area wires
-/// up after the merge).
-pub fn placeholder_switch(on: bool, theme: &Colors) -> Div {
-    div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(px(8.))
-        .child(
-            div()
-                .text_size(px(11.))
-                .text_color(theme.text_dim)
-                .child("not wired yet"),
-        )
-        .child(
-            div()
-                .opacity(0.4)
-                .w(px(38.))
-                .h(px(20.))
-                .rounded_full()
-                .p(px(1.))
-                .flex()
-                .when(on, |d| d.justify_end())
-                .bg(if on { theme.accent } else { theme.surface })
-                .border_1()
-                .border_color(theme.border_strong)
-                .child(div().size(px(16.)).rounded_full().bg(gpui::white())),
-        )
-}
-
 /// A 24 × 24 stepper button ("−" / "+").
 pub fn step_button(id: impl Into<ElementId>, glyph: &'static str, theme: &Colors) -> Stateful<Div> {
     let hover = theme.hover;

@@ -144,7 +144,10 @@ pub fn entry_icon(entry: &Entry, is_local: bool, cx: &mut App) -> Option<Arc<Ren
         IconKey::Document
     };
     if !is_local {
-        return generic(&generic_key, cx);
+        return match entry.is_dir {
+            true => generic(&generic_key, cx),
+            false => name_icon(&entry.name, cx),
+        };
     }
     let key = icon_key(entry, &cx.global::<IconCache>().home);
     get(key, &entry.path, SMALL, cx)

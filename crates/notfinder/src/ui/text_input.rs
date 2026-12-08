@@ -66,6 +66,8 @@ pub struct TextInput {
     /// Draws the text in this colour instead of the theme's text colour
     /// (an invalid name in the rename field is red).
     text_color: Option<gpui::Hsla>,
+    /// Shows bullets instead of the text and never copies it (passwords).
+    masked: bool,
 }
 
 impl EventEmitter<TextInputEvent> for TextInput {}
@@ -90,6 +92,7 @@ impl TextInput {
             scroll_x: px(0.),
             selecting: false,
             text_color: None,
+            masked: false,
         }
     }
 
@@ -110,6 +113,12 @@ impl TextInput {
 
     pub fn with_placeholder(mut self, placeholder: impl Into<SharedString>) -> Self {
         self.placeholder = placeholder.into();
+        self
+    }
+
+    /// A password field: bullets instead of the text, no copy or cut.
+    pub fn masked(mut self) -> Self {
+        self.masked = true;
         self
     }
 
@@ -187,6 +196,9 @@ impl TextInput {
     }
 
     fn copy(&mut self, _: &Copy, _: &mut Window, cx: &mut Context<Self>) {
+        if self.masked {
+            return;
+        }
         let text = if self.selected.is_empty() {
             self.text.clone()
         } else {
@@ -196,7 +208,7 @@ impl TextInput {
     }
 
     fn cut(&mut self, _: &Cut, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.selected.is_empty() {
+        if !self.selected.is_empty() && !self.masked {
             cx.write_to_clipboard(ClipboardItem::new_string(
                 self.text[self.selected.clone()].to_string(),
             ));
@@ -215,7 +227,8 @@ impl TextInput {
         match (&self.last_layout, self.last_bounds) {
             (Some(layout), Some(bounds)) => {
                 let x = position.x - bounds.left() + self.scroll_x;
-                layout.closest_index_for_x(x).min(self.text.len())
+                text_offset(&self.text, layout.closest_index_for_x(x), self.masked)
+                    .min(self.text.len())
             }
             _ => self.text.len(),
         }
@@ -327,8 +340,14 @@ impl EntityInputHandler for TextInput {
         let range = range_from_utf16(&self.text, &range_utf16);
         let left = bounds.left() - self.scroll_x;
         Some(Bounds::from_corners(
-            point(left + layout.x_for_index(range.start), bounds.top()),
-            point(left + layout.x_for_index(range.end), bounds.bottom()),
+            point(
+                left + layout.x_for_index(shown_offset(&self.text, range.start, self.masked)),
+                bounds.top(),
+            ),
+            point(
+                left + layout.x_for_index(shown_offset(&self.text, range.end, self.masked)),
+                bounds.bottom(),
+            ),
         ))
     }
 
@@ -347,10 +366,13 @@ impl Render for TextInput {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme().clone();
         let entity = cx.entity();
+        // Offsets into what is drawn (bullets when masked).
+        let masked = self.masked;
+        let shown_at = |offset: usize| shown_offset(&self.text, offset, masked);
         let (text, selected, cursor, scroll_x) = (
-            self.text.clone(),
-            self.selected.clone(),
-            self.cursor(),
+            shown_text(&self.text, masked),
+            shown_at(self.selected.start)..shown_at(self.selected.end),
+            shown_at(self.cursor()),
             self.scroll_x,
         );
         let placeholder = self.placeholder.clone();
@@ -490,6 +512,38 @@ impl Render for TextInput {
     }
 }
 
+const BULLET: char = '•';
+
+/// What a field draws: the text, or one bullet per character.
+fn shown_text(text: &str, masked: bool) -> String {
+    if masked {
+        std::iter::repeat_n(BULLET, text.chars().count()).collect()
+    } else {
+        text.to_string()
+    }
+}
+
+/// A byte offset into the text as an offset into [`shown_text`].
+fn shown_offset(text: &str, offset: usize, masked: bool) -> usize {
+    if masked {
+        text[..offset.min(text.len())].chars().count() * BULLET.len_utf8()
+    } else {
+        offset
+    }
+}
+
+/// An offset into [`shown_text`] as a byte offset into the text.
+fn text_offset(text: &str, shown: usize, masked: bool) -> usize {
+    if !masked {
+        return shown;
+    }
+    let chars = shown / BULLET.len_utf8();
+    text.char_indices()
+        .nth(chars)
+        .map(|(i, _)| i)
+        .unwrap_or(text.len())
+}
+
 fn clamp_to_char(text: &str, offset: usize) -> usize {
     let mut offset = offset.min(text.len());
     while !text.is_char_boundary(offset) {
@@ -573,6 +627,18 @@ mod tests {
         assert_eq!(offset_from_utf16(text, 3), 5);
         assert_eq!(offset_from_utf16(text, 4), 6);
         assert_eq!(range_from_utf16(text, &(1..3)), 1..5);
+    }
+
+    #[test]
+    fn masked_offsets() {
+        let text = "pä😀s";
+        assert_eq!(shown_text(text, true), "••••");
+        assert_eq!(shown_text(text, false), text);
+        // After "pä" (3 bytes) come two bullets (6 bytes).
+        assert_eq!(shown_offset(text, 3, true), 6);
+        assert_eq!(text_offset(text, 6, true), 3);
+        assert_eq!(text_offset(text, 12, true), text.len());
+        assert_eq!(shown_offset(text, 3, false), 3);
     }
 
     #[test]

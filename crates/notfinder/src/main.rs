@@ -16,6 +16,7 @@ mod pane;
 mod paths;
 mod prefs;
 mod preview;
+mod remote;
 mod scripts;
 mod search;
 mod settings;
@@ -29,6 +30,10 @@ mod updater;
 mod workspace;
 
 fn main() {
+    // ssh starts NotFinder as its password helper (spec 24); answer and quit.
+    if let Some(code) = nf_remote::askpass::run_if_requested() {
+        std::process::exit(code);
+    }
     app::logging::init();
     app::run();
 }

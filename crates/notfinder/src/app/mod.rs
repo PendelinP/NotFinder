@@ -36,6 +36,7 @@ pub fn run() {
         crate::settings::init(cx);
         crate::scripts::init(cx);
         crate::image_tools::init(cx);
+        crate::remote::init(cx);
         register_app_actions(cx);
         crate::palette::init(cx); // the file index starts building now
         crate::search::saved::init(cx);

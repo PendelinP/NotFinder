@@ -5,6 +5,7 @@
 //! To add a section, create `prefs/<area>.rs` and add one field to [`Prefs`].
 //! Every struct uses `#[serde(default)]` so old and new files keep loading.
 
+mod connections;
 mod developer;
 mod explorer;
 mod inspector;
@@ -14,6 +15,7 @@ mod scripts;
 mod sidebar;
 mod terminal;
 
+pub use connections::ConnectionsPrefs;
 pub use developer::DeveloperPrefs;
 pub use explorer::ExplorerPrefs;
 pub use inspector::InspectorPrefs;
@@ -40,6 +42,8 @@ pub struct Prefs {
     pub palette: PalettePrefs,
     /// General › Terminal mode and Terminal history.
     pub terminal: TerminalPrefs,
+    /// General › Connections (SFTP servers).
+    pub connections: ConnectionsPrefs,
     /// General › Inspector: preview and information panel.
     pub inspector: InspectorPrefs,
     /// General › Script Actions.
@@ -118,6 +122,8 @@ mod tests {
         assert!(!p.explorer.double_click_opens_folders);
         assert!(p.explorer.show_parent_row);
         assert!(!p.sidebar.rail);
+        assert!(p.connections.use_ssh_config);
+        assert!(!p.connections.ssh_choice_made);
         assert!(!p.scripts.enabled);
     }
 

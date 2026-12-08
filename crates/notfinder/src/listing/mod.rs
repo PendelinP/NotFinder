@@ -344,6 +344,7 @@ impl Listing {
                 })
                 .detach();
             }
+            TabLocation::Remote(remote) => crate::remote::open_file(remote, &entry, cx),
             _ => crate::notices::show(cx, "Opening files from this location isn't supported yet"),
         }
     }

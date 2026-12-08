@@ -313,6 +313,12 @@ impl Workspace {
         let Some(listing) = pane.read(cx).active_listing(cx) else {
             return;
         };
+        if matches!(
+            listing.read(cx).location(),
+            crate::pane::TabLocation::Remote(_)
+        ) {
+            return crate::remote::show_menu(self, pane, position, item, window, cx);
+        }
         listing.update(cx, |l, cx| l.cancel_rename(cx));
         let (folder, targets, menu_target, single) = {
             let l = listing.read(cx);
@@ -321,7 +327,7 @@ impl Workspace {
                 TabLocation::Local(path) => Some(l.target_folder().unwrap_or(path.clone())),
                 // Results aren't a folder: paste and new items are refused.
                 TabLocation::SearchResults(_) => None,
-                _ => return, // SPOT (later): SFTP menus (spec 21).
+                _ => return, // Remote tabs have their own menu (above).
             };
             match item.and_then(|ix| l.context_item(ix).map(|i| (ix, i))) {
                 Some((_, (entry, true, _))) => {

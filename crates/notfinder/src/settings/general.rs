@@ -1,14 +1,11 @@
-//! Settings › General (docs/specs/34-settings.md §4).
-//!
-//! Rows whose preference belongs to another area and doesn't exist yet are
-//! drawn as placeholders (`placeholder_switch`, marked "not wired yet");
-//! each is listed with `PLACEHOLDER:` and the area that owns it (SFTP
-//! servers, script actions).
+//! Settings › General (docs/specs/34-settings.md §4). Cards whose
+//! preferences belong to another area delegate to that area's module
+//! (connections, script actions).
 
 use gpui::{div, prelude::*, px, AnyElement, App, Context, Global, SharedString, Window};
 use nf_macos::default_handler as handler;
 
-use super::widgets::{self, card, placeholder_switch, row, row_with_note, switch};
+use super::widgets::{self, card, row, row_with_note, switch};
 use super::SettingsView;
 use crate::prefs::{self, Prefs};
 use crate::theme::ActiveTheme;
@@ -116,17 +113,6 @@ fn toggle_row(
         theme,
     )
     .into_any_element()
-}
-
-/// PLACEHOLDER rows: the preference is added by another area.
-fn placeholder_row(
-    title: &'static str,
-    description: &'static str,
-    on: bool,
-    cx: &App,
-) -> AnyElement {
-    let theme = cx.theme();
-    row(title, description, placeholder_switch(on, theme), theme).into_any_element()
 }
 
 fn explorer_card(cx: &App) -> AnyElement {
@@ -495,33 +481,7 @@ fn favorite_rows(cx: &App) -> Vec<AnyElement> {
 }
 
 fn connections_card(cx: &App) -> AnyElement {
-    let theme = cx.theme();
-    // PLACEHOLDER: SFTP prefs and the saved-server list (servers area).
-    let rows = vec![
-        placeholder_row(
-            "Use my ~/.ssh configuration",
-            "Connect with your SSH keys, ~/.ssh/config aliases and known_hosts; nothing is \
-             stored in NotFinder. Off: use each server's private-key path.",
-            true,
-            cx,
-        ),
-        div()
-            .px(px(16.))
-            .py(px(12.))
-            .child(widgets::note(
-                "No saved servers. Add one from the sidebar's \"Connect to Server…\" by \
-                 entering sftp://user@host or an SSH alias.",
-                theme,
-            ))
-            .into_any_element(),
-    ];
-    card(
-        "Connections",
-        Some("SFTP servers — browse remote hosts over SSH from the sidebar."),
-        rows,
-        theme,
-    )
-    .into_any_element()
+    crate::remote::settings::card_element(cx)
 }
 
 fn scripts_card(cx: &App) -> AnyElement {

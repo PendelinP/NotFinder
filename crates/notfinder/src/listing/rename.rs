@@ -13,6 +13,7 @@
 //! entry (F22) or an item of a Column view column renames the file in its
 //! own folder.
 
+use crate::pane::TabLocation;
 use std::path::{Path, PathBuf};
 
 use gpui::{
@@ -107,7 +108,11 @@ impl Listing {
 
     /// Rename the listed item at `path`.
     pub fn start_rename_path(&mut self, path: &Path, cx: &mut Context<Self>) {
-        if !self.shows_local_items() {
+        if let Some(refusal) = crate::remote::rename_refusal(&self.location) {
+            crate::notices::show(cx, refusal);
+            return;
+        }
+        if !self.shows_local_items() && !matches!(self.location, TabLocation::Remote(_)) {
             crate::notices::show(cx, "Renaming isn't available here yet");
             return;
         }
@@ -261,6 +266,11 @@ impl Listing {
         // Search results and nested flat-view items aren't watched.
         let relist = self.is_search_results() || self.is_flat();
         let (path, old) = (state.path, state.name);
+        if matches!(self.location, TabLocation::Remote(_)) {
+            let location = self.location.clone();
+            crate::remote::rename_inline(cx.entity(), location, old, new_name, cx);
+            return;
+        }
         let task = cx.background_executor().spawn(async move {
             match rules::rename(&path, &new_name) {
                 Ok(to) => Ok((path, to, new_name)),

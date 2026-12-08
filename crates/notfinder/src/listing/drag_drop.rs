@@ -206,6 +206,11 @@ impl Listing {
         self.file_ops.drag.over_body = false;
         self.file_ops.drag.over_row = None;
         cx.notify();
+        if let TabLocation::Remote(_) = &self.location {
+            let target = Some(self.location.clone());
+            crate::remote::drag::drop_mac_files(target, paths.paths().to_vec(), window, cx);
+            return;
+        }
         // Results aren't a folder: only their folder rows take drops.
         if row.is_none() && crate::listing::refuse_in_results(&self.location, cx) {
             return;
@@ -317,6 +322,7 @@ impl Listing {
     /// Hook an item's name cell (or cell): it starts drags and, for
     /// folders, takes drops (highlighted while a drag is over it).
     pub(super) fn file_drag_name_cell(&self, ix: usize, cell: Div, cx: &mut Context<Self>) -> Div {
+        let cell = crate::remote::drag::name_cell(self, ix, cell, cx);
         self.file_drag_column_cell(ItemRef::listing(ix), cell, cx)
     }
 
@@ -398,6 +404,7 @@ impl Listing {
         body: Stateful<Div>,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
+        let body = crate::remote::drag::body(self, body, cx);
         let tinted = cx.has_active_drag()
             && self.file_ops.drag.over_body
             && self.file_ops.drag.over_row.is_none()

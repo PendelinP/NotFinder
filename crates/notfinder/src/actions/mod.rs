@@ -18,6 +18,7 @@ pub mod image_tools;
 pub mod listing;
 pub mod navigation;
 pub mod preview;
+pub mod remote;
 pub mod scripts;
 pub mod search;
 pub mod selection;

@@ -15,7 +15,7 @@ mod devtools;
 mod general;
 mod keybinds;
 pub mod shortcuts;
-mod widgets;
+pub(crate) mod widgets;
 mod window;
 
 use gpui::{
