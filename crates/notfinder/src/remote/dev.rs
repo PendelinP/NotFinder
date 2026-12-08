@@ -4,6 +4,8 @@
 //! * `NF_DEV_REMOTE=<folder>` opens that Mac folder at launch in a tab that
 //!   behaves like a server tab, through a [`Vfs`] over the folder (listing,
 //!   New Folder, Rename, Delete, leaving for a Mac folder).
+//!   `NF_DEV_REMOTE=sftp:<folder>` opens it through the real `sftp`
+//!   instead, talking to macOS's local `sftp-server` over pipes (no ssh).
 //! * `NF_DEV_CONNECT=1` opens Connect to Server at launch (`quick` or
 //!   `credentials` pick its page and skip the first-run question).
 
@@ -21,7 +23,7 @@ use crate::workspace::Workspace;
 /// Act on `NF_DEV_REMOTE` and `NF_DEV_CONNECT` once the main window is
 /// open.
 pub fn open_if_requested(cx: &mut App) {
-    let root = std::env::var_os("NF_DEV_REMOTE").map(PathBuf::from);
+    let root = std::env::var("NF_DEV_REMOTE").ok();
     let connect = std::env::var("NF_DEV_CONNECT").ok();
     if root.is_none() && connect.is_none() {
         return;
@@ -36,12 +38,17 @@ pub fn open_if_requested(cx: &mut App) {
     window
         .update(cx, |ws, window, cx| {
             if let Some(root) = root {
-                log::info!("dev remote: {}", root.display());
-                let vfs: Arc<dyn Vfs> = Arc::new(FolderVfs { root });
-                let location = TabLocation::Remote(RemoteLocation {
-                    vfs,
-                    path: "/".into(),
-                });
+                log::info!("dev remote: {root}");
+                let location = match root.strip_prefix("sftp:") {
+                    Some(folder) => TabLocation::Remote(RemoteLocation {
+                        vfs: Arc::new(local_sftp(cx)),
+                        path: folder.to_string(),
+                    }),
+                    None => TabLocation::Remote(RemoteLocation {
+                        vfs: Arc::new(FolderVfs { root: root.into() }),
+                        path: "/".into(),
+                    }),
+                };
                 ws.open_in_new_tab(location, None, window, cx);
             }
             use crate::dialogs::connect_server::{show, show_page, Page};
@@ -53,6 +60,15 @@ pub fn open_if_requested(cx: &mut App) {
             }
         })
         .ok();
+}
+
+/// An SFTP "server" that is this Mac through `sftp -D sftp-server`.
+fn local_sftp(cx: &App) -> nf_remote::SftpVfs {
+    let mut server = nf_remote::ServerConfig::new("localhost", "", None);
+    server.name = "Local SFTP".into();
+    let mut options = super::connect::options(cx);
+    options.sftp_server = Some(PathBuf::from("/usr/libexec/sftp-server"));
+    nf_remote::SftpVfs::new(server, options)
 }
 
 /// A Mac folder seen through the `Vfs` contract.
