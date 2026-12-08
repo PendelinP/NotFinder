@@ -9,6 +9,8 @@
 Fast, GPU-rendered, open source, and built for people who expect more from a
 file manager, especially those who just moved over from Windows.
 
+**[notfinder.app](https://notfinder.app)** · [Download](https://github.com/PendelinP/NotFinder/releases/latest/download/NotFinder.dmg) · [Suggest a feature](https://github.com/PendelinP/NotFinder/issues/new?template=feature_idea.yml)
+
 [![Release](https://img.shields.io/github/v/release/PendelinP/NotFinder?sort=semver)](https://github.com/PendelinP/NotFinder/releases/latest)
 [![CI](https://github.com/PendelinP/NotFinder/actions/workflows/ci.yml/badge.svg)](https://github.com/PendelinP/NotFinder/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
