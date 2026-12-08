@@ -63,7 +63,8 @@ ARCHITECTURE "Shared state"). Every control applies **immediately and live**
 ### Structure
 
 * Left **rail** (184 px, sidebar colour, hairline right border): bold title
-  "Settings", then the pages, each with a glyph:
+  "Settings", the **search field** (see Search below), then the pages, each
+  with a glyph:
   * **General** (⚙)
   * **Keybinds** (⌘)
   * **Customization** (◐)
@@ -83,6 +84,27 @@ ARCHITECTURE "Shared state"). Every control applies **immediately and live**
 * (ARCHITECTURE plans `updates.rs` / `about.rs` pages; NotFinder may move
   "Software Update" into its own page and add an About page with version,
   licence and links. Content and behaviour stay as specified here.)
+
+### Search
+
+* A one-line field under the rail's title, placeholder "Search settings".
+* While it holds text, the content area shows a "Search" header and a
+  **Results** card instead of the page: one row per matching setting, its
+  title and, dimmed below, where it lives ("General › Explorer",
+  "Customization › Menu", "Keybinds"). Nothing found: "No settings match."
+* A setting matches when every typed word occurs, ignoring case, in its
+  title, its section or page name, or a few related words (for example
+  "dark mode" finds Match macOS appearance, "fps" the Frame rate meter).
+  Title matches come first, then rail order.
+* Clicking a result clears the field, opens its page and scrolls its
+  section's card to the top, as the section links do. Esc in the field
+  clears it.
+* Every row of the General and Customization pages and the Keybinds page
+  can be found. The index lives in `settings/search.rs`; a test fails when
+  one of its titles no longer appears in the settings code.
+* The "Show <Name> in Favorites" switches are listed by the folder's
+  standard name ("Show Home in Favorites" for the home folder); a test
+  checks that every default Favorite has one.
 
 ### Card
 
