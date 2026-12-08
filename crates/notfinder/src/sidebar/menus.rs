@@ -23,6 +23,7 @@ pub fn entries(target: &SidebarTarget, cx: &App) -> Vec<MenuEntry> {
             empty_space_entries(crate::prefs::prefs(cx).sidebar.groups_enabled)
         }
         SidebarTarget::Favorite { id, path } => favorite_entries(id, path),
+        SidebarTarget::Recents => recents_entries(),
         SidebarTarget::Bookmark(path) => {
             let marks = &store::store(cx).bookmarks;
             match marks.position(path) {
@@ -60,6 +61,19 @@ pub fn favorite_entries(id: &str, path: &Path) -> Vec<MenuEntry> {
             },
         ),
         MenuEntry::item("Remove from Favorites", act::HideFavorite { id: id.into() }),
+    ]
+}
+
+/// The Recents row (F27): Open, Remove from Favorites.
+pub fn recents_entries() -> Vec<MenuEntry> {
+    vec![
+        MenuEntry::item("Open", crate::actions::navigation::GoRecents),
+        MenuEntry::item(
+            "Remove from Favorites",
+            act::HideFavorite {
+                id: super::RECENTS_ID.into(),
+            },
+        ),
     ]
 }
 
@@ -218,6 +232,10 @@ mod tests {
         assert_eq!(
             labels(&volume_entries("USB", Path::new("/Volumes/USB"))),
             vec!["Open", "—", "Eject"]
+        );
+        assert_eq!(
+            labels(&recents_entries()),
+            vec!["Open", "Remove from Favorites"]
         );
         assert_eq!(
             labels(&favorite_entries("music", Path::new("/Users/me/Music"))),

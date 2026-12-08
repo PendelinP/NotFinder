@@ -235,8 +235,13 @@ impl Tab {
             }
             return;
         }
-        if matches!(self.location, TabLocation::Remote(_)) && location.local_path().is_some() {
-            return crate::remote::leave_for_mac(cx.weak_entity(), location, cx);
+        if matches!(self.location, TabLocation::Remote(_)) {
+            if location.local_path().is_some() {
+                return crate::remote::leave_for_mac(cx.weak_entity(), location, cx);
+            }
+            if matches!(location, TabLocation::Recents) {
+                return crate::remote::leave_for_recents(self, cx);
+            }
         }
         let visit = self.current_visit(cx);
         self.history.visit(visit);
@@ -332,10 +337,10 @@ impl DeferInTab for Context<'_, Tab> {
 }
 
 impl Tab {
-    /// Folders and search results show the path bar (with the toolbar)
-    /// under the tab strip; Settings doesn't.
+    /// Folders, search results and Recents show the path bar (with the
+    /// toolbar) under the tab strip; Settings doesn't.
     pub fn shows_path_bar(&self) -> bool {
-        self.location.is_folder() || matches!(self.location, TabLocation::SearchResults(_))
+        self.location.is_folder() || self.location.is_results()
     }
 }
 

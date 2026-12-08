@@ -14,28 +14,47 @@ use crate::text_score::spotlight_score;
 /// Result lines read from one `mdfind` run (spec 30 §4.5, §8).
 pub const MAX_LINES: usize = 4_000;
 
-fn run_mdfind(args: &[&std::ffi::OsStr], max: usize) -> io::Result<Vec<PathBuf>> {
+/// Run `mdfind` and read at most `max` records ending in `separator`
+/// (`\n`, or `\0` with `-0`). Empty records are skipped.
+pub(crate) fn run_mdfind_records(
+    args: &[&std::ffi::OsStr],
+    max: usize,
+    separator: u8,
+) -> io::Result<Vec<Vec<u8>>> {
     let mut child = Command::new("/usr/bin/mdfind")
         .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()?;
-    let mut paths = Vec::new();
+    let mut records = Vec::new();
     if let Some(stdout) = child.stdout.take() {
-        for line in BufReader::new(stdout).lines() {
-            let Ok(line) = line else { break };
-            if !line.is_empty() {
-                paths.push(PathBuf::from(line));
+        for record in BufReader::new(stdout).split(separator) {
+            let Ok(record) = record else { break };
+            if !record.is_empty() {
+                records.push(record);
             }
-            if paths.len() >= max {
+            if records.len() >= max {
                 break;
             }
         }
     }
     let _ = child.kill();
     let _ = child.wait();
-    Ok(paths)
+    Ok(records)
+}
+
+fn run_mdfind(args: &[&std::ffi::OsStr], max: usize) -> io::Result<Vec<PathBuf>> {
+    Ok(run_mdfind_records(args, max, b'\n')?
+        .into_iter()
+        .map(path_from_bytes)
+        .collect())
+}
+
+/// A path from `mdfind`'s raw output bytes.
+pub(crate) fn path_from_bytes(bytes: Vec<u8>) -> PathBuf {
+    use std::os::unix::ffi::OsStringExt;
+    PathBuf::from(std::ffi::OsString::from_vec(bytes))
 }
 
 /// `mdfind -name <query>` across all indexed volumes.

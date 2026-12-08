@@ -453,11 +453,22 @@ fn sidebar_card(cx: &App) -> AnyElement {
 }
 
 /// "Show <Name> in Favorites", one switch per default Favorite (spec 40
-/// F25), described by the folder's friendly path.
+/// F25), described by the folder's friendly path; Recents (F27) first.
 fn favorite_rows(cx: &App) -> Vec<AnyElement> {
     let theme = cx.theme();
     let sidebar = &prefs::prefs(cx).sidebar;
-    crate::sidebar::default_favorites()
+    let id = crate::sidebar::RECENTS_ID;
+    let shown = !sidebar.is_favorite_hidden(id);
+    let control = switch("settings-favorite-recents", shown, theme)
+        .on_click(move |_, _, cx| prefs::update(cx, |p| p.sidebar.set_favorite_hidden(id, shown)));
+    let recents = row(
+        "Show Recents in Favorites",
+        "The files you opened lately, as Spotlight knows them.",
+        control,
+        theme,
+    )
+    .into_any_element();
+    let folders = crate::sidebar::default_favorites()
         .into_iter()
         .map(|(id, label, path)| {
             let shown = !sidebar.is_favorite_hidden(id);
@@ -476,8 +487,8 @@ fn favorite_rows(cx: &App) -> Vec<AnyElement> {
                 theme,
             )
             .into_any_element()
-        })
-        .collect()
+        });
+    std::iter::once(recents).chain(folders).collect()
 }
 
 fn connections_card(cx: &App) -> AnyElement {

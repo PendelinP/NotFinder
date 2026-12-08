@@ -2,6 +2,7 @@
 //! selection across re-lists, and live refresh (specs 12 and 17).
 
 use std::collections::HashMap;
+use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -76,6 +77,9 @@ fn reader(location: &TabLocation, cheap: bool) -> Option<Box<dyn FnOnce() -> Lis
                 Ok(items.iter().map(|item| remote_entry(&dir, item)).collect())
             }))
         }
+        // One Spotlight query per load (spec 40 F27).
+        TabLocation::Recents if cheap => None,
+        TabLocation::Recents => Some(Box::new(super::recents::read)),
         TabLocation::SearchResults(_) | TabLocation::Settings => None,
     }
 }
@@ -369,7 +373,7 @@ impl Listing {
     /// Watch the current folder while this listing is active (spec 17).
     pub(super) fn restart_watch(&mut self, cx: &mut Context<Self>) {
         self.restart_column_watches(cx);
-        self.loader.watch_task = None;
+        self.loader.watch_task = self.recents_poll(cx);
         let Some(path) = self
             .location
             .local_path()
@@ -399,21 +403,22 @@ impl Listing {
     }
 }
 
-/// Carry a selection over to a new listing by item name.
+/// Carry a selection over to a new listing by item path (search results
+/// and Recents can list several items of the same name).
 fn remap_selection(snapshot: &Snapshot, entries: &[Entry], order: &[u32]) -> Selection {
     if snapshot.selection == Selection::default() {
         return Selection::default();
     }
-    let index: HashMap<&str, usize> = order
+    let index: HashMap<&Path, usize> = order
         .iter()
         .enumerate()
-        .map(|(ix, &e)| (entries[e as usize].name.as_str(), ix))
+        .map(|(ix, &e)| (entries[e as usize].path.as_path(), ix))
         .collect();
-    let old_name = |old_ix: usize| -> Option<&str> {
+    let old_path = |old_ix: usize| -> Option<&Path> {
         let e = *snapshot.order.get(old_ix)?;
-        Some(snapshot.entries[e as usize].name.as_str())
+        Some(snapshot.entries[e as usize].path.as_path())
     };
     snapshot.selection.remap(snapshot.order.len(), |old_ix| {
-        old_name(old_ix).and_then(|n| index.get(n).copied())
+        old_path(old_ix).and_then(|p| index.get(p).copied())
     })
 }

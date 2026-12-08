@@ -1,9 +1,40 @@
 //! Group by Kind (docs/specs/12-listing-views.md "Group by Kind"): the
-//! sections a listing is split into, in their fixed order.
+//! sections a listing is split into, in their fixed order. Recents groups
+//! by date instead (`crate::date_group`, spec 40 F27).
 
+use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 
+use crate::date_group::{self, DateSection};
 use crate::entry::Entry;
+
+/// How a listing is split into sections.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Grouping {
+    #[default]
+    None,
+    /// Group by Kind (List view, when the preference is on).
+    Kind,
+    /// By date last opened (Recents while it is sorted by that date). The
+    /// sort already keeps each date section together.
+    DateLastOpened,
+}
+
+/// What a section header names.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Group {
+    Kind(Section),
+    Date(DateSection),
+}
+
+impl Group {
+    pub fn label(self) -> String {
+        match self {
+            Group::Kind(section) => section.label().to_string(),
+            Group::Date(section) => section.label(),
+        }
+    }
+}
 
 /// A Group by Kind section, in display order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -105,22 +136,43 @@ pub fn group_order(entries: &[Entry], order: &mut Vec<u32>, reversed: bool) {
 /// A run of items of one section in a grouped order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SectionRun {
-    pub section: Section,
+    pub group: Group,
     /// First display index of the run.
     pub start: usize,
     pub len: usize,
 }
 
-/// The runs of a grouped `order`, in display order. Empty sections are
-/// omitted.
+/// The runs of a Group by Kind `order`, in display order. Empty sections
+/// are omitted.
 pub fn section_runs(entries: &[Entry], order: &[u32]) -> Vec<SectionRun> {
+    runs_by(entries, order, |e| Group::Kind(section_of(e)))
+}
+
+/// The runs of an `order` sorted by date last opened, seen from `today`
+/// (`date_group::today()`).
+pub fn date_runs(entries: &[Entry], order: &[u32], today: NaiveDate) -> Vec<SectionRun> {
+    runs_by(entries, order, |e| {
+        Group::Date(date_group::section_of_time(e.last_opened, today))
+    })
+}
+
+/// The runs for `grouping`; empty when it is `None`.
+pub fn runs_for(entries: &[Entry], order: &[u32], grouping: Grouping) -> Vec<SectionRun> {
+    match grouping {
+        Grouping::None => Vec::new(),
+        Grouping::Kind => section_runs(entries, order),
+        Grouping::DateLastOpened => date_runs(entries, order, date_group::today()),
+    }
+}
+
+fn runs_by(entries: &[Entry], order: &[u32], group: impl Fn(&Entry) -> Group) -> Vec<SectionRun> {
     let mut runs: Vec<SectionRun> = Vec::new();
     for (ix, &i) in order.iter().enumerate() {
-        let section = section_of(&entries[i as usize]);
+        let group = group(&entries[i as usize]);
         match runs.last_mut() {
-            Some(run) if run.section == section => run.len += 1,
+            Some(run) if run.group == group => run.len += 1,
             _ => runs.push(SectionRun {
-                section,
+                group,
                 start: ix,
                 len: 1,
             }),
@@ -182,14 +234,14 @@ mod tests {
         group_order(&entries, &mut order, false);
         assert_eq!(order, vec![2, 0, 3, 1, 4]);
         let runs = section_runs(&entries, &order);
-        let labels: Vec<_> = runs.iter().map(|r| (r.section, r.start, r.len)).collect();
+        let labels: Vec<_> = runs.iter().map(|r| (r.group, r.start, r.len)).collect();
         assert_eq!(
             labels,
             vec![
-                (Section::Folders, 0, 1),
-                (Section::Images, 1, 2),
-                (Section::TextAndCode, 3, 1),
-                (Section::Other, 4, 1),
+                (Group::Kind(Section::Folders), 0, 1),
+                (Group::Kind(Section::Images), 1, 2),
+                (Group::Kind(Section::TextAndCode), 3, 1),
+                (Group::Kind(Section::Other), 4, 1),
             ]
         );
         let mut reversed: Vec<u32> = vec![0, 1, 2, 3, 4];
@@ -200,5 +252,42 @@ mod tests {
     #[test]
     fn empty_order_has_no_runs() {
         assert!(section_runs(&[], &[]).is_empty());
+        assert!(runs_for(&[], &[], Grouping::DateLastOpened).is_empty());
+    }
+
+    #[test]
+    fn date_runs_follow_the_date_order() {
+        use chrono::{Local, TimeZone};
+        let opened = |name: &str, y: i32, m: u32, d: u32| {
+            let mut e = file(name);
+            let time = Local.with_ymd_and_hms(y, m, d, 12, 0, 0).unwrap();
+            e.last_opened = Some(time.into());
+            e
+        };
+        let entries = vec![
+            opened("a.txt", 2026, 12, 8),
+            opened("b.txt", 2026, 12, 8),
+            opened("c.txt", 2026, 12, 7),
+            opened("d.txt", 2026, 12, 3),
+            opened("e.txt", 2026, 6, 1),
+            opened("f.txt", 2024, 6, 1),
+            file("g.txt"),
+        ];
+        let order: Vec<u32> = (0..7).collect();
+        let today = NaiveDate::from_ymd_opt(2026, 12, 8).unwrap();
+        let runs = date_runs(&entries, &order, today);
+        let labels: Vec<_> = runs.iter().map(|r| (r.group.label(), r.len)).collect();
+        assert_eq!(
+            labels,
+            vec![
+                ("Today".to_string(), 2),
+                ("Yesterday".to_string(), 1),
+                ("Previous 7 Days".to_string(), 1),
+                ("June".to_string(), 1),
+                ("2024".to_string(), 1),
+                ("No Date".to_string(), 1),
+            ]
+        );
+        assert_eq!(runs[2].start, 3);
     }
 }

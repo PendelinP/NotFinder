@@ -18,6 +18,8 @@ pub enum TabLocation {
     Remote(RemoteLocation),
     /// A search results tab (palette, spec 30).
     SearchResults(SearchQuery),
+    /// The files opened lately, as Finder's Recents (spec 40 F27).
+    Recents,
     /// Settings shown as a tab (spec 34 §2).
     Settings,
 }
@@ -53,6 +55,19 @@ impl TabLocation {
         matches!(self, TabLocation::Local(_) | TabLocation::Remote(_))
     }
 
+    /// True for lists of Mac files from many folders that are not a folder
+    /// themselves: search results (F19) and Recents (F27). Nothing can be
+    /// pasted or created in them.
+    pub fn is_results(&self) -> bool {
+        matches!(self, TabLocation::SearchResults(_) | TabLocation::Recents)
+    }
+
+    /// True when the listed items are files on this Mac with their real
+    /// paths: local folders, search results and Recents.
+    pub fn has_mac_items(&self) -> bool {
+        matches!(self, TabLocation::Local(_)) || self.is_results()
+    }
+
     /// The tab chip title (spec 11): the folder name, "Macintosh HD" for the
     /// disk root, the server name at a remote root.
     pub fn title(&self, boot_volume_name: &str) -> String {
@@ -64,6 +79,7 @@ impl TabLocation {
             }
             TabLocation::Remote(remote) => nf_core::vfs::file_name(&remote.path).to_string(),
             TabLocation::SearchResults(query) => format!("Search: {}", query.text),
+            TabLocation::Recents => "Recents".to_string(),
             TabLocation::Settings => "⚙ Settings".to_string(),
         }
     }
@@ -115,6 +131,7 @@ impl PartialEq for TabLocation {
                 Arc::ptr_eq(&a.vfs, &b.vfs) && a.path == b.path
             }
             (TabLocation::SearchResults(a), TabLocation::SearchResults(b)) => a == b,
+            (TabLocation::Recents, TabLocation::Recents) => true,
             (TabLocation::Settings, TabLocation::Settings) => true,
             _ => false,
         }
@@ -129,6 +146,7 @@ impl fmt::Debug for TabLocation {
                 write!(f, "Remote({})", remote.vfs.display_url(&remote.path))
             }
             TabLocation::SearchResults(query) => write!(f, "SearchResults({:?})", query.text),
+            TabLocation::Recents => write!(f, "Recents"),
             TabLocation::Settings => write!(f, "Settings"),
         }
     }
@@ -149,6 +167,19 @@ mod tests {
             "Documents"
         );
         assert_eq!(TabLocation::Settings.title("HD"), "⚙ Settings");
+        assert_eq!(TabLocation::Recents.title("HD"), "Recents");
+    }
+
+    #[test]
+    fn recents_is_a_list_of_mac_files_but_not_a_folder() {
+        assert!(TabLocation::Recents.is_results());
+        assert!(TabLocation::Recents.has_mac_items());
+        assert!(!TabLocation::Recents.is_folder());
+        assert_eq!(TabLocation::Recents.parent(), None);
+        assert_eq!(TabLocation::Recents.child("a"), None);
+        assert!(TabLocation::local("/").has_mac_items());
+        assert!(!TabLocation::local("/").is_results());
+        assert!(!TabLocation::Settings.has_mac_items());
     }
 
     #[test]

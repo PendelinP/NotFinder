@@ -37,7 +37,7 @@ pub fn title_text(location: &TabLocation) -> Option<String> {
     match location {
         TabLocation::Local(path) => Some(path.display().to_string()),
         TabLocation::Remote(remote) => Some(remote.vfs.display_url(&remote.path)),
-        TabLocation::SearchResults(_) => Some(location.title("")),
+        TabLocation::SearchResults(_) | TabLocation::Recents => Some(location.title("")),
         TabLocation::Settings => None,
     }
 }

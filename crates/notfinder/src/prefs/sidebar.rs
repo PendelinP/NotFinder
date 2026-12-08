@@ -13,7 +13,7 @@ pub struct SidebarPrefs {
     /// Ids of sections whose items are folded away (`group:<name>` for
     /// groups).
     pub collapsed_sections: Vec<String>,
-    /// How many recent folders the Recents section shows (0–12).
+    /// How many recent folders the Recent Folders section shows (0–12).
     pub recent_folders: u32,
     /// Expanded width in points (F02). Shown narrower when the window is
     /// small; see `sidebar::width`.

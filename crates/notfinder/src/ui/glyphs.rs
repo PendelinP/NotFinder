@@ -26,6 +26,8 @@ pub enum Glyph {
     ChevronLeft,
     ChevronRight,
     ArrowUp,
+    /// Recents in the sidebar (spec 40 F27).
+    Clock,
 }
 
 macro_rules! icon {
@@ -38,7 +40,7 @@ macro_rules! icon {
 }
 
 impl Glyph {
-    pub const ALL: [Glyph; 13] = [
+    pub const ALL: [Glyph; 14] = [
         Glyph::NewFolder,
         Glyph::Share,
         Glyph::Trash,
@@ -52,6 +54,7 @@ impl Glyph {
         Glyph::ChevronLeft,
         Glyph::ChevronRight,
         Glyph::ArrowUp,
+        Glyph::Clock,
     ];
 
     /// The asset path and the SVG source.
@@ -70,6 +73,7 @@ impl Glyph {
             Glyph::ChevronLeft => icon!("chevron-left.svg"),
             Glyph::ChevronRight => icon!("chevron-right.svg"),
             Glyph::ArrowUp => icon!("arrow-up.svg"),
+            Glyph::Clock => icon!("clock.svg"),
         }
     }
 

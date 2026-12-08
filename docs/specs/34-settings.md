@@ -174,7 +174,7 @@ Header: "General" — how the explorer behaves and what the side panels show.
 |---|---|---|---|
 | **Sidebar groups** | toggle | off | Enables custom groups of files/folders in the sidebar (create via the sidebar's right-click menu, add items via their context menu) |
 | **Waterfall folder tree** | toggle | off | Shows an expandable tree of the current folder's subfolders at the bottom of the sidebar |
-| **Recent folders** | stepper | 3 | Number of recently visited folders listed in the sidebar's Recents section, 0–12; 0 shows "Off" and hides the section |
+| **Recent folders** | stepper | 3 | Number of recently visited folders listed in the sidebar's Recent Folders section, 0–12; 0 shows "Off" and hides the section |
 
 ### 4.5 Connections — "SFTP servers — browse remote hosts over SSH from the sidebar."
 

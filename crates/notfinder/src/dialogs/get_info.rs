@@ -26,13 +26,14 @@ use crate::workspace::Workspace;
 const WALK_CAP: usize = 10_000_000;
 
 /// The item Get Info describes: the selection's first item by path, else
-/// the focused item, else the folder itself (not for search results).
+/// the focused item, else the folder itself (not for search results or
+/// Recents).
 fn target(ws: &Workspace, cx: &App) -> Option<Entry> {
     let listing = ws.active_listing(cx)?;
     let listing = listing.read(cx);
     let folder = match listing.location() {
         TabLocation::Local(folder) => Some(folder),
-        TabLocation::SearchResults(_) => None,
+        TabLocation::SearchResults(_) | TabLocation::Recents => None,
         _ => return None,
     };
     let mut selected: Vec<&Entry> = listing.selected_entries();
@@ -50,14 +51,11 @@ fn target(ws: &Workspace, cx: &App) -> Option<Entry> {
         })
 }
 
-/// Items of local folders and search results are files on this Mac.
+/// Items of local folders, search results and Recents are files on this
+/// Mac.
 fn shows_local_items(ws: &Workspace, cx: &App) -> bool {
-    ws.active_listing(cx).is_some_and(|l| {
-        matches!(
-            l.read(cx).location(),
-            TabLocation::Local(_) | TabLocation::SearchResults(_)
-        )
-    })
+    ws.active_listing(cx)
+        .is_some_and(|l| l.read(cx).location().has_mac_items())
 }
 
 /// ⌘I: open the card for the current target.

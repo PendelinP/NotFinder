@@ -1,7 +1,7 @@
-//! Favorites (spec 13, spec 40 F25): Home and the standard folders, each
-//! shown only if it exists and the user hasn't removed it. Right-click:
-//! Open, Remove from Favorites. The order is fixed; a re-shown folder
-//! returns to its place.
+//! Favorites (spec 13, spec 40 F25): Recents (F27), then Home and the
+//! standard folders, each shown only if it exists and the user hasn't
+//! removed it. Right-click: Open, Remove from Favorites. The order is
+//! fixed; a re-shown row returns to its place.
 //!
 //! Home is listed first, as on main before this section was extended (the
 //! specs disagree on it; it can be removed like the others).
@@ -9,14 +9,22 @@
 use std::path::PathBuf;
 
 use gpui::{
-    div, App, Context, EventEmitter, IntoElement, ParentElement, Render, SharedString, Styled,
-    Window,
+    div, prelude::*, AnyElement, App, Context, EventEmitter, IntoElement, MouseButton,
+    ParentElement, Render, SharedString, Styled, Window,
 };
 use nf_core::places::StandardPlace;
 
+use super::item::{render_row, Disclosure, RowStyle};
 use super::tree::{rows, RowSpec};
-use super::{emitter, SectionContext, SidebarEvent, SidebarItem, SidebarSection, SidebarTarget};
+use super::{
+    emitter, Emit, SectionContext, SidebarEvent, SidebarItem, SidebarSection, SidebarTarget,
+};
 use crate::pane::TabLocation;
+use crate::ui::glyphs::Glyph;
+
+/// The Recents row's id in `sidebar.hidden_favorites` (spec 40 F27). It
+/// comes first and is not a folder.
+pub const RECENTS_ID: &str = "recents";
 
 /// The default Favorites in their fixed order, with the stable ids stored
 /// in `prefs.json` (`sidebar.hidden_favorites`). Settings › General ›
@@ -118,7 +126,46 @@ impl SidebarSection for Favorites {
 
     fn is_visible(&self, cx: &App) -> bool {
         let hidden = &crate::prefs::prefs(cx).sidebar.hidden_favorites;
-        !visible_favorites(&self.existing, hidden).is_empty()
+        !hidden.iter().any(|h| h == RECENTS_ID)
+            || !visible_favorites(&self.existing, hidden).is_empty()
+    }
+}
+
+impl Favorites {
+    /// The Recents row: a clock, "Recents", the Recents list on click.
+    fn recents_row(&self, emit: &Emit, cx: &mut App) -> AnyElement {
+        let item = SidebarItem {
+            id: "fav-recents".into(),
+            label: "Recents".into(),
+            path: None,
+            glyph: None,
+            location: TabLocation::Recents,
+        };
+        let style = RowStyle {
+            disclosure: if self.context.explorer_tree {
+                Disclosure::Spacer
+            } else {
+                Disclosure::None
+            },
+            tooltip: Some("Files you opened lately".into()),
+            icon: Some(Glyph::Clock),
+            ..RowStyle::default()
+        };
+        let (click, menu) = (emit.clone(), emit.clone());
+        render_row(&item, &self.context, style, cx, move |_, _, cx| {
+            click(SidebarEvent::Navigate(TabLocation::Recents), cx)
+        })
+        .on_mouse_down(MouseButton::Right, move |event, _, cx| {
+            cx.stop_propagation();
+            menu(
+                SidebarEvent::ContextMenu {
+                    position: event.position,
+                    target: SidebarTarget::Recents,
+                },
+                cx,
+            );
+        })
+        .into_any_element()
     }
 }
 
@@ -131,6 +178,9 @@ impl Render for Favorites {
             .cloned()
             .collect();
         let mut children = Vec::new();
+        if !hidden.iter().any(|h| h == RECENTS_ID) {
+            children.push(self.recents_row(&emit, cx));
+        }
         for (id, path) in shown {
             let item = SidebarItem {
                 id: SharedString::from(format!("fav-{id}")).into(),

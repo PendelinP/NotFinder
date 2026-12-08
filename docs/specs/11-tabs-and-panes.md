@@ -262,7 +262,7 @@ Clicking outside the menu closes it.
 - *Not in the baseline, recommended [nice]:* mouse buttons 4/5 for back/forward.
 - The breadcrumb's "forward tail" (spec 14) is derived from the deepest folder
   visited along the current path, not from the history list.
-- Local navigation also records the folder in Recents (spec 13), in the
+- Local navigation also records the folder in Recent Folders (spec 13), in the
   palette's visit ranking, and as the "last folder" used at launch.
 
 ### Shortcuts

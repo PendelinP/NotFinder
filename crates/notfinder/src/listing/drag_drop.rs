@@ -86,12 +86,10 @@ impl Listing {
             .is_some_and(|t| t.elapsed() < CLICK_GUARD)
     }
 
-    /// Local folders take drops anywhere; search results on folder rows.
+    /// Local folders take drops anywhere; search results and Recents on
+    /// folder rows.
     fn takes_drops(&self) -> bool {
-        matches!(
-            self.location,
-            TabLocation::Local(_) | TabLocation::SearchResults(_)
-        )
+        self.location.has_mac_items()
     }
 
     /// Where a drop on `row` (`None`: the body) lands.

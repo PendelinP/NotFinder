@@ -126,7 +126,7 @@ impl StatusBar {
         if let Some(text) = listing.results_status() {
             return text.into();
         }
-        let shows_items = listing.location().is_folder() || listing.is_search_results();
+        let shows_items = listing.location().is_folder() || listing.location().is_results();
         if !shows_items || matches!(listing.state(), LoadState::Failed(_)) {
             return SharedString::default();
         }

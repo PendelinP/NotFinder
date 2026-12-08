@@ -18,13 +18,10 @@ impl Listing {
         matches!(self.location, TabLocation::SearchResults(_))
     }
 
-    /// Items are files on this Mac (real icons): local folders and
-    /// search results.
+    /// Items are files on this Mac (real icons): local folders, search
+    /// results and Recents.
     pub(super) fn shows_local_items(&self) -> bool {
-        matches!(
-            self.location,
-            TabLocation::Local(_) | TabLocation::SearchResults(_)
-        )
+        self.location.has_mac_items()
     }
 
     /// The status bar text of a results tab with nothing selected:
@@ -60,13 +57,17 @@ impl Listing {
     pub(super) fn on_navigate_search(&mut self, cx: &mut Context<Self>) {
         self.clear_filter_state();
         self.flat.turn_off();
-        let results = self.is_search_results();
-        if results {
+        if self.is_search_results() {
             self.sort = SortSpec {
                 key: SortKey::Relevance,
                 ..Default::default()
             };
-        } else if matches!(self.sort.key, SortKey::Relevance | SortKey::FoundIn) {
+        } else if self.is_recents() {
+            self.sort = super::recents::INITIAL_SORT;
+        } else if matches!(
+            self.sort.key,
+            SortKey::Relevance | SortKey::FoundIn | SortKey::DateLastOpened
+        ) {
             self.sort = SortSpec::default();
         }
         if let TabLocation::Local(path) = &self.location {
@@ -77,16 +78,17 @@ impl Listing {
 }
 
 /// Paste, dropping onto the background, New Folder and New File are
-/// refused in a results tab with a notice (spec 40 F19). Returns `true`
-/// when refused. The file-operations area calls this first.
+/// refused in a results tab or Recents with a notice (spec 40 F19, F27).
+/// Returns `true` when refused. The file-operations area calls this first.
 pub fn refuse_in_results(location: &TabLocation, cx: &mut App) -> bool {
-    if matches!(location, TabLocation::SearchResults(_)) {
-        crate::notices::show(
-            cx,
-            "Search results aren't a folder: paste or create files in a real folder",
-        );
-        true
-    } else {
-        false
-    }
+    let what = match location {
+        TabLocation::SearchResults(_) => "Search results aren't",
+        TabLocation::Recents => "Recents isn't",
+        _ => return false,
+    };
+    crate::notices::show(
+        cx,
+        format!("{what} a folder: paste or create files in a real folder"),
+    );
+    true
 }

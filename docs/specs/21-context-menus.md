@@ -184,7 +184,8 @@ single disabled "No actions" row is shown.
 - **Saved SFTP server row**: **Connect**, **Edit…** (opens the Connect to
   Server dialog pre-filled), **Remove** (also deletes its Keychain password)
   (spec 24).
-- Favorites, Recents and Cloud rows have no menu of their own.
+- Favorites, Recent Folders and Cloud rows have no menu of their own (spec 40
+  F25 and F27 later gave Favorites and the Recents row a small menu).
 
 ---
 

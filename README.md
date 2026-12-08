@@ -86,13 +86,16 @@ defectors 👋) right where Explorer left them:
 * **Flat view:** every file in all subfolders in one sortable list.
 * Back and forward, go up, and **two-finger swipes** on the trackpad.
 * A resizable sidebar with Favorites (hide the ones you never use), Devices,
-  cloud drives, bookmarks, recents, and **saved searches**.
+  cloud drives, bookmarks, recent folders, and **saved searches**.
 
 **Find anything**
 * **Command palette** (`⌘P` / `⌘F`): millisecond fuzzy search over your home
   folder, with typo tolerance and path browsing.
 * `⇧↩` opens **all hits in a results tab** with sortable columns, and `⌘↩`
   jumps to the file's folder.
+* **Recents** (`⇧⌘F`, or at the top of Favorites): every file you opened
+  lately, from any folder, grouped into Today, Yesterday, Previous 7 Days and
+  so on, the same list Finder shows.
 * **In-place filter** (`/`, or just start typing) with operators like
   `kind:image`, `ext:rs`, `size:>10mb`, `date:7d`, and `content:todo`.
 

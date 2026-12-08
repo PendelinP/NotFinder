@@ -242,11 +242,13 @@ impl Listing {
             Some(total) => nf_core::format::format_size(total).into(),
             None => Column::Size.text(entry),
         };
-        // Kind, or Found in for search results (columns::columns_for).
-        let second = super::columns::columns_for(&self.location)[1];
+        // Kind, or Found in for search results and Recents; the date is
+        // Date Last Opened in Recents (columns::columns_for).
+        let columns = super::columns::columns_for(&self.location);
+        let (second, date) = (columns[1], columns[2]);
         let texts = [
             (second, second.text(entry)),
-            (Column::DateModified, Column::DateModified.text(entry)),
+            (date, date.text(entry)),
             (Column::Size, size_text),
         ];
         let row_hover = theme.row_hover;
@@ -365,7 +367,7 @@ fn render_section_header(
                 .text_size(px(13.))
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(theme.text)
-                .child(run.section.label()),
+                .child(run.group.label()),
         )
         .child(
             div()

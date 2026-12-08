@@ -50,7 +50,7 @@ use gpui::{
 
 pub use devices::boot_volume_name;
 #[allow(unused_imports)] // Settings › General › Sidebar lists them
-pub use favorites::{default_favorites, DEFAULT_FAVORITES};
+pub use favorites::{default_favorites, DEFAULT_FAVORITES, RECENTS_ID};
 pub use header::{empty_hint, HeaderAccessory};
 #[allow(unused_imports)] // the simple row for new sections (saved searches)
 pub use item::render_item;
@@ -105,6 +105,8 @@ pub enum SidebarTarget {
         id: &'static str,
         path: PathBuf,
     },
+    /// The Recents row at the top of Favorites (F27).
+    Recents,
     Bookmark(PathBuf),
     GroupHeader(String),
     GroupMember {
@@ -270,7 +272,7 @@ impl Sidebar {
         sidebar.add(cx.new(bookmarks::Bookmarks::new), cx);
         sidebar.add(cx.new(groups::Groups::new), cx);
         sidebar.add(cx.new(recents::Recents::new), cx);
-        // Saved Searches (spec 40 F14) register here, between Recents and Cloud.
+        // Saved Searches (spec 40 F14) register here, between Recent Folders and Cloud.
         sidebar.add(cx.new(saved_searches::SavedSearchesSection::new), cx);
         sidebar.add(cx.new(|cx| cloud::Cloud::new(places.clone(), cx)), cx);
         sidebar.add(cx.new(this_mac::ThisMac::new), cx);

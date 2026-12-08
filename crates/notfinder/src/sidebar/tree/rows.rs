@@ -223,6 +223,7 @@ fn push_rows(
         trailing: spec.trailing.take(),
         tooltip: spec.tooltip.clone(),
         never_current: spec.never_current,
+        icon: None,
     };
     let mut row = render_row(&spec.item, context, style, cx, on_click);
     if let Some(target) = spec.menu.clone() {
