@@ -32,6 +32,8 @@
 //! the remote menu in `workspace/file_ops_menu.rs`, [`leave_for_mac`] from
 //! `Tab::navigate`, and `guard::remote_path` in `preview/remote.rs`.
 
+#[cfg(test)]
+mod checks;
 mod clipboard;
 mod connect;
 #[cfg(debug_assertions)]
