@@ -241,6 +241,7 @@ impl Workspace {
             PaneEvent::ContextMenu { position, item } => {
                 self.show_file_menu(pane, *position, *item, window, cx);
             }
+            PaneEvent::Extract(archive) => self.extract(archive.clone(), cx),
             other => self.on_chrome_pane_event(pane, other, window, cx),
         }
     }

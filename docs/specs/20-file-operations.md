@@ -473,7 +473,8 @@ duplicate, other-pane copy/move, and undo/redo of those).
   an end-of-options marker so names that look like options (`-m`, `--`) are
   archived literally and never interpreted (in particular, `zip` must never be
   able to delete originals).
-- **Extract Here** (context menu, single archive): recognised by suffix,
+- **Extract Here** (context menu, single archive; also opening an archive by
+  double-click, ⌘↓ or Return, spec 12): recognised by suffix,
   longest match first: `.tar.gz`, `.tar.bz2`, `.tar.xz`, `.tgz`, `.tbz`,
   `.txz`, `.tar`, `.zip`. Creates a folder named after the archive without the
   suffix (`proj.tar.gz` → `proj`, numbered if taken) beside it and unpacks into

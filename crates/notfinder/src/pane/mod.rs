@@ -41,6 +41,8 @@ pub enum PaneEvent {
         position: Point<Pixels>,
         item: Option<usize>,
     },
+    /// A local archive was opened: extract it in place.
+    Extract(std::path::PathBuf),
     /// A dragged tab was dropped on this pane's tab strip: insert it at
     /// `index` (`None`: after the last tab).
     TabDropped { drag: TabDrag, index: Option<usize> },
@@ -178,6 +180,7 @@ impl Pane {
                         let index = this.active + 1;
                         this.insert_tab(index, location.clone(), window, cx);
                     }
+                    TabEvent::Extract(path) => cx.emit(PaneEvent::Extract(path.clone())),
                     TabEvent::ContextMenu { position, item } => cx.emit(PaneEvent::ContextMenu {
                         position: *position,
                         item: *item,

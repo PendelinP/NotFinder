@@ -84,6 +84,8 @@ pub enum ListingEvent {
     },
     /// Open a folder in a new tab of the same pane.
     OpenInNewTab(TabLocation),
+    /// A local archive was opened: extract it in place (spec 20).
+    Extract(std::path::PathBuf),
     /// A right-click. `item` is the display index under the pointer, or
     /// `None` for empty space. The context-menu module handles this.
     ContextMenu {
@@ -332,6 +334,11 @@ impl Listing {
             return;
         }
         match &self.location {
+            TabLocation::Local(_) | TabLocation::SearchResults(_) | TabLocation::Recents
+                if nf_core::ops::archive::archive_kind(&entry.name).is_some() =>
+            {
+                cx.emit(ListingEvent::Extract(entry.path.clone()));
+            }
             TabLocation::Local(_) | TabLocation::SearchResults(_) | TabLocation::Recents => {
                 let path = entry.path.clone();
                 let open = cx

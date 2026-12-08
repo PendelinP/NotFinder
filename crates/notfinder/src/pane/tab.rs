@@ -26,6 +26,7 @@ pub enum TabEvent {
     /// Its listing changed (selection, contents).
     ContentChanged,
     OpenInNewTab(TabLocation),
+    Extract(std::path::PathBuf),
     ContextMenu {
         position: Point<Pixels>,
         item: Option<usize>,
@@ -114,6 +115,7 @@ impl Tab {
                     ListingEvent::OpenInNewTab(location) => {
                         cx.emit(TabEvent::OpenInNewTab(location.clone()))
                     }
+                    ListingEvent::Extract(path) => cx.emit(TabEvent::Extract(path.clone())),
                     ListingEvent::ContextMenu { position, item } => {
                         cx.emit(TabEvent::ContextMenu {
                             position: *position,

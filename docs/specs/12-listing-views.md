@@ -608,6 +608,10 @@ keyboard:
 - **Folder:** navigates the same tab into it (history entry).
 - **File:** opened with its default application through Launch Services
   (equivalent to `open <path>`).
+- **Archive** (a suffix Extract Here understands, spec 20) on this Mac:
+  extracted in place with Extract Here instead of being handed to Archive
+  Utility; the new folder is selected. Context menu › Open still uses the
+  default app.
 - **Application bundle (.app):** launched (see Package handling).
 - **Remote file:** downloaded to ~/Downloads, then opened (remote spec).
 - How to open:
