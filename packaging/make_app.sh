@@ -96,6 +96,8 @@ if [ -f "$ICON" ]; then
 else
     warn "missing $ICON; the app will have the generic icon (run packaging/icon/build_icon.sh)"
 fi
+# MIT asks for the copyright notices to travel with every copy, Shuffle's included.
+cp "$NF_ROOT/LICENSE" "$NF_ROOT/NOTICE" "$APP/Contents/Resources/"
 
 sed -e "s|@APP_NAME@|$NF_APP_NAME|g" \
     -e "s|@EXECUTABLE@|$NF_BIN_NAME|g" \

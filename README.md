@@ -201,6 +201,23 @@ The roadmap is whatever the community upvotes. Browse the
 [ideas](https://github.com/PendelinP/NotFinder/issues?q=is%3Aissue+label%3Aidea+sort%3Areactions-%2B1-desc)
 sorted by 👍, or add yours.
 
+## 🙏 Acknowledgements
+
+NotFinder started from **[Shuffle](https://github.com/WizenPainter/shuffle)**
+by [Jaime Guzman](https://github.com/WizenPainter). Shuffle's behaviour was the
+reference for NotFinder's specs, and NotFinder keeps its ideas, much of its
+feature set and some of its texts. Shuffle is MIT-licensed; its copyright
+notice is in [NOTICE](NOTICE).
+
+Most of the extended features (F03–F26 in the
+[feature specs](docs/specs/40-extended-features.md#where-these-features-come-from))
+and the Android phone support began as
+[pull requests to Shuffle by marcelkb](https://github.com/WizenPainter/shuffle/pulls?q=is%3Apr+author%3Amarcelkb):
+the Replace / Keep Both / Skip dialog, the Devices section, folder sizes and
+free space in the status bar, saved searches, the results tab, flat view and
+many more. NotFinder re-implements them, but the ideas and the design work are
+marcelkb's. Thank you both.
+
 ## License
 
 [MIT](LICENSE)

@@ -6,6 +6,45 @@ Settings). Each section briefly restates the baseline it changes, so it can be
 read and implemented on its own. Android phones over USB are large enough to
 get their own document: see [41-android-phones.md](41-android-phones.md).
 
+## Where these features come from
+
+F01–F26 began as pull requests to
+[Shuffle](https://github.com/WizenPainter/shuffle) by Jaime Guzman, the file
+manager NotFinder started from, and were re-implemented for NotFinder from
+these specs. F03–F26 and the Android phone support
+([41-android-phones.md](41-android-phones.md),
+[#65](https://github.com/WizenPainter/shuffle/pull/65)) are the ideas and
+design work of [marcelkb](https://github.com/marcelkb).
+
+| ID | Shuffle pull request | By |
+| :-- | :-- | :-- |
+| F01 | [#41](https://github.com/WizenPainter/shuffle/pull/41) | [Philipp Pendelin](https://github.com/PendelinP) |
+| F02 | [#42](https://github.com/WizenPainter/shuffle/pull/42) | [Philipp Pendelin](https://github.com/PendelinP) |
+| F03 | [#44](https://github.com/WizenPainter/shuffle/pull/44) | [marcelkb](https://github.com/marcelkb) |
+| F04 | [#45](https://github.com/WizenPainter/shuffle/pull/45) | [marcelkb](https://github.com/marcelkb) |
+| F05 | [#46](https://github.com/WizenPainter/shuffle/pull/46) | [marcelkb](https://github.com/marcelkb) |
+| F06 | [#47](https://github.com/WizenPainter/shuffle/pull/47) | [marcelkb](https://github.com/marcelkb) |
+| F07 | [#48](https://github.com/WizenPainter/shuffle/pull/48) | [marcelkb](https://github.com/marcelkb) |
+| F08 | [#49](https://github.com/WizenPainter/shuffle/pull/49) | [marcelkb](https://github.com/marcelkb) |
+| F09 | [#50](https://github.com/WizenPainter/shuffle/pull/50) | [marcelkb](https://github.com/marcelkb) |
+| F10 | [#51](https://github.com/WizenPainter/shuffle/pull/51) | [marcelkb](https://github.com/marcelkb) |
+| F11 | [#52](https://github.com/WizenPainter/shuffle/pull/52) | [marcelkb](https://github.com/marcelkb) |
+| F12 | [#53](https://github.com/WizenPainter/shuffle/pull/53) | [marcelkb](https://github.com/marcelkb) |
+| F13 | [#54](https://github.com/WizenPainter/shuffle/pull/54) | [marcelkb](https://github.com/marcelkb) |
+| F14 | [#55](https://github.com/WizenPainter/shuffle/pull/55) | [marcelkb](https://github.com/marcelkb) |
+| F15 | [#56](https://github.com/WizenPainter/shuffle/pull/56) | [marcelkb](https://github.com/marcelkb) |
+| F16 | [#57](https://github.com/WizenPainter/shuffle/pull/57) | [marcelkb](https://github.com/marcelkb) |
+| F17 | [#58](https://github.com/WizenPainter/shuffle/pull/58) | [marcelkb](https://github.com/marcelkb) |
+| F18 | [#59](https://github.com/WizenPainter/shuffle/pull/59) | [marcelkb](https://github.com/marcelkb) |
+| F19 | [#60](https://github.com/WizenPainter/shuffle/pull/60) | [marcelkb](https://github.com/marcelkb) |
+| F20 | [#61](https://github.com/WizenPainter/shuffle/pull/61) | [marcelkb](https://github.com/marcelkb) |
+| F21 | [#62](https://github.com/WizenPainter/shuffle/pull/62) | [marcelkb](https://github.com/marcelkb) |
+| F22 | [#63](https://github.com/WizenPainter/shuffle/pull/63) | [marcelkb](https://github.com/marcelkb) |
+| F23 | [#66](https://github.com/WizenPainter/shuffle/pull/66) | [marcelkb](https://github.com/marcelkb) |
+| F24 | [#67](https://github.com/WizenPainter/shuffle/pull/67) | [marcelkb](https://github.com/marcelkb) |
+| F25 | [#68](https://github.com/WizenPainter/shuffle/pull/68) | [marcelkb](https://github.com/marcelkb) |
+| F26 | [#69](https://github.com/WizenPainter/shuffle/pull/69) | [marcelkb](https://github.com/marcelkb) |
+
 **Priority legend**
 
 * **P0**: safety or data-integrity behaviour; ship with the feature it guards.
