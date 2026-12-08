@@ -9,6 +9,7 @@ mod explorer;
 mod inspector;
 mod listing;
 mod palette;
+mod scripts;
 mod sidebar;
 mod terminal;
 
@@ -16,6 +17,7 @@ pub use explorer::ExplorerPrefs;
 pub use inspector::InspectorPrefs;
 pub use listing::ListingPrefs;
 pub use palette::PalettePrefs;
+pub use scripts::ScriptsPrefs;
 pub use sidebar::SidebarPrefs;
 pub use terminal::TerminalPrefs;
 
@@ -38,6 +40,8 @@ pub struct Prefs {
     pub terminal: TerminalPrefs,
     /// General › Inspector: preview and information panel.
     pub inspector: InspectorPrefs,
+    /// General › Script Actions.
+    pub scripts: ScriptsPrefs,
 }
 
 impl Prefs {
@@ -110,6 +114,7 @@ mod tests {
         assert!(!p.explorer.double_click_opens_folders);
         assert!(p.explorer.show_parent_row);
         assert!(!p.sidebar.rail);
+        assert!(!p.scripts.enabled);
     }
 
     #[test]

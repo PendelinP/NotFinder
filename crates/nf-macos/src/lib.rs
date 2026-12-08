@@ -15,6 +15,7 @@ pub mod open_with;
 pub mod pasteboard;
 pub mod pdf;
 pub mod quicklook;
+pub mod services;
 pub mod thumbnail;
 pub mod tools;
 pub mod workspace;
