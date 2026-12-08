@@ -117,18 +117,20 @@ pub fn apply(cx: &mut App) {
     // first action in canonical order wins a shared keystroke (spec 35 §6).
     let global = cx.global::<KeymapGlobal>();
     for action in global.registry.iter().rev() {
-        let predicate = parse_predicate(action.context.predicate());
-        for key in effective(action, &global.file).iter().rev() {
-            match KeyBinding::load(
-                key,
-                (action.build)(),
-                predicate.clone(),
-                false,
-                None,
-                &DummyKeyboardMapper,
-            ) {
-                Ok(binding) => bindings.push(binding),
-                Err(e) => log::warn!("ignoring binding {key:?} for {}: {e}", action.id),
+        let predicates = std::iter::once(action.context.predicate()).chain(action.also_in);
+        for predicate in predicates.map(parse_predicate) {
+            for key in effective(action, &global.file).iter().rev() {
+                match KeyBinding::load(
+                    key,
+                    (action.build)(),
+                    predicate.clone(),
+                    false,
+                    None,
+                    &DummyKeyboardMapper,
+                ) {
+                    Ok(binding) => bindings.push(binding),
+                    Err(e) => log::warn!("ignoring binding {key:?} for {}: {e}", action.id),
+                }
             }
         }
     }

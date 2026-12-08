@@ -42,10 +42,7 @@ pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful
         .on_action(cx.listener(|ws, _: &Search, window, cx| toggle_palette(ws, None, window, cx)))
         .on_action(
             cx.listener(|ws, action: &OpenPaletteForFolder, window, cx| {
-                if let Some(palette) = open_palette(cx.entity_id(), ws, cx) {
-                    palette.update(cx, |_, cx| cx.emit(gpui::DismissEvent));
-                }
-                toggle_palette(ws, Some(action.path.clone()), window, cx)
+                open_palette_for_folder(ws, action.path.clone(), window, cx)
             }),
         )
         .on_action(cx.listener(|ws, _: &OpenFilter, window, cx| {
@@ -66,6 +63,17 @@ pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful
                 }
             }
         }))
+}
+
+/// Open the palette on `folder` with its ⌘K folder actions open (a click
+/// on the current folder's breadcrumb segment, specs 14 and 30 §2).
+pub fn open_palette_for_folder(
+    ws: &mut Workspace,
+    folder: PathBuf,
+    window: &mut Window,
+    cx: &mut Context<Workspace>,
+) {
+    toggle_palette(ws, Some(folder), window, cx)
 }
 
 /// Open the palette, or close it if it is open (⌘P, ⌘F, View › Search…).

@@ -65,10 +65,13 @@ pub fn key_actions() -> Vec<KeyAction> {
     use Category::PaletteAndSearch as C;
     use Category::PaletteEditing as E;
     vec![
-        KeyAction::new::<TogglePalette>("palette.toggle", "Command palette", C).mac(&["cmd-p"]),
+        KeyAction::new::<TogglePalette>("palette.toggle", "Command palette", C)
+            .mac(&["cmd-p"])
+            .also_in("TerminalBar"),
         KeyAction::new::<Search>("palette.search", "Search (opens / closes the palette)", C)
             .mac(&["cmd-f"])
-            .windows(&["cmd-f", "f3"]),
+            .windows(&["cmd-f", "f3"])
+            .also_in("TerminalBar"),
         KeyAction::new::<OpenFilter>("filter.open", "Filter current folder", C).mac(&["/"]),
         KeyAction::new::<ToggleFlatView>("filter.flat", "Flat view on / off", C),
         KeyAction::new::<CursorStart>("palette.cursor_start", "Palette: cursor to start", E)

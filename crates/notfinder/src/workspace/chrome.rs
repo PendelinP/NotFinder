@@ -90,10 +90,17 @@ impl Workspace {
                 self.show_menu(menus::path_bar_menu(&location), *position, window, cx);
             }
             PaneEvent::FolderActions { position } => {
-                // The command palette shows its folder actions here once it
-                // offers them (spec 14); until then, a menu.
+                // A Mac folder: the command palette on that folder with its
+                // ⌘K actions open (spec 14, 30 §2). Remote folders: a menu.
                 let location = self.active_tab(cx).read(cx).location().clone();
-                self.show_menu(menus::folder_actions_menu(&location), *position, window, cx);
+                match location {
+                    TabLocation::Local(path) => {
+                        crate::search::open_palette_for_folder(self, path, window, cx)
+                    }
+                    location => {
+                        self.show_menu(menus::folder_actions_menu(&location), *position, window, cx)
+                    }
+                }
             }
             _ => {}
         }

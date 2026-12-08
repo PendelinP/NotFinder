@@ -102,6 +102,9 @@ pub struct KeyAction {
     pub mac: &'static [&'static str],
     /// Windows Explorer preset defaults; `None` keeps the macOS defaults.
     pub windows: Option<&'static [&'static str]>,
+    /// A key context where the action's keys also work although a text
+    /// field has the keyboard (⌘P / ⌘F in the terminal bar).
+    pub also_in: Option<&'static str>,
 }
 
 fn build_default<A: Action + Default>() -> Box<dyn Action> {
@@ -138,6 +141,7 @@ impl KeyAction {
             build,
             mac: &[],
             windows: None,
+            also_in: None,
         }
     }
 
@@ -150,6 +154,12 @@ impl KeyAction {
     /// Windows Explorer defaults; `&[]` leaves the action unbound there.
     pub fn windows(mut self, keys: &'static [&'static str]) -> Self {
         self.windows = Some(keys);
+        self
+    }
+
+    /// Also bind the action's keys in key context `context`.
+    pub fn also_in(mut self, context: &'static str) -> Self {
+        self.also_in = Some(context);
         self
     }
 
