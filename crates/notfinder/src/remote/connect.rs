@@ -129,30 +129,16 @@ fn close_tab(
 
 /// Servers marked "Reconnect on launch", each in its own new tab of the
 /// main window. A failure only shows the banner (no dialog at launch).
-pub fn reconnect_on_launch(cx: &mut App) {
+pub fn reconnect_on_launch(ws: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {
     let servers: Vec<ServerConfig> = super::store::servers(cx)
         .servers
         .iter()
         .filter(|s| s.reconnect_on_launch)
         .cloned()
         .collect();
-    if servers.is_empty() {
-        return;
+    for server in servers {
+        connect(ws, server, None, false, window, cx);
     }
-    let Some(window) = cx
-        .windows()
-        .into_iter()
-        .find_map(|w| w.downcast::<Workspace>())
-    else {
-        return;
-    };
-    window
-        .update(cx, |ws, window, cx| {
-            for server in servers {
-                connect(ws, server, None, false, window, cx);
-            }
-        })
-        .ok();
 }
 
 /// What a server's tab shows while it connects: an empty folder with the

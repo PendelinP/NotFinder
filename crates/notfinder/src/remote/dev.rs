@@ -13,7 +13,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use gpui::App;
+use gpui::{App, Context, Window};
 use nf_core::vfs::{Progress, Vfs, VfsEntry, VfsKind};
 
 use crate::pane::location::RemoteLocation;
@@ -22,44 +22,28 @@ use crate::workspace::Workspace;
 
 /// Act on `NF_DEV_REMOTE` and `NF_DEV_CONNECT` once the main window is
 /// open.
-pub fn open_if_requested(cx: &mut App) {
-    let root = std::env::var("NF_DEV_REMOTE").ok();
-    let connect = std::env::var("NF_DEV_CONNECT").ok();
-    if root.is_none() && connect.is_none() {
-        return;
+pub fn open_if_requested(ws: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {
+    use crate::dialogs::connect_server::{show, show_page, Page};
+    if let Ok(root) = std::env::var("NF_DEV_REMOTE") {
+        log::info!("dev remote: {root}");
+        let location = match root.strip_prefix("sftp:") {
+            Some(folder) => TabLocation::Remote(RemoteLocation {
+                vfs: Arc::new(local_sftp(cx)),
+                path: folder.to_string(),
+            }),
+            None => TabLocation::Remote(RemoteLocation {
+                vfs: Arc::new(FolderVfs { root: root.into() }),
+                path: "/".into(),
+            }),
+        };
+        ws.open_in_new_tab(location, None, window, cx);
     }
-    let Some(window) = cx
-        .windows()
-        .into_iter()
-        .find_map(|w| w.downcast::<Workspace>())
-    else {
-        return;
-    };
-    window
-        .update(cx, |ws, window, cx| {
-            if let Some(root) = root {
-                log::info!("dev remote: {root}");
-                let location = match root.strip_prefix("sftp:") {
-                    Some(folder) => TabLocation::Remote(RemoteLocation {
-                        vfs: Arc::new(local_sftp(cx)),
-                        path: folder.to_string(),
-                    }),
-                    None => TabLocation::Remote(RemoteLocation {
-                        vfs: Arc::new(FolderVfs { root: root.into() }),
-                        path: "/".into(),
-                    }),
-                };
-                ws.open_in_new_tab(location, None, window, cx);
-            }
-            use crate::dialogs::connect_server::{show, show_page, Page};
-            match connect.as_deref() {
-                Some("quick") => show_page(ws, None, Page::QuickConnect, window, cx),
-                Some("credentials") => show_page(ws, None, Page::Credentials, window, cx),
-                Some(_) => show(ws, None, window, cx),
-                None => {}
-            }
-        })
-        .ok();
+    match std::env::var("NF_DEV_CONNECT").ok().as_deref() {
+        Some("quick") => show_page(ws, None, Page::QuickConnect, window, cx),
+        Some("credentials") => show_page(ws, None, Page::Credentials, window, cx),
+        Some(_) => show(ws, None, window, cx),
+        None => {}
+    }
 }
 
 /// An SFTP "server" that is this Mac through `sftp -D sftp-server`.

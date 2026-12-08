@@ -82,7 +82,8 @@ fn reader(location: &TabLocation, cheap: bool) -> Option<Box<dyn FnOnce() -> Lis
 
 fn remote_entry(dir: &str, item: &nf_core::vfs::VfsEntry) -> Entry {
     let mut entry = Entry::synthetic(&item.name, item.is_dir);
-    entry.path = nf_core::vfs::join(dir, &item.name).into();
+    // Under /dev/null: never a Mac file (remote/guard.rs).
+    entry.path = crate::remote::guard::entry_path(dir, &item.name);
     entry.size = if item.is_dir { None } else { item.size };
     entry.modified = item.modified;
     entry.is_hidden = item.name.starts_with('.');

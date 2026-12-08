@@ -90,7 +90,6 @@ pub fn fixed_bindings(prefs: &Prefs) -> Vec<FixedKey> {
         key("enter", TEXT, input::Submit),
         key("escape", TEXT, input::Cancel),
     ]);
-    keys.extend(crate::remote::fixed_keys());
     keys.extend(crate::palette::fixed_keys());
     if prefs.explorer.return_opens_items {
         keys.push(key("enter", LISTING, navigation::Open));

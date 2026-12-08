@@ -170,6 +170,11 @@ impl Listing {
         self.file_ops.drag.over_body = false;
         self.file_ops.drag.over_row = None;
         cx.notify();
+        if let TabLocation::Remote(_) = &self.location {
+            let target = Some(self.location.clone());
+            crate::remote::drag::drop_mac_files(target, paths.paths().to_vec(), window, cx);
+            return;
+        }
         if !matches!(self.location, TabLocation::Local(_)) {
             crate::notices::show(cx, "Dropping files here isn't supported yet");
             return;
@@ -266,6 +271,7 @@ impl Listing {
     /// Hook an item's name cell: it starts drags and, for folders, takes
     /// drops (highlighted while a drag is over it).
     pub(super) fn file_drag_name_cell(&self, ix: usize, cell: Div, cx: &mut Context<Self>) -> Div {
+        let cell = crate::remote::drag::name_cell(self, ix, cell, cx);
         let cell = cell.on_mouse_down(
             MouseButton::Left,
             cx.listener(move |this, event: &gpui::MouseDownEvent, _, _| {
@@ -311,6 +317,7 @@ impl Listing {
         body: Stateful<Div>,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
+        let body = crate::remote::drag::body(self, body, cx);
         let tinted = cx.has_active_drag()
             && self.file_ops.drag.over_body
             && self.file_ops.drag.over_row.is_none()

@@ -337,15 +337,6 @@ impl Render for Tab {
             .when(show_path_bar, |d| {
                 d.child(super::path_bar::render(self, window, cx))
             })
-            .child(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .w_full()
-                    .when(matches!(self.location, TabLocation::Remote(_)), |d| {
-                        d.key_context(crate::remote::KEY_CONTEXT)
-                    })
-                    .child(self.content_view()),
-            )
+            .child(div().flex_1().min_h_0().w_full().child(self.content_view()))
     }
 }

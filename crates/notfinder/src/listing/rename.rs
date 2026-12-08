@@ -60,7 +60,14 @@ impl Listing {
     }
 
     fn start_rename_at(&mut self, ix: usize, cx: &mut Context<Self>) {
-        if !matches!(self.location, TabLocation::Local(_)) {
+        if let Some(refusal) = crate::remote::rename_refusal(&self.location) {
+            crate::notices::show(cx, refusal);
+            return;
+        }
+        if !matches!(
+            self.location,
+            TabLocation::Local(_) | TabLocation::Remote(_)
+        ) {
             crate::notices::show(cx, "Renaming isn't available here yet");
             return;
         }
@@ -95,7 +102,8 @@ impl Listing {
     /// drop a rename whose item is no longer in this folder.
     pub(super) fn prepare_rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let in_folder = self.file_ops.rename.as_ref().is_some_and(|state| {
-            self.location.local_path() == state.path.parent()
+            (self.location.local_path() == state.path.parent()
+                || crate::remote::guard::is_remote_entry(&state.path))
                 && self.entries.iter().any(|e| e.path == state.path)
         });
         if !in_folder {
@@ -171,6 +179,11 @@ impl Listing {
             return;
         };
         let (path, old) = (state.path, state.name);
+        if matches!(self.location, TabLocation::Remote(_)) {
+            let location = self.location.clone();
+            crate::remote::rename_inline(cx.entity(), location, old, new_name, cx);
+            return;
+        }
         let task = cx.background_executor().spawn(async move {
             match rules::rename(&path, &new_name) {
                 Ok(to) => Ok((path, to, new_name)),

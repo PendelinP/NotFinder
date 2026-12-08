@@ -1,105 +1,16 @@
-//! Small modals for remote items: Rename (a name field) and the delete
-//! confirmation with honest "can't be undone" wording (00-decisions #3).
-//! Return confirms, Esc or a click on the backdrop cancels.
+//! The delete confirmation for remote items, with honest "can't be undone"
+//! wording (00-decisions #3). Return confirms, Esc or a click on the
+//! backdrop cancels.
 
 use gpui::{
-    div, prelude::*, px, App, Context, DismissEvent, Entity, EventEmitter, FocusHandle, Focusable,
-    FontWeight, IntoElement, Render, SharedString, Stateful, Subscription, Window,
+    div, prelude::*, px, App, Context, DismissEvent, EventEmitter, FocusHandle, Focusable,
+    FontWeight, IntoElement, Render, SharedString, Stateful, Window,
 };
 
 use crate::theme::ActiveTheme;
 use crate::ui::text_input::{Cancel, Submit};
-use crate::ui::{TextInput, TextInputEvent};
 
 type OnConfirm<T> = Box<dyn Fn(T, &mut Window, &mut App)>;
-
-/// "Rename “x”": the field starts with the name, its base name selected.
-pub struct RenamePrompt {
-    title: SharedString,
-    input: Entity<TextInput>,
-    on_confirm: OnConfirm<String>,
-    _subscription: Subscription,
-}
-
-impl EventEmitter<DismissEvent> for RenamePrompt {}
-
-impl Focusable for RenamePrompt {
-    fn focus_handle(&self, cx: &App) -> FocusHandle {
-        self.input.focus_handle(cx)
-    }
-}
-
-impl RenamePrompt {
-    pub fn new(
-        name: &str,
-        on_confirm: impl Fn(String, &mut Window, &mut App) + 'static,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
-        let base_end = match name.rfind('.') {
-            Some(dot) if dot > 0 => dot,
-            _ => name.len(),
-        };
-        let input = cx.new(|cx| {
-            let mut input = TextInput::new(cx).with_text(name);
-            input.select(0..base_end, cx);
-            input
-        });
-        let subscription = cx.subscribe_in(
-            &input,
-            window,
-            |this, _, event: &TextInputEvent, window, cx| match event {
-                TextInputEvent::Submit => this.confirm(window, cx),
-                TextInputEvent::Cancel => cx.emit(DismissEvent),
-                TextInputEvent::Changed => {}
-            },
-        );
-        RenamePrompt {
-            title: format!("Rename \u{201c}{name}\u{201d}").into(),
-            input,
-            on_confirm: Box::new(on_confirm),
-            _subscription: subscription,
-        }
-    }
-
-    fn confirm(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let name = self.input.read(cx).text().to_string();
-        cx.emit(DismissEvent);
-        (self.on_confirm)(name, window, cx);
-    }
-}
-
-impl Render for RenamePrompt {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = cx.theme().clone();
-        let field = div()
-            .flex()
-            .items_center()
-            .px(px(8.))
-            .rounded(px(6.))
-            .bg(theme.background)
-            .border_1()
-            .border_color(theme.accent)
-            .child(self.input.clone());
-        let buttons = div()
-            .flex()
-            .flex_row()
-            .justify_end()
-            .gap(px(8.))
-            .child(
-                button("rename-cancel", "Cancel", false, cx)
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent))),
-            )
-            .child(
-                button("rename-ok", "Rename", true, cx)
-                    .on_click(cx.listener(|this, _, window, cx| this.confirm(window, cx))),
-            );
-        card("remote-rename", 380., cx)
-            .child(title(self.title.clone(), cx))
-            .child(field)
-            .child(buttons)
-    }
-}
 
 /// "Delete … from <server>?" with Cancel / Delete.
 pub struct DeletePrompt {

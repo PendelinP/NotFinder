@@ -28,7 +28,8 @@ pub fn build(vfs: &dyn Vfs, mut request: BuildRequest, size: Option<u64>) -> Pre
     if !remote_previewable(&request.name, size) {
         return PreviewContent::NoPreview;
     }
-    let remote_path = request.path.to_string_lossy().into_owned();
+    let remote_path = crate::remote::guard::remote_path(&request.path)
+        .unwrap_or_else(|| request.path.to_string_lossy().into_owned());
     let dir = copy_dir(vfs, &remote_path);
     // A fresh copy each time: the remote may have changed.
     let _ = std::fs::remove_dir_all(&dir);

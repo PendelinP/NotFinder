@@ -7,9 +7,18 @@
 //! * `servers.rs` — server rows in the sidebar, their menu, edit/remove
 //! * `connect.rs` — opening a server in a new tab, reconnect on launch
 //! * `phones.rs` — USB polling, phone rows under Devices, opening a phone
-//! * `ops.rs` — New Folder/File, Rename, Delete, Open, Download
-//! * `prompts.rs` — the rename and delete-confirmation modals
-//! * `transfer.rs` — download/upload jobs: the API for paste and drag
+//! * `guard.rs` — the safety net: remote entries' paths live under
+//!   `/dev/null` (they can never be Mac files), and the routing table that
+//!   says what each file command does in a remote tab
+//! * `intercept.rs` — catches every file command before the Mac code
+//! * `ops.rs` — Open, Download, Copy, Copy Path, Rename, Delete, New
+//!   Folder/File, Copy to the other pane
+//! * `clipboard.rs` — ⌘C in remote tabs and the paste decision
+//! * `paste.rs` — uploads and downloads by paste and drop, then selection
+//! * `drag.rs` — dragging remote items, dropping Mac files on remote panes
+//! * `menu.rs` — the item and background menus of remote tabs
+//! * `prompts.rs` — the delete confirmation
+//! * `transfer.rs` — download/upload jobs with progress notices
 //! * `settings.rs` — Settings › General › Connections
 //! * `errors.rs` — readable messages and the error banner
 //! * `dev.rs` — debug builds: `NF_DEV_REMOTE=<folder>` opens a Mac folder
@@ -17,16 +26,23 @@
 //!
 //! The Connect to Server dialog is `dialogs/connect_server.rs`.
 //!
-//! Hooks elsewhere (one line each): `init` from `app::run`, `register` from
-//! `workspace/actions.rs`, `fixed_keys` from `keymap/fixed.rs`, the remote
-//! arms in `listing/load.rs` and `Listing::open_index`, and
-//! [`leave_for_mac`] from `Tab::navigate`.
+//! Hooks elsewhere (a line or two each): `init` from `app::run`, `register`
+//! from `workspace/actions.rs`, the remote arms in `listing/load.rs`,
+//! `Listing::open_index`, `listing/rename.rs` and `listing/drag_drop.rs`,
+//! the remote menu in `workspace/file_ops_menu.rs`, [`leave_for_mac`] from
+//! `Tab::navigate`, and `guard::remote_path` in `preview/remote.rs`.
 
+mod clipboard;
 mod connect;
 #[cfg(debug_assertions)]
 mod dev;
+pub mod drag;
 mod errors;
+pub mod guard;
+mod intercept;
+pub mod menu;
 mod ops;
+mod paste;
 mod phones;
 mod prompts;
 mod servers;
@@ -37,23 +53,18 @@ pub mod transfer;
 use gpui::{prelude::*, App, Context, Div, Stateful, WeakEntity};
 use nf_core::ListError;
 
-use crate::actions::{file_ops, remote as act};
-use crate::keymap::fixed::FixedKey;
+use crate::actions::remote as act;
+use crate::listing::Listing;
 use crate::pane::tab::Tab;
 use crate::pane::TabLocation;
 use crate::workspace::Workspace;
 
 pub use connect::connect;
 pub use errors::list_error;
+pub use guard::RemoteOp;
 pub use ops::open_file;
 pub use store::save_server;
 pub use store::{find as find_server, recent as recent_addresses, remember as remember_address};
-
-/// The key context of a server or phone tab's content (see `pane/tab.rs`).
-pub const KEY_CONTEXT: &str = "RemoteTab";
-/// Where the remote keys apply: a server or phone tab, but never while a
-/// text field in it has the keyboard.
-const KEY_PREDICATE: &str = "RemoteTab && !TextInput";
 
 /// Load the saved servers, fill the sidebar, start watching for phones and
 /// reconnect the servers marked for it once the main window is open.
@@ -61,34 +72,27 @@ pub fn init(cx: &mut App) {
     store::init(cx);
     servers::refresh_rows(cx);
     phones::start(cx);
-    cx.defer(|cx| {
-        connect::reconnect_on_launch(cx);
-        #[cfg(debug_assertions)]
-        dev::open_if_requested(cx);
-    });
-}
-
-/// The item commands' keys, in server and phone tabs only. The general
-/// file commands bind the same keys more specifically, so when they exist
-/// they win, and their handlers come here for remote tabs.
-pub fn fixed_keys() -> Vec<FixedKey> {
-    let remote = Some(KEY_PREDICATE);
-    let key = |keystroke, action: Box<dyn gpui::Action>| FixedKey {
-        keystroke,
-        context: remote,
-        action,
-    };
-    vec![
-        key("cmd-backspace", Box::new(act::DeleteSelection)),
-        key("delete", Box::new(act::DeleteSelection)),
-        key("cmd-shift-n", Box::new(act::NewFolder)),
-        key("alt-cmd-n", Box::new(act::NewFile)),
-    ]
+    // Once the first main window's workspace exists (and has its panes).
+    let launched = std::cell::Cell::new(false);
+    cx.observe_new::<Workspace>(move |_, window, cx| {
+        let Some(window) = window else {
+            return;
+        };
+        if launched.replace(true) {
+            return;
+        }
+        cx.defer_in(window, |ws, window, cx| {
+            connect::reconnect_on_launch(ws, window, cx);
+            #[cfg(debug_assertions)]
+            dev::open_if_requested(ws, window, cx);
+        });
+    })
+    .detach();
 }
 
 /// Workspace handlers for the server and phone commands.
 pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful<Div> {
-    element
+    let element = element
         .on_action(cx.listener(
             |ws, _: &crate::actions::sidebar::ConnectToServer, window, cx| {
                 crate::dialogs::connect_server::show(ws, None, window, cx);
@@ -102,22 +106,47 @@ pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful
         }))
         .on_action(|a: &act::RemoveServer, _, cx| servers::remove(&a.identity, cx))
         .on_action(cx.listener(|_, a: &act::OpenPhone, window, cx| phones::open(&a.id, window, cx)))
-        .on_action(cx.listener(|ws, _: &act::NewFolder, _, cx| ops::new_item(ws, true, cx)))
-        .on_action(cx.listener(|ws, _: &act::NewFile, _, cx| ops::new_item(ws, false, cx)))
-        .on_action(cx.listener(|ws, _: &act::DeleteSelection, window, cx| {
-            ops::delete_selection(ws, window, cx)
-        }))
-        .on_action(
-            cx.listener(|ws, _: &act::DownloadToDownloads, _, cx| ops::download_selection(ws, cx)),
-        )
-        // Rename in a remote tab is a rename on the server or phone,
-        // whatever handles Rename for Mac folders.
-        .capture_action(cx.listener(|ws, _: &file_ops::Rename, window, cx| {
-            if ops::active_remote(ws, cx).is_some() {
-                cx.stop_propagation();
-                ops::rename_focused(ws, window, cx);
-            }
-        }))
+        .on_action(cx.listener(|ws, a: &act::RemoteCommand, window, cx| {
+            ops::run_op(ws, a.op, Some(a.names.clone()), window, cx)
+        }));
+    intercept::register(element, cx)
+}
+
+/// The remote tab's context menu (from `Workspace::show_file_menu`).
+pub fn show_menu(
+    ws: &mut Workspace,
+    pane: &gpui::Entity<crate::pane::Pane>,
+    position: gpui::Point<gpui::Pixels>,
+    item: Option<usize>,
+    window: &mut gpui::Window,
+    cx: &mut Context<Workspace>,
+) {
+    menu::show(ws, pane, position, item, window, cx);
+}
+
+/// Why an item of `location` can't be renamed, if it can't (a phone's
+/// storages).
+pub fn rename_refusal(location: &TabLocation) -> Option<&'static str> {
+    match location {
+        TabLocation::Remote(remote) if transfer::is_phone_root(remote) => {
+            Some("Storages are fixed by the phone and can\u{2019}t be renamed.")
+        }
+        _ => None,
+    }
+}
+
+/// Commit an inline rename in a remote tab (`location`: the listing's,
+/// which is being updated and can't be read).
+pub fn rename_inline(
+    listing: gpui::Entity<Listing>,
+    location: TabLocation,
+    old: String,
+    new_name: String,
+    cx: &mut App,
+) {
+    if let TabLocation::Remote(remote) = location {
+        ops::rename(listing, remote, old, new_name, cx);
+    }
 }
 
 /// A listing of `location` finished (the full pass): a remote failure goes
@@ -182,12 +211,5 @@ mod tests {
         assert_ne!(remote_at("/Users"), TabLocation::local("/Users"));
         assert_eq!(remote_at("/").title("Macintosh HD"), "h");
         assert_eq!(remote_at("/srv/www").title("Macintosh HD"), "www");
-    }
-
-    #[test]
-    fn remote_keys_live_in_remote_tabs_only() {
-        let keys = fixed_keys();
-        assert!(keys.iter().all(|k| k.context == Some(KEY_PREDICATE)));
-        assert!(keys.iter().any(|k| k.keystroke == "cmd-backspace"));
     }
 }
