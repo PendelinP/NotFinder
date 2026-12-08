@@ -191,6 +191,15 @@ pub fn trash_label(n: usize) -> String {
     format!("Move to Trash of {}", items(n))
 }
 
+/// The confirmation title before trashing: "Move “name” to the Trash?" or
+/// "Move N items to the Trash?".
+pub fn trash_question(targets: &[PathBuf]) -> String {
+    match targets {
+        [one] => format!("Move “{}” to the Trash?", crate::entry::display_name(one)),
+        _ => format!("Move {} to the Trash?", items(targets.len())),
+    }
+}
+
 /// "Rename of “new name”" or "Rename of N items".
 pub fn rename_label(names: &[String]) -> String {
     match names {
@@ -242,6 +251,14 @@ mod tests {
         assert_eq!(move_label(1), "Move of 1 item");
         assert_eq!(copy_label(3), "Copy of 3 items");
         assert_eq!(trash_label(2), "Move to Trash of 2 items");
+        assert_eq!(
+            trash_question(&[PathBuf::from("/tmp/a.txt")]),
+            "Move “a.txt” to the Trash?"
+        );
+        assert_eq!(
+            trash_question(&[PathBuf::from("/a"), PathBuf::from("/b")]),
+            "Move 2 items to the Trash?"
+        );
         assert_eq!(rename_label(&["b.txt".into()]), "Rename of “b.txt”");
         assert_eq!(rename_label(&["a".into(), "b".into()]), "Rename of 2 items");
         assert_eq!(

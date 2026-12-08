@@ -492,13 +492,14 @@ item).
 ## Move to Trash [core]
 
 **Behaviour**
-- **⌘⌫**, forward delete (fn⌫ / ⌦), the toolbar's Trash button and the File
-  menu's "Move to Trash" ask first: a small modal "Move “name” to the Trash?"
-  (or "Move N items to the Trash?") with the hint that items can be recovered
-  from the Trash, and buttons **Cancel** and a red **Move to Trash**. Return
-  confirms, Escape or a click outside cancels.
-- The context menu's "Move to Trash" / "Move N Items to Trash" acts
-  immediately (choosing it is already explicit); it is still undoable.
+- By default ⌘⌫, forward delete (fn⌫ / ⌦), the toolbar's Trash button, the
+  File menu's "Move to Trash" and the context menu's "Move to Trash" / "Move
+  N Items to Trash" act immediately; it's undoable (00-decisions #3).
+- With **Ask before moving to Trash** on (General › Explorer, spec 34) each of
+  them asks first: a small modal "Move “name” to the Trash?" (or "Move N
+  items to the Trash?") with the hint that items can be put back from the
+  Trash or with ⌘Z, and buttons **Cancel** and a red **Move to Trash**.
+  Return confirms, Escape or a click outside cancels.
 - Items are moved with `NSFileManager`'s trash API, which also returns where
   each item landed inside the Trash; that location is recorded so ⌘Z can put
   the items back. Undo label: "Move to Trash of N items".

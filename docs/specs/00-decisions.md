@@ -13,8 +13,10 @@ spec and this file disagree, this file wins.
    Explorer share. A drop on the same volume moves; a drop on another volume
    copies. Holding ⌥ forces a copy, and holding ⌘ forces a move. The drag
    badge shows which one will happen.
-3. **Move to Trash never asks.** Not from the keyboard, the toolbar or the
-   context menu. It's undoable with ⌘Z, and a notice says what happened.
+3. **Move to Trash doesn't ask by default.** Not from the keyboard, the
+   toolbar or the context menu. It's undoable with ⌘Z, and a notice says what
+   happened. Turning on "Ask before moving to Trash" (General › Explorer)
+   adds a confirmation in every one of those places.
    Deleting immediately (and deleting on a server or phone) always asks, with
    honest "can't be undone" wording.
 4. **Conflicts are never skipped silently.** Every skipped or failed item is

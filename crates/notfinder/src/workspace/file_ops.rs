@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use gpui::{prelude::*, App, AppContext, Context, Div, Stateful, Window};
 use nf_core::ops::create::{self, NewKind};
-use nf_core::ops::journal::{items, new_label, rename_label, trash_label};
+use nf_core::ops::journal::{items, new_label, rename_label, trash_label, trash_question};
 use nf_core::ops::undo::Direction;
 use nf_core::ops::{sys, Mode, Record, Step};
 
@@ -65,9 +65,9 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
             let target = ws.focused_target(cx).into_iter().collect();
             ws.compress(target, cx)
         }))
-        .on_action(cx.listener(|ws, _: &fa::MoveToTrash, _, cx| {
+        .on_action(cx.listener(|ws, _: &fa::MoveToTrash, window, cx| {
             let targets = ws.targets(cx);
-            ws.move_to_trash(targets, cx)
+            ws.request_trash(targets, window, cx)
         }))
         .on_action(cx.listener(|ws, _: &fa::DeleteImmediately, window, cx| {
             let targets = ws.targets(cx);
@@ -430,8 +430,37 @@ impl Workspace {
         );
     }
 
-    /// Move to Trash: never asks (00-decisions #3); undoable; a notice
-    /// says what happened.
+    /// Move to Trash, after a confirmation when "Ask before moving to
+    /// Trash" is on (00-decisions #3).
+    fn request_trash(
+        &mut self,
+        targets: Vec<PathBuf>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if targets.is_empty() {
+            return;
+        }
+        if !crate::prefs::prefs(cx).explorer.confirm_trash {
+            return self.move_to_trash(targets, cx);
+        }
+        let ws = cx.entity().downgrade();
+        let dialog = cx.new(|cx| {
+            ConfirmDialog::new(
+                trash_question(&targets),
+                "You can put the items back from the Trash, or undo with ⌘Z.",
+                "Move to Trash",
+                true,
+                move |_, cx| {
+                    ws.update(cx, |ws, cx| ws.move_to_trash(targets, cx)).ok();
+                },
+                cx,
+            )
+        });
+        self.show_overlay(dialog, Placement::Modal, window, cx);
+    }
+
+    /// Move to Trash at once; undoable; a notice says what happened.
     fn move_to_trash(&mut self, targets: Vec<PathBuf>, cx: &mut Context<Self>) {
         if targets.is_empty() {
             return;
@@ -630,7 +659,7 @@ impl Workspace {
                 })
                 .detach();
             }
-            Command::MoveToTrash => self.move_to_trash(targets, cx),
+            Command::MoveToTrash => self.request_trash(targets, window, cx),
             Command::NewFolder | Command::NewFile => {
                 let kind = if action.command == Command::NewFolder {
                     NewKind::Folder

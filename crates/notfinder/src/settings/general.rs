@@ -179,6 +179,15 @@ fn explorer_card(cx: &App) -> AnyElement {
             cx,
         ),
         toggle_row(
+            "settings-confirm-trash",
+            "Ask before moving to Trash",
+            "Move to Trash asks first, from the keyboard, the menus and the context menu. \
+             Off: items go to the Trash at once (⌘Z puts them back).",
+            p.confirm_trash,
+            |p, v| p.explorer.confirm_trash = v,
+            cx,
+        ),
+        toggle_row(
             "settings-terminal-mode",
             "Terminal mode",
             "Shows the command bar at the bottom of the window.",
