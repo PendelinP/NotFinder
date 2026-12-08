@@ -9,6 +9,7 @@ mod inspector;
 mod keymap;
 mod listing;
 mod notices;
+mod ops;
 mod palette;
 mod pane;
 mod paths;

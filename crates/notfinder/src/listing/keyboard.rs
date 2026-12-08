@@ -74,6 +74,9 @@ impl Listing {
     }
 
     fn on_key_down(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if self.is_renaming() {
+            return; // Typing goes to the rename field.
+        }
         // Keys typed into the filter field (a child) are its own.
         if !self.focus_handle.is_focused(window) {
             return;

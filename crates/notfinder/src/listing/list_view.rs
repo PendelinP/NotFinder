@@ -89,6 +89,8 @@ pub(super) fn render(
         .children(super::marquee::render(this, window, cx))
         .children(super::scrollbar::render(this, window, cx))
         .child(super::hscroll::wheel_router(this, overflow, cx));
+    // File drags and drops, the rename pill (drag_drop.rs, rename.rs).
+    let body = this.file_drop_body(body, cx).children(this.rename_pill(cx));
 
     div()
         .size_full()
@@ -195,14 +197,10 @@ impl Listing {
         let row_hover = theme.row_hover;
         self.row_base(("listing-parent", row), fitted, theme)
             .hover(move |s| s.bg(row_hover))
-            .child(name_cell(
-                icon,
-                None,
-                "..".into(),
-                theme.file_name,
-                fitted,
-                cx,
-            ))
+            .child({
+                let cell = name_cell(icon, None, "..".into(), theme.file_name, fitted, cx);
+                self.file_drop_parent_cell(cell, cx)
+            })
             .child(text_cell(Column::Kind, fitted, "Directory", cx).text_color(theme.text_muted))
             .child(cell(Column::DateModified, fitted))
             .child(cell(Column::Size, fitted))
@@ -257,12 +255,20 @@ impl Listing {
         } else {
             theme.row_selected.opacity(0.7)
         };
+        // Inline rename replaces the name; the name cell drags and takes drops.
+        let name_cell = match self.rename_field(ix, cx) {
+            Some(field) => name_cell_with(icon, badge, field, fitted),
+            None => name_cell(icon, badge, name, name_color, fitted, cx),
+        };
+        let name_cell = self.file_drag_name_cell(ix, name_cell, cx);
+        let menu_target = self.is_menu_target(ix);
 
         self.row_base(("listing-row", row), fitted, theme)
             .when(selected, |d| d.bg(selected_bg))
             .when(hidden, |d| d.opacity(0.6))
             .when(!selected, |d| d.hover(move |s| s.bg(row_hover)))
-            .child(name_cell(icon, badge, name, name_color, fitted, cx))
+            .when(menu_target && !selected, |d| d.bg(row_hover))
+            .child(name_cell)
             .children(
                 texts
                     .into_iter()
@@ -296,6 +302,24 @@ pub(super) fn name_cell(
 ) -> Div {
     let width = fitted.name - f32::from(ICON_SLOT + NAME_GAP);
     let name = super::views::fit_text(name, width, TEXT_SIZE, cx);
+    let text = div()
+        .flex_1()
+        .min_w_0()
+        .overflow_hidden()
+        .whitespace_nowrap()
+        .text_color(color)
+        .font_weight(FontWeight::NORMAL)
+        .child(name);
+    name_cell_with(icon, badge, text.into_any_element(), fitted)
+}
+
+/// The Name cell with any content after the icon (the rename field).
+pub(super) fn name_cell_with(
+    icon: Option<std::sync::Arc<gpui::RenderImage>>,
+    badge: Option<AnyElement>,
+    content: AnyElement,
+    fitted: &Fitted,
+) -> Div {
     let icon_slot = div()
         .flex_none()
         .w(ICON_SLOT)
@@ -318,16 +342,7 @@ pub(super) fn name_cell(
         .items_center()
         .gap(NAME_GAP)
         .child(icon_slot)
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .overflow_hidden()
-                .whitespace_nowrap()
-                .text_color(color)
-                .font_weight(FontWeight::NORMAL)
-                .child(name),
-        )
+        .child(content)
 }
 
 /// A Group by Kind header: the section name, then "N items" in dim small

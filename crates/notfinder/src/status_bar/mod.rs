@@ -26,7 +26,6 @@ use crate::theme::ActiveTheme;
 pub const HEIGHT: gpui::Pixels = px(24.);
 
 /// How long a status flash stays by default.
-#[allow(dead_code)] // file operations flash "Copied N items"
 pub const FLASH_DURATION: Duration = Duration::from_secs(2);
 
 /// A short message that replaces the status bar's summary for a moment,
@@ -38,7 +37,6 @@ impl Global for StatusFlash {}
 
 /// Show `text` in the status bar for `duration`, then return to the normal
 /// summary. A newer flash replaces an older one.
-#[allow(dead_code)] // file operations flash "Copied N items"
 pub fn flash(cx: &mut App, text: impl Into<SharedString>, duration: Duration) {
     let until = Instant::now() + duration;
     cx.set_global(StatusFlash(Some((text.into(), until))));
@@ -76,7 +74,6 @@ impl Global for CutCount {}
 
 /// Show "✂ N items to move" while `count` > 0 (file operations call this
 /// on cut, paste and when the clipboard changes).
-#[allow(dead_code)] // called by file operations (cut / paste)
 pub fn set_cut_count(cx: &mut App, count: usize) {
     cx.set_global(CutCount(count));
     cx.refresh_windows();

@@ -60,6 +60,7 @@ impl Render for Workspace {
             .child(main_row)
             .child(self.status_bar.clone())
             .children(terminal)
+            .child(crate::ops::jobs_panel(cx))
             .children(self.render_overlay(cx));
         super::actions::register(root, cx)
     }

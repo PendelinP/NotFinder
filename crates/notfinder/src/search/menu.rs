@@ -14,7 +14,6 @@ use crate::ui::{MenuEntry, MenuItem};
 /// "Save Search “q” in Folder" / "Forget This Saved Search" while a local
 /// tab's filter has a query; "Show / Hide Files in Subfolders" for local
 /// folders.
-#[allow(dead_code)] // shown by the context-menu widget
 pub fn background_menu_entries(listing: &Listing, cx: &App) -> Vec<MenuEntry> {
     let mut entries = Vec::new();
     if let Some((folder, query)) = listing.saved_search_candidate() {

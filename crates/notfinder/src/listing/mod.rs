@@ -20,6 +20,7 @@
 mod column_state;
 mod column_view;
 mod columns;
+mod drag_drop;
 mod filter;
 mod filter_bar;
 mod flat;
@@ -32,6 +33,8 @@ mod list_view;
 mod load;
 mod marquee;
 mod mouse;
+mod ops_state;
+mod rename;
 mod results;
 mod rows;
 mod scrollbar;
@@ -54,6 +57,7 @@ use gpui::{
 use nf_core::{Arrangement, Entry, ListError, SortSpec};
 
 use crate::pane::TabLocation;
+pub use results::refuse_in_results;
 use selection::Selection;
 pub use view_mode::ViewMode;
 
@@ -116,6 +120,8 @@ pub struct Listing {
     gallery: gallery_view::GalleryState,
     /// State of the List, Icon and Column views (`views.rs`).
     views: views::ViewState,
+    /// Inline rename, drag state, pending selection (file operations).
+    file_ops: ops_state::FileOpsState,
     /// The in-place filter (spec 31).
     filter: filter::FilterState,
     /// Flat view (spec 40 F22).
@@ -162,6 +168,7 @@ impl Listing {
             _observe_prefs: observe_prefs,
             gallery: Default::default(),
             views: Default::default(),
+            file_ops: Default::default(),
             filter: Default::default(),
             flat: Default::default(),
         };
@@ -212,7 +219,6 @@ impl Listing {
     }
 
     /// The selected entries in display order.
-    #[allow(dead_code)] // file operations, inspector
     pub fn selected_entries(&self) -> Vec<&Entry> {
         if let Some(column) = self.focused_deep_column() {
             return column.selected_entries();
@@ -226,7 +232,6 @@ impl Listing {
 
     /// The focused entry (anchor of keyboard moves, rename and Open). In
     /// Column view, the focused item of the focused column.
-    #[allow(dead_code)] // inspector, rename
     pub fn focused_entry(&self) -> Option<&Entry> {
         if let Some(column) = self.focused_deep_column() {
             return column.focused_entry();
@@ -366,6 +371,7 @@ impl Listing {
 
 impl Render for Listing {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.prepare_rename(window, cx);
         let body = view_mode::render(self, window, cx);
         let filter_bar = filter_bar::render(self, window, cx);
         let element = div()

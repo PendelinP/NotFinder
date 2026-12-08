@@ -79,7 +79,6 @@ impl Listing {
 /// Paste, dropping onto the background, New Folder and New File are
 /// refused in a results tab with a notice (spec 40 F19). Returns `true`
 /// when refused. The file-operations area calls this first.
-#[allow(dead_code)] // called by the file-operations area
 pub fn refuse_in_results(location: &TabLocation, cx: &mut App) -> bool {
     if matches!(location, TabLocation::SearchResults(_)) {
         crate::notices::show(

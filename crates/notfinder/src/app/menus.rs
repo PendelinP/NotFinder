@@ -43,16 +43,27 @@ fn file_menu() -> Menu {
         name: "File".into(),
         items: vec![
             MenuItem::action("New Tab", tabs::NewTab),
+            MenuItem::action("New Folder", file_ops::NewFolder),
+            MenuItem::action("New File", file_ops::NewFile),
             MenuItem::separator(),
             MenuItem::action("Open", nav::Open),
             MenuItem::action("Open in New Tab", tabs::OpenFolderInNewTab),
             MenuItem::separator(),
             MenuItem::action("Rename", file_ops::Rename),
+            MenuItem::action("Rename Selected Items…", file_ops::BatchRename),
+            MenuItem::action("Duplicate", file_ops::Duplicate),
+            MenuItem::action("Make Alias", file_ops::MakeAlias),
+            MenuItem::action("Make Symlink", file_ops::MakeSymlink),
+            MenuItem::action("Compress", file_ops::Compress),
+            MenuItem::action("Share…", file_ops::Share),
+            MenuItem::action("Reveal in Finder", file_ops::RevealInFinder),
             MenuItem::separator(),
             MenuItem::action("Get Info", crate::actions::preview::GetInfo),
             MenuItem::action("Quick Look", crate::actions::preview::QuickLook),
             MenuItem::separator(),
             MenuItem::action("Close Tab", tabs::CloseTab),
+            MenuItem::action("Move to Trash", file_ops::MoveToTrash),
+            MenuItem::action("Delete Immediately…", file_ops::DeleteImmediately),
         ],
     }
 }
@@ -60,11 +71,18 @@ fn file_menu() -> Menu {
 fn edit_menu() -> Menu {
     Menu {
         name: "Edit".into(),
-        items: vec![MenuItem::os_action(
-            "Select All",
-            sel::SelectAll,
-            OsAction::SelectAll,
-        )],
+        items: vec![
+            MenuItem::os_action("Undo", file_ops::Undo, OsAction::Undo),
+            MenuItem::os_action("Redo", file_ops::Redo, OsAction::Redo),
+            MenuItem::separator(),
+            MenuItem::os_action("Cut", file_ops::CutFiles, OsAction::Cut),
+            MenuItem::os_action("Copy", file_ops::CopyFiles, OsAction::Copy),
+            MenuItem::os_action("Paste", file_ops::PasteFiles, OsAction::Paste),
+            MenuItem::action("Move Item Here", file_ops::MovePastedFilesHere),
+            MenuItem::action("Copy Path", file_ops::CopyPath),
+            MenuItem::separator(),
+            MenuItem::os_action("Select All", sel::SelectAll, OsAction::SelectAll),
+        ],
     }
 }
 

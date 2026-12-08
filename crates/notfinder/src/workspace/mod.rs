@@ -15,6 +15,10 @@ pub mod about;
 mod actions;
 mod chrome;
 pub mod external;
+mod file_ops;
+mod file_ops_create;
+mod file_ops_menu;
+mod file_ops_transfer;
 mod go_to_folder;
 mod layout;
 pub mod overlays;
@@ -202,9 +206,8 @@ impl Workspace {
                 .detach();
             }
             SidebarEvent::ContextMenu { position, target } => {
-                // The context-menu widget shows
-                // `crate::sidebar::menus::entries(target, cx)` here at `position`.
-                log::debug!("sidebar menu requested at {position:?} for {target:?}");
+                let entries = crate::sidebar::menus::entries(target, cx);
+                self.show_menu(entries, *position, window, cx);
             }
             SidebarEvent::Eject { name, path } => crate::sidebar::eject::eject(
                 name.clone(),
@@ -235,8 +238,7 @@ impl Workspace {
             }
             PaneEvent::ContentChanged | PaneEvent::LocationChanged => {}
             PaneEvent::ContextMenu { position, item } => {
-                // The context-menu module builds menus here (spec 21).
-                log::debug!("context menu requested at {position:?} for {item:?}");
+                self.show_file_menu(pane, *position, *item, window, cx);
             }
             other => self.on_chrome_pane_event(pane, other, window, cx),
         }

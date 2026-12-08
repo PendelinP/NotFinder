@@ -52,10 +52,16 @@ impl Workspace {
         &mut self,
         entries: Vec<MenuEntry>,
         position: Point<Pixels>,
-        _window: &mut Window,
-        _cx: &mut Context<Self>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
     ) {
-        log::debug!("menu at {position:?} with {} entries", entries.len());
+        let menu = cx.new(|cx| crate::ui::menu::ContextMenu::new(entries, position, cx));
+        self.show_overlay(
+            menu,
+            super::overlays::Placement::At(Point::default()),
+            window,
+            cx,
+        );
     }
 
     /// Pane events the chrome handles (called from `on_pane_event`).

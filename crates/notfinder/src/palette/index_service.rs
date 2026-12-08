@@ -73,7 +73,6 @@ pub fn status(cx: &App) -> IndexStatus {
 
 /// Record an in-app file operation (copy, move, rename, trash, new
 /// folder, …): the next palette open rebuilds sooner.
-#[allow(dead_code)] // called by the file-operations area
 pub fn note_file_operation(cx: &mut App) {
     if cx.has_global::<IndexService>() {
         cx.global_mut::<IndexService>().last_file_op = Some(Instant::now());
