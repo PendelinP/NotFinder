@@ -49,7 +49,7 @@ pub fn render(
                 )
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.capture = None;
-                    crate::theme::update(cx, |c| c.reset());
+                    crate::theme::reset_customization(cx);
                     icons::icon_pack_changed(cx);
                 })),
             )

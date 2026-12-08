@@ -68,6 +68,13 @@ pub fn set_match_appearance(enabled: bool, cx: &mut App) {
     }
 }
 
+/// "Reset Customization to Default": matching is on by default, so the
+/// preset for the current appearance applies right away.
+pub fn reset_customization(cx: &mut App) {
+    super::update(cx, |c| c.reset());
+    apply_system_appearance(system_is_dark(cx), cx);
+}
+
 /// A click on a preset card: with matching on, assign it to light or dark
 /// mode by its brightness and apply whichever preset fits the current
 /// appearance; otherwise just use it.

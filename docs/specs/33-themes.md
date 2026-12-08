@@ -297,8 +297,10 @@ palettes, 15–22 bold single-hue darks, 23–28 light themes.
 
 * **Reset Customization to Default** [core] (bottom of the page; hover turns
   it red): theme → NotFinder Dark; menu style → defaults (follows theme, 100 %
-  opacity, 14 px); app icon → Default; icon pack → none. Takes effect
-  immediately; no confirmation.
+  opacity, 14 px); app icon → Default; icon pack → none; Match macOS
+  appearance → on with its default presets (spec 40 F24), so on a Mac in
+  light mode the light preset applies at once. Takes effect immediately; no
+  confirmation.
 * **Import/export** [nice, NotFinder addition]: there is no theme
   import/export UI. Optional later: "Export Theme…" writes the 11 colours
   (plus menu style) to a JSON file; "Import Theme…" reads one and applies it,

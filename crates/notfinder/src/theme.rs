@@ -16,7 +16,7 @@ pub mod icon_pack;
 use gpui::{px, App, Global, Hsla, Pixels, Rgba};
 use nf_theme::{Customization, Theme, ThemeColors};
 
-pub use appearance::{choose_preset, set_match_appearance};
+pub use appearance::{choose_preset, reset_customization, set_match_appearance};
 pub use dock_icon::{preview as dock_icon_preview, store_icon_image};
 
 fn hsla(c: nf_theme::Rgba) -> Hsla {

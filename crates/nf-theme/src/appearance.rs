@@ -19,7 +19,7 @@ pub struct MatchAppearance {
 impl Default for MatchAppearance {
     fn default() -> Self {
         MatchAppearance {
-            enabled: false,
+            enabled: true,
             light: presets::DEFAULT_LIGHT.to_string(),
             dark: presets::DEFAULT_DARK.to_string(),
         }
@@ -77,7 +77,7 @@ mod tests {
     #[test]
     fn defaults() {
         let m = MatchAppearance::default();
-        assert!(!m.enabled);
+        assert!(m.enabled);
         assert_eq!(m.preset_for(false).unwrap().name, "GitHub Light");
         assert_eq!(m.preset_for(true).unwrap().name, "NotFinder Dark");
     }
@@ -116,6 +116,9 @@ mod tests {
         let only_enabled = MatchAppearance::from_value(Some(&json!({ "enabled": true })));
         assert!(only_enabled.enabled);
         assert_eq!(only_enabled.light, "GitHub Light");
+        // A file that turned it off stays off although the default is on.
+        let turned_off = MatchAppearance::from_value(Some(&json!({ "enabled": false })));
+        assert!(!turned_off.enabled);
         assert_eq!(
             MatchAppearance::from_value(Some(&json!("garbage"))),
             MatchAppearance::default()
