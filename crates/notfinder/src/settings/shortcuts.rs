@@ -139,7 +139,7 @@ impl Render for ShortcutReference {
         let theme = cx.theme().clone();
         let all = {
             let global = cx.global::<KeymapGlobal>();
-            let return_opens = crate::prefs::prefs(cx).explorer.return_opens_items;
+            let return_opens = crate::keymap::return_opens_items(cx);
             lines(&global.registry, &global.file, return_opens)
         };
         let shown = filter(&all, self.input.read(cx).text());

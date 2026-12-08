@@ -6,7 +6,6 @@
 use gpui::Action;
 
 use crate::actions::{app, listing, navigation, selection, tabs};
-use crate::prefs::Prefs;
 use crate::ui::text_input as input;
 
 pub struct FixedKey {
@@ -31,7 +30,10 @@ pub const BROWSER: Option<&str> = Some("!TextInput");
 /// A focused text field (`ui::TextInput`).
 pub const TEXT: Option<&str> = Some("TextInput");
 
-pub fn fixed_bindings(prefs: &Prefs) -> Vec<FixedKey> {
+/// `return_opens`: ↩ opens the selection instead of renaming it (the
+/// "Return opens items" preference, always on in the Windows Explorer
+/// preset; see [`super::return_opens_items`]).
+pub fn fixed_bindings(return_opens: bool) -> Vec<FixedKey> {
     let mut keys = vec![
         // App level (always).
         key("cmd-q", None, app::Quit),
@@ -91,10 +93,29 @@ pub fn fixed_bindings(prefs: &Prefs) -> Vec<FixedKey> {
         key("escape", TEXT, input::Cancel),
     ]);
     keys.extend(crate::palette::fixed_keys());
-    if prefs.explorer.return_opens_items {
+    if return_opens {
         keys.push(key("enter", LISTING, navigation::Open));
     } else {
         keys.push(key("enter", LISTING, crate::actions::file_ops::Rename));
     }
     keys
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn enter_in_listing(return_opens: bool) -> &'static str {
+        fixed_bindings(return_opens)
+            .into_iter()
+            .find(|k| k.keystroke == "enter" && k.context == LISTING)
+            .map(|k| k.action.name())
+            .expect("↩ is bound in the listing")
+    }
+
+    #[test]
+    fn return_renames_or_opens() {
+        assert_eq!(enter_in_listing(false), "file::Rename");
+        assert_eq!(enter_in_listing(true), "nav::Open");
+    }
 }

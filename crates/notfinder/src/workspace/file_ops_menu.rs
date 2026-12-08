@@ -366,7 +366,7 @@ impl Workspace {
             pasteboard_files: 0,
             open_with: Vec::new(),
             other_pane: self.other_pane_folder(cx),
-            return_opens_items: crate::prefs::prefs(cx).explorer.return_opens_items,
+            return_opens_items: crate::keymap::return_opens_items(cx),
             anchor: (f32::from(position.x), f32::from(position.y)),
         };
         let lookup_target = (facts_base.targets.len() == 1).then(|| facts_base.targets[0].clone());

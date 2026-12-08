@@ -93,12 +93,22 @@ pub fn init(cx: &mut App) {
     .detach();
 }
 
+/// Whether ↩ opens the selection (instead of renaming it): the "Return
+/// opens items" preference, which the Windows Explorer preset always turns
+/// on (docs/specs/00-decisions.md #13).
+pub fn return_opens_items(cx: &App) -> bool {
+    crate::prefs::prefs(cx).explorer.return_opens_items
+        || cx
+            .try_global::<KeymapGlobal>()
+            .is_some_and(|g| g.file.preset == Preset::WindowsExplorer)
+}
+
 /// Re-register every key binding and refresh the menu bar's shortcuts.
 pub fn apply(cx: &mut App) {
-    let prefs = crate::prefs::prefs(cx).clone();
+    let return_opens = return_opens_items(cx);
     let mut bindings = Vec::new();
 
-    for fixed in fixed::fixed_bindings(&prefs) {
+    for fixed in fixed::fixed_bindings(return_opens) {
         let predicate = fixed.context.and_then(parse_predicate);
         match KeyBinding::load(
             fixed.keystroke,
