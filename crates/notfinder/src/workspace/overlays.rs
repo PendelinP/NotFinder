@@ -31,6 +31,29 @@ pub struct Overlay {
     _dismiss: Subscription,
 }
 
+/// Windows that show an overlay. Native views drawn over the window (the
+/// media player of a preview) hide while one is open: they would cover it.
+#[derive(Default)]
+struct OpenOverlays(std::collections::HashSet<gpui::WindowId>);
+
+impl gpui::Global for OpenOverlays {}
+
+/// Whether `window` shows an overlay (palette, dialog, menu).
+pub fn overlay_open_in(window: &Window, cx: &gpui::App) -> bool {
+    cx.try_global::<OpenOverlays>()
+        .is_some_and(|open| open.0.contains(&window.window_handle().window_id()))
+}
+
+fn note_overlay(window: &Window, open: bool, cx: &mut gpui::App) {
+    let id = window.window_handle().window_id();
+    let overlays = &mut cx.default_global::<OpenOverlays>().0;
+    if open {
+        overlays.insert(id);
+    } else {
+        overlays.remove(&id);
+    }
+}
+
 impl Workspace {
     /// Show `view` above everything, replacing any open overlay.
     pub fn show_overlay<V: ManagedView>(
@@ -48,6 +71,7 @@ impl Workspace {
             this.dismiss_overlay(window, cx);
         });
         window.focus(&view.focus_handle(cx));
+        note_overlay(window, true, cx);
         self.overlay = Some(Overlay {
             view: view.into(),
             placement,
@@ -59,6 +83,7 @@ impl Workspace {
 
     pub fn dismiss_overlay(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(overlay) = self.overlay.take() {
+            note_overlay(window, false, cx);
             match overlay.previous_focus {
                 Some(focus) => window.focus(&focus),
                 None => self.active_pane().read(cx).focus_active(window, cx),
@@ -67,7 +92,6 @@ impl Workspace {
         }
     }
 
-    #[allow(dead_code)] // the palette and dialogs check this
     pub fn has_overlay(&self) -> bool {
         self.overlay.is_some()
     }

@@ -10,13 +10,15 @@
 //! * `list_view.rs`, `list_header.rs`, `columns.rs`, `rows.rs`,
 //!   `hscroll.rs`, `scrollbar.rs`, `states.rs` — List view
 //! * `icon_view.rs` — Icon view; `column_view.rs`, `column_state.rs` —
-//!   Column view; `marquee.rs` — rubber-band selection; `sizes.rs` —
+//!   Column view, `column_preview.rs` its preview column; `marquee.rs` —
+//!   rubber-band selection; `sizes.rs` —
 //!   folder totals; `views.rs` — their per-listing state and hooks;
 //!   `view_keys.rs`, `view_actions.rs` — their keys and commands
 //! * `filter.rs`, `filter_bar.rs` — the in-place filter (spec 31)
 //! * `flat.rs` — flat view (spec 40 F22); `results.rs` — search results
 //!   tabs (spec 40 F19) and the search area's navigation hook
 
+mod column_preview;
 mod column_state;
 mod column_view;
 mod columns;

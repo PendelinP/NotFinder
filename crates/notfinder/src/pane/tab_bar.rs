@@ -109,7 +109,6 @@ pub(super) fn render(
         .id("tab-strip")
         .flex_none()
         .h(px(30.))
-        .w_full()
         .flex()
         .flex_row()
         .items_center()

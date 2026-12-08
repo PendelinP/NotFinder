@@ -49,7 +49,6 @@ pub(super) fn render(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> i
     div()
         .id("path-bar")
         .flex_none()
-        .w_full()
         .flex()
         .flex_row()
         .items_center()

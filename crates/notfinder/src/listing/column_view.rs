@@ -18,7 +18,6 @@ use super::{states, Listing, ListingEvent, LoadState};
 use crate::theme::{ActiveTheme, Colors};
 
 pub const COLUMN_WIDTH: f32 = 230.0;
-const PREVIEW_MIN_WIDTH: f32 = 320.0;
 const ICON_SIZE: f32 = 16.0;
 
 pub(super) fn render(
@@ -36,6 +35,8 @@ pub(super) fn render(
     let columns: Vec<AnyElement> = (0..count)
         .map(|col| render_column(this, col, &theme, cx))
         .collect();
+    // The preview column (column_preview.rs).
+    let preview = this.render_column_preview(cx);
 
     let mut strip = div()
         .id("column-strip")
@@ -46,7 +47,7 @@ pub(super) fn render(
         .track_scroll(&this.views.columns.hscroll)
         .bg(theme.background)
         .children(columns)
-        .children(preview_column(this, &theme));
+        .children(preview);
     // A vertical gesture scrolls a column, never the row of columns.
     strip.style().restrict_scroll_to_axis = Some(true);
     let body = div().id("column-body").relative().size_full().child(strip);
@@ -54,26 +55,6 @@ pub(super) fn render(
     this.file_drop_body(body, cx)
         .children(this.rename_pill(cx))
         .into_any_element()
-}
-
-/// The preview column (spec 12 "Column view"): with the Preview feature
-/// on and a local file focused, a last column fills the remaining width
-/// (at least 320 px) with that file's preview, on the sidebar background
-/// with 16 px padding, and the side inspector stays hidden. The preview
-/// module provides the view; until it is wired in here, there is none.
-fn preview_column(this: &Listing, theme: &Colors) -> Option<AnyElement> {
-    let _file = this.focused_entry().filter(|e| !e.is_navigable_dir())?;
-    let preview: Option<AnyElement> = None;
-    preview.map(|view| {
-        div()
-            .flex_1()
-            .min_w(px(PREVIEW_MIN_WIDTH))
-            .h_full()
-            .p(px(16.))
-            .bg(theme.sidebar)
-            .child(view)
-            .into_any_element()
-    })
 }
 
 fn render_column(

@@ -35,6 +35,8 @@ pub(super) struct ViewState {
     groups: Option<GroupCache>,
     /// The item under the pointer (point-and-rename), by path.
     hovered: Option<std::path::PathBuf>,
+    /// Column view's preview column (column_preview.rs), once shown.
+    pub column_preview: Option<super::column_preview::ColumnPreview>,
 }
 
 type GroupCache = (Arc<Vec<u32>>, Arc<Vec<SectionRun>>);
@@ -64,6 +66,7 @@ impl Default for ViewState {
             columns: Default::default(),
             groups: None,
             hovered: None,
+            column_preview: None,
         }
     }
 }
@@ -184,6 +187,9 @@ impl Listing {
         self.views.marquee.cancel();
         if old == ViewMode::Columns {
             self.views.columns.clear();
+            // The preview column goes (and its media player with it).
+            self.hide_column_preview(cx);
+            self.views.column_preview = None;
         }
         if self.view_mode == ViewMode::Columns {
             self.open_column_for_focus(0, cx);
