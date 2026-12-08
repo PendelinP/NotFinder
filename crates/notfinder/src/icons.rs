@@ -191,16 +191,24 @@ pub fn name_icon(name: &str, cx: &mut App) -> Option<Arc<RenderImage>> {
     generic(&IconKey::Document, cx)
 }
 
-/// The icon of a listing entry at `points` pt (inspector header, Gallery,
-/// "No preview"). Shows the 16 pt icon until the larger one is ready.
+/// The icon of a listing entry at `points` pt (Icon view, inspector header,
+/// Gallery, "No preview"). Shows the 16 pt icon until the larger one is ready.
 pub fn entry_icon_at(
     entry: &Entry,
     is_local: bool,
     points: u32,
     cx: &mut App,
 ) -> Option<Arc<RenderImage>> {
-    if !is_local {
+    if points == SMALL {
         return entry_icon(entry, is_local, cx);
+    }
+    if !is_local {
+        let (key, path) = if entry.is_dir {
+            (IconKey::Folder, Path::new("/usr"))
+        } else {
+            (IconKey::Document, Path::new("/.notfinder-generic-document"))
+        };
+        return get(key, path, points, cx);
     }
     let key = icon_key(entry, &cx.global::<IconCache>().home);
     let small = matches!(

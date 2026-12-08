@@ -14,6 +14,7 @@ pub mod chrome;
 pub mod cloud;
 pub mod file_ops;
 pub mod help;
+pub mod listing;
 pub mod navigation;
 pub mod preview;
 pub mod selection;

@@ -21,6 +21,9 @@ impl Listing {
     ) {
         cx.stop_propagation();
         window.focus(&self.focus_handle);
+        if self.marquee_swallows_click() {
+            return;
+        }
         let Some(entry) = self.entry(ix) else { return };
         let is_folder = entry.is_navigable_dir();
         let mods = event.modifiers();
@@ -60,6 +63,9 @@ impl Listing {
         cx: &mut Context<Self>,
     ) {
         cx.stop_propagation();
+        if self.marquee_swallows_click() {
+            return;
+        }
         if event.click_count() >= 2
             && self
                 .last_click_navigation
@@ -83,6 +89,9 @@ impl Listing {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.marquee_swallows_click() {
+            return;
+        }
         if self.selection.focused().is_some() || !self.selection.is_empty() {
             self.selection.reset();
             self.selection_changed(cx);
