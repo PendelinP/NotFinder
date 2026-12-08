@@ -27,6 +27,8 @@ pub struct ChromeState {
     /// Inspector width, saved with the session (260–1100 px). The inspector
     /// reads and sets it.
     pub inspector_width: f32,
+    /// The frame rate meter (General › Developer).
+    pub(super) fps: super::fps::FpsMeter,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -40,6 +42,7 @@ impl ChromeState {
             terminal,
             session: Default::default(),
             inspector_width: super::session::DEFAULT_INSPECTOR_WIDTH,
+            fps: Default::default(),
             _subscriptions: vec![terminal_events],
         }
     }

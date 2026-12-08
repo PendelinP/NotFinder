@@ -45,12 +45,15 @@ pub fn run() {
 }
 
 /// A folder given on the command line, opened in a tab next to the
-/// restored session (spec 11).
+/// restored session (spec 11). A relative path is taken from the current
+/// directory, so the title strip and the breadcrumb show the full path.
 fn start_location() -> Option<TabLocation> {
     std::env::args_os()
         .nth(1)
         .map(PathBuf::from)
         .filter(|p| p.is_dir())
+        .map(|p| std::path::absolute(&p).unwrap_or(p))
+        .map(|p| crate::terminal_bar::normalize_path(&p))
         .map(TabLocation::Local)
 }
 

@@ -71,8 +71,11 @@ impl Workspace {
             &dialog,
             window,
             |ws, _, event: &GoToFolderEvent, window, cx| {
-                let GoToFolderEvent::Go(path) = event;
-                ws.go_to(TabLocation::Local(path.clone()), window, cx);
+                let GoToFolderEvent::Go(path, reveal) = event;
+                let location = TabLocation::Local(path.clone());
+                let reveal = reveal.clone();
+                ws.with_tab(cx, |tab, cx| tab.navigate(location, reveal, cx));
+                ws.active_pane().read(cx).focus_active(window, cx);
             },
         );
         self._subscriptions.push(subscription);

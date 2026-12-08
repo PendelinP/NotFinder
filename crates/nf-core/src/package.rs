@@ -7,7 +7,7 @@
 //! with [`set_probe`]; without it (tests, other platforms) a list of known
 //! package extensions decides.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use crate::entry::extension_of;
@@ -45,6 +45,42 @@ pub fn is_package_dir(path: &Path, name: &str) -> bool {
     }
 }
 
+/// Where a path typed into the path editor (or handed over from outside)
+/// leads.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum GoTarget {
+    /// A folder to open.
+    Folder(PathBuf),
+    /// A package or a file: show it selected in its folder (packages
+    /// behave like files, F23).
+    Reveal { folder: PathBuf, name: String },
+    /// Nothing is there.
+    Missing,
+}
+
+/// Classify `path` for navigation. Blocking: call it off the UI thread.
+pub fn go_target(path: &Path) -> GoTarget {
+    let name = crate::entry::display_name(path);
+    let reveal = || match path.parent() {
+        Some(folder) => GoTarget::Reveal {
+            folder: folder.to_path_buf(),
+            name: name.clone(),
+        },
+        None => GoTarget::Missing,
+    };
+    if path.is_dir() {
+        if is_package_dir(path, &name) {
+            reveal()
+        } else {
+            GoTarget::Folder(path.to_path_buf())
+        }
+    } else if path.exists() {
+        reveal()
+    } else {
+        GoTarget::Missing
+    }
+}
+
 /// Whether a package with this extension is an app (or another bundle that
 /// carries its own icon). Their icons are cached per path; other packages
 /// share the icon of their document type (cached per extension).
@@ -63,6 +99,39 @@ mod tests {
         assert!(is_package_dir(Path::new("/x/Notes.rtfd"), "Notes.rtfd"));
         assert!(!is_package_dir(Path::new("/x/release.v2"), "release.v2"));
         assert!(!is_package_dir(Path::new("/x/Plain"), "Plain"));
+    }
+
+    #[test]
+    fn go_targets() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("Tool.app/Contents")).unwrap();
+        std::fs::create_dir(root.join("release.v2")).unwrap();
+        std::fs::write(root.join("a.txt"), b"a").unwrap();
+        assert_eq!(
+            go_target(&root.join("release.v2")),
+            GoTarget::Folder(root.join("release.v2"))
+        );
+        assert_eq!(
+            go_target(&root.join("Tool.app")),
+            GoTarget::Reveal {
+                folder: root.to_path_buf(),
+                name: "Tool.app".into()
+            }
+        );
+        assert_eq!(
+            go_target(&root.join("a.txt")),
+            GoTarget::Reveal {
+                folder: root.to_path_buf(),
+                name: "a.txt".into()
+            }
+        );
+        assert_eq!(go_target(&root.join("gone")), GoTarget::Missing);
+        // Inside a package is a folder like any other.
+        assert_eq!(
+            go_target(&root.join("Tool.app/Contents")),
+            GoTarget::Folder(root.join("Tool.app/Contents"))
+        );
     }
 
     #[test]

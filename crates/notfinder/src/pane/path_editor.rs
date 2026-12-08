@@ -8,6 +8,8 @@ use std::path::{Path, PathBuf};
 
 use gpui::{prelude::*, Context, Entity, Focusable, Subscription, Window};
 
+use nf_core::package::{go_target, GoTarget};
+
 use super::location::TabLocation;
 use super::tab::Tab;
 use crate::ui::{TextInput, TextInputEvent};
@@ -89,19 +91,27 @@ impl Tab {
             return;
         };
         let path = expand_path(editor.input.read(cx).text(), &nf_core::places::home_dir());
-        let check = path.clone();
-        let is_dir = cx
+        // A folder opens; an app (any package) or a file is shown selected
+        // in its folder (spec 40 F23).
+        let target = cx
             .background_executor()
-            .spawn(async move { check.is_dir() });
+            .spawn(async move { go_target(&path) });
         cx.spawn_in(window, async move |this, cx| {
-            let is_dir = is_dir.await;
-            this.update_in(cx, |tab, window, cx| {
-                if is_dir {
+            let target = target.await;
+            this.update_in(cx, |tab, window, cx| match target {
+                GoTarget::Folder(folder) => {
                     tab.close_path_editor(window, cx);
-                    tab.navigate(TabLocation::Local(path), None, cx);
-                } else if let Some(editor) = tab.path_editor.as_mut() {
-                    editor.invalid = true;
-                    cx.notify();
+                    tab.navigate(TabLocation::Local(folder), None, cx);
+                }
+                GoTarget::Reveal { folder, name } => {
+                    tab.close_path_editor(window, cx);
+                    tab.navigate(TabLocation::Local(folder), Some(name), cx);
+                }
+                GoTarget::Missing => {
+                    if let Some(editor) = tab.path_editor.as_mut() {
+                        editor.invalid = true;
+                        cx.notify();
+                    }
                 }
             })
             .ok();

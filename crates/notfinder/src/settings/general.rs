@@ -2,7 +2,8 @@
 //!
 //! Rows whose preference belongs to another area and doesn't exist yet are
 //! drawn as placeholders (`placeholder_switch`, marked "not wired yet");
-//! each is listed with `PLACEHOLDER:` and the area that owns it.
+//! each is listed with `PLACEHOLDER:` and the area that owns it (SFTP
+//! servers, script actions).
 
 use gpui::{div, prelude::*, px, AnyElement, App, Context, Global, SharedString, Window};
 use nf_macos::default_handler as handler;
@@ -191,18 +192,20 @@ fn explorer_card(cx: &App) -> AnyElement {
             |p, v| p.explorer.filter_button = v,
             cx,
         ),
-        // PLACEHOLDER: terminal bar prefs (CHROME area).
-        placeholder_row(
+        toggle_row(
+            "settings-terminal-mode",
             "Terminal mode",
             "Shows the command bar at the bottom of the window.",
-            false,
+            prefs::prefs(cx).terminal.enabled,
+            |p, v| p.terminal.enabled = v,
             cx,
         ),
-        // PLACEHOLDER: terminal bar prefs (CHROME area).
-        placeholder_row(
+        toggle_row(
+            "settings-terminal-history",
             "Terminal history",
             "Shows typed commands and their output above the terminal input.",
-            false,
+            prefs::prefs(cx).terminal.history,
+            |p, v| p.terminal.history = v,
             cx,
         ),
     ];
@@ -420,21 +423,34 @@ fn sidebar_card(cx: &App) -> AnyElement {
                 })
             }),
         );
-    let rows = vec![
-        // PLACEHOLDER: sidebar groups (SIDEBAR area).
-        placeholder_row(
+    let sidebar = &prefs::prefs(cx).sidebar;
+    let mut rows = vec![
+        toggle_row(
+            "settings-explorer-tree",
+            "Explorer folder tree",
+            "Turns the sidebar into a navigation tree like Windows Explorer: folders get \
+             disclosure triangles, a This Mac section appears, and the open folder is \
+             revealed.",
+            sidebar.explorer_tree,
+            |p, v| p.sidebar.explorer_tree = v,
+            cx,
+        ),
+        toggle_row(
+            "settings-sidebar-groups",
             "Sidebar groups",
             "Custom groups of files and folders in the sidebar (create them from the \
              sidebar's right-click menu).",
-            false,
+            sidebar.groups_enabled,
+            |p, v| p.sidebar.groups_enabled = v,
             cx,
         ),
-        // PLACEHOLDER: waterfall tree (SIDEBAR area).
-        placeholder_row(
+        toggle_row(
+            "settings-waterfall-tree",
             "Waterfall folder tree",
             "An expandable tree of the current folder's subfolders at the bottom of the \
              sidebar.",
-            false,
+            sidebar.waterfall_tree,
+            |p, v| p.sidebar.waterfall_tree = v,
             cx,
         ),
         row(
@@ -446,7 +462,36 @@ fn sidebar_card(cx: &App) -> AnyElement {
         )
         .into_any_element(),
     ];
+    rows.extend(favorite_rows(cx));
     card("Sidebar", None, rows, theme).into_any_element()
+}
+
+/// "Show <Name> in Favorites", one switch per default Favorite (spec 40
+/// F25), described by the folder's friendly path.
+fn favorite_rows(cx: &App) -> Vec<AnyElement> {
+    let theme = cx.theme();
+    let sidebar = &prefs::prefs(cx).sidebar;
+    crate::sidebar::default_favorites()
+        .into_iter()
+        .map(|(id, label, path)| {
+            let shown = !sidebar.is_favorite_hidden(id);
+            let control = switch(
+                SharedString::from(format!("settings-favorite-{id}")),
+                shown,
+                theme,
+            )
+            .on_click(move |_, _, cx| {
+                prefs::update(cx, |p| p.sidebar.set_favorite_hidden(id, shown))
+            });
+            row(
+                format!("Show {label} in Favorites"),
+                crate::palette::engine::friendly(&path),
+                control,
+                theme,
+            )
+            .into_any_element()
+        })
+        .collect()
 }
 
 fn connections_card(cx: &App) -> AnyElement {
@@ -566,12 +611,13 @@ fn update_card(cx: &App) -> AnyElement {
 }
 
 fn developer_card(cx: &App) -> AnyElement {
-    // PLACEHOLDER: frame rate meter (no owner yet; needs a prefs field and a
-    // hook in the workspace layout).
-    let rows = vec![placeholder_row(
+    // The meter itself: workspace/fps.rs.
+    let rows = vec![toggle_row(
+        "settings-fps-meter",
         "Frame rate meter",
         "Shows a live FPS readout in the top-right of the window (costs some CPU).",
-        false,
+        prefs::prefs(cx).developer.fps_meter,
+        |p, v| p.developer.fps_meter = v,
         cx,
     )];
     card(

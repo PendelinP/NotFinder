@@ -14,6 +14,7 @@ use std::path::PathBuf;
 use futures::channel::mpsc::UnboundedReceiver;
 use futures::StreamExt;
 use gpui::App;
+use nf_core::package::GoTarget;
 
 use super::Workspace;
 use crate::pane::TabLocation;
@@ -61,21 +62,17 @@ pub fn listen(mut urls: UnboundedReceiver<Vec<String>>, open_window: fn(&mut App
             if paths.is_empty() {
                 continue;
             }
-            // Folder or file? Asked off the main thread.
+            // Folder, or a file or package (shown selected in its folder,
+            // spec 40 F23)? Asked off the main thread.
             let targets = cx
                 .background_executor()
                 .spawn(async move {
                     paths
                         .into_iter()
-                        .filter_map(|path| {
-                            if path.is_dir() {
-                                Some((path, None))
-                            } else if path.exists() {
-                                let name = path.file_name()?.to_string_lossy().into_owned();
-                                Some((path.parent()?.to_path_buf(), Some(name)))
-                            } else {
-                                None
-                            }
+                        .filter_map(|path| match nf_core::package::go_target(&path) {
+                            GoTarget::Folder(folder) => Some((folder, None)),
+                            GoTarget::Reveal { folder, name } => Some((folder, Some(name))),
+                            GoTarget::Missing => None,
                         })
                         .collect::<Vec<_>>()
                 })

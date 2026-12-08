@@ -9,11 +9,15 @@ use gpui::{
     FontWeight, IntoElement, Render, SharedString, Subscription, Window,
 };
 
+use nf_core::package::GoTarget;
+
 use crate::theme::ActiveTheme;
 use crate::ui::{TextInput, TextInputEvent};
 
 pub enum GoToFolderEvent {
-    Go(PathBuf),
+    /// Open the folder, selecting the named item (a package or a file
+    /// that was typed) once it is listed.
+    Go(PathBuf, Option<String>),
 }
 
 pub struct GoToFolder {
@@ -73,21 +77,27 @@ impl GoToFolder {
 
     fn submit(&mut self, cx: &mut Context<Self>) {
         let path = expand_tilde(self.input.read(cx).text(), &nf_core::places::home_dir());
+        // A folder opens; an app (any package) or a file is shown selected
+        // in its folder (spec 40 F23).
         let check = path.clone();
-        let is_dir = cx
+        let target = cx
             .background_executor()
-            .spawn(async move { check.is_dir() });
+            .spawn(async move { nf_core::package::go_target(&check) });
         cx.spawn(async move |this, cx| {
-            let is_dir = is_dir.await;
+            let target = target.await;
             this.update(cx, |this, cx| {
-                if is_dir {
-                    cx.emit(GoToFolderEvent::Go(path));
-                    cx.emit(DismissEvent);
-                } else {
-                    this.error =
-                        Some(format!("There is no folder at “{}”.", path.display()).into());
-                    cx.notify();
-                }
+                let event = match target {
+                    GoTarget::Folder(folder) => GoToFolderEvent::Go(folder, None),
+                    GoTarget::Reveal { folder, name } => GoToFolderEvent::Go(folder, Some(name)),
+                    GoTarget::Missing => {
+                        this.error =
+                            Some(format!("There is no folder at “{}”.", path.display()).into());
+                        cx.notify();
+                        return;
+                    }
+                };
+                cx.emit(event);
+                cx.emit(DismissEvent);
             })
             .ok();
         })

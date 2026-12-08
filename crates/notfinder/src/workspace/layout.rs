@@ -42,6 +42,7 @@ impl Render for Workspace {
 
         let location = self.active_tab(cx).read(cx).location().clone();
         let terminal = crate::terminal_bar::is_enabled(cx).then(|| self.chrome.terminal.clone());
+        let fps = super::fps::render(&mut self.chrome.fps, window, cx);
 
         let root = div()
             .id("workspace")
@@ -61,6 +62,7 @@ impl Render for Workspace {
             .child(self.status_bar.clone())
             .children(terminal)
             .child(crate::ops::jobs_panel(cx))
+            .children(fps)
             .children(self.render_overlay(cx));
         super::actions::register(root, cx)
     }
