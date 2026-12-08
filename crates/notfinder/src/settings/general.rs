@@ -485,20 +485,35 @@ fn connections_card(cx: &App) -> AnyElement {
 
 fn scripts_card(cx: &App) -> AnyElement {
     let theme = cx.theme();
-    // PLACEHOLDER: script actions (scripts area).
+    let enabled = crate::scripts::enabled(cx);
+    let buttons = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(8.))
+        .child(
+            widgets::button("settings-scripts-reload", "Reload", theme)
+                .on_click(|_, _, cx| crate::scripts::reload(cx)),
+        )
+        .child(
+            widgets::button("settings-scripts-open", "Open Scripts Folder", theme)
+                .on_click(|_, _, cx| crate::scripts::open_folder(cx)),
+        );
     let rows = vec![
-        placeholder_row(
+        row(
             "Run script actions",
-            "Shows your executable scripts from the Scripts folder in the right-click menu \
-             and runs them with the selected items.",
-            false,
-            cx,
-        ),
+            "Shows your own scripts from the Scripts folder in the right-click menu of \
+             matching items and runs them with the selected paths. Only scripts you put \
+             there run — treat it like your ~/bin.",
+            switch("settings-scripts-enabled", enabled, theme)
+                .on_click(move |_, _, cx| crate::scripts::set_enabled(!enabled, cx)),
+            theme,
+        )
+        .into_any_element(),
         row(
             "Scripts folder",
-            "Scripts are listed here once script actions exist. See the README in the \
-             folder.",
-            widgets::note("not wired yet", theme),
+            crate::scripts::folder_status(cx),
+            buttons,
             theme,
         )
         .into_any_element(),

@@ -10,6 +10,7 @@ mod notices;
 mod pane;
 mod paths;
 mod prefs;
+mod scripts;
 mod settings;
 mod sidebar;
 mod status_bar;

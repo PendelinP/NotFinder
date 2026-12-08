@@ -7,11 +7,13 @@
 
 mod explorer;
 mod listing;
+mod scripts;
 mod sidebar;
 mod terminal;
 
 pub use explorer::ExplorerPrefs;
 pub use listing::ListingPrefs;
+pub use scripts::ScriptsPrefs;
 pub use sidebar::SidebarPrefs;
 pub use terminal::TerminalPrefs;
 
@@ -30,6 +32,8 @@ pub struct Prefs {
     pub sidebar: SidebarPrefs,
     /// General › Terminal mode and Terminal history.
     pub terminal: TerminalPrefs,
+    /// General › Script Actions.
+    pub scripts: ScriptsPrefs,
 }
 
 impl Prefs {
@@ -101,6 +105,7 @@ mod tests {
         assert!(!p.explorer.double_click_opens_folders);
         assert!(p.explorer.show_parent_row);
         assert!(!p.sidebar.rail);
+        assert!(!p.scripts.enabled);
     }
 
     #[test]

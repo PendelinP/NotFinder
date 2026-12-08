@@ -15,6 +15,7 @@ pub mod cloud;
 pub mod file_ops;
 pub mod help;
 pub mod navigation;
+pub mod scripts;
 pub mod selection;
 pub mod sidebar;
 pub mod tabs;
