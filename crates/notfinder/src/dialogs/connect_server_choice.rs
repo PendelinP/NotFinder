@@ -70,6 +70,9 @@ impl Render for SshChoice {
             div()
                 .id(id)
                 .flex_1()
+                // Without this a card is never narrower than its text on
+                // one line, so both spill out of the 520px dialog.
+                .min_w_0()
                 .p(px(12.))
                 .flex()
                 .flex_col()
