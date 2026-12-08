@@ -1226,8 +1226,10 @@ dark mode did not change NotFinder.
     modes, including Auto).
 * **Turning it on** keeps the preset currently in use for its own mode (if the
   current colours are an unmodified preset).
-* Defaults: light = **GitHub Light**, dark = NotFinder's own default dark
-  preset.
+* Defaults: the switch is **on** (a new install and "Reset Customization to
+  Default"), so NotFinder is dark while macOS is dark and light while it is
+  light. Light = **GitHub Light**, dark = NotFinder's own default dark preset.
+  A saved `theme.json` keeps its stored value, so turning it off sticks.
 * With the switch **off**, presets work exactly as before.
 
 ### Details & edge cases
