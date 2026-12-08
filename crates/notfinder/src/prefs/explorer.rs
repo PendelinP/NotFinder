@@ -15,6 +15,8 @@ pub struct ExplorerPrefs {
     pub open_settings_in_tab: bool,
     /// Show the always-visible "Filter" pill.
     pub filter_button: bool,
+    /// Ask before Move to Trash (00-decisions #3).
+    pub confirm_trash: bool,
 }
 
 impl Default for ExplorerPrefs {
@@ -25,6 +27,7 @@ impl Default for ExplorerPrefs {
             show_parent_row: true,
             open_settings_in_tab: false,
             filter_button: true,
+            confirm_trash: false,
         }
     }
 }

@@ -126,7 +126,8 @@ Groups are separated by separators.
 
 **Group 6 – destructive**
 - **Move to Trash** / **Move N Items to Trash** — red, hint ⌫; acts
-  immediately (no confirmation dialog) and is undoable (spec 20).
+  immediately and is undoable, or asks first when "Ask before moving to
+  Trash" is on (spec 20).
 
 **Group 7 – always last**
 - **New Folder** and **New File** in the pane's current folder (spec 20). They
