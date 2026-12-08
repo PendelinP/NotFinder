@@ -76,6 +76,9 @@ impl Listing {
     }
 
     fn on_key_down(&mut self, event: &KeyDownEvent, _window: &mut Window, cx: &mut Context<Self>) {
+        if self.is_renaming() {
+            return; // Typing goes to the rename field.
+        }
         let keystroke = &event.keystroke;
         let mods = keystroke.modifiers;
         if mods.platform || mods.control || mods.alt || mods.function {

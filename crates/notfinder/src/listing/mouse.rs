@@ -21,7 +21,9 @@ impl Listing {
     ) {
         cx.stop_propagation();
         window.focus(&self.focus_handle);
-        if self.marquee_swallows_click() {
+        let marquee_click = self.marquee_swallows_click();
+        let drag_click = self.suppress_click_after_drag();
+        if marquee_click || drag_click {
             return;
         }
         let Some(entry) = self.entry(ix) else { return };

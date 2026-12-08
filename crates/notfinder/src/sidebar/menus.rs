@@ -129,7 +129,6 @@ pub fn volume_entries(name: &str, path: &Path) -> Vec<MenuEntry> {
 /// (spec 21 group 4): Add to Bookmarks or Remove Bookmark, and, with
 /// groups on and at least one group, Add to Group › with a check mark on
 /// the groups that already contain it.
-#[allow(dead_code)] // the listing's item menu (file operations area) adds these
 pub fn item_entries(path: &Path, cx: &App) -> Vec<MenuEntry> {
     let store = store::store(cx);
     let groups = crate::prefs::prefs(cx)
@@ -139,7 +138,6 @@ pub fn item_entries(path: &Path, cx: &App) -> Vec<MenuEntry> {
     item_entries_for(path, store.bookmarks.contains(path), groups)
 }
 
-#[allow(dead_code)] // see `item_entries`
 pub fn item_entries_for(path: &Path, bookmarked: bool, groups: Option<&Groups>) -> Vec<MenuEntry> {
     let path: PathBuf = path.to_path_buf();
     let mut out = vec![if bookmarked {

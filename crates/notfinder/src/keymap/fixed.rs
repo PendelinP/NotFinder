@@ -64,6 +64,7 @@ pub fn fixed_bindings(prefs: &Prefs) -> Vec<FixedKey> {
         // Preview (spec 32 §5).
         key("space", BROWSER, crate::actions::preview::TogglePreview),
         key("shift-space", BROWSER, crate::actions::preview::QuickLook),
+        key("delete", LISTING, crate::actions::file_ops::MoveToTrash),
     ];
     keys.extend([
         key("backspace", TEXT, input::Backspace),

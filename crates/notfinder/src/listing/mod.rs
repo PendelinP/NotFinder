@@ -17,6 +17,7 @@
 mod column_state;
 mod column_view;
 mod columns;
+mod drag_drop;
 mod gallery_view;
 mod hscroll;
 mod icon_view;
@@ -26,6 +27,8 @@ mod list_view;
 mod load;
 mod marquee;
 mod mouse;
+mod ops_state;
+mod rename;
 mod rows;
 mod scrollbar;
 pub mod selection;
@@ -111,6 +114,8 @@ pub struct Listing {
     gallery: gallery_view::GalleryState,
     /// State of the List, Icon and Column views (`views.rs`).
     views: views::ViewState,
+    /// Inline rename, drag state, pending selection (file operations).
+    file_ops: ops_state::FileOpsState,
 }
 
 impl EventEmitter<ListingEvent> for Listing {}
@@ -154,6 +159,7 @@ impl Listing {
             _observe_prefs: observe_prefs,
             gallery: Default::default(),
             views: Default::default(),
+            file_ops: Default::default(),
         };
         listing.navigate(location, None, cx);
         listing
@@ -202,7 +208,6 @@ impl Listing {
     }
 
     /// The selected entries in display order.
-    #[allow(dead_code)] // file operations, inspector
     pub fn selected_entries(&self) -> Vec<&Entry> {
         if let Some(column) = self.focused_deep_column() {
             return column.selected_entries();
@@ -216,7 +221,6 @@ impl Listing {
 
     /// The focused entry (anchor of keyboard moves, rename and Open). In
     /// Column view, the focused item of the focused column.
-    #[allow(dead_code)] // inspector, rename
     pub fn focused_entry(&self) -> Option<&Entry> {
         if let Some(column) = self.focused_deep_column() {
             return column.focused_entry();
@@ -355,6 +359,7 @@ impl Listing {
 
 impl Render for Listing {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.prepare_rename(window, cx);
         let body = view_mode::render(self, window, cx);
         let element = div()
             .id("listing")
