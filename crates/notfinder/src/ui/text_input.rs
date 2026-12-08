@@ -63,6 +63,9 @@ pub struct TextInput {
     last_bounds: Option<Bounds<Pixels>>,
     scroll_x: Pixels,
     selecting: bool,
+    /// Draws the text in this colour instead of the theme's text colour
+    /// (an invalid name in the rename field is red).
+    text_color: Option<gpui::Hsla>,
 }
 
 impl EventEmitter<TextInputEvent> for TextInput {}
@@ -86,6 +89,15 @@ impl TextInput {
             last_bounds: None,
             scroll_x: px(0.),
             selecting: false,
+            text_color: None,
+        }
+    }
+
+    /// Draw the text in `color` (`None`: the theme's text colour).
+    pub fn set_text_color(&mut self, color: Option<gpui::Hsla>, cx: &mut Context<Self>) {
+        if self.text_color != color {
+            self.text_color = color;
+            cx.notify();
         }
     }
 
@@ -342,6 +354,7 @@ impl Render for TextInput {
             self.scroll_x,
         );
         let placeholder = self.placeholder.clone();
+        let text_color = self.text_color.unwrap_or(theme.text);
         let focus = self.focus_handle.clone();
         let field = canvas(
             move |_, _, _| (),
@@ -351,7 +364,7 @@ impl Render for TextInput {
                 let (shown, color) = if text.is_empty() {
                     (placeholder.to_string(), theme.text_dim)
                 } else {
-                    (text.clone(), theme.text)
+                    (text.clone(), text_color)
                 };
                 let run = gpui::TextRun {
                     color,

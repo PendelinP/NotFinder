@@ -1,7 +1,8 @@
 //! Keys of the Icon and Column views (spec 12 "Keyboard navigation", spec
 //! 35 §4): in Icon view ← / → move by one cell and ↑ / ↓ by one grid row; in
 //! Column view ↑ / ↓ move within the focused column (a folder opens its
-//! column), → enters the selected folder's column and ← goes back.
+//! column), → enters the selected folder's column and ← goes back; in
+//! Gallery view ← / → move along the filmstrip.
 
 use gpui::{prelude::*, Context, Div, ScrollStrategy, Stateful};
 
@@ -88,7 +89,8 @@ impl Listing {
     fn horizontal_key(&mut self, delta: isize, extend: bool, cx: &mut Context<Self>) {
         self.forget_hover();
         match self.view_mode {
-            ViewMode::Icons => {
+            // One cell in the grid; one item along the Gallery filmstrip.
+            ViewMode::Icons | ViewMode::Gallery => {
                 let len = self.order.len();
                 self.selection
                     .move_focus(len, extend, |focus| focus as isize + delta);
@@ -159,7 +161,7 @@ impl Listing {
     }
 
     /// Scroll column `col` to its focused item.
-    fn reveal_in_column(&mut self, col: usize, cx: &mut Context<Self>) {
+    pub(super) fn reveal_in_column(&mut self, col: usize, cx: &mut Context<Self>) {
         let Some(focus) = self.column_selection(col).and_then(|s| s.focused()) else {
             return;
         };

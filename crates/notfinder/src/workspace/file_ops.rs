@@ -545,8 +545,8 @@ impl Workspace {
             Command::CopyPath => self.copy_paths(targets, cx),
             Command::PasteInto(folder) => self.paste(Some(folder), false, window, cx),
             Command::Rename => {
-                if let Some(name) = targets.first().map(|p| nf_core::entry::display_name(p)) {
-                    self.with_active_listing(cx, |l, cx| l.start_rename_named(&name, cx));
+                if let Some(path) = targets.first().cloned() {
+                    self.with_active_listing(cx, |l, cx| l.start_rename_path(&path, cx));
                 }
             }
             Command::Duplicate => self.duplicate(targets, cx),

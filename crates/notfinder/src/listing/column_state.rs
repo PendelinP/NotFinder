@@ -56,6 +56,8 @@ pub(super) struct DeepColumn {
     reload_queued: bool,
     load_task: Option<Task<()>>,
     watch_task: Option<Task<()>>,
+    /// A name to select once a listing contains it (after a rename).
+    pending_select: Option<String>,
 }
 
 impl DeepColumn {
@@ -79,10 +81,26 @@ impl DeepColumn {
             .collect()
     }
 
+    /// Every name in the column's folder, hidden ones included.
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        self.entries.iter().map(|e| e.name.as_str())
+    }
+
     fn index_of(&self, name: &str) -> Option<usize> {
         self.order
             .iter()
             .position(|&i| self.entries[i as usize].name == name)
+    }
+
+    /// Select the pending name if the column lists it now.
+    fn apply_pending_select(&mut self) {
+        let Some(name) = self.pending_select.take() else {
+            return;
+        };
+        match self.index_of(&name) {
+            Some(ix) => self.selection.click(ix),
+            None => self.pending_select = Some(name),
+        }
     }
 }
 
@@ -188,8 +206,23 @@ impl Listing {
         }
     }
 
+    /// Select `name` in the column that lists `folder` once it is listed
+    /// there (after a rename; the column's watcher re-lists it).
+    pub(super) fn select_in_column(&mut self, folder: &Path, name: String, cx: &mut Context<Self>) {
+        if let Some(column) = self
+            .views
+            .columns
+            .list
+            .iter_mut()
+            .find(|c| c.path == folder)
+        {
+            column.pending_select = Some(name);
+            column.apply_pending_select();
+            cx.notify();
+        }
+    }
+
     /// The folder a column lists.
-    #[allow(dead_code)] // paste targets the focused column's folder
     pub fn column_folder(&self, col: usize) -> Option<PathBuf> {
         match col {
             0 => self.location.local_path().map(Path::to_path_buf),
@@ -267,6 +300,7 @@ impl Listing {
             reload_queued: false,
             load_task: None,
             watch_task: None,
+            pending_select: None,
         });
         // Bring the new column into view (spec 12, recommended).
         let last = self.views.columns.list.len();
@@ -322,6 +356,7 @@ impl Listing {
                 column.entries = entries.clone();
                 column.order = order;
                 column.state = ColumnLoad::Ready;
+                column.apply_pending_select();
                 let path = column.path.clone();
                 self.views.columns.remember(path, entries);
                 // A folder whose column was open may have gone.

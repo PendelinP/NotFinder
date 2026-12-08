@@ -12,6 +12,7 @@ use gpui::{
 };
 
 use super::column_state::ColumnLoad;
+use super::drag_drop::ItemRef;
 use super::list_view::ROW_HEIGHT;
 use super::{states, Listing, ListingEvent, LoadState};
 use crate::theme::{ActiveTheme, Colors};
@@ -48,7 +49,11 @@ pub(super) fn render(
         .children(preview_column(this, &theme));
     // A vertical gesture scrolls a column, never the row of columns.
     strip.style().restrict_scroll_to_axis = Some(true);
-    strip.into_any_element()
+    let body = div().id("column-body").relative().size_full().child(strip);
+    // File drags and drops, the rename pill (drag_drop.rs, rename.rs).
+    this.file_drop_body(body, cx)
+        .children(this.rename_pill(cx))
+        .into_any_element()
 }
 
 /// The preview column (spec 12 "Column view"): with the Preview feature
@@ -101,7 +106,7 @@ fn render_column(
     // Sideways gestures scroll the row of columns, not this column.
     rows.style().restrict_scroll_to_axis = Some(true);
 
-    div()
+    let column = div()
         .id(("column-box", col))
         .relative()
         .flex_none()
@@ -130,8 +135,9 @@ fn render_column(
                 .text_color(theme.text_dim)
                 .child(text)
         }))
-        .children(scroll_indicator(&scroll, theme))
-        .into_any_element()
+        .children(scroll_indicator(&scroll, theme));
+    // Drops on a column's empty space land in its folder.
+    this.file_drop_column(col, column, cx).into_any_element()
 }
 
 /// A slim, non-interactive scroll indicator.
@@ -172,7 +178,7 @@ impl Listing {
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let theme = cx.theme().clone();
-        let is_local = matches!(self.location, crate::pane::TabLocation::Local(_));
+        let is_local = self.shows_local_items();
         let listing_focused = self.focus_handle.contains_focused(window, cx);
         let column_focused = listing_focused && self.views.columns.focus == col;
         range
@@ -230,8 +236,19 @@ impl Listing {
             ),
             None => icon_slot,
         };
-        div()
-            .id(("column-row", ix))
+        let item = ItemRef { col, ix };
+        // Inline rename replaces the name (spec 12 "Inline rename").
+        let label = match self.rename_field_at(item, cx) {
+            Some(field) => field,
+            None => div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .text_color(name_color)
+                .child(name)
+                .into_any_element(),
+        };
+        let row = div()
             .h(ROW_HEIGHT)
             .w_full()
             .px(px(8.))
@@ -242,17 +259,13 @@ impl Listing {
             .text_size(px(13.))
             .when(selected, |d| d.bg(selected_bg))
             .when(!selected, |d| d.hover(move |s| s.bg(hover)))
-            .active(|s| s.bg(theme.pressed))
             .when(hidden, |d| d.opacity(0.6))
             .child(icon_slot)
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .truncate()
-                    .text_color(name_color)
-                    .child(name),
-            )
+            .child(label);
+        // The row drags and, for folders, takes drops (drag_drop.rs).
+        self.file_drag_column_cell(item, row, cx)
+            .id(("column-row", ix))
+            .active(|s| s.bg(theme.pressed))
             .when(is_folder, |d| {
                 d.child(
                     div()
@@ -296,6 +309,9 @@ impl Listing {
     ) {
         cx.stop_propagation();
         window.focus(&self.focus_handle);
+        if self.suppress_click_after_drag() {
+            return;
+        }
         let Some(entry) = self.column_entry(col, ix).cloned() else {
             return;
         };
