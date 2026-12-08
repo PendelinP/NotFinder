@@ -23,11 +23,9 @@ use crate::pane::TabLocation;
 use crate::preview::info::InfoPanel;
 use crate::preview::pane::{PreviewPane, PreviewSubject};
 use crate::theme::ActiveTheme;
+use crate::workspace::session::{clamp_inspector_width, DEFAULT_INSPECTOR_WIDTH};
 use crate::workspace::Workspace;
 
-pub const DEFAULT_WIDTH: f32 = 380.0;
-pub const MIN_WIDTH: f32 = 260.0;
-pub const MAX_WIDTH: f32 = 1100.0;
 const PADDING: f32 = 16.0;
 const GRIP: f32 = 6.0;
 
@@ -62,7 +60,6 @@ pub struct Inspector {
     show_info: bool,
     /// Syntax highlighting data was loaded.
     warmed_up: bool,
-    width: f32,
     preview: Entity<PreviewPane>,
     info: Entity<InfoPanel>,
 }
@@ -85,11 +82,6 @@ pub fn visible_parts(
     show.then_some((preview, prefs.information && local))
 }
 
-/// Clamp a width to 260–1,100 px.
-pub fn clamp_width(width: f32) -> f32 {
-    width.clamp(MIN_WIDTH, MAX_WIDTH)
-}
-
 impl Inspector {
     pub fn new(workspace: WeakEntity<Workspace>, cx: &mut Context<Self>) -> Self {
         let prefs = cx.observe_global::<crate::prefs::PrefsGlobal>(|this, cx| this.refresh(cx));
@@ -105,22 +97,23 @@ impl Inspector {
             show_preview: false,
             show_info: false,
             warmed_up: false,
-            width: DEFAULT_WIDTH,
             preview: cx.new(PreviewPane::new),
             info: cx.new(InfoPanel::new),
         }
     }
 
-    /// The inspector width (persisted with the window session).
-    #[allow(dead_code)] // session save
-    pub fn width(&self) -> f32 {
-        self.width
+    /// The width, kept by the workspace with the window session.
+    fn width(&self, cx: &App) -> f32 {
+        self.workspace
+            .upgrade()
+            .map(|ws| ws.read(cx).inspector_width())
+            .unwrap_or(DEFAULT_INSPECTOR_WIDTH)
     }
 
-    /// Restore a saved width (clamped).
-    #[allow(dead_code)] // session restore
-    pub fn set_width(&mut self, width: f32, cx: &mut Context<Self>) {
-        self.width = clamp_width(width);
+    fn set_width(&mut self, width: f32, cx: &mut Context<Self>) {
+        if let Some(ws) = self.workspace.upgrade() {
+            ws.update(cx, |ws, cx| ws.set_inspector_width(width, cx));
+        }
         cx.notify();
     }
 
@@ -300,8 +293,7 @@ impl Inspector {
             .on_drag(GripDrag, |_, _, _, cx| cx.new(|_| EmptyDragView))
             .on_click(cx.listener(|this, event: &gpui::ClickEvent, _, cx| {
                 if event.click_count() >= 2 {
-                    this.width = DEFAULT_WIDTH;
-                    cx.notify();
+                    this.set_width(DEFAULT_INSPECTOR_WIDTH, cx);
                 }
             }))
     }
@@ -316,7 +308,8 @@ impl Render for Inspector {
             .workspace
             .upgrade()
             .is_some_and(|ws| ws.read(cx).has_overlay());
-        let content_width = self.width - 2.0 * PADDING;
+        let width = self.width(cx);
+        let content_width = width - 2.0 * PADDING;
         self.preview
             .update(cx, |p, cx| p.set_layout(content_width, !overlay_open, cx));
         let header = self.render_header(&subject, cx);
@@ -339,7 +332,7 @@ impl Render for Inspector {
             .id("inspector")
             .relative()
             .flex_none()
-            .w(px(self.width))
+            .w(px(width))
             .h_full()
             .p(px(PADDING))
             .flex()
@@ -348,10 +341,9 @@ impl Render for Inspector {
             .text_size(px(13.))
             .on_drag_move(cx.listener(|this, event: &DragMoveEvent<GripDrag>, _, cx| {
                 let right = event.bounds.right();
-                let width = clamp_width(f32::from(right - event.event.position.x));
-                if (width - this.width).abs() >= 0.5 {
-                    this.width = width;
-                    cx.notify();
+                let width = clamp_inspector_width(f32::from(right - event.event.position.x));
+                if (width - this.width(cx)).abs() >= 0.5 {
+                    this.set_width(width, cx);
                 }
             }))
             .child(header)
@@ -404,12 +396,5 @@ mod tests {
             visible_parts(&prefs(false, true), true, ViewMode::List, false),
             Some((false, false))
         );
-    }
-
-    #[test]
-    fn widths_are_clamped() {
-        assert_eq!(clamp_width(100.0), MIN_WIDTH);
-        assert_eq!(clamp_width(5000.0), MAX_WIDTH);
-        assert_eq!(clamp_width(500.0), 500.0);
     }
 }

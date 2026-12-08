@@ -212,7 +212,7 @@ impl Listing {
         }
     }
 
-    fn render_filmstrip(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    fn render_filmstrip(&mut self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let theme = cx.theme().clone();
         let is_local = matches!(self.location, crate::pane::TabLocation::Local(_));
         let focused = self.selection.focused();
@@ -223,6 +223,12 @@ impl Listing {
             self.gallery.scrolled_to = focused;
         }
         let count = self.order.len().min(MAX_ITEMS);
+        // As in List view: selection is dimmed while another view has focus.
+        let selected_bg = if self.focus_handle.contains_focused(window, cx) {
+            theme.row_selected
+        } else {
+            theme.row_selected.opacity(0.7)
+        };
         let items: Vec<AnyElement> = (0..count)
             .filter_map(|ix| {
                 let entry = self.entry(ix)?.clone();
@@ -246,7 +252,7 @@ impl Listing {
                         .items_center()
                         .gap(px(4.))
                         .rounded(px(6.))
-                        .when(selected, |d| d.bg(theme.row_selected))
+                        .when(selected, |d| d.bg(selected_bg))
                         .when(!selected, |d| d.hover(move |s| s.bg(hover)))
                         .when(entry.is_hidden, |d| d.opacity(0.6))
                         .child(
@@ -318,7 +324,7 @@ fn measure(stage: Rc<Cell<Size<Pixels>>>) -> impl IntoElement {
 
 pub(super) fn render(
     this: &mut Listing,
-    _window: &mut Window,
+    window: &mut Window,
     cx: &mut Context<Listing>,
 ) -> AnyElement {
     let theme = cx.theme().clone();
@@ -327,7 +333,7 @@ pub(super) fn render(
         return states::error_view(error, &folder, &theme);
     }
     let preview = this.render_gallery_preview(cx);
-    let strip = this.render_filmstrip(cx);
+    let strip = this.render_filmstrip(window, cx);
     let empty = matches!(this.state, LoadState::Ready) && this.order.is_empty();
     div()
         .size_full()
