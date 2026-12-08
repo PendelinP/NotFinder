@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://notfinder.app/sitemap.xml

@@ -13,3 +13,7 @@
 .claude/
 .idea/
 .vscode/
+
+# Website tooling
+/website/.wrangler/
+/website/node_modules/

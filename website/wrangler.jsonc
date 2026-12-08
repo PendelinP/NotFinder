@@ -1,0 +1,18 @@
+// Cloudflare Workers (static assets only, no Worker script).
+// Deploy with `npx wrangler deploy` from this folder; see README.md.
+{
+  "name": "notfinder-website",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  // Served on notfinder.app only. Cloudflare creates the DNS record and the
+  // certificate on deploy. www.notfinder.app redirects here through a
+  // Redirect Rule on the zone (see README.md), not through this Worker.
+  "routes": [
+    { "pattern": "notfinder.app", "custom_domain": true }
+  ],
+  "workers_dev": false
+}
