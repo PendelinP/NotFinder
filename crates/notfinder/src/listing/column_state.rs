@@ -56,6 +56,8 @@ pub(super) struct DeepColumn {
     reload_queued: bool,
     load_task: Option<Task<()>>,
     watch_task: Option<Task<()>>,
+    /// A name to select once a listing contains it (after a rename).
+    pending_select: Option<String>,
 }
 
 impl DeepColumn {
@@ -79,10 +81,26 @@ impl DeepColumn {
             .collect()
     }
 
+    /// Every name in the column's folder, hidden ones included.
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        self.entries.iter().map(|e| e.name.as_str())
+    }
+
     fn index_of(&self, name: &str) -> Option<usize> {
         self.order
             .iter()
             .position(|&i| self.entries[i as usize].name == name)
+    }
+
+    /// Select the pending name if the column lists it now.
+    fn apply_pending_select(&mut self) {
+        let Some(name) = self.pending_select.take() else {
+            return;
+        };
+        match self.index_of(&name) {
+            Some(ix) => self.selection.click(ix),
+            None => self.pending_select = Some(name),
+        }
     }
 }
 
@@ -188,8 +206,23 @@ impl Listing {
         }
     }
 
+    /// Select `name` in the column that lists `folder` once it is listed
+    /// there (after a rename; the column's watcher re-lists it).
+    pub(super) fn select_in_column(&mut self, folder: &Path, name: String, cx: &mut Context<Self>) {
+        if let Some(column) = self
+            .views
+            .columns
+            .list
+            .iter_mut()
+            .find(|c| c.path == folder)
+        {
+            column.pending_select = Some(name);
+            column.apply_pending_select();
+            cx.notify();
+        }
+    }
+
     /// The folder a column lists.
-    #[allow(dead_code)] // paste targets the focused column's folder
     pub fn column_folder(&self, col: usize) -> Option<PathBuf> {
         match col {
             0 => self.location.local_path().map(Path::to_path_buf),
@@ -200,7 +233,6 @@ impl Listing {
     /// The folder new items go to: in Column view the focused column's
     /// folder, else the listing's folder (spec 12 "Paste targets the folder
     /// of the focused column").
-    #[allow(dead_code)] // paste
     pub fn target_folder(&self) -> Option<PathBuf> {
         match self.view_mode {
             ViewMode::Columns => self.column_folder(self.views.columns.focus),
@@ -267,6 +299,7 @@ impl Listing {
             reload_queued: false,
             load_task: None,
             watch_task: None,
+            pending_select: None,
         });
         // Bring the new column into view (spec 12, recommended).
         let last = self.views.columns.list.len();
@@ -322,10 +355,13 @@ impl Listing {
                 column.entries = entries.clone();
                 column.order = order;
                 column.state = ColumnLoad::Ready;
+                column.apply_pending_select();
                 let path = column.path.clone();
                 self.views.columns.remember(path, entries);
                 // A folder whose column was open may have gone.
                 self.check_column_after(index + 1);
+                // A new folder or file waiting for its inline rename.
+                self.apply_pending_column_rename(cx);
             }
             Err(error) => {
                 column.state = ColumnLoad::Failed(error);
@@ -443,25 +479,27 @@ impl Listing {
         }));
     }
 
-    /// Column view: the item a right-click at display index `ix` refers
-    /// to (in the focused column), or the listing's item elsewhere.
-    #[allow(dead_code)] // context menus
-    pub fn context_entry(&self, ix: usize) -> Option<&Entry> {
+    /// The item a right-click at index `ix` refers to and whether it is
+    /// selected: in Column view an item of the focused column (`true` in
+    /// the third place when that is a further column), else the listing's
+    /// item at display index `ix`.
+    pub fn context_item(&self, ix: usize) -> Option<(&Entry, bool, bool)> {
         match self.focused_deep_column() {
-            Some(column) => column.entry(ix),
-            None => self.entry(ix),
+            Some(column) => column
+                .entry(ix)
+                .map(|e| (e, column.selection.is_selected(ix), true)),
+            None => self
+                .entry(ix)
+                .map(|e| (e, self.selection.is_selected(ix), false)),
         }
     }
 
-    /// Select `name` in column `col` (keyboard: → into a column).
-    #[allow(dead_code)]
-    pub(super) fn column_index_of(&self, col: usize, name: &str) -> Option<usize> {
-        match col {
-            0 => self
-                .order
-                .iter()
-                .position(|&i| self.entries[i as usize].name == name),
-            _ => self.views.columns.list.get(col - 1)?.index_of(name),
+    /// The focused item's index for the keyboard context menu (⇧F10): in
+    /// Column view, of the focused column.
+    pub fn context_focus(&self) -> Option<usize> {
+        match self.focused_deep_column() {
+            Some(column) => column.selection.focused(),
+            None => self.selection.focused(),
         }
     }
 }

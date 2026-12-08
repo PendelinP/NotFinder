@@ -55,62 +55,79 @@ Dependency direction: `notfinder` → (`nf-*`). Library crates never depend on
 
 ## The app crate (`crates/notfinder/src`)
 
-What exists today (✓) and where planned features go (·):
+What each module holds (`crates/notfinder/icons/` has the toolbar's SVGs):
 
 ```
 main.rs                    tiny: declare modules, init logging, call app::run()
-app/                       ✓ startup (globals, keymap, menus, window), app commands
-  mod.rs  menus.rs           menus.rs: one function per menu (NotFinder, File, Edit,
-  window.rs  logging.rs      View, Go, Window); window.rs: 1100×720, min 640×400,
-  smoke.rs                   transparent titlebar; smoke.rs: NF_SMOKE_KEYS (below)
-actions/                   ✓ every GPUI action, one file per area, each with its
+app/                       startup (globals, keymap, menus, window, assets), app commands
+  mod.rs  menus.rs           menus.rs: one function per menu bar menu; window.rs:
+  window.rs  logging.rs      1100×720, min 640×400, transparent titlebar;
+  smoke.rs                   smoke.rs: NF_SMOKE_KEYS (Developer tools, below)
+actions/                   every GPUI action, one file per area, each with its
   mod.rs  app.rs  tabs.rs    `key_actions()` list for the keymap registry
-  navigation.rs  selection.rs  file_ops.rs  view.rs
-keymap/                    ✓ KeyAction registry model, presets, keymap.json overrides,
-  mod.rs  registry.rs        fixed keys, keystroke normalize/display, conflict
-  fixed.rs  keystroke.rs     detection (pure, tested), GPUI binding registration
-  conflicts.rs  store.rs     · record.rs (recording new shortcuts, Settings)
-prefs/                     ✓ Prefs (prefs.json), one struct per section:
-  mod.rs  explorer.rs        explorer.rs (General › Explorer), listing.rs,
-  listing.rs  sidebar.rs     sidebar.rs; prefs::update() is the one setter
-paths.rs                   ✓ Application Support locations, atomic writes, JSON reads
-theme.rs                   ✓ nf_theme roles → gpui colors; ThemeGlobal; cx.theme()
-icons.rs                   ✓ NSWorkspace icons rendered off-thread, cached by IconKey
-notices.rs                 ✓ notice banner (6 s / sticky) and red error banner
-status_bar.rs              ✓ 24 px bar; selection summary (spec 14)
-title_strip.rs             ✓ the empty 34 px strip behind the traffic lights
-ui/                        ✓ shared widgets: icon_button, tooltip, TextInput (one-line
-                             field with IME, selection, clipboard; key context TextInput)
-workspace/                 ✓ root view of the main window
+  navigation.rs  selection.rs  file_ops.rs  view.rs  listing.rs  preview.rs
+  search.rs  sidebar.rs  chrome.rs  cloud.rs  help.rs
+keymap/                    KeyAction registry, presets, keymap.json overrides, fixed
+  mod.rs  registry.rs        keys, keystroke normalize/display, conflict detection
+  fixed.rs  keystroke.rs     (pure, tested), GPUI binding registration
+  conflicts.rs  store.rs
+prefs/                     Prefs (prefs.json), one struct per section: explorer,
+  mod.rs  …                  listing, sidebar, palette, terminal, inspector,
+                             developer; prefs::update() is the one setter
+paths.rs                   Application Support locations, atomic writes, JSON reads
+theme.rs  theme/           nf_theme roles → gpui colors; ThemeGlobal; cx.theme();
+                             appearance (F24), Dock icon, icon packs
+icons.rs                   NSWorkspace file icons rendered off-thread, cached by IconKey
+notices.rs                 notice banner (6 s / sticky) and red error banner
+status_bar/                24 px bar: selection summary, folder totals (F12), drive
+                             space (F13), results text (F19), flashes (F09)
+title_strip.rs             34 px strip: the full path, click to copy (F20)
+inspector.rs               the right-hand panel: header, preview, Information
+ui/                        shared widgets: icon_button, tooltip, TextInput (one-line
+  menu.rs  menu_model.rs     field, IME, selection, clipboard, text colour override),
+  glyphs.rs  text_input.rs   the shared menu widget (ContextMenu renders any
+                             Vec<MenuEntry>), monochrome SVG icons (glyphs.rs)
+workspace/                 root view of the main window
   mod.rs  layout.rs          sidebar | panes | right panel, banners, status bar
-  actions.rs                 routes commands to the active pane/tab/listing
-  overlays.rs                overlay layer: Modal / Top (palette) / At(point) (menus)
-  session.rs  about.rs       session format + capture (· restore); About panel
-  go_to_folder.rs            ⇧⌘G overlay (stand-in for the path-bar editor, spec 14)
-pane/                      ✓ a pane = tab strip + the active tab
+  actions.rs  panes.rs       routes commands to the active pane/tab/listing
+  chrome.rs                  split canvas, tab/path bar menus, terminal bar,
+                             Workspace::show_menu (opens the shared menu widget)
+  overlays.rs                overlay layer: Modal / Top (palette) / At(point)
+  file_ops*.rs               file commands, copy/move/paste, context menus (spec 21)
+  session.rs  about.rs       session.json; About panel (F26)
+  go_to_folder.rs            ⇧⌘G dialog (where a tab has no path bar)
+  external.rs                folders and files handed over by macOS (Dock, open)
+  settings_tab.rs  fps.rs    Settings as a tab; frame rate meter (spec 34 §4.8)
+pane/                      a pane = tab strip + the active tab
   mod.rs  tab.rs             Pane (tabs, active tab), Tab (location, history, content)
   location.rs  history.rs    TabLocation enum; History<T> (tested)
-  content.rs                 which view a location gets
-  tab_bar.rs  path_bar.rs    chrome: chips, back/forward + breadcrumb, toolbar
-  toolbar.rs                 · split.rs (second pane, divider, tab drag)
-listing/                   ✓ the folder content of one tab
-  mod.rs  load.rs            state, events; off-thread two-pass loading, arranging,
-  selection.rs               FSEvents live refresh; pure selection model (tested)
-  keyboard.rs  mouse.rs      list keys, type-to-select; clicks
-  view_mode.rs               ViewMode enum + dispatch to one file per view
-  list_view.rs  columns.rs   virtualized List view (uniform_list), column rules
-  scrollbar.rs  states.rs    overlay scrollbar; empty / loading / error states
-  type_select.rs             · icon_view.rs column_view.rs gallery_view.rs
-                             · rename.rs drag_drop.rs swipe.rs filter
-sidebar/                   ✓ one file per section behind the SidebarSection trait
-  mod.rs  item.rs            frame, headers, folding, icon rail; shared row
-  favorites.rs  devices.rs   · bookmarks.rs recents.rs cloud.rs servers.rs tree.rs …
-palette/  preview/  inspector.rs  terminal_bar.rs  context_menu/  dialogs/
-ops/  settings/  updater.rs  ·  planned; see the extension points below
+  content.rs  trail.rs       which view a location gets; breadcrumb trail
+  tab_bar.rs  path_bar.rs    tab strip; back/forward + breadcrumb + toolbar
+  path_editor.rs  toolbar.rs the inline path editor; the pane toolbar
+  split.rs  menus.rs         second pane, divider, tab drag; tab and path bar menus
+listing/                   the folder content of one tab (its mod.rs lists the
+  mod.rs  load.rs  …         files): loading, selection, keys, mouse; List, Icon,
+                             Column (with its preview column) and Gallery views;
+                             inline rename, drag and drop, marquee, folder sizes,
+                             the filter (spec 31), flat view (F22), results (F19)
+palette/                   ⌘P / ⌘F command palette, file index service, frecency
+preview/                   preview types (text, markdown, table, image, PDF, media,
+                             listings), the preview pane, Information, Quick Look
+dialogs/                   conflict (F10), confirm, batch rename, Get Info
+ops/                       job runner and progress panel, file clipboard, undo history
+search/                    saved searches (F14), the search area's menu entries
+sidebar/                   one file per section behind the SidebarSection trait;
+  mod.rs  item.rs  …         tree/ (F01), store/ (bookmarks, groups, recents),
+                             width.rs (F02), eject, menus
+settings/                  the Settings window or tab: General, Keybinds and
+  mod.rs  general.rs  …      Customization pages; devtools.rs (NF_SETTINGS_*)
+cloud/                     cloud drives: badges, sync, the nf-cloud helper (spec 23)
+terminal_bar/              terminal mode (spec 16)
+updater/                   GitHub release check, banner, self-install (spec 28)
 ```
 
-Treat this as the target shape: create modules as features land. If a module
-outgrows the plan, split it further, never merge it into something bigger.
+Keep it this way when features land: a new module per concern, and split a
+file into a module folder before it passes ~800 lines.
 
 ## Extension points
 
@@ -130,13 +147,14 @@ area's own file plus at most one registration line elsewhere.
 | A list column | `listing/columns.rs`: a `Column` variant, its match arms, and `LIST_COLUMNS`. |
 | A sort key | `nf_core::sort::SortKey` plus its arm in `compare_key`. |
 | A kind of tab location | `pane/location.rs` (`Local`, `Remote`, `SearchResults` and `Settings` exist) and its arm in `pane/content.rs`. Remote folders already list through `nf_core::vfs::Vfs`. |
-| An overlay (dialog, palette, menu) | Any `ManagedView` entity: `workspace.show_overlay(entity, Placement::…, window, cx)`; emit `DismissEvent` to close it. |
-| A context menu | Listings emit `ListingEvent::ContextMenu { position, item }`, which arrives as `PaneEvent::ContextMenu` in `Workspace::on_pane_event`; build the menu there as an overlay at `Placement::At(position)`. |
+| An overlay (dialog, palette, menu) | Any `ManagedView` entity: `workspace.show_overlay(entity, Placement::…, window, cx)`; emit `DismissEvent` to close it. Native views drawn over the window check `overlays::overlay_open_in(window, cx)` and hide meanwhile (the media player does). |
+| A context menu | Listings emit `ListingEvent::ContextMenu { position, item }`, which arrives as `PaneEvent::ContextMenu` in `Workspace::on_pane_event`; `workspace/file_ops_menu.rs` builds the file menus (other areas add entries through `MenuExtras`). Any other menu: build `Vec<ui::MenuEntry>` and call `workspace.show_menu(entries, position, window, cx)`. |
+| A toolbar or button icon | A 16 × 16 stroke SVG in `crates/notfinder/icons/` plus a `ui::glyphs::Glyph` variant; draw it with `ui::glyphs::glyph(Glyph::…, size, color)`. Don't use emoji or font symbols for UI icons. |
 | A text field | `cx.new(\|cx\| ui::TextInput::new(cx).with_text(…))`, render it as a child, subscribe to `TextInputEvent::{Changed, Submit, Cancel}`. Its editing keys live in `keymap/fixed.rs` (context `TextInput`); `workspace/go_to_folder.rs` is a complete example. |
 | A right-hand panel | `workspace.set_right_panel(Some(view.into()), cx)`. |
 | A notice | `notices::show(cx, "…")`, `notices::show_sticky`, `notices::show_error`. |
 | A status-bar flash ("Copied 3 items") | `status_bar::flash(cx, "…", status_bar::FLASH_DURATION)`. |
-| Menu contents | Build a `Vec<ui::MenuEntry>` (see `ui/menu_model.rs`) in your own module; the shared menu view renders it, shows shortcuts, and dispatches the actions. |
+| Menu contents | Build a `Vec<ui::MenuEntry>` (see `ui/menu_model.rs`) in your own module; the shared menu widget (`ui/menu.rs`, opened with `Workspace::show_menu`) renders it with one level of flyouts and keyboard navigation, shows each action's current shortcut (or the item's `hint`), and dispatches the chosen action to the element that had focus. |
 | Folder totals | `nf_core::dir_size::dir_size(path, DEFAULT_WALK_CAP, &cancel)` (blocking, capped). |
 | Free space, local vs. network, drive roots | `nf_core::space::{space_info, is_volume_root}` (blocking statfs). |
 | Work on the disk or a timer | `cx.background_executor().spawn(…)` plus `cx.spawn(async move \|this, cx\| …)`; never block in `render` or a handler. |
@@ -148,14 +166,45 @@ for changes.
 
 ## Developer tools
 
+Environment variables (grep the code for `env::var("NF_` to find them):
+
 * `NF_LOG=debug cargo run` sets the log level (default `info`).
-* `cargo run -- <folder>` starts in a folder.
-* `NOTFINDER_SUPPORT_DIR=<dir>` uses another settings folder (tests, demos).
+* `cargo run -- <folder>` starts in a folder (opened in a new tab).
+* `NOTFINDER_SUPPORT_DIR=<dir>` uses another settings folder. Always use a
+  fresh `mktemp -d` one for tests and screenshots, so your real prefs,
+  session and bookmarks are left alone.
 * `NF_SMOKE_KEYS="down,shift-down,cmd-t,ctrl-tab,cmd-w" cargo run -- <folder>`
   dispatches these keystrokes after launch like real key presses, logs the
   workspace state after each one (`Workspace::debug_state`), then quits.
-  `NF_SMOKE_DELAY_MS` sets the pause between keys. Use it to check bindings
-  and routing without a mouse.
+  `NF_SMOKE_DELAY_MS` sets the pause between keys (default 300). Besides
+  keystrokes, a step can be `size:700x500` (resize the window),
+  `action:file::NewFolder` (dispatch an action by name) or
+  `action:sort-menu` / `action:view-menu` (open the toolbar's menus; mouse
+  clicks can't be simulated). `f19` is bound to nothing, so it works as a
+  pause (for example to take a screenshot between steps).
+* `NF_SETTINGS_PAGE=<page>[:<section>]` opens Settings on that page at
+  launch (`general:3` is General › Sidebar). `NF_SETTINGS_STATE=record:<id>`
+  or `hex:<target>` starts with a shortcut being recorded or a colour field
+  being edited. `NF_SETTINGS_SCRIPT="wait:500;key:escape;log:"` runs steps
+  in the Settings window; every step is `kind:arg` (also `about:`, `open:`,
+  `reopen:`, `preset:<name>`, `record:<id>`; see `settings/devtools.rs`).
+* `NF_DEV_ON_TOP=1` floats the main window above others, so it keeps
+  drawing while screenshots are taken (macOS stops redrawing covered
+  windows; with a locked screen only the first frame is drawn).
+* `NF_INDEX_ROOT=<dir>` builds the file index of that folder instead of
+  the home folder (fast, predictable palette and results tabs).
+* `NF_FAKE_UPDATE=v9.9.9` (debug builds) pretends that release is
+  available; `NF_UPDATE_CHECK=1` makes a debug build check GitHub at
+  launch like a release build.
+* `NOTFINDER_CLOUD_HELPER=<path>` uses another `nf-cloud` helper binary.
+* `NF_EJECT_TEST=/Volumes/X` (and `NF_EJECT_BUSY`) drive the ignored
+  `nf-macos` eject test with a throwaway disk image.
+
+Screenshots of your own window: find it by the app's PID with
+`CGWindowListCopyWindowInfo` (the window with the app's size; layer 0, or
+101 with `NF_DEV_ON_TOP`; the app also owns small offscreen helper windows)
+and capture it with `screencapture -l <window id>`. Other NotFinder
+processes may be running; never capture or kill those.
 
 ## Shared state
 
@@ -204,7 +253,8 @@ for changes.
 ```sh
 cargo build                 # debug, runtime shaders
 cargo test --workspace      # all unit tests
-cargo clippy --workspace    # keep it warning-free
+cargo clippy --workspace --all-targets -- -D warnings   # warning-free
+cargo fmt --all --check     # formatted
 cargo run                   # launch the app
 ./packaging/make_app.sh     # assemble NotFinder.app
 ```

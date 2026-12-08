@@ -5,6 +5,7 @@
 //! To add a section, create `prefs/<area>.rs` and add one field to [`Prefs`].
 //! Every struct uses `#[serde(default)]` so old and new files keep loading.
 
+mod developer;
 mod explorer;
 mod inspector;
 mod listing;
@@ -13,6 +14,7 @@ mod scripts;
 mod sidebar;
 mod terminal;
 
+pub use developer::DeveloperPrefs;
 pub use explorer::ExplorerPrefs;
 pub use inspector::InspectorPrefs;
 pub use listing::ListingPrefs;
@@ -42,6 +44,8 @@ pub struct Prefs {
     pub inspector: InspectorPrefs,
     /// General › Script Actions.
     pub scripts: ScriptsPrefs,
+    /// General › Developer: the frame rate meter.
+    pub developer: DeveloperPrefs,
 }
 
 impl Prefs {

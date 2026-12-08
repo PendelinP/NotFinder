@@ -224,57 +224,7 @@ impl Inspector {
     }
 
     fn render_header(&self, subject: &Subject, cx: &mut App) -> impl IntoElement {
-        let theme = cx.theme().clone();
-        let entry = &subject.entry;
-        let icon = crate::icons::entry_icon_at(entry, subject.remote.is_none(), 36, cx);
-        let name: SharedString = if entry.path == std::path::Path::new("/") {
-            crate::sidebar::boot_volume_name(cx).into()
-        } else {
-            entry.name.clone().into()
-        };
-        let mut details = vec![entry.kind.to_string()];
-        if !entry.is_dir {
-            if let Some(size) = entry.size {
-                details.push(nf_core::format::format_size(size));
-            }
-        }
-        if let Some(modified) = entry.modified {
-            details.push(nf_core::format::format_date(modified));
-        }
-        div()
-            .flex_none()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap(px(10.))
-            .child(
-                div()
-                    .flex_none()
-                    .size(px(36.))
-                    .children(icon.map(|i| img(i).size(px(36.)))),
-            )
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .flex()
-                    .flex_col()
-                    .gap(px(2.))
-                    .child(
-                        div()
-                            .truncate()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(theme.text)
-                            .child(name),
-                    )
-                    .child(
-                        div()
-                            .truncate()
-                            .text_size(px(11.))
-                            .text_color(theme.text_dim)
-                            .child(SharedString::from(details.join(" · "))),
-                    ),
-            )
+        header(&subject.entry, subject.remote.is_none(), cx)
     }
 
     fn render_grip(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -297,6 +247,61 @@ impl Inspector {
                 }
             }))
     }
+}
+
+/// The header of the inspector and of Column view's preview column: a
+/// 36 px icon, the name, and "kind · size · date".
+pub fn header(entry: &Entry, local: bool, cx: &mut App) -> impl IntoElement {
+    let theme = cx.theme().clone();
+    let icon = crate::icons::entry_icon_at(entry, local, 36, cx);
+    let name: SharedString = if entry.path == std::path::Path::new("/") {
+        crate::sidebar::boot_volume_name(cx).into()
+    } else {
+        nf_core::entry::display_name(&entry.path).into()
+    };
+    let mut details = vec![entry.kind.to_string()];
+    if !entry.is_dir {
+        if let Some(size) = entry.size {
+            details.push(nf_core::format::format_size(size));
+        }
+    }
+    if let Some(modified) = entry.modified {
+        details.push(nf_core::format::format_date(modified));
+    }
+    div()
+        .flex_none()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(10.))
+        .child(
+            div()
+                .flex_none()
+                .size(px(36.))
+                .children(icon.map(|i| img(i).size(px(36.)))),
+        )
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .flex()
+                .flex_col()
+                .gap(px(2.))
+                .child(
+                    div()
+                        .truncate()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(theme.text)
+                        .child(name),
+                )
+                .child(
+                    div()
+                        .truncate()
+                        .text_size(px(11.))
+                        .text_color(theme.text_dim)
+                        .child(SharedString::from(details.join(" · "))),
+                ),
+        )
 }
 
 impl Render for Inspector {

@@ -19,6 +19,7 @@ mod file_ops;
 mod file_ops_create;
 mod file_ops_menu;
 mod file_ops_transfer;
+mod fps;
 mod go_to_folder;
 mod layout;
 pub mod overlays;

@@ -91,6 +91,8 @@ pub(super) fn render(
         .children(hint.map(|text| states::hint(text, &theme)))
         .children(super::marquee::render(this, window, cx))
         .children(super::scrollbar::render(this, window, cx));
+    // File drags and drops, the rename pill (drag_drop.rs, rename.rs).
+    let body = this.file_drop_body(body, cx).children(this.rename_pill(cx));
 
     div()
         .size_full()
@@ -110,7 +112,7 @@ impl Listing {
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let theme = cx.theme().clone();
-        let is_local = matches!(self.location, crate::pane::TabLocation::Local(_));
+        let is_local = self.shows_local_items();
         let focused = self.focus_handle.contains_focused(window, cx);
         let len = self.order.len();
         range
@@ -181,8 +183,26 @@ impl Listing {
             ),
             None => icon_slot,
         };
-        div()
-            .id(("icon-cell", ix))
+        // Inline rename replaces the label (spec 12 "Inline rename").
+        let label = match self.rename_field(ix, cx) {
+            Some(field) => div()
+                .w_full()
+                .h(px(LABEL_HEIGHT))
+                .flex()
+                .items_center()
+                .text_size(px(12.))
+                .child(field),
+            None => div()
+                .w_full()
+                .h(px(LABEL_HEIGHT))
+                .text_size(px(12.))
+                .text_center()
+                .truncate()
+                .text_color(name_color)
+                .child(name),
+        };
+        let menu_target = self.is_menu_target(ix);
+        let cell = div()
             .flex_none()
             .w(px(CELL_WIDTH))
             .h_full()
@@ -194,19 +214,14 @@ impl Listing {
             .gap(px(LABEL_GAP))
             .when(selected, |d| d.bg(selected_bg))
             .when(!selected, |d| d.hover(move |s| s.bg(hover)))
-            .active(move |s| s.bg(pressed))
+            .when(menu_target && !selected, |d| d.bg(hover))
             .when(hidden, |d| d.opacity(0.6))
             .child(icon_slot)
-            .child(
-                div()
-                    .w_full()
-                    .h(px(LABEL_HEIGHT))
-                    .text_size(px(12.))
-                    .text_center()
-                    .truncate()
-                    .text_color(name_color)
-                    .child(name),
-            )
+            .child(label);
+        // The cell drags and, for folders, takes drops (drag_drop.rs).
+        self.file_drag_name_cell(ix, cell, cx)
+            .id(("icon-cell", ix))
+            .active(move |s| s.bg(pressed))
             .on_click(
                 cx.listener(move |this, event, window, cx| {
                     this.on_row_click(ix, event, window, cx)

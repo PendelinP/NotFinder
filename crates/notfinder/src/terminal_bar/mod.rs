@@ -14,6 +14,8 @@ mod command;
 mod complete;
 mod run;
 
+pub use command::normalize as normalize_path;
+
 use std::path::PathBuf;
 
 use gpui::{

@@ -7,7 +7,7 @@ use gpui::{
     MouseUpEvent, Pixels, SharedString, Window,
 };
 
-use super::columns::{self, Column, Fitted, LIST_COLUMNS};
+use super::columns::{self, Column, Fitted, LIST_COLUMNS, ROW_PADDING};
 use super::list_view::{cell, row_frame, ICON_SLOT, NAME_GAP};
 use super::Listing;
 use crate::theme::Colors;
@@ -74,8 +74,22 @@ pub(super) fn render(
     // Drawn after the labels so a press on an edge never sorts.
     let fitted = *fitted;
     let handles = LIST_COLUMNS.map(|column| {
-        let x = offset_x + px(fitted.right_edge(column) - HANDLE_WIDTH / 2.0);
+        // The last column's edge is the end of the row: its handle sits in
+        // the row's right padding, without a separator line, so it never
+        // covers the right-aligned "Size" label.
+        let last = column == LIST_COLUMNS[LIST_COLUMNS.len() - 1];
+        let left = if last {
+            fitted.right_edge(column) + (ROW_PADDING - HANDLE_WIDTH) / 2.0
+        } else {
+            fitted.right_edge(column) - HANDLE_WIDTH / 2.0
+        };
+        let x = offset_x + px(left);
         let hover = theme.row_selected;
+        let line = if last {
+            gpui::transparent_black()
+        } else {
+            theme.border_strong
+        };
         div()
             .id(("listing-resize", column as usize))
             .absolute()
@@ -88,7 +102,7 @@ pub(super) fn render(
             .cursor(CursorStyle::ResizeLeftRight)
             .occlude()
             .hover(move |s| s.bg(hover))
-            .child(div().w(px(1.)).h_full().bg(theme.border_strong))
+            .child(div().w(px(1.)).h_full().bg(line))
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, event: &gpui::MouseDownEvent, _, cx| {

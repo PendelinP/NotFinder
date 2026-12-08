@@ -11,7 +11,7 @@
 
 use gpui::{
     div, prelude::*, px, Action, App, ClickEvent, Context, ElementId, IntoElement, ParentElement,
-    SharedString, Stateful, Styled, Window,
+    Stateful, Styled, Window,
 };
 
 use super::location::TabLocation;
@@ -20,10 +20,12 @@ use crate::actions::listing::{ShowSortMenu, ShowViewMenu};
 use crate::actions::view::{ViewAsColumns, ViewAsGallery, ViewAsIcons, ViewAsList};
 use crate::listing::ViewMode;
 use crate::theme::{ActiveTheme, Colors};
+use crate::ui::glyphs::{glyph, Glyph};
 use crate::ui::tooltip;
 
 const BUTTON_WIDTH: f32 = 24.0;
 const BUTTON_HEIGHT: f32 = 22.0;
+const ICON_SIZE: f32 = 15.0;
 /// Below this pane width the view buttons fold into one menu button.
 const FOLD_VIEWS_BELOW: f32 = 640.0;
 /// Below this pane width New Folder and Search are hidden too.
@@ -74,7 +76,7 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
     let new_folder = (local && !layout.hide_extras).then(|| {
         command_button(
             "toolbar-new-folder",
-            "+",
+            Glyph::NewFolder,
             "New Folder",
             "file.new_folder",
             true,
@@ -86,7 +88,7 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
     let share = local.then(|| {
         command_button(
             "toolbar-share",
-            "⇪",
+            Glyph::Share,
             "Share…",
             "file.share",
             state.has_target,
@@ -98,7 +100,7 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
     let trash = local.then(|| {
         command_button(
             "toolbar-trash",
-            "🗑",
+            Glyph::Trash,
             "Move to Trash",
             "file.trash",
             state.has_target,
@@ -109,7 +111,7 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
     });
     let search = (!layout.hide_extras).then(|| {
         let tip = with_shortcut("Search", "palette.toggle", cx);
-        button("toolbar-search", "⌕", true, false, &theme)
+        button("toolbar-search", Glyph::Search, true, false, &theme)
             .tooltip(tooltip(tip))
             .on_click(|_, window, cx| {
                 // "Search…" opens the palette and never closes it.
@@ -121,31 +123,29 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
 
     let views = if layout.fold_views {
         let mode = state.mode.unwrap_or_default();
-        vec![button(
-            "toolbar-view-menu",
-            format!("{} ▾", mode.glyph()),
-            true,
-            false,
-            &theme,
-        )
-        .w_auto()
-        .px(px(5.))
-        .tooltip(tooltip("View"))
-        .on_click(|event: &ClickEvent, window, cx| {
-            window.dispatch_action(
-                Box::new(ShowViewMenu {
-                    position: event.position(),
-                }),
-                cx,
-            )
-        })
-        .into_any_element()]
+        vec![
+            button("toolbar-view-menu", mode.icon(), true, false, &theme)
+                .w_auto()
+                .px(px(4.))
+                .gap(px(1.))
+                .child(glyph(Glyph::ChevronDown, 10., theme.text_dim))
+                .tooltip(tooltip("View"))
+                .on_click(|event: &ClickEvent, window, cx| {
+                    window.dispatch_action(
+                        Box::new(ShowViewMenu {
+                            position: event.position(),
+                        }),
+                        cx,
+                    )
+                })
+                .into_any_element(),
+        ]
     } else {
         let view_button = |mode: ViewMode, action: Box<dyn Action>| {
             let selected = state.mode == Some(mode);
             button(
                 ("view-mode", mode as usize),
-                mode.glyph(),
+                mode.icon(),
                 true,
                 selected,
                 &theme,
@@ -164,7 +164,7 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
 
     // Column view is always folders first by name.
     let sort_enabled = state.mode != Some(ViewMode::Columns);
-    let sort = button("toolbar-sort", "⇅", sort_enabled, false, &theme)
+    let sort = button("toolbar-sort", Glyph::Sort, sort_enabled, false, &theme)
         .tooltip(tooltip(if sort_enabled {
             "Sort By"
         } else {
@@ -195,17 +195,23 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
         .child(sort)
 }
 
-/// A 24 × 22 rounded glyph button: dim, hover background; the selected one
-/// on the surface colour; disabled ones at 40 % and inert.
+/// A 24 × 22 rounded icon button: a monochrome icon (`ui::glyphs`) in the
+/// dim text colour, hover background; the selected one on the surface
+/// colour in the normal text colour; disabled ones at 40 % and inert.
 fn button(
     id: impl Into<ElementId>,
-    glyph: impl Into<SharedString>,
+    icon: Glyph,
     enabled: bool,
     selected: bool,
     theme: &Colors,
 ) -> Stateful<gpui::Div> {
     let hover = theme.hover;
     let pressed = theme.pressed;
+    let color = if selected {
+        theme.text
+    } else {
+        theme.text_muted
+    };
     div()
         .id(id)
         .flex_none()
@@ -215,8 +221,6 @@ fn button(
         .items_center()
         .justify_center()
         .rounded(px(5.))
-        .text_size(px(13.))
-        .text_color(if selected { theme.text } else { theme.text_dim })
         .when(selected, |d| d.bg(theme.surface))
         .when(enabled, |d| {
             d.cursor_pointer()
@@ -224,14 +228,14 @@ fn button(
                 .active(move |s| s.bg(pressed))
         })
         .when(!enabled, |d| d.opacity(0.4))
-        .child(glyph.into())
+        .child(glyph(icon, ICON_SIZE, color))
 }
 
 /// A button running the action registered under keymap id `id`.
 #[allow(clippy::too_many_arguments)]
 fn command_button(
     element_id: &'static str,
-    glyph: &'static str,
+    glyph: Glyph,
     label: &'static str,
     id: &'static str,
     enabled: bool,

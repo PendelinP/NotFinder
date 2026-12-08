@@ -91,7 +91,6 @@ impl SidebarPrefs {
         }
     }
 
-    #[allow(dead_code)] // Settings › General › Sidebar shows these switches
     pub fn is_favorite_hidden(&self, id: &str) -> bool {
         self.hidden_favorites.iter().any(|h| h == id)
     }

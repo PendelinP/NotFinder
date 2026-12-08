@@ -1,15 +1,19 @@
 //! Inline rename (spec 12 and 20 "Inline rename"): the item's name cell
 //! becomes a text field with the whole name selected, validated live; an
-//! invalid name shows a pill near the bottom of the pane and Return does
-//! nothing. Return renames exclusively (undoable), Esc or a click
-//! elsewhere cancels.
+//! invalid name turns the text red, shows a pill near the bottom of the
+//! pane, and Return does nothing. Return renames exclusively (undoable),
+//! Esc or a click elsewhere cancels.
 //!
-//! Views show the field with [`Listing::rename_field`] in place of the
-//! item's name (List view does), and the pill with
-//! [`Listing::rename_pill`]. The field must be rendered inside the
+//! Every view shows the field with [`Listing::rename_field`] (Column view:
+//! [`Listing::rename_field_at`]) in place of the item's name, and the pill
+//! with [`Listing::rename_pill`]. The field must be rendered inside the
 //! listing so keys reach it.
+//!
+//! Items are found by path, so a search hit (spec 40 F19), a flat-view
+//! entry (F22) or an item of a Column view column renames the file in its
+//! own folder.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use gpui::{
     div, prelude::*, px, AnyElement, AppContext, Context, Entity, Focusable, IntoElement,
@@ -18,14 +22,14 @@ use gpui::{
 use nf_core::ops::rename::{self as rules, Commit, NameProblem};
 use nf_core::ops::{Record, Step};
 
+use super::drag_drop::ItemRef;
 use super::Listing;
 use crate::actions::selection as sel;
-use crate::pane::TabLocation;
 use crate::theme::ActiveTheme;
 use crate::ui::{TextInput, TextInputEvent};
 
 pub struct RenameState {
-    /// The name when the rename started.
+    /// The file name when the rename started.
     name: String,
     path: PathBuf,
     input: Entity<TextInput>,
@@ -36,46 +40,96 @@ pub struct RenameState {
     _subscriptions: Vec<Subscription>,
 }
 
+/// The listing name of an item after its file was renamed to `new_name`:
+/// flat view names items by relative path (`sub/a.txt` → `sub/b.txt`).
+pub fn renamed_entry_name(old_entry_name: &str, new_name: &str) -> String {
+    match old_entry_name.rsplit_once('/') {
+        Some((dir, _)) => format!("{dir}/{new_name}"),
+        None => new_name.to_string(),
+    }
+}
+
 impl Listing {
     pub fn is_renaming(&self) -> bool {
         self.file_ops.rename.is_some()
     }
 
-    /// F2, Return, the context menu: rename the focused item.
+    /// Whether the item at `path` is being renamed.
+    pub(super) fn is_renaming_path(&self, path: &Path) -> bool {
+        self.file_ops
+            .rename
+            .as_ref()
+            .is_some_and(|state| state.path == path)
+    }
+
+    /// F2, Return, the context menu: rename the focused item (in Column
+    /// view, of the focused column).
     pub fn start_rename_focused(&mut self, cx: &mut Context<Self>) {
-        if let Some(ix) = self.selection.focused() {
-            self.start_rename_at(ix, cx);
+        if let Some(path) = self.focused_entry().map(|e| e.path.clone()) {
+            self.start_rename_path(&path, cx);
         }
     }
 
     /// Rename the item called `name`, if it is listed.
     pub fn start_rename_named(&mut self, name: &str, cx: &mut Context<Self>) {
-        if let Some(ix) = self
+        let path = self
             .order
             .iter()
-            .position(|&i| self.entries[i as usize].name == name)
-        {
-            self.start_rename_at(ix, cx);
+            .map(|&i| &self.entries[i as usize])
+            .find(|e| e.name == name)
+            .map(|e| e.path.clone());
+        if let Some(path) = path {
+            self.start_rename_path(&path, cx);
         }
     }
 
-    fn start_rename_at(&mut self, ix: usize, cx: &mut Context<Self>) {
-        if !matches!(self.location, TabLocation::Local(_)) {
+    /// Where the item at `path` is listed: in the listing, or in Column
+    /// view in one of the further columns.
+    pub(super) fn find_item(&self, path: &Path) -> Option<ItemRef> {
+        if let Some(ix) = self
+            .order
+            .iter()
+            .position(|&i| self.entries[i as usize].path == path)
+        {
+            return Some(ItemRef::listing(ix));
+        }
+        self.views
+            .columns
+            .list
+            .iter()
+            .enumerate()
+            .find_map(|(k, column)| {
+                (0..column.len())
+                    .position(|ix| column.entry(ix).is_some_and(|e| e.path == path))
+                    .map(|ix| ItemRef { col: k + 1, ix })
+            })
+    }
+
+    /// Rename the listed item at `path`.
+    pub fn start_rename_path(&mut self, path: &Path, cx: &mut Context<Self>) {
+        if !self.shows_local_items() {
             crate::notices::show(cx, "Renaming isn't available here yet");
             return;
         }
-        let Some(entry) = self.entry(ix) else {
+        let Some(item) = self.find_item(path) else {
             return;
         };
-        let (name, path) = (entry.name.clone(), entry.path.clone());
-        self.selection.click(ix);
-        self.scroll_to(ix, cx);
+        let name = nf_core::entry::display_name(path);
+        if let Some(selection) = self.column_selection_mut(item.col) {
+            selection.click(item.ix);
+        }
+        if item.col == 0 {
+            self.scroll_to(item.ix, cx);
+        } else {
+            self.views.columns.focus = item.col;
+            self.reveal_in_column(item.col, cx);
+        }
         let len = name.len();
         let input = cx.new(|cx| TextInput::new(cx).with_text(name.clone()));
         input.update(cx, |input, cx| input.select(0..len, cx));
         self.file_ops.rename = Some(RenameState {
             name,
-            path,
+            path: path.to_path_buf(),
             input,
             problem: None,
             wired: false,
@@ -92,13 +146,14 @@ impl Listing {
     }
 
     /// Called while rendering: focus the field and listen to it once, and
-    /// drop a rename whose item is no longer in this folder.
+    /// drop a rename whose item is no longer listed here.
     pub(super) fn prepare_rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let in_folder = self.file_ops.rename.as_ref().is_some_and(|state| {
-            self.location.local_path() == state.path.parent()
-                && self.entries.iter().any(|e| e.path == state.path)
-        });
-        if !in_folder {
+        let listed = self
+            .file_ops
+            .rename
+            .as_ref()
+            .is_some_and(|state| self.find_item(&state.path).is_some());
+        if !listed {
             if self.file_ops.rename.take().is_some() {
                 window.focus(&self.focus_handle);
             }
@@ -129,15 +184,31 @@ impl Listing {
         cx.defer_in(window, move |_, window, _| window.focus(&handle));
     }
 
+    /// The names in the folder that holds `path` (as far as they are
+    /// listed here): the listing's items in that folder and, in Column
+    /// view, the column that lists it.
+    fn sibling_names(&self, path: &Path) -> Vec<String> {
+        let parent = path.parent();
+        let mut names: Vec<String> = self
+            .entries
+            .iter()
+            .filter(|e| e.path.parent() == parent)
+            .map(|e| nf_core::entry::display_name(&e.path))
+            .collect();
+        for column in &self.views.columns.list {
+            if Some(column.path.as_path()) == parent {
+                names.extend(column.names().map(str::to_string));
+            }
+        }
+        names
+    }
+
     fn validate_rename(&self, cx: &gpui::App) -> Option<(String, Option<NameProblem>)> {
         let state = self.file_ops.rename.as_ref()?;
         let text = state.input.read(cx).text().to_string();
-        let problem = rules::validate(
-            &text,
-            &state.name,
-            self.entries.iter().map(|e| e.name.as_str()),
-        )
-        .err();
+        let siblings = self.sibling_names(&state.path);
+        let problem =
+            rules::validate(&text, &state.name, siblings.iter().map(String::as_str)).err();
         Some((text, problem))
     }
 
@@ -145,9 +216,15 @@ impl Listing {
         let Some((_, problem)) = self.validate_rename(cx) else {
             return;
         };
+        let error = cx.theme().error;
         if let Some(state) = self.file_ops.rename.as_mut() {
             if state.problem != problem {
                 state.problem = problem;
+                // The typed name turns red while it can't be used.
+                let color = problem.is_some().then_some(error);
+                state
+                    .input
+                    .update(cx, |input, cx| input.set_text_color(color, cx));
                 cx.notify();
             }
         }
@@ -170,6 +247,19 @@ impl Listing {
         let Commit::Rename(new_name) = rules::commit(&text, &state.name) else {
             return;
         };
+        // How the listing will name the renamed item (flat view: by
+        // relative path), when it is an item of the listing itself.
+        let item = self.find_item(&state.path);
+        let entry_name = item
+            .filter(|item| item.col == 0)
+            .and_then(|item| self.entry(item.ix))
+            .map(|e| renamed_entry_name(&e.name, &new_name));
+        // In Column view, the folder of the further column that lists it.
+        let column_folder = item
+            .filter(|item| item.col > 0)
+            .and_then(|item| self.column_folder(item.col));
+        // Search results and nested flat-view items aren't watched.
+        let relist = self.is_search_results() || self.is_flat();
         let (path, old) = (state.path, state.name);
         let task = cx.background_executor().spawn(async move {
             match rules::rename(&path, &new_name) {
@@ -187,8 +277,18 @@ impl Listing {
                     crate::ops::history::record(cx, record);
                 })
                 .ok();
-                this.update(cx, |this, cx| this.select_names(vec![new_name], cx))
-                    .ok();
+                this.update(cx, |this, cx| {
+                    if let Some(name) = entry_name {
+                        this.select_names(vec![name], cx);
+                    }
+                    if let Some(folder) = column_folder {
+                        this.select_in_column(&folder, new_name, cx);
+                    }
+                    if relist {
+                        this.reload(cx);
+                    }
+                })
+                .ok();
             }
             Err(reason) => {
                 cx.update(|cx| {
@@ -202,8 +302,13 @@ impl Listing {
 
     /// The text field for display index `ix` while it is being renamed.
     pub fn rename_field(&self, ix: usize, cx: &gpui::App) -> Option<AnyElement> {
+        self.rename_field_at(ItemRef::listing(ix), cx)
+    }
+
+    /// [`Self::rename_field`] for an item of any Column view column.
+    pub(super) fn rename_field_at(&self, item: ItemRef, cx: &gpui::App) -> Option<AnyElement> {
         let state = self.file_ops.rename.as_ref()?;
-        if self.entry(ix)?.path != state.path {
+        if self.column_entry(item.col, item.ix)?.path != state.path {
             return None;
         }
         let theme = cx.theme();
@@ -226,7 +331,7 @@ impl Listing {
                 .border_color(border)
                 .text_color(theme.text)
                 // Clicks in the field stay in the field (no row click, no
-                // focus change).
+                // focus change, no drag).
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 // While renaming, list keys don't move the selection.
                 .on_action(|_: &sel::SelectNext, _, _| {})
@@ -279,5 +384,19 @@ impl Listing {
                 )
                 .into_any_element(),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn renamed_entry_names() {
+        assert_eq!(renamed_entry_name("a.txt", "b.txt"), "b.txt");
+        assert_eq!(
+            renamed_entry_name("sub/deep/a.txt", "b.txt"),
+            "sub/deep/b.txt"
+        );
     }
 }

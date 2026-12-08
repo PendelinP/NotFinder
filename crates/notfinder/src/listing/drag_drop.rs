@@ -2,12 +2,16 @@
 //! starts a native drag session with the item (or the whole selection when
 //! the item is selected), so it can be dropped anywhere, including back
 //! into NotFinder. Drops (from NotFinder or other apps) land on folder
-//! rows, the ".." row, or the pane's folder, and dispatch
-//! [`DropFiles`](crate::actions::file_ops::DropFiles) for the workspace to
-//! run (same volume moves, another volume copies, ⌥ copies, ⌘ moves).
+//! rows, the ".." row, a Column view column, or the pane's folder, and
+//! dispatch [`DropFiles`](crate::actions::file_ops::DropFiles) for the
+//! workspace to run (same volume moves, another volume copies, ⌥ copies,
+//! ⌘ moves). Search results take drops on their folder rows only and
+//! refuse the rest with a notice (spec 40 F19).
 //!
-//! Views call [`Listing::file_drag_name_cell`] on each item's name cell,
-//! [`Listing::file_drop_parent_cell`] on the ".." row and
+//! Views call [`Listing::file_drag_name_cell`] on each item's name cell
+//! (or [`Listing::file_drag_column_cell`] on a Column view row),
+//! [`Listing::file_drop_parent_cell`] on the ".." row,
+//! [`Listing::file_drop_column`] on a Column view column and
 //! [`Listing::file_drop_body`] on the scrolling body.
 
 use std::path::{Path, PathBuf};
@@ -29,18 +33,34 @@ const DRAG_THRESHOLD: f32 = 6.;
 /// Clicks right after a drag ended are not clicks.
 const CLICK_GUARD: Duration = Duration::from_millis(400);
 
+/// An item of the listing or, in Column view, of one of its columns.
+/// Column 0 is the listing itself (`ix` is a display index).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ItemRef {
+    pub col: usize,
+    pub ix: usize,
+}
+
+impl ItemRef {
+    pub fn listing(ix: usize) -> Self {
+        ItemRef { col: 0, ix }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DropRow {
     /// The ".." row.
     Parent,
-    /// A folder row (display index).
-    Item(usize),
+    /// A folder row.
+    Item(ItemRef),
+    /// The empty space of a Column view column (the folder it lists).
+    Column(usize),
 }
 
 #[derive(Default)]
 pub struct DragState {
     /// Where the left button went down on an item's name.
-    press: Option<(usize, Point<Pixels>)>,
+    press: Option<(ItemRef, Point<Pixels>)>,
     /// A file drag hovers the pane body.
     over_body: bool,
     over_row: Option<DropRow>,
@@ -66,12 +86,28 @@ impl Listing {
             .is_some_and(|t| t.elapsed() < CLICK_GUARD)
     }
 
+    /// Local folders take drops anywhere; search results on folder rows.
+    fn takes_drops(&self) -> bool {
+        matches!(
+            self.location,
+            TabLocation::Local(_) | TabLocation::SearchResults(_)
+        )
+    }
+
+    /// Where a drop on `row` (`None`: the body) lands.
     fn drop_target_path(&self, row: Option<DropRow>) -> Option<PathBuf> {
+        if let Some(DropRow::Item(item)) = row {
+            return self
+                .column_entry(item.col, item.ix)
+                .filter(|e| e.is_navigable_dir())
+                .map(|e| e.path.clone());
+        }
         let folder = self.location.local_path()?;
         match row {
             None => Some(folder.to_path_buf()),
             Some(DropRow::Parent) => folder.parent().map(Path::to_path_buf),
-            Some(DropRow::Item(ix)) => self.entry(ix).map(|e| e.path.clone()),
+            Some(DropRow::Column(col)) => self.column_folder(col),
+            Some(DropRow::Item(_)) => None,
         }
     }
 
@@ -131,7 +167,7 @@ impl Listing {
         let was = (self.file_ops.drag.over_body, self.file_ops.drag.over_row);
         self.file_ops.drag.over_body = inside;
         self.file_ops.drag.over_row = None;
-        if inside && self.location.local_path().is_some() {
+        if inside && self.takes_drops() {
             let paths = event.drag(cx).paths().to_vec();
             let dest = self.drop_target_path(None);
             self.update_badge(&paths, dest);
@@ -170,7 +206,11 @@ impl Listing {
         self.file_ops.drag.over_body = false;
         self.file_ops.drag.over_row = None;
         cx.notify();
-        if !matches!(self.location, TabLocation::Local(_)) {
+        // Results aren't a folder: only their folder rows take drops.
+        if row.is_none() && crate::listing::refuse_in_results(&self.location, cx) {
+            return;
+        }
+        if !self.takes_drops() {
             crate::notices::show(cx, "Dropping files here isn't supported yet");
             return;
         }
@@ -195,7 +235,7 @@ impl Listing {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some((ix, start)) = self.file_ops.drag.press else {
+        let Some((item, start)) = self.file_ops.drag.press else {
             return;
         };
         if event.pressed_button != Some(MouseButton::Left) {
@@ -207,32 +247,43 @@ impl Listing {
             return;
         }
         self.file_ops.drag.press = None;
-        self.start_file_drag(ix, window, cx);
+        self.start_file_drag(item, window, cx);
     }
 
-    fn start_file_drag(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
-        if !matches!(self.location, TabLocation::Local(_)) {
+    /// The paths a drag of `item` carries: its column's selection when the
+    /// item is part of it, else the item alone.
+    fn drag_paths(&self, item: ItemRef) -> Vec<PathBuf> {
+        let Some(entry) = self.column_entry(item.col, item.ix) else {
+            return Vec::new();
+        };
+        match self
+            .column_selection(item.col)
+            .filter(|s| s.is_selected(item.ix))
+        {
+            Some(selection) => selection
+                .sorted()
+                .into_iter()
+                .filter_map(|ix| self.column_entry(item.col, ix))
+                .map(|e| e.path.clone())
+                .collect(),
+            None => vec![entry.path.clone()],
+        }
+    }
+
+    fn start_file_drag(&mut self, item: ItemRef, window: &mut Window, cx: &mut Context<Self>) {
+        // Items of local folders and search results are files on this Mac.
+        if !self.shows_local_items() {
             return;
         }
-        let Some(entry) = self.entry(ix) else {
+        let Some(entry) = self.column_entry(item.col, item.ix) else {
             return;
         };
-        if self
-            .file_ops
-            .rename
-            .as_ref()
-            .is_some_and(|_| self.rename_field(ix, cx).is_some())
-        {
+        if self.is_renaming_path(&entry.path) {
             return; // A row being renamed can't be dragged.
         }
-        let paths: Vec<PathBuf> = if self.selection.is_selected(ix) {
-            self.selected_entries()
-                .iter()
-                .map(|e| e.path.clone())
-                .collect()
-        } else {
-            vec![entry.path.clone()]
-        };
+        let paths = self.drag_paths(item);
+        // The press became a file drag: no rubber band.
+        self.views.marquee.cancel();
         let Some(view) = crate::ops::ns_view(window) else {
             return;
         };
@@ -263,27 +314,40 @@ impl Listing {
         .detach();
     }
 
-    /// Hook an item's name cell: it starts drags and, for folders, takes
-    /// drops (highlighted while a drag is over it).
+    /// Hook an item's name cell (or cell): it starts drags and, for
+    /// folders, takes drops (highlighted while a drag is over it).
     pub(super) fn file_drag_name_cell(&self, ix: usize, cell: Div, cx: &mut Context<Self>) -> Div {
+        self.file_drag_column_cell(ItemRef::listing(ix), cell, cx)
+    }
+
+    /// [`Self::file_drag_name_cell`] for an item of any Column view column.
+    pub(super) fn file_drag_column_cell(
+        &self,
+        item: ItemRef,
+        cell: Div,
+        cx: &mut Context<Self>,
+    ) -> Div {
         let cell = cell.on_mouse_down(
             MouseButton::Left,
             cx.listener(move |this, event: &gpui::MouseDownEvent, _, _| {
-                this.file_ops.drag.press = Some((ix, event.position));
+                this.file_ops.drag.press = Some((item, event.position));
             }),
         );
-        let is_folder = self.entry(ix).is_some_and(|e| e.is_navigable_dir());
-        if !is_folder || self.location.local_path().is_none() {
+        let is_folder = self
+            .column_entry(item.col, item.ix)
+            .is_some_and(|e| e.is_navigable_dir());
+        if !is_folder || !self.takes_drops() {
             return cell;
         }
-        let highlight = self.drop_row(cx) == Some(DropRow::Item(ix));
+        let row = DropRow::Item(item);
+        let highlight = self.drop_row(cx) == Some(row);
         let theme = cx.theme();
         cell.when(highlight, |d| d.bg(theme.row_selected).rounded(px(4.)))
-            .on_drag_move::<ExternalPaths>(cx.listener(move |this, event, _, cx| {
-                this.row_drag_move(DropRow::Item(ix), event, cx)
-            }))
+            .on_drag_move::<ExternalPaths>(
+                cx.listener(move |this, event, _, cx| this.row_drag_move(row, event, cx)),
+            )
             .on_drop::<ExternalPaths>(cx.listener(move |this, paths, window, cx| {
-                this.drop_paths(Some(DropRow::Item(ix)), paths, window, cx)
+                this.drop_paths(Some(row), paths, window, cx)
             }))
     }
 
@@ -300,6 +364,29 @@ impl Listing {
             )
             .on_drop::<ExternalPaths>(cx.listener(|this, paths, window, cx| {
                 this.drop_paths(Some(DropRow::Parent), paths, window, cx)
+            }))
+    }
+
+    /// Hook a Column view column: drops on its empty space land in the
+    /// folder it lists (tinted while a drag is over it).
+    pub(super) fn file_drop_column(
+        &self,
+        col: usize,
+        column: Stateful<Div>,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        if self.location.local_path().is_none() {
+            return column;
+        }
+        let row = DropRow::Column(col);
+        let tint = cx.theme().accent.opacity(0.13);
+        column
+            .when(self.drop_row(cx) == Some(row), |d| d.bg(tint))
+            .on_drag_move::<ExternalPaths>(
+                cx.listener(move |this, event, _, cx| this.row_drag_move(row, event, cx)),
+            )
+            .on_drop::<ExternalPaths>(cx.listener(move |this, paths, window, cx| {
+                this.drop_paths(Some(row), paths, window, cx)
             }))
     }
 

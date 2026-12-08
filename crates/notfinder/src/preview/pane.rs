@@ -307,7 +307,13 @@ impl PreviewPane {
             }
     }
 
-    fn body(&self, shown: &Shown, loading: bool, cx: &mut Context<Self>) -> AnyElement {
+    fn body(
+        &self,
+        shown: &Shown,
+        loading: bool,
+        overlay: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let theme = cx.theme().clone();
         let content = &shown.content;
         let is_local = !shown.key.remote;
@@ -331,7 +337,8 @@ impl PreviewPane {
             }
             PreviewContent::Media(media) => {
                 let icon = crate::icons::entry_icon_at(&shown.entry, is_local, 128, cx);
-                let native = self.native_allowed && is_local && !loading;
+                // The native player would cover an open overlay (palette, menu).
+                let native = self.native_allowed && !overlay && is_local && !loading;
                 super::media::render(media, &self.player, native, icon, &theme)
             }
             PreviewContent::NoPreview => {
@@ -343,12 +350,13 @@ impl PreviewPane {
 }
 
 impl Render for PreviewPane {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let loading = self.loading();
         let Some(shown) = self.shown.take() else {
             return div().size_full().into_any_element();
         };
-        let body = self.body(&shown, loading, cx);
+        let overlay = crate::workspace::overlays::overlay_open_in(window, cx);
+        let body = self.body(&shown, loading, overlay, cx);
         self.shown = Some(shown);
         let show_pill = loading
             && self

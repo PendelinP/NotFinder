@@ -158,7 +158,8 @@ fn listing_summary(listing: &Listing) -> String {
     } else {
         for ix in selection.sorted() {
             match listing.entry(ix) {
-                Some(e) if e.is_dir => counts.folders += 1,
+                // Packages (apps, …) count as files (spec 40 F23).
+                Some(e) if e.is_navigable_dir() => counts.folders += 1,
                 Some(e) => {
                     counts.files += 1;
                     counts.file_bytes += e.size.unwrap_or(0);

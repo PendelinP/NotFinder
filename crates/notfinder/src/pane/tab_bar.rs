@@ -105,19 +105,25 @@ pub(super) fn render(
 
     let plus_hover = theme.hover;
     let strip_drop = theme.hover;
+    // The tab strip and the path bar under it read as one header band: the
+    // same background and no line between them (only under the path bar).
+    let band_continues = pane
+        .tabs()
+        .nth(pane.active)
+        .is_some_and(|tab| tab.read(cx).shows_path_bar());
     div()
         .id("tab-strip")
         .flex_none()
         .h(px(30.))
-        .w_full()
         .flex()
         .flex_row()
         .items_center()
         .gap(px(4.))
         .px(px(4.))
         .bg(theme.tab_bar)
-        .border_b_1()
-        .border_color(theme.border)
+        .when(!band_continues, |d| {
+            d.border_b_1().border_color(theme.border)
+        })
         .overflow_x_scroll()
         .drag_over::<TabDrag>(move |style, _, _, _| style.bg(strip_drop))
         .on_drop(cx.listener(|_, drag: &TabDrag, _, cx| {

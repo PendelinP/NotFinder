@@ -33,7 +33,6 @@ pub const DEFAULT_FAVORITES: [(&str, StandardPlace); 8] = [
 ];
 
 /// A default favorite for Settings: id, label, path.
-#[allow(dead_code)] // Settings › General › Sidebar lists these
 pub fn default_favorites() -> Vec<(&'static str, String, PathBuf)> {
     DEFAULT_FAVORITES
         .iter()

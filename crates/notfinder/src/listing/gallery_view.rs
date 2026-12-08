@@ -33,6 +33,8 @@ const FIT_BOX: f32 = 560.0;
 const CARD_PADDING: f32 = 8.0;
 const STAGE_PADDING: f32 = 16.0;
 const THUMBNAIL_PX: u32 = 1200;
+/// Width of the rename field under the preview.
+const RENAME_WIDTH: f32 = 320.0;
 const SETTLE: Duration = Duration::from_millis(120);
 
 /// Per-listing Gallery state.
@@ -159,6 +161,9 @@ impl Listing {
     ) {
         cx.stop_propagation();
         window.focus(&self.focus_handle);
+        if self.suppress_click_after_drag() {
+            return;
+        }
         let mods = event.modifiers();
         if mods.platform {
             self.selection.toggle(ix);
@@ -175,7 +180,7 @@ impl Listing {
 
     fn render_gallery_preview(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let theme = cx.theme().clone();
-        let is_local = matches!(self.location, crate::pane::TabLocation::Local(_));
+        let is_local = self.shows_local_items();
         let Some(entry) = self.focused_entry().cloned() else {
             return div()
                 .text_size(px(13.))
@@ -213,7 +218,7 @@ impl Listing {
 
     fn render_filmstrip(&mut self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let theme = cx.theme().clone();
-        let is_local = matches!(self.location, crate::pane::TabLocation::Local(_));
+        let is_local = self.shows_local_items();
         let focused = self.selection.focused();
         if focused != self.gallery.scrolled_to {
             if let Some(ix) = focused.filter(|&ix| ix < MAX_ITEMS) {
@@ -239,36 +244,40 @@ impl Listing {
                 } else {
                     theme.text_muted
                 };
+                let menu_target = self.is_menu_target(ix);
+                let item = div()
+                    .flex_none()
+                    .w(px(ITEM_WIDTH))
+                    .h_full()
+                    .p(px(4.))
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .gap(px(4.))
+                    .rounded(px(6.))
+                    .when(selected, |d| d.bg(selected_bg))
+                    .when(!selected, |d| d.hover(move |s| s.bg(hover)))
+                    .when(menu_target && !selected, |d| d.bg(hover))
+                    .when(entry.is_hidden, |d| d.opacity(0.6))
+                    .child(
+                        div()
+                            .size(px(STRIP_ICON))
+                            .flex_none()
+                            .children(icon.map(|i| img(i).size(px(STRIP_ICON)))),
+                    )
+                    .child(
+                        div()
+                            .w_full()
+                            .truncate()
+                            .text_center()
+                            .text_size(px(11.))
+                            .text_color(text)
+                            .child(SharedString::from(entry.name.clone())),
+                    );
+                // Items drag and, for folders, take drops (drag_drop.rs).
                 Some(
-                    div()
+                    self.file_drag_name_cell(ix, item, cx)
                         .id(("gallery-item", ix))
-                        .flex_none()
-                        .w(px(ITEM_WIDTH))
-                        .h_full()
-                        .p(px(4.))
-                        .flex()
-                        .flex_col()
-                        .items_center()
-                        .gap(px(4.))
-                        .rounded(px(6.))
-                        .when(selected, |d| d.bg(selected_bg))
-                        .when(!selected, |d| d.hover(move |s| s.bg(hover)))
-                        .when(entry.is_hidden, |d| d.opacity(0.6))
-                        .child(
-                            div()
-                                .size(px(STRIP_ICON))
-                                .flex_none()
-                                .children(icon.map(|i| img(i).size(px(STRIP_ICON)))),
-                        )
-                        .child(
-                            div()
-                                .w_full()
-                                .truncate()
-                                .text_center()
-                                .text_size(px(11.))
-                                .text_color(text)
-                                .child(SharedString::from(entry.name.clone())),
-                        )
                         .on_click(cx.listener(move |this, event, window, cx| {
                             this.on_gallery_click(ix, event, window, cx)
                         }))
@@ -330,39 +339,70 @@ pub(super) fn render(
         return states::error_view(error, &folder, &theme);
     }
     let preview = this.render_gallery_preview(cx);
+    // Inline rename of the focused item: a field under the preview.
+    let rename = this
+        .selection
+        .focused()
+        .and_then(|ix| this.rename_field(ix, cx))
+        .map(|field| {
+            div()
+                .w(px(RENAME_WIDTH))
+                .flex()
+                .flex_row()
+                .text_size(px(13.))
+                .child(field)
+        });
     let strip = this.render_filmstrip(window, cx);
     let empty = matches!(this.state, LoadState::Ready) && this.order.is_empty();
-    div()
+    let stage = div()
+        .id("gallery-stage")
+        .flex_1()
+        .min_h_0()
+        .w_full()
+        .relative()
+        .p(px(STAGE_PADDING))
+        .flex()
+        .items_center()
+        .justify_center()
+        .overflow_hidden()
+        .child(measure(this.gallery.stage.clone()))
+        .on_click(cx.listener(Listing::on_background_click))
+        .on_mouse_down(
+            MouseButton::Right,
+            cx.listener(|this, event, window, cx| {
+                this.on_secondary_mouse_down(None, event, window, cx)
+            }),
+        )
+        .when(!empty, |d| {
+            d.child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .gap(px(12.))
+                    .child(preview)
+                    .children(rename),
+            )
+        })
+        .when(empty, |d| {
+            d.child(
+                div()
+                    .text_color(theme.text_dim)
+                    .font_weight(FontWeight::NORMAL)
+                    .child("Folder is empty"),
+            )
+        })
+        .children(this.rename_pill(cx));
+    let body = div()
+        .id("gallery-body")
         .size_full()
         .flex()
         .flex_col()
         .bg(theme.background)
-        .child(
-            div()
-                .id("gallery-stage")
-                .flex_1()
-                .min_h_0()
-                .w_full()
-                .relative()
-                .p(px(STAGE_PADDING))
-                .flex()
-                .items_center()
-                .justify_center()
-                .overflow_hidden()
-                .child(measure(this.gallery.stage.clone()))
-                .on_click(cx.listener(Listing::on_background_click))
-                .when(!empty, |d| d.child(preview))
-                .when(empty, |d| {
-                    d.child(
-                        div()
-                            .text_color(theme.text_dim)
-                            .font_weight(FontWeight::NORMAL)
-                            .child("Folder is empty"),
-                    )
-                }),
-        )
-        .child(strip)
-        .into_any_element()
+        .child(stage)
+        .child(strip);
+    // File drags and drops (drag_drop.rs).
+    this.file_drop_body(body, cx).into_any_element()
 }
 
 #[cfg(test)]

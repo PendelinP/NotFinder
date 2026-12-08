@@ -19,6 +19,9 @@ pub struct FileOpsState {
     pending_select: Option<Vec<String>>,
     /// A new item to rename once it is listed.
     pending_rename: Option<String>,
+    /// A new item in a further Column view column to rename once that
+    /// column lists it.
+    pub(super) pending_column_rename: Option<std::path::PathBuf>,
 }
 
 impl Listing {
@@ -43,6 +46,35 @@ impl Listing {
         self.file_ops.pending_select = Some(vec![name.clone()]);
         self.file_ops.pending_rename = Some(name);
         self.apply_pending_file_ops(cx);
+    }
+
+    /// Start renaming the new item at `path` as soon as it is listed: in
+    /// this listing's folder, or in Column view in the column that lists
+    /// its folder (New Folder / File in the focused column).
+    pub fn rename_path_when_listed(&mut self, path: std::path::PathBuf, cx: &mut Context<Self>) {
+        let name = nf_core::entry::display_name(&path);
+        let Some(folder) = path.parent().map(std::path::Path::to_path_buf) else {
+            return;
+        };
+        if self.location.local_path() == Some(folder.as_path()) {
+            self.rename_when_listed(name, cx);
+            return;
+        }
+        self.file_ops.pending_column_rename = Some(path);
+        self.select_in_column(&folder, name, cx);
+        self.apply_pending_column_rename(cx);
+    }
+
+    /// Called after a further column is installed: start the pending
+    /// rename once its item is there.
+    pub(super) fn apply_pending_column_rename(&mut self, cx: &mut Context<Self>) {
+        let Some(path) = self.file_ops.pending_column_rename.clone() else {
+            return;
+        };
+        if self.find_item(&path).is_some() {
+            self.file_ops.pending_column_rename = None;
+            self.start_rename_path(&path, cx);
+        }
     }
 
     /// Called after each listing is installed.

@@ -212,13 +212,17 @@ fn reveal_in_parent(
     }
 }
 
-/// Open a file with its default app; a symlink that leads to a folder is
-/// navigated into instead (the index doesn't follow links).
+/// Open a file (or an app, any package: spec 40 F23) with its default app;
+/// a symlink that leads to a folder is navigated into instead (the index
+/// doesn't follow links).
 fn open_file(ws: &mut Workspace, path: PathBuf, window: &mut Window, cx: &mut Context<Workspace>) {
     let check = path.clone();
-    let probe = cx
-        .background_executor()
-        .spawn(async move { check.is_dir() });
+    let probe = cx.background_executor().spawn(async move {
+        matches!(
+            nf_core::package::go_target(&check),
+            nf_core::package::GoTarget::Folder(_)
+        )
+    });
     let is_dir = cx
         .background_executor()
         .block_with_timeout(std::time::Duration::from_millis(20), probe)
