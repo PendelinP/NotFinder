@@ -247,10 +247,18 @@ else
         read -r -p "Key ID (10 characters, shown next to the key): " key_id
     fi
     printf '%s' "$key_id" | grep -Eq '^[A-Z0-9]{10}$' || die "\"$key_id\" isn't a key ID"
-    read -r -p "Issuer ID: " issuer
-    issuer="$(printf '%s' "$issuer" | tr -d '[:space:]')"
-    printf '%s' "$issuer" | grep -Eqi '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' ||
-        die "\"$issuer\" isn't an issuer ID (it looks like 69a6de7f-...)"
+    say "Key ID: $key_id"
+    while :; do
+        read -r -p "Issuer ID (the long ID above the list of keys): " issuer ||
+            die "no issuer ID; run the script again"
+        issuer="$(printf '%s' "$issuer" | tr -d '[:space:]')"
+        printf '%s' "$issuer" | grep -Eqi '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' && break
+        if [ "$issuer" = "$key_id" ]; then
+            say "That's the key ID. The issuer ID is the long one, like 69a6de7f-1234-..."
+        else
+            say "\"$issuer\" isn't an issuer ID. It looks like 69a6de7f-1234-..."
+        fi
+    done
     say "Checking the key with Apple..."
     xcrun notarytool history --key "$p8" --key-id "$key_id" --issuer "$issuer" >/dev/null 2>&1 ||
         die "Apple didn't accept this key, key ID and issuer ID"
