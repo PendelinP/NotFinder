@@ -5,8 +5,8 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-# mtp-rs needs Rust 1.90.
-rust-version = "1.90"
+# mtp-rs needs Rust 1.90 (the workspace minimum, decision 12).
+rust-version.workspace = true
 publish = false
 
 [dependencies]
