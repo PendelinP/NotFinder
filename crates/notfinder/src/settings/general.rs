@@ -246,39 +246,29 @@ fn inspector_card(cx: &App) -> AnyElement {
     .into_any_element()
 }
 
-/// The palette opacity shown until the palette's preference exists.
-const PALETTE_OPACITY_DEFAULT: u32 = 92;
-
 fn palette_card(cx: &App) -> AnyElement {
     let theme = cx.theme();
-    // PLACEHOLDER: palette prefs (SEARCH area): history toggle and the
-    // opacity value (20–100, default 92) with its typable field.
+    let p = &prefs::prefs(cx).palette;
+    // The stepper and its typable field (palette/opacity_field.rs).
     let opacity_row = row(
         "Search window opacity",
         "Opacity of the command palette panel, 20–100 %.",
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap(px(8.))
-            .child(widgets::note("not wired yet", theme))
-            .child(widgets::step_value(
-                format!("{PALETTE_OPACITY_DEFAULT} %"),
-                theme,
-            )),
+        crate::palette::opacity_field::control(cx),
         theme,
     )
     .into_any_element();
     let preview = div()
         .px(px(16.))
         .py(px(12.))
-        .child(palette_preview(PALETTE_OPACITY_DEFAULT, cx))
+        .child(palette_preview(p.opacity as u32, cx))
         .into_any_element();
     let rows = vec![
-        placeholder_row(
+        toggle_row(
+            "settings-palette-history",
             "Command palette history",
             "⌘P keeps its own query history; ↑ and ↓ cycle through previous searches.",
-            false,
+            p.history,
+            |p, on| p.palette.history = on,
             cx,
         ),
         opacity_row,

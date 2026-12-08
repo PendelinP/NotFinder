@@ -18,6 +18,7 @@ pub mod engine;
 pub mod history;
 pub mod index_service;
 mod keys;
+pub mod opacity_field;
 mod render;
 pub mod rows;
 pub mod visits;
@@ -46,6 +47,7 @@ const BROWSE_WAIT: Duration = Duration::from_millis(15);
 pub fn init(cx: &mut App) {
     visits::init(cx);
     history::init(cx);
+    opacity_field::init(cx);
     index_service::init(cx);
 }
 
