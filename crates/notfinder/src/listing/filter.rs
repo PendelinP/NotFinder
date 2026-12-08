@@ -246,6 +246,9 @@ impl Listing {
 
     fn apply_filter_query(&mut self, query: String, cx: &mut Context<Self>) {
         self.filter.query = query;
+        // A new query starts at the top: Enter opens the top match until
+        // ↑/↓ pick another one.
+        self.selection.reset();
         self.update_content_search(cx);
         self.rebuild_filter(cx);
     }
