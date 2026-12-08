@@ -15,6 +15,7 @@ pub enum MenuEntry {
     /// A thin divider line.
     Separator,
     /// A non-clickable caption, e.g. "Open With".
+    #[allow(dead_code)] // no menu has captions yet
     Header(SharedString),
     /// A row that opens a flyout with more entries.
     Submenu {
@@ -35,6 +36,11 @@ pub struct MenuItem {
     pub destructive: bool,
     /// Optional small icon glyph drawn before the label.
     pub icon: Option<SharedString>,
+    /// A right-aligned dim hint for a fixed key ("↩", "⌫"). Without one,
+    /// the menu shows the action's current shortcut, if it has one.
+    pub hint: Option<SharedString>,
+    /// A leading colour dot (tags), as 0xRRGGBB.
+    pub dot: Option<u32>,
 }
 
 impl MenuItem {
@@ -46,6 +52,8 @@ impl MenuItem {
             checked: false,
             destructive: false,
             icon: None,
+            hint: None,
+            dot: None,
         }
     }
 
@@ -64,8 +72,19 @@ impl MenuItem {
         self
     }
 
+    #[allow(dead_code)] // no menu has icons yet
     pub fn icon(mut self, glyph: impl Into<SharedString>) -> Self {
         self.icon = Some(glyph.into());
+        self
+    }
+
+    pub fn hint(mut self, hint: impl Into<SharedString>) -> Self {
+        self.hint = Some(hint.into());
+        self
+    }
+
+    pub fn dot(mut self, rgb: u32) -> Self {
+        self.dot = Some(rgb);
         self
     }
 }

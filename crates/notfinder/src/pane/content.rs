@@ -2,14 +2,10 @@
 //! a [`Listing`]; other locations get their own view. To support a new
 //! location, change only its arm in [`content_for`].
 
-use gpui::{
-    div, px, AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render,
-    SharedString, Styled, Window,
-};
+use gpui::{AnyView, App, AppContext, Entity};
 
 use super::location::TabLocation;
 use crate::listing::Listing;
-use crate::theme::ActiveTheme;
 
 pub enum TabContent {
     Listing(Entity<Listing>),
@@ -22,32 +18,11 @@ pub fn content_for(location: &TabLocation, cx: &mut App) -> TabContent {
             let location = location.clone();
             TabContent::Listing(cx.new(|cx| Listing::new(location, cx)))
         }
-        TabLocation::SearchResults(query) => placeholder(
-            format!("Search results for “{}” will appear here.", query.text),
-            cx,
-        ),
+        // A listing whose reader runs the search (listing/results.rs).
+        TabLocation::SearchResults(_) => {
+            let location = location.clone();
+            TabContent::Listing(cx.new(|cx| Listing::new(location, cx)))
+        }
         TabLocation::Settings => TabContent::View(crate::settings::tab_view(cx).into()),
-    }
-}
-
-fn placeholder(text: String, cx: &mut App) -> TabContent {
-    TabContent::View(cx.new(|_| Placeholder { text: text.into() }).into())
-}
-
-/// A centered message for locations whose view isn't built yet.
-struct Placeholder {
-    text: SharedString,
-}
-
-impl Render for Placeholder {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .size_full()
-            .flex()
-            .items_center()
-            .justify_center()
-            .text_size(px(13.))
-            .text_color(cx.theme().text_dim)
-            .child(self.text.clone())
     }
 }

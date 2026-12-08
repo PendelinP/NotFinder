@@ -30,6 +30,7 @@ mod item;
 pub mod menus;
 mod places;
 mod recents;
+mod saved_searches;
 mod servers;
 pub mod store;
 mod this_mac;
@@ -270,6 +271,7 @@ impl Sidebar {
         sidebar.add(cx.new(groups::Groups::new), cx);
         sidebar.add(cx.new(recents::Recents::new), cx);
         // Saved Searches (spec 40 F14) register here, between Recents and Cloud.
+        sidebar.add(cx.new(saved_searches::SavedSearchesSection::new), cx);
         sidebar.add(cx.new(|cx| cloud::Cloud::new(places.clone(), cx)), cx);
         sidebar.add(cx.new(this_mac::ThisMac::new), cx);
         sidebar.add(cx.new(|cx| servers::Servers::new(places.clone(), cx)), cx);

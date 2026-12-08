@@ -1,0 +1,105 @@
+//! Workspace commands of the search area: opening and closing the palette
+//! (⌘P, ⌘F), the in-place filter (`/`), flat view and saved searches.
+//! `workspace/actions.rs` calls [`register`].
+//!
+//! Files: `saved.rs` (saved searches and `saved_searches.json`),
+//! `menu.rs` (background-menu entries for the context-menu widget).
+
+pub mod menu;
+pub mod saved;
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+
+use gpui::{prelude::*, App, Context, Div, EntityId, Global, Stateful, WeakEntity, Window};
+
+use crate::actions::search::*;
+use crate::palette::Palette;
+use crate::pane::TabLocation;
+use crate::workspace::overlays::Placement;
+use crate::workspace::Workspace;
+
+/// The open palette of each window's workspace.
+#[derive(Default)]
+struct OpenPalettes(HashMap<EntityId, WeakEntity<Palette>>);
+
+impl Global for OpenPalettes {}
+
+/// The palette open in the workspace `id`, if any.
+fn open_palette(id: EntityId, ws: &Workspace, cx: &App) -> Option<gpui::Entity<Palette>> {
+    cx.try_global::<OpenPalettes>()?
+        .0
+        .get(&id)?
+        .upgrade()
+        .filter(|_| ws.has_overlay())
+}
+
+pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful<Div> {
+    element
+        .on_action(
+            cx.listener(|ws, _: &TogglePalette, window, cx| toggle_palette(ws, None, window, cx)),
+        )
+        .on_action(cx.listener(|ws, _: &Search, window, cx| toggle_palette(ws, None, window, cx)))
+        .on_action(
+            cx.listener(|ws, action: &OpenPaletteForFolder, window, cx| {
+                open_palette_for_folder(ws, action.path.clone(), window, cx)
+            }),
+        )
+        .on_action(cx.listener(|ws, _: &OpenFilter, window, cx| {
+            if let Some(listing) = ws.active_listing(cx) {
+                listing.update(cx, |l, cx| l.open_filter("", window, cx));
+            }
+        }))
+        .on_action(cx.listener(|ws, _: &ToggleFlatView, _, cx| {
+            if let Some(listing) = ws.active_listing(cx) {
+                listing.update(cx, |l, cx| l.toggle_flat_view(cx));
+            }
+        }))
+        .on_action(cx.listener(|ws, _: &ToggleSavedSearch, _, cx| {
+            if let Some(listing) = ws.active_listing(cx) {
+                let current = listing.read(cx).saved_search_candidate();
+                if let Some((folder, query)) = current {
+                    saved::toggle(folder, query, cx);
+                }
+            }
+        }))
+}
+
+/// Open the palette on `folder` with its ⌘K folder actions open (a click
+/// on the current folder's breadcrumb segment, specs 14 and 30 §2).
+pub fn open_palette_for_folder(
+    ws: &mut Workspace,
+    folder: PathBuf,
+    window: &mut Window,
+    cx: &mut Context<Workspace>,
+) {
+    toggle_palette(ws, Some(folder), window, cx)
+}
+
+/// Open the palette, or close it if it is open (⌘P, ⌘F, View › Search…).
+/// `target` opens it on one folder with the actions panel open.
+fn toggle_palette(
+    ws: &mut Workspace,
+    target: Option<PathBuf>,
+    window: &mut Window,
+    cx: &mut Context<Workspace>,
+) {
+    let id = cx.entity_id();
+    if target.is_none() {
+        if let Some(palette) = open_palette(id, ws, cx) {
+            palette.update(cx, |_, cx| cx.emit(gpui::DismissEvent));
+            return;
+        }
+    }
+    let current_folder = match ws.active_tab(cx).read(cx).location() {
+        TabLocation::Local(path) => Some(path.clone()),
+        _ => None,
+    };
+    let workspace = cx.weak_entity();
+    let palette = cx.new(|cx| Palette::new(workspace, current_folder, target, window, cx));
+    cx.default_global::<OpenPalettes>()
+        .0
+        .insert(id, palette.downgrade());
+    ws.show_overlay(palette, Placement::Top, window, cx);
+    crate::palette::index_service::ensure_fresh(cx);
+}

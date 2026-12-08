@@ -23,6 +23,12 @@ pub enum SortKey {
     DateModified,
     DateCreated,
     Size,
+    /// Keep the order the entries came in (a search's ranking, spec 40
+    /// F19). Not offered in menus.
+    Relevance,
+    /// By the containing folder's path, natural order (the "Found in"
+    /// column of search results, spec 40 F19).
+    FoundIn,
 }
 
 impl SortKey {
@@ -43,6 +49,8 @@ impl SortKey {
             SortKey::DateModified => "Date Modified",
             SortKey::DateCreated => "Date Created",
             SortKey::Size => "Size",
+            SortKey::Relevance => "Relevance",
+            SortKey::FoundIn => "Found in",
         }
     }
 }
@@ -104,6 +112,9 @@ impl SortSpec {
 /// Compare two entries. `folders_first` keeps folders above files for every
 /// key (the "None" key always does).
 pub fn compare(a: &Entry, b: &Entry, spec: &SortSpec, folders_first: bool) -> Ordering {
+    if spec.key == SortKey::Relevance {
+        return Ordering::Equal;
+    }
     if folders_first || spec.key == SortKey::None {
         let group = b.is_navigable_dir().cmp(&a.is_navigable_dir());
         if group != Ordering::Equal {
@@ -115,8 +126,11 @@ pub fn compare(a: &Entry, b: &Entry, spec: &SortSpec, folders_first: bool) -> Or
         SortDirection::Descending if spec.key != SortKey::None => primary.reverse(),
         _ => primary,
     };
-    // Ties are always broken by name A→Z, even when descending.
-    primary.then_with(|| natural_cmp(&a.name, &b.name))
+    // Ties are always broken by name A→Z, even when descending, then by
+    // path (search results can hold several items of the same name).
+    primary
+        .then_with(|| natural_cmp(&a.name, &b.name))
+        .then_with(|| a.path.cmp(&b.path))
 }
 
 fn compare_key(a: &Entry, b: &Entry, key: SortKey) -> Ordering {
@@ -127,6 +141,11 @@ fn compare_key(a: &Entry, b: &Entry, key: SortKey) -> Ordering {
         SortKey::DateModified => a.modified.cmp(&b.modified),
         SortKey::DateCreated => a.created.cmp(&b.created),
         SortKey::Size => a.size.cmp(&b.size),
+        SortKey::Relevance => Ordering::Equal,
+        SortKey::FoundIn => natural_cmp(
+            &a.path.parent().unwrap_or(&a.path).to_string_lossy(),
+            &b.path.parent().unwrap_or(&b.path).to_string_lossy(),
+        ),
     }
 }
 
@@ -136,6 +155,8 @@ pub struct Arrangement {
     pub sort: SortSpec,
     pub folders_first: bool,
     pub show_hidden: bool,
+    /// Split the order into Group by Kind sections (List view only).
+    pub group_by_kind: bool,
 }
 
 /// Filter and sort `entries`, returning indices into `entries` in display
@@ -162,6 +183,12 @@ pub fn arrange(
     // Sequential on purpose: the parallel stat pass of a big folder keeps
     // rayon's pool busy, and a parallel sort would queue behind it.
     order.sort_by(cmp);
+    if arrangement.group_by_kind {
+        // Sorting by Kind descending reverses the section order too.
+        let reversed = arrangement.sort.key == SortKey::Kind
+            && arrangement.sort.direction == SortDirection::Descending;
+        crate::group::group_order(entries, &mut order, reversed);
+    }
     order
 }
 
@@ -195,6 +222,7 @@ mod tests {
                 sort,
                 folders_first,
                 show_hidden: true,
+                ..Default::default()
             },
             None,
         );
@@ -347,6 +375,85 @@ mod tests {
         let date = flipped.clicked(SortKey::DateModified);
         assert_eq!(date, spec(SortKey::DateModified, SortDirection::Ascending));
         assert_eq!(date.clicked(SortKey::None), SortSpec::default());
+    }
+
+    #[test]
+    fn relevance_keeps_the_given_order() {
+        let entries = vec![file("b", 1, 1), dir("z"), file("a", 1, 1)];
+        let relevance = spec(SortKey::Relevance, SortDirection::Ascending);
+        assert_eq!(arranged(&entries, relevance, true), vec!["b", "z", "a"]);
+    }
+
+    #[test]
+    fn found_in_sorts_by_folder_then_name() {
+        let at = |path: &str| {
+            let mut e = file(path.rsplit('/').next().unwrap(), 1, 1);
+            e.path = path.into();
+            e
+        };
+        let entries = vec![at("/u/b10/x.txt"), at("/u/b2/z.txt"), at("/u/b2/a.txt")];
+        let order = arrange(
+            &entries,
+            &Arrangement {
+                sort: spec(SortKey::FoundIn, SortDirection::Ascending),
+                folders_first: false,
+                show_hidden: true,
+                ..Default::default()
+            },
+            None,
+        );
+        let paths: Vec<_> = order
+            .iter()
+            .map(|&i| entries[i as usize].path.clone())
+            .collect();
+        assert_eq!(
+            paths,
+            vec![
+                std::path::PathBuf::from("/u/b2/a.txt"),
+                "/u/b2/z.txt".into(),
+                "/u/b10/x.txt".into()
+            ]
+        );
+    }
+
+    #[test]
+    fn same_names_tie_break_by_path() {
+        let at = |path: &str| {
+            let mut e = file("notes.txt", 1, 1);
+            e.path = path.into();
+            e
+        };
+        let entries = vec![at("/b/notes.txt"), at("/a/notes.txt")];
+        let order = arrange(
+            &entries,
+            &Arrangement {
+                sort: spec(SortKey::Name, SortDirection::Ascending),
+                folders_first: false,
+                show_hidden: true,
+                ..Default::default()
+            },
+            None,
+        );
+        assert_eq!(
+            entries[order[0] as usize].path,
+            std::path::PathBuf::from("/a/notes.txt")
+        );
+    }
+
+    #[test]
+    fn group_by_kind_splits_sections() {
+        let entries = vec![file("b.txt", 1, 1), dir("z"), file("a.png", 1, 1)];
+        let mut arrangement = Arrangement {
+            sort: spec(SortKey::Name, SortDirection::Ascending),
+            show_hidden: true,
+            group_by_kind: true,
+            ..Default::default()
+        };
+        let order = arrange(&entries, &arrangement, None);
+        assert_eq!(names(&entries, &order), vec!["z", "a.png", "b.txt"]);
+        arrangement.sort = spec(SortKey::Kind, SortDirection::Descending);
+        let order = arrange(&entries, &arrangement, None);
+        assert_eq!(names(&entries, &order), vec!["b.txt", "a.png", "z"]);
     }
 
     #[test]

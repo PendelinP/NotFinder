@@ -4,22 +4,48 @@
 //! Files:
 //! * `load.rs` — reading folders off the main thread, arranging, watching
 //! * `selection.rs` — the pure selection model
-//! * `keyboard.rs` — list keys and type-to-select
+//! * `keyboard.rs` — list keys and type-to-filter
 //! * `mouse.rs` — clicks on rows, the ".." row and empty space
 //! * `view_mode.rs` — which view renders the listing (one file per view)
-//! * `list_view.rs`, `columns.rs`, `scrollbar.rs`, `states.rs` — List view
+//! * `list_view.rs`, `list_header.rs`, `columns.rs`, `rows.rs`,
+//!   `hscroll.rs`, `scrollbar.rs`, `states.rs` — List view
+//! * `icon_view.rs` — Icon view; `column_view.rs`, `column_state.rs` —
+//!   Column view; `marquee.rs` — rubber-band selection; `sizes.rs` —
+//!   folder totals; `views.rs` — their per-listing state and hooks;
+//!   `view_keys.rs`, `view_actions.rs` — their keys and commands
+//! * `filter.rs`, `filter_bar.rs` — the in-place filter (spec 31)
+//! * `flat.rs` — flat view (spec 40 F22); `results.rs` — search results
+//!   tabs (spec 40 F19) and the search area's navigation hook
 
+mod column_state;
+mod column_view;
 mod columns;
+mod drag_drop;
+mod filter;
+mod filter_bar;
+mod flat;
+mod gallery_view;
+mod hscroll;
+mod icon_view;
 mod keyboard;
+mod list_header;
 mod list_view;
 mod load;
+mod marquee;
 mod mouse;
+mod ops_state;
+mod rename;
+mod results;
+mod rows;
 mod scrollbar;
 pub mod selection;
+mod sizes;
 mod states;
 pub mod swipe;
-mod type_select;
+pub mod view_actions;
+mod view_keys;
 pub mod view_mode;
+mod views;
 
 use std::sync::Arc;
 use std::time::Instant;
@@ -31,6 +57,7 @@ use gpui::{
 use nf_core::{Arrangement, Entry, ListError, SortSpec};
 
 use crate::pane::TabLocation;
+pub use results::refuse_in_results;
 use selection::Selection;
 pub use view_mode::ViewMode;
 
@@ -77,7 +104,6 @@ pub struct Listing {
     view_mode: ViewMode,
     scroll: UniformListScrollHandle,
     focus_handle: FocusHandle,
-    type_select: type_select::TypeSelect,
     loader: load::Loader,
     /// Item to select and scroll to once a listing containing it arrives.
     pending_reveal: Option<String>,
@@ -90,6 +116,16 @@ pub struct Listing {
     last_click_navigation: Option<Instant>,
     scrollbar: scrollbar::ScrollbarState,
     _observe_prefs: Subscription,
+    /// Gallery view state (filmstrip scroll).
+    gallery: gallery_view::GalleryState,
+    /// State of the List, Icon and Column views (`views.rs`).
+    views: views::ViewState,
+    /// Inline rename, drag state, pending selection (file operations).
+    file_ops: ops_state::FileOpsState,
+    /// The in-place filter (spec 31).
+    filter: filter::FilterState,
+    /// Flat view (spec 40 F22).
+    flat: flat::FlatState,
 }
 
 impl EventEmitter<ListingEvent> for Listing {}
@@ -102,6 +138,8 @@ impl Focusable for Listing {
 
 impl Listing {
     pub fn new(location: TabLocation, cx: &mut Context<Self>) -> Self {
+        // Packages are listed as files; macOS decides what is one (F23).
+        nf_core::package::set_probe(nf_macos::is_package);
         let observe_prefs = cx.observe_global::<crate::prefs::PrefsGlobal>(|this, cx| {
             if this.arrangement(cx) != this.arranged_with {
                 this.rearrange(cx);
@@ -121,7 +159,6 @@ impl Listing {
             view_mode: ViewMode::default(),
             scroll: UniformListScrollHandle::new(),
             focus_handle: cx.focus_handle(),
-            type_select: Default::default(),
             loader: Default::default(),
             pending_reveal: None,
             active: false,
@@ -129,6 +166,11 @@ impl Listing {
             last_click_navigation: None,
             scrollbar: Default::default(),
             _observe_prefs: observe_prefs,
+            gallery: Default::default(),
+            views: Default::default(),
+            file_ops: Default::default(),
+            filter: Default::default(),
+            flat: Default::default(),
         };
         listing.navigate(location, None, cx);
         listing
@@ -152,7 +194,11 @@ impl Listing {
 
     pub fn set_view_mode(&mut self, mode: ViewMode, cx: &mut Context<Self>) {
         if self.view_mode != mode {
-            self.view_mode = mode;
+            let old = std::mem::replace(&mut self.view_mode, mode);
+            self.on_view_mode_changed(old, cx);
+            if mode == ViewMode::Gallery {
+                self.enter_gallery(cx);
+            }
             cx.emit(ListingEvent::Changed);
             cx.notify();
         }
@@ -173,8 +219,10 @@ impl Listing {
     }
 
     /// The selected entries in display order.
-    #[allow(dead_code)] // file operations, inspector
     pub fn selected_entries(&self) -> Vec<&Entry> {
+        if let Some(column) = self.focused_deep_column() {
+            return column.selected_entries();
+        }
         self.selection
             .sorted()
             .into_iter()
@@ -182,9 +230,12 @@ impl Listing {
             .collect()
     }
 
-    /// The focused entry (anchor of keyboard moves, rename and Open).
-    #[allow(dead_code)] // inspector, rename
+    /// The focused entry (anchor of keyboard moves, rename and Open). In
+    /// Column view, the focused item of the focused column.
     pub fn focused_entry(&self) -> Option<&Entry> {
+        if let Some(column) = self.focused_deep_column() {
+            return column.focused_entry();
+        }
         self.selection.focused().and_then(|ix| self.entry(ix))
     }
 
@@ -210,9 +261,10 @@ impl Listing {
     fn arrangement(&self, cx: &App) -> Arrangement {
         let prefs = crate::prefs::prefs(cx);
         Arrangement {
-            sort: self.sort,
+            sort: self.view_sort(),
             folders_first: prefs.listing.folders_first,
             show_hidden: prefs.listing.show_hidden_files,
+            group_by_kind: self.view_grouping(cx),
         }
     }
 
@@ -228,7 +280,8 @@ impl Listing {
         let show = crate::prefs::prefs(cx).explorer.show_parent_row
             && self.view_mode == ViewMode::List
             && self.location.parent().is_some()
-            && !matches!(self.state, LoadState::Failed(_));
+            && !matches!(self.state, LoadState::Failed(_))
+            && !self.is_filtering();
         usize::from(show)
     }
 
@@ -239,7 +292,7 @@ impl Listing {
 
     /// Scroll display index `ix` into view (to the middle if it was hidden).
     fn scroll_to(&mut self, ix: usize, cx: &mut Context<Self>) {
-        let row = ix + self.row_offset(cx);
+        let row = self.display_row(ix, cx);
         self.scroll
             .scroll_to_item(row, gpui::ScrollStrategy::Center);
         self.scrollbar.flash();
@@ -253,11 +306,15 @@ impl Listing {
     /// Open the item at display index `ix`: navigate into folders, open
     /// files and packages with their default app.
     pub fn open_index(&mut self, ix: usize, cx: &mut Context<Self>) {
-        let Some(entry) = self.entry(ix).cloned() else {
-            return;
-        };
+        if let Some(entry) = self.entry(ix).cloned() {
+            self.open_entry(entry, cx);
+        }
+    }
+
+    /// Open `entry`: navigate into a folder, open a file or package.
+    fn open_entry(&mut self, entry: Entry, cx: &mut Context<Self>) {
         if entry.is_navigable_dir() {
-            if let Some(location) = self.location.child(&entry.name) {
+            if let Some(location) = self.location_of(&entry) {
                 cx.emit(ListingEvent::Navigate {
                     location,
                     reveal: None,
@@ -266,7 +323,7 @@ impl Listing {
             return;
         }
         match &self.location {
-            TabLocation::Local(_) => {
+            TabLocation::Local(_) | TabLocation::SearchResults(_) => {
                 let path = entry.path.clone();
                 let open = cx
                     .background_executor()
@@ -286,7 +343,11 @@ impl Listing {
 
     /// ⌘↓ / Open: the focused item only.
     pub fn open_focused(&mut self, cx: &mut Context<Self>) {
-        if let Some(ix) = self.selection.focused() {
+        if let Some(column) = self.focused_deep_column() {
+            if let Some(entry) = column.focused_entry().cloned() {
+                self.open_entry(entry, cx);
+            }
+        } else if let Some(ix) = self.selection.focused() {
             self.open_index(ix, cx);
         }
     }
@@ -297,7 +358,7 @@ impl Listing {
             return;
         };
         if entry.is_navigable_dir() {
-            if let Some(location) = self.location.child(&entry.name.clone()) {
+            if let Some(location) = self.location_of(entry) {
                 cx.emit(ListingEvent::OpenInNewTab(location));
             }
         }
@@ -311,12 +372,15 @@ impl Listing {
 
 impl Render for Listing {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.prepare_rename(window, cx);
         let body = view_mode::render(self, window, cx);
+        let filter_bar = filter_bar::render(self, window, cx);
         let element = div()
             .id("listing")
             .key_context("Listing")
             .track_focus(&self.focus_handle)
             .size_full()
+            .relative()
             .flex()
             .flex_col()
             .on_mouse_down(
@@ -325,7 +389,9 @@ impl Render for Listing {
                     window.focus(&this.focus_handle);
                 }),
             )
-            .child(body);
-        keyboard::register(element, cx)
+            .child(body)
+            .child(views::measure(self.views.size.clone()))
+            .children(filter_bar);
+        view_keys::register(keyboard::register(element, cx), cx)
     }
 }

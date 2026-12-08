@@ -174,6 +174,11 @@ fn current_index(location: &TabLocation) -> usize {
 
 /// Labels and locations of the breadcrumb, root first.
 fn segments(location: &TabLocation, boot_name: &str) -> Vec<(SharedString, TabLocation)> {
+    // A results tab shows its query instead of a path (spec 40 F19).
+    if let TabLocation::SearchResults(query) = location {
+        let label = format!("Search results for “{}”", query.text);
+        return vec![(label.into(), location.clone())];
+    }
     let mut out = Vec::new();
     let mut current = Some(location.clone());
     while let Some(loc) = current {

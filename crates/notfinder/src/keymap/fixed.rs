@@ -5,7 +5,7 @@
 
 use gpui::Action;
 
-use crate::actions::{app, navigation, selection, tabs};
+use crate::actions::{app, listing, navigation, selection, tabs};
 use crate::prefs::Prefs;
 use crate::ui::text_input as input;
 
@@ -56,7 +56,15 @@ pub fn fixed_bindings(prefs: &Prefs) -> Vec<FixedKey> {
         key("shift-pageup", LISTING, selection::ExtendPageUp),
         key("shift-pagedown", LISTING, selection::ExtendPageDown),
         key("escape", LISTING, selection::ClearSelection),
+        key("left", LISTING, listing::SelectLeft),
+        key("right", LISTING, listing::SelectRight),
+        key("shift-left", LISTING, listing::ExtendLeft),
+        key("shift-right", LISTING, listing::ExtendRight),
         key("backspace", LISTING, navigation::GoToParent),
+        // Preview (spec 32 §5).
+        key("space", BROWSER, crate::actions::preview::TogglePreview),
+        key("shift-space", BROWSER, crate::actions::preview::QuickLook),
+        key("delete", LISTING, crate::actions::file_ops::MoveToTrash),
     ];
     keys.extend([
         key("backspace", TEXT, input::Backspace),
@@ -83,6 +91,7 @@ pub fn fixed_bindings(prefs: &Prefs) -> Vec<FixedKey> {
         key("escape", TEXT, input::Cancel),
     ]);
     keys.extend(crate::remote::fixed_keys());
+    keys.extend(crate::palette::fixed_keys());
     if prefs.explorer.return_opens_items {
         keys.push(key("enter", LISTING, navigation::Open));
     } else {

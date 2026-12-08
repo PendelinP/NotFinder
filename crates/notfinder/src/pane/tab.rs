@@ -328,7 +328,8 @@ impl DeferInTab for Context<'_, Tab> {
 
 impl Render for Tab {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let show_path_bar = self.location.is_folder();
+        let show_path_bar =
+            self.location.is_folder() || matches!(self.location, TabLocation::SearchResults(_));
         div()
             .size_full()
             .flex()

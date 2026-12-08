@@ -184,7 +184,6 @@ pub fn update(cx: &mut App, change: impl FnOnce(&mut Customization)) {
 /// How NotFinder's own pop-up menus look (spec 33 §4). The shared menu
 /// widget reads this; outline and separators use the theme's strong border.
 #[derive(Clone, Copy, Debug)]
-#[allow(dead_code)] // read by the shared context-menu widget
 pub struct MenuStyle {
     /// Menu background with the user's opacity applied.
     pub background: Hsla,
@@ -195,7 +194,6 @@ pub struct MenuStyle {
 }
 
 /// The current pop-up menu style.
-#[allow(dead_code)] // read by the shared context-menu widget
 pub fn menu_style(cx: &App) -> MenuStyle {
     let global = cx.global::<ThemeGlobal>();
     let menu = &global.custom.menu;

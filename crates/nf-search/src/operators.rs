@@ -1,0 +1,228 @@
+//! The palette's operator search (spec 30 §4.5): `kind:`, `ext:`, `size:`,
+//! `date:` and `content:` over the home index or Spotlight hits.
+//!
+//! Cheap predicates first (no disk I/O), then the free-text name score,
+//! then a bounded `stat` for size and date. Blocks: run it off the main
+//! thread.
+
+use std::path::PathBuf;
+
+use rayon::prelude::*;
+
+use crate::fold::fold;
+use crate::index::Index;
+use crate::query::{Facts, QueryMatcher};
+
+/// Candidates stat'ed for `size:` / `date:` in the palette.
+pub const PALETTE_STAT_LIMIT: usize = 400;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OperatorHit {
+    pub path: PathBuf,
+    pub name: String,
+    pub is_dir: bool,
+}
+
+/// Where the candidates come from.
+pub enum Candidates<'a> {
+    /// Every index entry.
+    Index(&'a Index),
+    /// Spotlight content hits.
+    Paths(Vec<PathBuf>),
+}
+
+fn is_package(name: &str, is_dir: bool) -> bool {
+    is_dir
+        && nf_core::entry::extension_of(name)
+            .is_some_and(|ext| nf_core::kind::is_package_extension(&ext))
+}
+
+struct Candidate {
+    path: PathBuf,
+    name: String,
+    is_dir: bool,
+    score: i64,
+}
+
+/// Run the search: at most `limit` hits; at most `stat_limit` candidates
+/// are stat'ed when the query has `size:` or `date:`.
+pub fn operator_search(
+    candidates: Candidates,
+    matcher: &QueryMatcher,
+    needs_metadata: bool,
+    limit: usize,
+    stat_limit: usize,
+) -> Vec<OperatorHit> {
+    let mut found: Vec<Candidate> = match candidates {
+        Candidates::Index(index) => (0..index.len())
+            .into_par_iter()
+            .filter_map(|ix| {
+                let name = index.name(ix);
+                let is_dir = index.is_dir(ix);
+                let facts = Facts {
+                    name,
+                    is_dir,
+                    is_package: is_package(name, is_dir),
+                    size: None,
+                    modified: None,
+                };
+                if !matcher.matches_cheap(&facts) {
+                    return None;
+                }
+                let score = matcher.name_score(&facts)?;
+                Some(Candidate {
+                    path: index.abs_path(ix),
+                    name: name.to_string(),
+                    is_dir,
+                    score,
+                })
+            })
+            .collect(),
+        Candidates::Paths(paths) => paths
+            .into_par_iter()
+            .filter_map(|path| {
+                let name = path.file_name()?.to_string_lossy().into_owned();
+                let is_dir = path.is_dir();
+                let facts = Facts {
+                    name: &name,
+                    is_dir,
+                    is_package: is_package(&name, is_dir),
+                    size: None,
+                    modified: None,
+                };
+                if !matcher.matches_cheap(&facts) {
+                    return None;
+                }
+                let score = matcher.name_score(&facts)?;
+                Some(Candidate {
+                    path,
+                    name,
+                    is_dir,
+                    score,
+                })
+            })
+            .collect(),
+    };
+
+    if matcher.has_free_text() {
+        found.sort_by(|a, b| {
+            b.score
+                .cmp(&a.score)
+                .then(a.name.len().cmp(&b.name.len()))
+                .then_with(|| a.path.cmp(&b.path))
+        });
+    } else {
+        found.sort_by_cached_key(|c| (fold(&c.name), c.path.clone()));
+    }
+
+    if needs_metadata {
+        found.truncate(stat_limit);
+        found = found
+            .into_par_iter()
+            .filter(|c| {
+                let Ok(meta) = std::fs::metadata(&c.path) else {
+                    return false;
+                };
+                let facts = Facts {
+                    name: &c.name,
+                    is_dir: meta.is_dir(),
+                    is_package: is_package(&c.name, meta.is_dir()),
+                    size: (!meta.is_dir()).then_some(meta.len()),
+                    modified: meta.modified().ok(),
+                };
+                matcher.matches_meta(&facts)
+            })
+            .collect();
+    }
+    found.truncate(limit);
+    found
+        .into_iter()
+        .map(|c| OperatorHit {
+            path: c.path,
+            name: c.name,
+            is_dir: c.is_dir,
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::query::ParsedQuery;
+    use chrono::Local;
+    use std::path::Path;
+
+    fn matcher(query: &str) -> (QueryMatcher, bool) {
+        let parsed = ParsedQuery::parse(query, Local::now().date_naive());
+        (parsed.matcher(&Local), parsed.needs_metadata())
+    }
+
+    fn names(hits: &[OperatorHit]) -> Vec<&str> {
+        hits.iter().map(|h| h.name.as_str()).collect()
+    }
+
+    #[test]
+    fn kind_and_text_over_the_index() {
+        let index = Index::from_entries(
+            Path::new("/Users/me"),
+            &[
+                ("Docs/report.pdf", false),
+                ("Docs/Report-old.pdf", false),
+                ("Docs/report.txt", false),
+                ("Docs/Zeta.pdf", false),
+                ("Docs/alpha.PDF", false),
+                ("Docs", true),
+            ],
+        );
+        let (m, meta) = matcher("kind:pdf");
+        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 400);
+        assert_eq!(
+            names(&hits),
+            vec!["alpha.PDF", "Report-old.pdf", "report.pdf", "Zeta.pdf"]
+        );
+        let (m, meta) = matcher("report kind:pdf");
+        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 400);
+        assert_eq!(names(&hits), vec!["report.pdf", "Report-old.pdf"]);
+        let (m, meta) = matcher("kind:folder");
+        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 400);
+        assert_eq!(names(&hits), vec!["Docs"]);
+        assert_eq!(hits[0].path, PathBuf::from("/Users/me/Docs"));
+    }
+
+    #[test]
+    fn size_filters_stat_the_survivors() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("big.bin"), vec![0u8; 4096]).unwrap();
+        std::fs::write(dir.path().join("small.bin"), b"x").unwrap();
+        std::fs::create_dir(dir.path().join("folder")).unwrap();
+        let index = Index::from_entries(
+            dir.path(),
+            &[
+                ("big.bin", false),
+                ("small.bin", false),
+                ("gone.bin", false),
+                ("folder", true),
+            ],
+        );
+        let (m, meta) = matcher("size:>1k");
+        assert!(meta);
+        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 400);
+        assert_eq!(names(&hits), vec!["big.bin"]);
+        // Only the first `stat_limit` candidates are considered.
+        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 1);
+        assert_eq!(names(&hits), vec!["big.bin"]);
+        let (m, meta) = matcher("ext:bin size:<1k");
+        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 1);
+        assert!(hits.is_empty());
+    }
+
+    #[test]
+    fn content_hits_as_candidates() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("a.txt"), b"x").unwrap();
+        let paths = vec![dir.path().join("a.txt"), dir.path().join("b.md")];
+        let (m, meta) = matcher("content:x ext:txt");
+        let hits = operator_search(Candidates::Paths(paths), &m, meta, 40, 400);
+        assert_eq!(names(&hits), vec!["a.txt"]);
+    }
+}

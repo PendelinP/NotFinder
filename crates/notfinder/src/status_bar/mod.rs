@@ -26,7 +26,6 @@ use crate::theme::ActiveTheme;
 pub const HEIGHT: gpui::Pixels = px(24.);
 
 /// How long a status flash stays by default.
-#[allow(dead_code)] // file operations flash "Copied N items"
 pub const FLASH_DURATION: Duration = Duration::from_secs(2);
 
 /// A short message that replaces the status bar's summary for a moment,
@@ -38,7 +37,6 @@ impl Global for StatusFlash {}
 
 /// Show `text` in the status bar for `duration`, then return to the normal
 /// summary. A newer flash replaces an older one.
-#[allow(dead_code)] // file operations flash "Copied N items"
 pub fn flash(cx: &mut App, text: impl Into<SharedString>, duration: Duration) {
     let until = Instant::now() + duration;
     cx.set_global(StatusFlash(Some((text.into(), until))));
@@ -76,7 +74,6 @@ impl Global for CutCount {}
 
 /// Show "✂ N items to move" while `count` > 0 (file operations call this
 /// on cut, paste and when the clipboard changes).
-#[allow(dead_code)] // called by file operations (cut / paste)
 pub fn set_cut_count(cx: &mut App, count: usize) {
     cx.set_global(CutCount(count));
     cx.refresh_windows();
@@ -125,13 +122,19 @@ impl StatusBar {
             return SharedString::default();
         };
         let listing = listing.read(cx);
-        if !listing.location().is_folder() || matches!(listing.state(), LoadState::Failed(_)) {
+        // Search results: "Searching…" / "N items found" (spec 40 F19).
+        if let Some(text) = listing.results_status() {
+            return text.into();
+        }
+        let shows_items = listing.location().is_folder() || listing.is_search_results();
+        if !shows_items || matches!(listing.state(), LoadState::Failed(_)) {
             return SharedString::default();
         }
         if !listing.selection().is_empty() {
             return listing_summary(listing).into();
         }
-        let count = listing.len();
+        // The folder's item count; the filter doesn't change it (spec 14).
+        let count = listing.folder_len();
         let loaded = matches!(listing.state(), LoadState::Ready);
         let path = listing.location().local_path().map(|p| p.to_path_buf());
         let extra = match path {
@@ -145,8 +148,9 @@ impl StatusBar {
 
 fn listing_summary(listing: &Listing) -> String {
     let selection = listing.selection();
+    let total = listing.folder_len();
     if selection.is_empty() {
-        return summary(listing.len(), None);
+        return summary(total, None);
     }
     let mut counts = SelectionCounts::default();
     if selection.len() > 5_000 {
@@ -163,7 +167,7 @@ fn listing_summary(listing: &Listing) -> String {
             }
         }
     }
-    summary(listing.len(), Some(counts))
+    summary(total, Some(counts))
 }
 
 impl Render for StatusBar {

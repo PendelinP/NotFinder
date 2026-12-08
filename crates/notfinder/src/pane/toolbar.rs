@@ -1,34 +1,303 @@
 //! The pane toolbar at the right end of the path bar (spec 10 "Pane
-//! toolbar"). Buttons dispatch actions, so the same handlers serve the
-//! keyboard, the menu bar and the toolbar. Add a button with one `.child`.
+//! toolbar"): New Folder, Share, Move to Trash, Search, the four views and
+//! Sort. Buttons dispatch actions, so the same handlers serve the keyboard,
+//! the menu bar and the toolbar.
+//!
+//! New Folder, Share, Move to Trash and Search dispatch whatever action
+//! their area registered under the keymap ids of spec 35 (`file.new_folder`,
+//! `file.share`, `file.trash`, `palette.search` / `palette.toggle`), so they
+//! work as soon as that area lands. Narrow panes fold the view buttons into
+//! one menu button (< 640 px) and drop New Folder and Search (< 470 px).
 
-use gpui::{div, prelude::*, px, Context, IntoElement, ParentElement, Styled, Window};
+use gpui::{
+    div, prelude::*, px, Action, App, ClickEvent, Context, ElementId, IntoElement, ParentElement,
+    SharedString, Stateful, Styled, Window,
+};
 
+use super::location::TabLocation;
 use super::tab::Tab;
+use crate::actions::listing::{ShowSortMenu, ShowViewMenu};
 use crate::actions::view::{ViewAsColumns, ViewAsGallery, ViewAsIcons, ViewAsList};
 use crate::listing::ViewMode;
-use crate::theme::ActiveTheme;
-use crate::ui::{icon_button, tooltip};
+use crate::theme::{ActiveTheme, Colors};
+use crate::ui::tooltip;
+
+const BUTTON_WIDTH: f32 = 24.0;
+const BUTTON_HEIGHT: f32 = 22.0;
+/// Below this pane width the view buttons fold into one menu button.
+const FOLD_VIEWS_BELOW: f32 = 640.0;
+/// Below this pane width New Folder and Search are hidden too.
+const HIDE_EXTRAS_BELOW: f32 = 470.0;
+
+/// Which buttons a pane of `width` px shows (0 = not measured yet: all).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Layout {
+    pub fold_views: bool,
+    pub hide_extras: bool,
+}
+
+pub fn layout_for(width: f32) -> Layout {
+    let measured = width > 0.0;
+    Layout {
+        fold_views: measured && width < FOLD_VIEWS_BELOW,
+        hide_extras: measured && width < HIDE_EXTRAS_BELOW,
+    }
+}
+
+/// What the toolbar needs to know about the tab's listing.
+struct State {
+    mode: Option<ViewMode>,
+    width: f32,
+    has_target: bool,
+    remote: bool,
+}
 
 pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> impl IntoElement {
-    let current = tab.listing().map(|l| l.read(cx).view_mode());
+    let state = match tab.listing().map(|l| l.read(cx)) {
+        Some(l) => State {
+            mode: Some(l.view_mode()),
+            width: f32::from(l.measured_width()),
+            has_target: !l.selection().is_empty() || l.focused_entry().is_some(),
+            remote: matches!(tab.location(), TabLocation::Remote(_)),
+        },
+        None => State {
+            mode: None,
+            width: 0.0,
+            has_target: false,
+            remote: false,
+        },
+    };
     let theme = cx.theme().clone();
-    let view_button = |mode: ViewMode, action: Box<dyn gpui::Action>, cx: &mut Context<Tab>| {
-        let selected = current == Some(mode);
-        icon_button(("view-mode", mode as usize), mode.glyph(), true, cx)
-            .when(selected, |d| d.bg(theme.surface).text_color(theme.text))
-            .when(!selected, |d| d.text_color(theme.text_dim))
+    let layout = layout_for(state.width);
+    let local = !state.remote;
+
+    let new_folder = (local && !layout.hide_extras).then(|| {
+        command_button(
+            "toolbar-new-folder",
+            "+",
+            "New Folder",
+            "file.new_folder",
+            true,
+            None,
+            &theme,
+            cx,
+        )
+    });
+    let share = local.then(|| {
+        command_button(
+            "toolbar-share",
+            "⇪",
+            "Share…",
+            "file.share",
+            state.has_target,
+            Some("Select an item to share it"),
+            &theme,
+            cx,
+        )
+    });
+    let trash = local.then(|| {
+        command_button(
+            "toolbar-trash",
+            "🗑",
+            "Move to Trash",
+            "file.trash",
+            state.has_target,
+            Some("Select items to move them to the Trash"),
+            &theme,
+            cx,
+        )
+    });
+    let search = (!layout.hide_extras).then(|| {
+        let tip = with_shortcut("Search", "palette.toggle", cx);
+        button("toolbar-search", "⌕", true, false, &theme)
+            .tooltip(tooltip(tip))
+            .on_click(|_, window, cx| {
+                // "Search…" opens the palette and never closes it.
+                let action =
+                    registered("palette.search", cx).or_else(|| registered("palette.toggle", cx));
+                dispatch_or_explain(action, "Search", window, cx);
+            })
+    });
+
+    let views = if layout.fold_views {
+        let mode = state.mode.unwrap_or_default();
+        vec![button(
+            "toolbar-view-menu",
+            format!("{} ▾", mode.glyph()),
+            true,
+            false,
+            &theme,
+        )
+        .w_auto()
+        .px(px(5.))
+        .tooltip(tooltip("View"))
+        .on_click(|event: &ClickEvent, window, cx| {
+            window.dispatch_action(
+                Box::new(ShowViewMenu {
+                    position: event.position(),
+                }),
+                cx,
+            )
+        })
+        .into_any_element()]
+    } else {
+        let view_button = |mode: ViewMode, action: Box<dyn Action>| {
+            let selected = state.mode == Some(mode);
+            button(
+                ("view-mode", mode as usize),
+                mode.glyph(),
+                true,
+                selected,
+                &theme,
+            )
             .tooltip(tooltip(format!("{} view", mode.label())))
             .on_click(move |_, window, cx| window.dispatch_action(action.boxed_clone(), cx))
+            .into_any_element()
+        };
+        vec![
+            view_button(ViewMode::List, Box::new(ViewAsList)),
+            view_button(ViewMode::Icons, Box::new(ViewAsIcons)),
+            view_button(ViewMode::Columns, Box::new(ViewAsColumns)),
+            view_button(ViewMode::Gallery, Box::new(ViewAsGallery)),
+        ]
     };
+
+    // Column view is always folders first by name.
+    let sort_enabled = state.mode != Some(ViewMode::Columns);
+    let sort = button("toolbar-sort", "⇅", sort_enabled, false, &theme)
+        .tooltip(tooltip(if sort_enabled {
+            "Sort By"
+        } else {
+            "Sorting isn't available in Column view"
+        }))
+        .when(sort_enabled, |d| {
+            d.on_click(|event: &ClickEvent, window, cx| {
+                window.dispatch_action(
+                    Box::new(ShowSortMenu {
+                        position: event.position(),
+                    }),
+                    cx,
+                )
+            })
+        });
+
     div()
         .flex_none()
         .flex()
         .flex_row()
         .items_center()
         .gap(px(4.))
-        .child(view_button(ViewMode::List, Box::new(ViewAsList), cx))
-        .child(view_button(ViewMode::Icons, Box::new(ViewAsIcons), cx))
-        .child(view_button(ViewMode::Columns, Box::new(ViewAsColumns), cx))
-        .child(view_button(ViewMode::Gallery, Box::new(ViewAsGallery), cx))
+        .children(new_folder)
+        .children(share)
+        .children(trash)
+        .children(search)
+        .children(views)
+        .child(sort)
+}
+
+/// A 24 × 22 rounded glyph button: dim, hover background; the selected one
+/// on the surface colour; disabled ones at 40 % and inert.
+fn button(
+    id: impl Into<ElementId>,
+    glyph: impl Into<SharedString>,
+    enabled: bool,
+    selected: bool,
+    theme: &Colors,
+) -> Stateful<gpui::Div> {
+    let hover = theme.hover;
+    let pressed = theme.pressed;
+    div()
+        .id(id)
+        .flex_none()
+        .w(px(BUTTON_WIDTH))
+        .h(px(BUTTON_HEIGHT))
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(px(5.))
+        .text_size(px(13.))
+        .text_color(if selected { theme.text } else { theme.text_dim })
+        .when(selected, |d| d.bg(theme.surface))
+        .when(enabled, |d| {
+            d.cursor_pointer()
+                .hover(move |s| s.bg(hover))
+                .active(move |s| s.bg(pressed))
+        })
+        .when(!enabled, |d| d.opacity(0.4))
+        .child(glyph.into())
+}
+
+/// A button running the action registered under keymap id `id`.
+#[allow(clippy::too_many_arguments)]
+fn command_button(
+    element_id: &'static str,
+    glyph: &'static str,
+    label: &'static str,
+    id: &'static str,
+    enabled: bool,
+    disabled_tip: Option<&'static str>,
+    theme: &Colors,
+    cx: &App,
+) -> Stateful<gpui::Div> {
+    let tip = match (enabled, disabled_tip) {
+        (false, Some(tip)) => tip.to_string(),
+        _ => with_shortcut(label, id, cx),
+    };
+    button(element_id, glyph, enabled, false, theme)
+        .tooltip(tooltip(tip))
+        .when(enabled, |d| {
+            d.on_click(move |_, window, cx| {
+                let action = registered(id, cx);
+                dispatch_or_explain(action, label, window, cx);
+            })
+        })
+}
+
+/// "New Folder (⇧⌘N)", or just the label when the action is unbound.
+fn with_shortcut(label: &str, id: &str, cx: &App) -> String {
+    match crate::keymap::display_binding(id, cx) {
+        Some(keys) => format!("{label} ({keys})"),
+        None => label.to_string(),
+    }
+}
+
+/// The action registered under a keymap id (spec 35), if its area has one.
+fn registered(id: &str, cx: &App) -> Option<Box<dyn Action>> {
+    let global = cx.try_global::<crate::keymap::KeymapGlobal>()?;
+    global
+        .registry
+        .iter()
+        .find(|a| a.id == id)
+        .map(|a| (a.build)())
+}
+
+fn dispatch_or_explain(
+    action: Option<Box<dyn Action>>,
+    label: &str,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    match action {
+        Some(action) => window.dispatch_action(action, cx),
+        None => crate::notices::show(cx, format!("{label} isn't available yet")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn folding_by_width() {
+        assert_eq!(
+            layout_for(0.0),
+            Layout {
+                fold_views: false,
+                hide_extras: false
+            }
+        );
+        assert!(!layout_for(800.0).fold_views);
+        assert!(layout_for(600.0).fold_views && !layout_for(600.0).hide_extras);
+        assert!(layout_for(400.0).fold_views && layout_for(400.0).hide_extras);
+    }
 }

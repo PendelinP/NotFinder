@@ -33,8 +33,12 @@ pub fn run() {
         crate::keymap::init(cx); // also installs the menus
         crate::updater::init(cx);
         crate::settings::init(cx);
+        crate::scripts::init(cx);
+        crate::image_tools::init(cx);
         crate::remote::init(cx);
         register_app_actions(cx);
+        crate::palette::init(cx); // the file index starts building now
+        crate::search::saved::init(cx);
 
         window::open_main_window(start_location(), cx);
         cx.activate(true);

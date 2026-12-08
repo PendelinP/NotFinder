@@ -37,3 +37,6 @@ futures.workspace = true
 libc.workspace = true
 smallvec.workspace = true
 image.workspace = true
+syntect.workspace = true
+pulldown-cmark.workspace = true
+raw-window-handle.workspace = true

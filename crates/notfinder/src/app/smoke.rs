@@ -7,7 +7,8 @@
 //! After the window opens, each keystroke (GPUI syntax) is dispatched to the
 //! main window like a real key press, the workspace state is logged
 //! (`Workspace::debug_state`), and the app quits at the end. Set
-//! `NF_SMOKE_DELAY_MS` to wait longer between keys (default 300).
+//! `NF_SMOKE_DELAY_MS` to wait longer between keys (default 300). A step
+//! `size:700x500` resizes the window instead of pressing a key.
 
 use std::time::Duration;
 
@@ -40,14 +41,25 @@ pub fn run_if_requested(cx: &mut App) {
         };
         log_state("start", cx);
         for key in keys.split(',').map(str::trim).filter(|k| !k.is_empty()) {
-            let Ok(keystroke) = Keystroke::parse(key) else {
-                log::error!("smoke test: bad keystroke {key:?}");
-                continue;
-            };
-            cx.update_window(window, |_, window, cx| {
-                window.dispatch_keystroke(keystroke, cx);
-            })
-            .ok();
+            if let Some(size) = parse_size(key) {
+                // "size:700x500" resizes the window (narrow-pane layouts).
+                cx.update_window(window, |_, window, _| window.resize(size))
+                    .ok();
+                // AppKit applies the new size asynchronously.
+                cx.background_executor()
+                    .timer(Duration::from_millis(250))
+                    .await;
+            } else {
+                let Ok(keystroke) = Keystroke::parse(key) else {
+                    log::error!("smoke test: bad keystroke {key:?}");
+                    continue;
+                };
+                cx.update_window(window, |_, window, cx| {
+                    window.dispatch_keystroke(keystroke, cx);
+                })
+                .ok();
+            }
+            redraw_even_if_hidden(window, cx).await;
             cx.background_executor()
                 .timer(Duration::from_millis(delay))
                 .await;
@@ -56,4 +68,30 @@ pub fn run_if_requested(cx: &mut App) {
         cx.update(|cx| cx.quit()).ok();
     })
     .detach();
+}
+
+/// `size:WxH` → a window content size.
+fn parse_size(key: &str) -> Option<gpui::Size<gpui::Pixels>> {
+    let (w, h) = key.strip_prefix("size:")?.split_once('x')?;
+    Some(gpui::size(
+        gpui::px(w.parse().ok()?),
+        gpui::px(h.parse().ok()?),
+    ))
+}
+
+/// macOS stops drawing windows that are covered or behind a locked screen,
+/// so screenshots taken during a smoke run would show the first frame only.
+/// Nudging the window size by a pixel and back makes AppKit redraw it.
+async fn redraw_even_if_hidden(window: gpui::AnyWindowHandle, cx: &mut gpui::AsyncApp) {
+    let Ok(original) = cx.update_window(window, |_, window, _| window.viewport_size()) else {
+        return;
+    };
+    let nudged = gpui::size(original.width + gpui::px(1.), original.height);
+    for size in [nudged, original] {
+        cx.background_executor()
+            .timer(Duration::from_millis(150))
+            .await;
+        cx.update_window(window, |_, window, _| window.resize(size))
+            .ok();
+    }
 }

@@ -109,7 +109,6 @@ pub fn helper_available(cx: &mut App) -> bool {
 /// Download Contents (a folder), Free Up Space (a downloaded iCloud
 /// file), Free Up Space in Folder (an iCloud folder). Empty outside cloud
 /// stores or without the helper.
-#[allow(dead_code)] // the item menu (file operations area) adds these
 pub fn menu_entries(path: &Path, is_dir: bool, cx: &mut App) -> Vec<MenuEntry> {
     ensure(cx);
     let state = cx.global::<CloudState>();
@@ -147,7 +146,6 @@ pub fn menu_entries(path: &Path, is_dir: bool, cx: &mut App) -> Vec<MenuEntry> {
 
 /// The background menu of a pane showing `folder` (spec 21): "Sync Now
 /// with <Provider>" inside a cloud store, when the helper is installed.
-#[allow(dead_code)] // the background menu (file operations area) adds this
 pub fn background_entries(folder: &Path, cx: &mut App) -> Vec<MenuEntry> {
     if !helper_available(cx) {
         return Vec::new();

@@ -59,6 +59,7 @@ jwalk = "0.8"
 notify = "8"
 nucleo-matcher = "0.3"
 unicode-normalization = "0.1"
+unicode-segmentation = "1"
 libc = "0.2"
 
 # Preview
@@ -72,6 +73,14 @@ block2 = "0.6"
 objc2-foundation = "0.3"
 objc2-app-kit = "0.3"
 raw-window-handle = "0.6"
+# Preview: thumbnails, PDF pages, image headers, Quick Look panel, media player
+objc2-core-foundation = "0.3"
+objc2-core-graphics = "0.3"
+objc2-quick-look-thumbnailing = { version = "0.3", default-features = false }
+objc2-quick-look-ui = { version = "0.3", default-features = false }
+objc2-image-io = { version = "0.3", default-features = false }
+objc2-av-kit = { version = "0.3", default-features = false }
+objc2-av-foundation = { version = "0.3", default-features = false }
 # Keychain items for SFTP passwords (already in the lock via rustls)
 security-framework = "3"
 
@@ -91,6 +100,10 @@ opt-level = 1
 
 # Listing and natural-sorting 100,000-entry folders is slow unoptimized.
 [profile.dev.package.nf-core]
+opt-level = 2
+
+# Fuzzy search over a million index entries is slow unoptimized.
+[profile.dev.package.nf-search]
 opt-level = 2
 
 [profile.release]

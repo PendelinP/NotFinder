@@ -7,13 +7,19 @@
 
 mod connections;
 mod explorer;
+mod inspector;
 mod listing;
+mod palette;
+mod scripts;
 mod sidebar;
 mod terminal;
 
 pub use connections::ConnectionsPrefs;
 pub use explorer::ExplorerPrefs;
+pub use inspector::InspectorPrefs;
 pub use listing::ListingPrefs;
+pub use palette::PalettePrefs;
+pub use scripts::ScriptsPrefs;
 pub use sidebar::SidebarPrefs;
 pub use terminal::TerminalPrefs;
 
@@ -30,10 +36,16 @@ pub struct Prefs {
     pub listing: ListingPrefs,
     /// General › Sidebar and the sidebar's own toggles.
     pub sidebar: SidebarPrefs,
+    /// General › Command Palette.
+    pub palette: PalettePrefs,
     /// General › Terminal mode and Terminal history.
     pub terminal: TerminalPrefs,
     /// General › Connections (SFTP servers).
     pub connections: ConnectionsPrefs,
+    /// General › Inspector: preview and information panel.
+    pub inspector: InspectorPrefs,
+    /// General › Script Actions.
+    pub scripts: ScriptsPrefs,
 }
 
 impl Prefs {
@@ -48,6 +60,7 @@ impl Prefs {
     /// Bring out-of-range values back into range after loading.
     fn clamp(&mut self) {
         self.sidebar.clamp();
+        self.palette.clamp();
     }
 }
 
@@ -107,6 +120,7 @@ mod tests {
         assert!(!p.sidebar.rail);
         assert!(p.connections.use_ssh_config);
         assert!(!p.connections.ssh_choice_made);
+        assert!(!p.scripts.enabled);
     }
 
     #[test]

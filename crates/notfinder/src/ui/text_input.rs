@@ -124,7 +124,6 @@ impl TextInput {
     }
 
     /// Select a byte range (clamped), e.g. the base name for a rename.
-    #[allow(dead_code)] // inline rename
     pub fn select(&mut self, range: Range<usize>, cx: &mut Context<Self>) {
         let end = clamp_to_char(&self.text, range.end);
         let start = clamp_to_char(&self.text, range.start.min(end));

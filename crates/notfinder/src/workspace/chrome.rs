@@ -52,10 +52,16 @@ impl Workspace {
         &mut self,
         entries: Vec<MenuEntry>,
         position: Point<Pixels>,
-        _window: &mut Window,
-        _cx: &mut Context<Self>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
     ) {
-        log::debug!("menu at {position:?} with {} entries", entries.len());
+        let menu = cx.new(|cx| crate::ui::menu::ContextMenu::new(entries, position, cx));
+        self.show_overlay(
+            menu,
+            super::overlays::Placement::At(Point::default()),
+            window,
+            cx,
+        );
     }
 
     /// Pane events the chrome handles (called from `on_pane_event`).
@@ -90,10 +96,17 @@ impl Workspace {
                 self.show_menu(menus::path_bar_menu(&location), *position, window, cx);
             }
             PaneEvent::FolderActions { position } => {
-                // The command palette shows its folder actions here once it
-                // offers them (spec 14); until then, a menu.
+                // A Mac folder: the command palette on that folder with its
+                // ⌘K actions open (spec 14, 30 §2). Remote folders: a menu.
                 let location = self.active_tab(cx).read(cx).location().clone();
-                self.show_menu(menus::folder_actions_menu(&location), *position, window, cx);
+                match location {
+                    TabLocation::Local(path) => {
+                        crate::search::open_palette_for_folder(self, path, window, cx)
+                    }
+                    location => {
+                        self.show_menu(menus::folder_actions_menu(&location), *position, window, cx)
+                    }
+                }
             }
             _ => {}
         }

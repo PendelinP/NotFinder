@@ -216,24 +216,30 @@ fn explorer_card(cx: &App) -> AnyElement {
 }
 
 fn inspector_card(cx: &App) -> AnyElement {
-    // PLACEHOLDER: inspector prefs (PREVIEW area).
+    let p = &prefs::prefs(cx).inspector;
     let rows = vec![
-        placeholder_row(
+        toggle_row(
+            "settings-inspector-preview",
             "Preview",
             "Clicking a file shows its preview in the inspector. Space toggles it too.",
-            false,
+            p.preview,
+            |p, v| p.inspector.preview = v,
             cx,
         ),
-        placeholder_row(
+        toggle_row(
+            "settings-inspector-page-controls",
             "Preview page controls",
             "PDFs scroll through every page and can be zoomed; off: the first page only.",
-            true,
+            p.page_controls,
+            |p, v| p.inspector.page_controls = v,
             cx,
         ),
-        placeholder_row(
+        toggle_row(
+            "settings-inspector-information",
             "Information",
             "Shows the focused item's details (kind, size, dates, dimensions, signature).",
-            false,
+            p.information,
+            |p, v| p.inspector.information = v,
             cx,
         ),
     ];
@@ -246,39 +252,29 @@ fn inspector_card(cx: &App) -> AnyElement {
     .into_any_element()
 }
 
-/// The palette opacity shown until the palette's preference exists.
-const PALETTE_OPACITY_DEFAULT: u32 = 92;
-
 fn palette_card(cx: &App) -> AnyElement {
     let theme = cx.theme();
-    // PLACEHOLDER: palette prefs (SEARCH area): history toggle and the
-    // opacity value (20–100, default 92) with its typable field.
+    let p = &prefs::prefs(cx).palette;
+    // The stepper and its typable field (palette/opacity_field.rs).
     let opacity_row = row(
         "Search window opacity",
         "Opacity of the command palette panel, 20–100 %.",
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap(px(8.))
-            .child(widgets::note("not wired yet", theme))
-            .child(widgets::step_value(
-                format!("{PALETTE_OPACITY_DEFAULT} %"),
-                theme,
-            )),
+        crate::palette::opacity_field::control(cx),
         theme,
     )
     .into_any_element();
     let preview = div()
         .px(px(16.))
         .py(px(12.))
-        .child(palette_preview(PALETTE_OPACITY_DEFAULT, cx))
+        .child(palette_preview(p.opacity as u32, cx))
         .into_any_element();
     let rows = vec![
-        placeholder_row(
+        toggle_row(
+            "settings-palette-history",
             "Command palette history",
             "⌘P keeps its own query history; ↑ and ↓ cycle through previous searches.",
-            false,
+            p.history,
+            |p, on| p.palette.history = on,
             cx,
         ),
         opacity_row,
@@ -459,20 +455,35 @@ fn connections_card(cx: &App) -> AnyElement {
 
 fn scripts_card(cx: &App) -> AnyElement {
     let theme = cx.theme();
-    // PLACEHOLDER: script actions (scripts area).
+    let enabled = crate::scripts::enabled(cx);
+    let buttons = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(8.))
+        .child(
+            widgets::button("settings-scripts-reload", "Reload", theme)
+                .on_click(|_, _, cx| crate::scripts::reload(cx)),
+        )
+        .child(
+            widgets::button("settings-scripts-open", "Open Scripts Folder", theme)
+                .on_click(|_, _, cx| crate::scripts::open_folder(cx)),
+        );
     let rows = vec![
-        placeholder_row(
+        row(
             "Run script actions",
-            "Shows your executable scripts from the Scripts folder in the right-click menu \
-             and runs them with the selected items.",
-            false,
-            cx,
-        ),
+            "Shows your own scripts from the Scripts folder in the right-click menu of \
+             matching items and runs them with the selected paths. Only scripts you put \
+             there run — treat it like your ~/bin.",
+            switch("settings-scripts-enabled", enabled, theme)
+                .on_click(move |_, _, cx| crate::scripts::set_enabled(!enabled, cx)),
+            theme,
+        )
+        .into_any_element(),
         row(
             "Scripts folder",
-            "Scripts are listed here once script actions exist. See the README in the \
-             folder.",
-            widgets::note("not wired yet", theme),
+            crate::scripts::folder_status(cx),
+            buttons,
             theme,
         )
         .into_any_element(),

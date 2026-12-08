@@ -1,0 +1,450 @@
+//! The query operator language shared by the in-place filter and the
+//! palette (docs/specs/31-filter-and-query-operators.md §3).
+//!
+//! [`ParsedQuery::parse`] tokenises a query into free text and operators;
+//! [`ParsedQuery::matcher`] resolves dates in a time zone and gives a
+//! [`QueryMatcher`] that tests items. `content:` needs Spotlight and is
+//! answered by the caller.
+
+mod kind;
+mod values;
+
+use std::time::SystemTime;
+
+use chrono::{NaiveDate, TimeZone};
+
+pub use kind::KindClass;
+pub use values::{parse_date, parse_size, DateSetting, SizeRange};
+
+use crate::fold::fold;
+
+/// A query split into free text and operators.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ParsedQuery {
+    /// Plain-text tokens joined with single spaces.
+    pub free_text: String,
+    /// `kind:` classes (OR).
+    pub kinds: Vec<KindClass>,
+    /// `ext:` extensions, lowercase without dots (OR).
+    pub exts: Vec<String>,
+    /// The last valid `size:`.
+    pub size: Option<SizeRange>,
+    /// Inclusive lower date bound (midnight, local).
+    pub date_from: Option<NaiveDate>,
+    /// Exclusive upper date bound (midnight, local).
+    pub date_before: Option<NaiveDate>,
+    /// The last `content:` value, as typed.
+    pub content: Option<String>,
+}
+
+impl ParsedQuery {
+    /// Tokenise `query`; relative dates count from `today`.
+    pub fn parse(query: &str, today: NaiveDate) -> Self {
+        let mut parsed = ParsedQuery::default();
+        let mut text: Vec<&str> = Vec::new();
+        for token in query.split_whitespace() {
+            if !parsed.apply_operator(token, today) {
+                text.push(token);
+            }
+        }
+        parsed.free_text = text.join(" ");
+        parsed
+    }
+
+    /// Try `token` as an operator; `false` keeps it as plain text.
+    fn apply_operator(&mut self, token: &str, today: NaiveDate) -> bool {
+        let Some((key, value)) = token.split_once(':') else {
+            return false;
+        };
+        if value.is_empty() {
+            return false;
+        }
+        match key.to_ascii_lowercase().as_str() {
+            "kind" | "type" => match KindClass::parse(value) {
+                Some(class) => {
+                    if !self.kinds.contains(&class) {
+                        self.kinds.push(class);
+                    }
+                    true
+                }
+                None => false,
+            },
+            "ext" | "extension" => {
+                let ext = value.trim_start_matches('.').to_lowercase();
+                if ext.is_empty() {
+                    return false;
+                }
+                if !self.exts.contains(&ext) {
+                    self.exts.push(ext);
+                }
+                true
+            }
+            "size" => match parse_size(value) {
+                Some(range) => {
+                    self.size = Some(range);
+                    true
+                }
+                None => false,
+            },
+            "date" | "modified" | "mtime" => match parse_date(value, today) {
+                Some(DateSetting::Lower(d)) => {
+                    self.date_from = Some(d);
+                    true
+                }
+                Some(DateSetting::Upper(d)) => {
+                    self.date_before = Some(d);
+                    true
+                }
+                Some(DateSetting::Both(from, before)) => {
+                    self.date_from = Some(from);
+                    self.date_before = Some(before);
+                    true
+                }
+                None => false,
+            },
+            "content" | "text" | "contains" => {
+                self.content = Some(value.to_string());
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// True when any valid operator is present.
+    pub fn has_operator(&self) -> bool {
+        !self.kinds.is_empty()
+            || !self.exts.is_empty()
+            || self.size.is_some()
+            || self.date_from.is_some()
+            || self.date_before.is_some()
+            || self.content.is_some()
+    }
+
+    /// True when the query has operators other than `content:` that need
+    /// metadata (size or date).
+    pub fn needs_metadata(&self) -> bool {
+        self.size.is_some() || self.date_from.is_some() || self.date_before.is_some()
+    }
+
+    /// The `content:` term to send to Spotlight: quotes removed, trimmed;
+    /// `None` when absent or empty.
+    pub fn content_term(&self) -> Option<String> {
+        let term: String = self.content.as_deref()?.replace('"', "");
+        let term = term.trim();
+        (!term.is_empty()).then(|| term.to_string())
+    }
+
+    /// Resolve date bounds as local midnights in `tz`.
+    pub fn matcher<Tz: TimeZone>(&self, tz: &Tz) -> QueryMatcher {
+        let midnight = |date: NaiveDate| -> Option<SystemTime> {
+            let local = date.and_hms_opt(0, 0, 0)?;
+            tz.from_local_datetime(&local)
+                .earliest()
+                .map(SystemTime::from)
+        };
+        QueryMatcher {
+            free_text: fold(&self.free_text),
+            kinds: self.kinds.clone(),
+            exts: self.exts.clone(),
+            size: self.size,
+            from: self.date_from.and_then(midnight),
+            before: self.date_before.and_then(midnight),
+            has_dates: self.date_from.is_some() || self.date_before.is_some(),
+        }
+    }
+}
+
+/// What a matcher needs to know about an item.
+#[derive(Clone, Copy, Debug)]
+pub struct Facts<'a> {
+    /// The item's name (a relative path in flat view: only the part after
+    /// the last `/` counts as the name).
+    pub name: &'a str,
+    pub is_dir: bool,
+    /// A folder that behaves like a file (`.app`, `.rtfd`, …).
+    pub is_package: bool,
+    pub size: Option<u64>,
+    pub modified: Option<SystemTime>,
+}
+
+impl Facts<'_> {
+    fn basename(&self) -> &str {
+        self.name.rsplit('/').next().unwrap_or(self.name)
+    }
+
+    fn is_folder(&self) -> bool {
+        self.is_dir && !self.is_package
+    }
+
+    fn extension(&self) -> Option<String> {
+        nf_core::entry::extension_of(self.basename())
+    }
+}
+
+/// A parsed query with resolved dates, ready to test items.
+#[derive(Clone, Debug, Default)]
+pub struct QueryMatcher {
+    /// Folded free text ("" for none).
+    pub free_text: String,
+    kinds: Vec<KindClass>,
+    exts: Vec<String>,
+    size: Option<SizeRange>,
+    from: Option<SystemTime>,
+    before: Option<SystemTime>,
+    has_dates: bool,
+}
+
+impl QueryMatcher {
+    pub fn has_free_text(&self) -> bool {
+        !self.free_text.is_empty()
+    }
+
+    /// Cheap predicates (no disk I/O): `kind:` and `ext:`.
+    pub fn matches_cheap(&self, facts: &Facts) -> bool {
+        if self.kinds.is_empty() && self.exts.is_empty() {
+            return true;
+        }
+        let ext = facts.extension();
+        let kind_ok = self.kinds.is_empty()
+            || self
+                .kinds
+                .iter()
+                .any(|k| k.matches(facts.is_folder(), ext.as_deref()));
+        let ext_ok = self.exts.is_empty() || ext.as_ref().is_some_and(|e| self.exts.contains(e));
+        kind_ok && ext_ok
+    }
+
+    /// `size:` and `date:` (needs metadata). Folders never match `size:`;
+    /// items with unknown values never match.
+    pub fn matches_meta(&self, facts: &Facts) -> bool {
+        if let Some(range) = &self.size {
+            if facts.is_folder() || !facts.size.is_some_and(|s| range.contains(s)) {
+                return false;
+            }
+        }
+        if self.has_dates {
+            let Some(modified) = facts.modified else {
+                return false;
+            };
+            if self.from.is_some_and(|from| modified < from)
+                || self.before.is_some_and(|before| modified >= before)
+            {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// The free-text name score (spec 31 §2) of the item's name; `Some(0)`
+    /// without free text, `None` when excluded.
+    pub fn name_score(&self, facts: &Facts) -> Option<i64> {
+        if self.free_text.is_empty() {
+            return Some(0);
+        }
+        crate::text_score::name_score(&fold(facts.basename()), &self.free_text)
+    }
+
+    /// Every predicate except `content:`; returns the name score.
+    pub fn score(&self, facts: &Facts) -> Option<i64> {
+        if !self.matches_cheap(facts) || !self.matches_meta(facts) {
+            return None;
+        }
+        self.name_score(facts)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::{Local, Utc};
+    use std::time::Duration;
+
+    fn today() -> NaiveDate {
+        Local::now().date_naive()
+    }
+
+    struct Item {
+        name: &'static str,
+        is_dir: bool,
+        size: Option<u64>,
+        modified: Option<SystemTime>,
+    }
+
+    fn items() -> Vec<Item> {
+        let now = Some(SystemTime::now());
+        let file = |name, size| Item {
+            name,
+            is_dir: false,
+            size: Some(size),
+            modified: now,
+        };
+        vec![
+            file("report.pdf", 2_000_000),
+            file("photo.png", 500_000),
+            file("notes.txt", 1_000),
+            Item {
+                name: "Projects",
+                is_dir: true,
+                size: None,
+                modified: now,
+            },
+            file("archive.zip", 50_000_000),
+        ]
+    }
+
+    /// Names of the synthetic items that match `query` (content aside).
+    fn run(query: &str) -> (String, Vec<&'static str>) {
+        let parsed = ParsedQuery::parse(query, today());
+        let matcher = parsed.matcher(&Local);
+        let names = items()
+            .iter()
+            .filter(|item| {
+                let facts = Facts {
+                    name: item.name,
+                    is_dir: item.is_dir,
+                    is_package: false,
+                    size: item.size,
+                    modified: item.modified,
+                };
+                matcher.score(&facts).is_some()
+            })
+            .map(|item| item.name)
+            .collect();
+        (parsed.free_text, names)
+    }
+
+    #[test]
+    fn acceptance_examples() {
+        assert_eq!(run("kind:pdf"), ("".into(), vec!["report.pdf"]));
+        assert_eq!(
+            run("kind:image kind:pdf"),
+            ("".into(), vec!["report.pdf", "photo.png"])
+        );
+        assert_eq!(run("kind:folder"), ("".into(), vec!["Projects"]));
+        assert_eq!(run("ext:.TXT"), ("".into(), vec!["notes.txt"]));
+        assert_eq!(
+            run("size:>1mb"),
+            ("".into(), vec!["report.pdf", "archive.zip"])
+        );
+        assert_eq!(run("size:<1k"), ("".into(), vec!["notes.txt"]));
+        assert_eq!(
+            run("size:100k..3mb"),
+            ("".into(), vec!["report.pdf", "photo.png"])
+        );
+        assert_eq!(run("date:today kind:doc"), ("".into(), vec!["notes.txt"]));
+        assert_eq!(
+            run("report kind:pdf"),
+            ("report".into(), vec!["report.pdf"])
+        );
+    }
+
+    #[test]
+    fn invalid_operators_stay_text() {
+        assert_eq!(run("size:big").0, "size:big");
+        assert_eq!(run("kind:spaceship notes").0, "kind:spaceship notes");
+        assert_eq!(run("TODO:").0, "TODO:");
+        assert_eq!(run("date:2024-05-01").0, "date:2024-05-01");
+        assert_eq!(run("re:invent").0, "re:invent");
+        assert!(!ParsedQuery::parse("re:invent", today()).has_operator());
+    }
+
+    #[test]
+    fn content_is_an_operator() {
+        let parsed = ParsedQuery::parse("content:invoice  report", today());
+        assert_eq!(parsed.content.as_deref(), Some("invoice"));
+        assert_eq!(parsed.free_text, "report");
+        assert!(parsed.has_operator());
+        let parsed = ParsedQuery::parse("text:\"a\" CONTAINS:Invoice", today());
+        assert_eq!(parsed.content_term().as_deref(), Some("Invoice"));
+        let parsed = ParsedQuery::parse("content:\"\"", today());
+        assert_eq!(parsed.content_term(), None);
+    }
+
+    #[test]
+    fn keys_are_case_insensitive_and_last_size_wins() {
+        let parsed = ParsedQuery::parse("KIND:PDF Size:>1k size:<5k", today());
+        assert_eq!(parsed.kinds, vec![KindClass::Pdf]);
+        assert_eq!(parsed.size.unwrap().max, Some(5 * 1024));
+        assert_eq!(parsed.size.unwrap().min, None);
+    }
+
+    #[test]
+    fn date_bounds_combine() {
+        let parsed = ParsedQuery::parse("date:>2024-01-01 date:<2024-02-01", today());
+        let matcher = parsed.matcher(&Utc);
+        let at = |y, m, d| {
+            SystemTime::from(
+                Utc.from_utc_datetime(
+                    &NaiveDate::from_ymd_opt(y, m, d)
+                        .unwrap()
+                        .and_hms_opt(12, 0, 0)
+                        .unwrap(),
+                ),
+            )
+        };
+        let facts = |modified| Facts {
+            name: "a.txt",
+            is_dir: false,
+            is_package: false,
+            size: Some(1),
+            modified,
+        };
+        assert!(matcher.matches_meta(&facts(Some(at(2024, 1, 15)))));
+        assert!(matcher.matches_meta(&facts(Some(at(2024, 1, 1)))));
+        assert!(!matcher.matches_meta(&facts(Some(at(2024, 2, 1)))));
+        assert!(!matcher.matches_meta(&facts(Some(at(2023, 12, 31)))));
+        assert!(!matcher.matches_meta(&facts(None)));
+    }
+
+    #[test]
+    fn yesterday_excludes_today() {
+        let parsed = ParsedQuery::parse("date:yesterday", today());
+        let matcher = parsed.matcher(&Local);
+        let facts = |modified| Facts {
+            name: "a.txt",
+            is_dir: false,
+            is_package: false,
+            size: Some(1),
+            modified: Some(modified),
+        };
+        assert!(!matcher.matches_meta(&facts(SystemTime::now())));
+        let start_of_today = Local
+            .from_local_datetime(&today().and_hms_opt(0, 0, 0).unwrap())
+            .earliest()
+            .unwrap();
+        let yesterday_noon = SystemTime::from(start_of_today) - Duration::from_secs(12 * 3600);
+        assert!(matcher.matches_meta(&facts(yesterday_noon)));
+    }
+
+    #[test]
+    fn packages_are_files_and_apps_match_app() {
+        let parsed = ParsedQuery::parse("kind:app", today());
+        let matcher = parsed.matcher(&Local);
+        let app = Facts {
+            name: "Safari.app",
+            is_dir: true,
+            is_package: true,
+            size: None,
+            modified: None,
+        };
+        assert!(matcher.matches_cheap(&app));
+        let parsed = ParsedQuery::parse("kind:folder", today());
+        assert!(!parsed.matcher(&Local).matches_cheap(&app));
+        let parsed = ParsedQuery::parse("ext:app", today());
+        assert!(parsed.matcher(&Local).matches_cheap(&app));
+    }
+
+    #[test]
+    fn flat_names_use_the_basename() {
+        let parsed = ParsedQuery::parse("ext:txt notes", today());
+        let matcher = parsed.matcher(&Local);
+        let facts = Facts {
+            name: "sub.d/notes.txt",
+            is_dir: false,
+            is_package: false,
+            size: Some(1),
+            modified: None,
+        };
+        assert!(matcher.score(&facts).is_some());
+    }
+}
