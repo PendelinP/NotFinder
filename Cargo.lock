@@ -3471,10 +3471,16 @@ dependencies = [
 name = "nf-remote"
 version = "0.1.0"
 dependencies = [
- "anyhow",
+ "chrono",
+ "libc",
  "log",
  "nf-core",
+ "parking_lot",
+ "security-framework",
  "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

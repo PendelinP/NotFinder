@@ -72,6 +72,8 @@ block2 = "0.6"
 objc2-foundation = "0.3"
 objc2-app-kit = "0.3"
 raw-window-handle = "0.6"
+# Keychain items for SFTP passwords (already in the lock via rustls)
+security-framework = "3"
 
 # gpui 0.2.2 pins `core-foundation = "=0.10.0"`, while every nusb 0.2.x release
 # asks for `core-foundation >= 0.10.1`, so Cargo cannot resolve both. nusb (used
