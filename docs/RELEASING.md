@@ -112,12 +112,17 @@ regenerate both:
 
 ## Signing and notarization
 
-NotFinder ships ad-hoc signed until there is an Apple Developer ID. Gatekeeper
+With the secrets below, the workflow signs with a Developer ID and the
+hardened runtime and notarizes with a stapled ticket. They are set for
+`PendelinP/NotFinder`, so its releases from 0.1.2 on are signed and notarized,
+and the updater can install them in place. The certificate is valid until
+January 2028; renew it by running the quick setup again.
+
+Without the secrets (in a fork, say), the app is ad-hoc signed. Gatekeeper
 then blocks the first launch, so the release notes explain how to open the app
 (right-click › Open, **System Settings › Privacy & Security › Open Anyway**, or
-`xattr -dr com.apple.quarantine /Applications/NotFinder.app`). Adding the
-secrets below switches the workflow to Developer ID signing with the hardened
-runtime and to notarization with a stapled ticket. Nothing else changes.
+`xattr -dr com.apple.quarantine /Applications/NotFinder.app`), and the updater
+offers "Download manually" instead of installing.
 
 ### Quick setup
 

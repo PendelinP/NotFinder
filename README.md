@@ -129,10 +129,13 @@ from the [latest release](https://github.com/PendelinP/NotFinder/releases/latest
 and drag NotFinder into Applications. It's a universal app for Apple Silicon
 and Intel Macs running macOS 12 or later.
 
-> **First launch:** Releases aren't notarized by Apple yet, so macOS asks before
-> opening the app the first time. Right-click NotFinder in Applications and
-> choose **Open**, or go to **System Settings › Privacy & Security** and click
-> **Open Anyway**. You only need to do this once.
+Releases are signed with a Developer ID and notarized by Apple, so NotFinder
+opens like any other app. It also keeps itself up to date: when a new version
+is out, a banner offers to install it and relaunch.
+
+> **Still on 0.1.0 or 0.1.1?** Those early builds weren't signed yet and can't
+> update themselves. Download the latest version once by hand; from then on,
+> updates install with one click.
 
 Every release is built in CI from a tagged commit, and you can verify where a
 download came from:

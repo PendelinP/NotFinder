@@ -292,7 +292,9 @@ jobs:
             echo "**[NotFinder-$VERSION.dmg](https://github.com/$repo/releases/download/$tag/NotFinder-$VERSION.dmg)**: universal (Apple silicon and Intel), macOS 12 Monterey or later. Open it and drag NotFinder to Applications."
             echo
             if [ "$NOTARIZED" = true ]; then
-              echo "Signed with a Developer ID and notarized by Apple."
+              echo "Signed with a Developer ID and notarized by Apple. NotFinder installs later updates itself."
+              echo
+              echo "**Coming from 0.1.1 or earlier?** Those builds weren't signed and can't update themselves: download this version once by hand. macOS asks once more for access to folders like Desktop and Documents."
             else
               echo "### Opening NotFinder the first time"
               echo
