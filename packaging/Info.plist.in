@@ -36,6 +36,17 @@
 	<true/>
 	<key>NSHumanReadableCopyright</key>
 	<string>NotFinder contributors. MIT License.</string>
+	<!-- Shown by macOS when NotFinder first opens a protected folder. -->
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>NotFinder shows and manages the files on your Desktop.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>NotFinder shows and manages the files in your Documents folder.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>NotFinder shows and manages the files in your Downloads folder.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>NotFinder shows and manages the files on USB sticks and external drives.</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>NotFinder shows and manages the files on network shares.</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

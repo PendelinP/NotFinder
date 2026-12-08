@@ -18,6 +18,7 @@ pub mod natural;
 pub mod ops;
 pub mod package;
 pub mod places;
+pub mod privacy;
 pub mod sort;
 pub mod space;
 pub mod subfolders;

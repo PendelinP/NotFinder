@@ -28,7 +28,7 @@ pub(super) fn render(
     let theme = cx.theme().clone();
     if let LoadState::Failed(error) = &this.state {
         let folder = this.location.title(&crate::sidebar::boot_volume_name(cx));
-        return states::error_view(error, &folder, &theme);
+        return states::error_view(error, &folder, this.location.local_path(), &theme);
     }
     this.validate_columns(cx);
     let count = 1 + this.views.columns.list.len();

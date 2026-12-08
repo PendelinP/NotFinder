@@ -336,7 +336,7 @@ pub(super) fn render(
     let theme = cx.theme().clone();
     if let LoadState::Failed(error) = &this.state {
         let folder = this.location.title(&crate::sidebar::boot_volume_name(cx));
-        return states::error_view(error, &folder, &theme);
+        return states::error_view(error, &folder, this.location.local_path(), &theme);
     }
     let preview = this.render_gallery_preview(cx);
     // Inline rename of the focused item: a field under the preview.

@@ -46,6 +46,13 @@ Full Xcode isn't required. Without it, GPUI's Metal shaders are compiled at
 launch (the default `runtime-shaders` feature). Release builds precompile
 them.
 
+**Privacy permissions in development:** `cargo run` starts a bare binary,
+not `NotFinder.app`, so macOS applies the privacy permissions of the app
+that started it (your terminal or editor). If Desktop, Documents or
+Downloads show "macOS Blocked Access", allow your terminal under System
+Settings › Privacy & Security › Files and Folders, or build the bundle with
+`./packaging/make_app.sh` and run `dist/NotFinder.app`.
+
 ## Code guidelines
 
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before your first PR. The

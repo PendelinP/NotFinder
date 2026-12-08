@@ -17,7 +17,12 @@ use crate::kind;
 /// Why a folder could not be listed, in user-facing terms.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ListError {
+    /// Unix permissions don't allow reading the folder (EACCES).
     PermissionDenied,
+    /// A macOS privacy protection blocks the folder (EPERM): Desktop,
+    /// Documents, Downloads, iCloud Drive, volumes, or Full Disk Access
+    /// areas. See [`crate::privacy`] for what to switch on.
+    BlockedByPrivacy,
     NotFound,
     NotADirectory,
     Other(String),
@@ -25,11 +30,13 @@ pub enum ListError {
 
 impl ListError {
     pub fn from_io(err: &io::Error) -> Self {
+        if err.raw_os_error() == Some(libc::EPERM) {
+            return ListError::BlockedByPrivacy;
+        }
         match err.kind() {
             io::ErrorKind::PermissionDenied => ListError::PermissionDenied,
             io::ErrorKind::NotFound => ListError::NotFound,
             _ if err.raw_os_error() == Some(libc::ENOTDIR) => ListError::NotADirectory,
-            _ if err.raw_os_error() == Some(libc::EPERM) => ListError::PermissionDenied,
             _ => ListError::Other(err.to_string()),
         }
     }
@@ -38,6 +45,7 @@ impl ListError {
     pub fn title(&self) -> &'static str {
         match self {
             ListError::PermissionDenied => "No Permission",
+            ListError::BlockedByPrivacy => "macOS Blocked Access",
             ListError::NotFound => "Folder Not Found",
             ListError::NotADirectory => "Not a Folder",
             ListError::Other(_) => "Can't Open Folder",
@@ -49,8 +57,11 @@ impl ListError {
         match self {
             ListError::PermissionDenied => format!(
                 "You don't have permission to see the contents of “{folder}”. \
-                 If this is a protected folder, give NotFinder Full Disk Access in \
-                 System Settings › Privacy & Security."
+                 Its owner can change that in Get Info › Sharing & Permissions."
+            ),
+            ListError::BlockedByPrivacy => format!(
+                "macOS doesn't let NotFinder see the contents of “{folder}” yet. \
+                 Allow it in System Settings › Privacy & Security."
             ),
             ListError::NotFound => {
                 format!("“{folder}” can't be found. It may have been moved, renamed or deleted.")
