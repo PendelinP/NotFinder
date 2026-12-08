@@ -4,9 +4,8 @@
 //! (`ui::menu`).
 //!
 //! Other areas add their entries through [`MenuExtras`] (cloud, bookmarks,
-//! groups, Show Package Contents). Entries for features not built yet
-//! (scripts, Quick Actions, Services, SFTP menus) are marked "SPOT" below:
-//! add them when their actions exist.
+//! groups, Show Package Contents, script actions, Quick Actions and
+//! Services). Remote tabs have their own menus (`remote::show_menu`).
 
 use std::path::PathBuf;
 
@@ -60,6 +59,10 @@ pub struct MenuExtras {
     /// Type-specific entries of the views for a single target: Show
     /// Package Contents (spec 40 F23).
     pub views: Vec<MenuEntry>,
+    /// The user's script actions that apply to the targets (spec 26).
+    pub scripts: Vec<MenuEntry>,
+    /// Quick Actions › and Services › for a single target (spec 26).
+    pub actions: Vec<MenuEntry>,
 }
 
 fn n_items(n: usize, one: &str, many: &str) -> String {
@@ -146,7 +149,7 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
         out.push(item("Extract Here", facts, Command::ExtractHere));
     }
     out.extend(extras.views);
-    // SPOT (later): user scripts.
+    out.extend(extras.scripts);
     out.push(MenuEntry::Separator);
 
     // Group 3: clipboard.
@@ -240,7 +243,7 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
         MenuEntry::Item(MenuItem::new(*name, command(facts, Command::Tag(*label))).dot(*rgb))
     }));
     out.push(MenuEntry::submenu("Tags", tags));
-    // SPOT (later): Quick Actions ›, Services ›.
+    out.extend(extras.actions);
     out.push(MenuEntry::Separator);
 
     // Group 6: destructive.
@@ -397,15 +400,35 @@ impl Workspace {
                     };
                     background_menu(&facts, extras)
                 } else {
-                    let extras = match (facts.targets.as_slice(), &single) {
+                    let mut extras = match (facts.targets.as_slice(), &single) {
                         ([one], Some(entry)) => MenuExtras {
                             cloud: crate::cloud::menu_entries(one, single_folder, cx),
                             sidebar: crate::sidebar::menus::item_entries(one, cx),
-                            search: Vec::new(),
                             views: crate::listing::view_actions::package_menu(entry),
+                            ..Default::default()
                         },
                         _ => MenuExtras::default(),
                     };
+                    if let Some(first) = facts.targets.first() {
+                        let only = facts.targets.len() == 1;
+                        let folder = facts
+                            .folder
+                            .clone()
+                            .or_else(|| first.parent().map(|p| p.to_path_buf()));
+                        if let Some(folder) = folder {
+                            extras.scripts = crate::scripts::menu_entries(
+                                first,
+                                only && single_folder,
+                                &facts.targets,
+                                &folder,
+                                cx,
+                            );
+                        }
+                        if only {
+                            extras.actions =
+                                crate::image_tools::menu_entries(first, single_folder, cx);
+                        }
+                    }
                     item_menu(&facts, extras)
                 };
                 let clear = listing.downgrade();
@@ -545,6 +568,23 @@ mod tests {
             _ => None,
         });
         assert_eq!(hint.map(|h| h.to_string()).as_deref(), Some("⌘Y"));
+    }
+
+    #[test]
+    fn scripts_and_quick_actions_land_in_their_groups() {
+        let extras = MenuExtras {
+            scripts: vec![MenuEntry::item("Run Me", gpui::NoAction)],
+            actions: vec![MenuEntry::submenu("Quick Actions", Vec::new())],
+            ..Default::default()
+        };
+        let l = labels(&item_menu(&facts(&["/d/a.png"]), extras));
+        let at = |label: &str| l.iter().position(|s| s == label).unwrap();
+        assert!(
+            at("Quick Look") < at("Run Me") && at("Run Me") < at("Copy"),
+            "{l:?}"
+        );
+        assert!(at("Tags ›") < at("Quick Actions ›"), "{l:?}");
+        assert!(at("Quick Actions ›") < at("Move to Trash"), "{l:?}");
     }
 
     #[test]

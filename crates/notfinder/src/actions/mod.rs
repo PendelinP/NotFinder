@@ -42,5 +42,6 @@ pub fn registry() -> Vec<KeyAction> {
     all.extend(help::key_actions());
     all.extend(chrome::key_actions());
     all.extend(preview::key_actions());
+    all.extend(scripts::key_actions());
     all
 }

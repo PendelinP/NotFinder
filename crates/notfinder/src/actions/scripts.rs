@@ -7,6 +7,8 @@ use std::path::PathBuf;
 
 use gpui::{actions, Action};
 
+use crate::keymap::{Category, KeyAction};
+
 actions!(
     scripts,
     [
@@ -35,4 +37,30 @@ pub struct RunScript {
     pub paths: Vec<PathBuf>,
     /// The pane's current folder: `NOTFINDER_DIR` and the working directory.
     pub folder: PathBuf,
+}
+
+/// Rebindable script commands (no default keys; Settings › Keybindings).
+pub fn key_actions() -> Vec<KeyAction> {
+    vec![
+        KeyAction::new::<OpenScriptsFolder>(
+            "scripts.open_folder",
+            "Open Scripts folder",
+            Category::FileOperations,
+        ),
+        KeyAction::new::<ReloadScripts>(
+            "scripts.reload",
+            "Reload scripts",
+            Category::FileOperations,
+        ),
+        KeyAction::new::<StopScripts>(
+            "scripts.stop",
+            "Stop running scripts",
+            Category::FileOperations,
+        ),
+        KeyAction::new::<ToggleScriptActions>(
+            "scripts.toggle",
+            "Turn script actions on or off",
+            Category::FileOperations,
+        ),
+    ]
 }
