@@ -291,18 +291,16 @@ impl Listing {
             .bg(theme.sidebar)
             .border_t_1()
             .border_color(theme.border)
+            // Items are direct children so the scroll handle can reveal
+            // the focused one.
+            .flex()
+            .flex_row()
+            .gap(px(4.))
+            .px(px(8.))
+            .py(px(8.))
             .overflow_x_scroll()
             .track_scroll(&self.gallery.strip)
-            .child(
-                div()
-                    .h_full()
-                    .flex()
-                    .flex_row()
-                    .gap(px(4.))
-                    .px(px(8.))
-                    .py(px(8.))
-                    .children(items),
-            )
+            .children(items)
             .into_any_element()
     }
 }
