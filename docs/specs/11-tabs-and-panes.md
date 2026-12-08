@@ -43,7 +43,10 @@ Column widths of the List view are per **pane**, not per tab.
   with a 1 px hairline border along its bottom. Chips are laid out left to
   right with 4 px gaps and 4 px side padding, followed by a **+** button
   (22 × 22 px, rounded, muted, hover background).
-- A tab chip is 24 px high, rounded, at most **180 px** wide. It shows the tab
+- A tab chip is 24 px high, rounded, at most **180 px** wide. Its title is
+  12 px. With a larger Text size (spec 12) the title is 1 px smaller than the
+  rows and chip and strip grow with the row height (chip = row height, strip =
+  row height + 6 px). It shows the tab
   title (truncated with an ellipsis) and a small **×** close button on the
   right, always visible, dim until hovered.
 - Tab title:
