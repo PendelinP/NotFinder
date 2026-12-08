@@ -13,7 +13,7 @@ use gpui::{
 
 use super::column_state::ColumnLoad;
 use super::drag_drop::ItemRef;
-use super::list_view::ROW_HEIGHT;
+use super::list_view::{row_height, text_size};
 use super::{states, Listing, ListingEvent, LoadState};
 use crate::theme::{ActiveTheme, Colors};
 
@@ -189,19 +189,20 @@ impl Listing {
             .column_selection(col)
             .is_some_and(|s| s.is_selected(ix));
         let Some(entry) = self.column_entry(col, ix) else {
-            return div().h(ROW_HEIGHT).into_any_element();
+            return div().h(row_height(cx)).into_any_element();
         };
         let icon = crate::icons::entry_icon(entry, is_local, cx);
         let badge = super::views::cloud_badge(entry, is_local, 11.0, theme, cx);
         let Some(entry) = self.column_entry(col, ix) else {
-            return div().h(ROW_HEIGHT).into_any_element();
+            return div().h(row_height(cx)).into_any_element();
         };
         let is_folder = entry.is_navigable_dir();
         let text_override = selected.then_some(theme.row_selected_text).flatten();
         let name_color = super::views::name_color(entry, selected, theme);
         // Padding, icon, gaps and the folder chevron.
         let room = COLUMN_WIDTH - 16.0 - ICON_SIZE - 8.0 - if is_folder { 18.0 } else { 0.0 };
-        let name: SharedString = super::views::fit_text(entry.name.clone(), room, 13.0, cx);
+        let text = text_size(cx);
+        let name: SharedString = super::views::fit_text(entry.name.clone(), room, text, cx);
         let hidden = entry.is_hidden;
         // The selected path in columns without the focus is dimmer.
         let selected_bg = if column_focused {
@@ -239,14 +240,14 @@ impl Listing {
                 .into_any_element(),
         };
         let row = div()
-            .h(ROW_HEIGHT)
+            .h(row_height(cx))
             .w_full()
             .px(px(8.))
             .flex()
             .flex_row()
             .items_center()
             .gap(px(8.))
-            .text_size(px(13.))
+            .text_size(px(text))
             .when(selected, |d| d.bg(selected_bg))
             .when(!selected, |d| d.hover(move |s| s.bg(hover)))
             .when(hidden, |d| d.opacity(0.6))

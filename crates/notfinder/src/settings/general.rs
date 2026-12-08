@@ -115,6 +115,31 @@ fn toggle_row(
     .into_any_element()
 }
 
+/// "Text size" of the List and Column view rows: − / value / +.
+fn text_size_row(cx: &App) -> AnyElement {
+    let theme = cx.theme();
+    let size = prefs::prefs(cx).listing.text_size();
+    let step = |steps: i32| {
+        move |_: &gpui::ClickEvent, _: &mut Window, cx: &mut App| {
+            prefs::update(cx, |p| p.listing.step_text_size(steps))
+        }
+    };
+    let stepper = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .child(widgets::step_button(("settings-text-size", 0usize), "−", theme).on_click(step(-1)))
+        .child(widgets::step_value(format!("{size} px"), theme))
+        .child(widgets::step_button(("settings-text-size", 1usize), "+", theme).on_click(step(1)));
+    row(
+        "Text size",
+        "The size of file and folder names in List and Column view, 11–20 px.",
+        stepper,
+        theme,
+    )
+    .into_any_element()
+}
+
 fn explorer_card(cx: &App) -> AnyElement {
     let p = &prefs::prefs(cx).explorer;
     let folder = cx.try_global::<FolderApp>();
@@ -150,6 +175,7 @@ fn explorer_card(cx: &App) -> AnyElement {
             |p, v| p.explorer.show_parent_row = v,
             cx,
         ),
+        text_size_row(cx),
         toggle_row(
             "settings-double-click",
             "Double-click to open folders",

@@ -1,5 +1,5 @@
-//! List view: column header and virtualized 24 px rows (spec 12 "List
-//! view"). Only visible rows are built, so huge folders scroll smoothly.
+//! List view: column header and virtualized rows, 24 px at the default
+//! text size (spec 12 "List view"). Only visible rows are built, so huge folders scroll smoothly.
 //! Rows follow the row model of `rows.rs` (".." row, Group by Kind headers
 //! and spacers); the columns are fitted by `columns.rs` and scroll sideways
 //! together with the header when they are wider than the pane.
@@ -16,16 +16,24 @@ use super::rows::Row;
 use super::{states, Listing, LoadState};
 use crate::theme::{ActiveTheme, Colors};
 
-pub const ROW_HEIGHT: Pixels = px(24.);
 pub(super) const ICON_SLOT: Pixels = px(18.);
 const ICON_SIZE: Pixels = px(16.);
 pub(super) const NAME_GAP: Pixels = px(8.);
-/// Font size of the rows.
-const TEXT_SIZE: f32 = 13.0;
 /// Diameter of the cloud badge on 16 px icons.
 const BADGE_SIZE: f32 = 11.0;
 /// Left padding inside the Kind, Date and Size cells.
 const CELL_GAP: Pixels = px(8.);
+
+/// Height of a List or Column view row for the user's text size
+/// (Settings › General › Explorer › Text size).
+pub fn row_height(cx: &gpui::App) -> Pixels {
+    px(crate::prefs::prefs(cx).listing.row_height())
+}
+
+/// Font size of the List and Column view rows.
+pub(super) fn text_size(cx: &gpui::App) -> f32 {
+    crate::prefs::prefs(cx).listing.text_size()
+}
 
 pub(super) fn render(
     this: &mut Listing,
@@ -140,7 +148,7 @@ pub(super) fn text_cell(
     cx: &gpui::App,
 ) -> Div {
     let width = fitted.width(column) - f32::from(CELL_GAP);
-    cell(column, fitted).child(super::views::fit_text(text, width, TEXT_SIZE, cx))
+    cell(column, fitted).child(super::views::fit_text(text, width, text_size(cx), cx))
 }
 
 impl Listing {
@@ -155,6 +163,7 @@ impl Listing {
         let is_local = self.shows_local_items();
         let focused = self.focus_handle.contains_focused(window, cx);
         let runs = self.section_runs();
+        let (row_h, text) = (row_height(cx), text_size(cx));
         let kinds: Vec<Row> =
             self.with_rows(cx, |rows| range.clone().map(|r| rows.row(r)).collect());
         range
@@ -166,9 +175,9 @@ impl Listing {
                 }
                 Row::Header(k) => {
                     let run = runs.as_ref().and_then(|r| r.get(k).copied());
-                    render_section_header(run, &fitted, &theme)
+                    render_section_header(run, &fitted, row_h, text, &theme)
                 }
-                Row::Spacer => row_frame(&fitted).h(ROW_HEIGHT).into_any_element(),
+                Row::Spacer => row_frame(&fitted).h(row_h).into_any_element(),
             })
             .collect()
     }
@@ -178,11 +187,12 @@ impl Listing {
         id: impl Into<ElementId>,
         fitted: &Fitted,
         theme: &Colors,
+        cx: &gpui::App,
     ) -> gpui::Stateful<Div> {
         row_frame(fitted)
             .id(id)
-            .h(ROW_HEIGHT)
-            .text_size(px(13.))
+            .h(row_height(cx))
+            .text_size(px(text_size(cx)))
             .active(|s| s.bg(theme.pressed))
     }
 
@@ -195,7 +205,7 @@ impl Listing {
     ) -> AnyElement {
         let icon = crate::icons::folder_icon(cx);
         let row_hover = theme.row_hover;
-        self.row_base(("listing-parent", row), fitted, theme)
+        self.row_base(("listing-parent", row), fitted, theme, cx)
             .hover(move |s| s.bg(row_hover))
             .child({
                 let cell = name_cell(icon, None, "..".into(), theme.file_name, fitted, cx);
@@ -225,14 +235,14 @@ impl Listing {
             _ => None,
         };
         let Some(entry) = self.entry(ix) else {
-            return div().h(ROW_HEIGHT).into_any_element();
+            return div().h(row_height(cx)).into_any_element();
         };
         let selected = self.selection.is_selected(ix);
         let hidden = entry.is_hidden;
         let icon = crate::icons::entry_icon(entry, is_local, cx);
         let badge = super::views::cloud_badge(entry, is_local, BADGE_SIZE, theme, cx);
         let Some(entry) = self.entry(ix) else {
-            return div().h(ROW_HEIGHT).into_any_element();
+            return div().h(row_height(cx)).into_any_element();
         };
         let text_override = selected.then_some(theme.row_selected_text).flatten();
         let name_color = super::views::name_color(entry, selected, theme);
@@ -263,7 +273,7 @@ impl Listing {
         let name_cell = self.file_drag_name_cell(ix, name_cell, cx);
         let menu_target = self.is_menu_target(ix);
 
-        self.row_base(("listing-row", row), fitted, theme)
+        self.row_base(("listing-row", row), fitted, theme, cx)
             .when(selected, |d| d.bg(selected_bg))
             .when(hidden, |d| d.opacity(0.6))
             .when(!selected, |d| d.hover(move |s| s.bg(row_hover)))
@@ -301,7 +311,7 @@ pub(super) fn name_cell(
     cx: &gpui::App,
 ) -> Div {
     let width = fitted.name - f32::from(ICON_SLOT + NAME_GAP);
-    let name = super::views::fit_text(name, width, TEXT_SIZE, cx);
+    let name = super::views::fit_text(name, width, text_size(cx), cx);
     let text = div()
         .flex_1()
         .min_w_0()
@@ -350,19 +360,21 @@ pub(super) fn name_cell_with(
 fn render_section_header(
     run: Option<nf_core::group::SectionRun>,
     fitted: &Fitted,
+    row_h: Pixels,
+    text_size: f32,
     theme: &Colors,
 ) -> AnyElement {
     let Some(run) = run else {
-        return row_frame(fitted).h(ROW_HEIGHT).into_any_element();
+        return row_frame(fitted).h(row_h).into_any_element();
     };
     let count = nf_core::format::format_count(run.len, "item", "items");
     row_frame(fitted)
-        .h(ROW_HEIGHT)
+        .h(row_h)
         .gap(px(8.))
         .bg(theme.border.opacity(0.33))
         .child(
             div()
-                .text_size(px(13.))
+                .text_size(px(text_size))
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(theme.text)
                 .child(run.section.label()),

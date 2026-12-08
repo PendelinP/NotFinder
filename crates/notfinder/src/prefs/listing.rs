@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ListingPrefs {
     /// ⇧⌘. Show dot files and items flagged hidden.
@@ -12,4 +12,89 @@ pub struct ListingPrefs {
     pub folders_first: bool,
     /// Group List view by Kind (Sort By menu).
     pub group_by_kind: bool,
+    /// Font size in px of the rows in List and Column view (11–20).
+    pub text_size: u8,
+}
+
+impl Default for ListingPrefs {
+    fn default() -> Self {
+        ListingPrefs {
+            show_hidden_files: false,
+            folders_first: false,
+            group_by_kind: false,
+            text_size: ListingPrefs::TEXT_SIZE_DEFAULT,
+        }
+    }
+}
+
+impl ListingPrefs {
+    pub const TEXT_SIZE_MIN: u8 = 11;
+    pub const TEXT_SIZE_MAX: u8 = 20;
+    pub const TEXT_SIZE_DEFAULT: u8 = 13;
+    /// The row height at the default text size and below.
+    const ROW_HEIGHT_MIN: f32 = 24.0;
+
+    /// The text size, clamped to 11–20 (a hand-edited `prefs.json` may hold
+    /// anything).
+    pub fn text_size(&self) -> f32 {
+        self.text_size
+            .clamp(Self::TEXT_SIZE_MIN, Self::TEXT_SIZE_MAX) as f32
+    }
+
+    /// Change the text size by `steps` px, clamped to 11–20.
+    pub fn step_text_size(&mut self, steps: i32) {
+        let value = self.text_size() as i32 + steps;
+        self.text_size = value.clamp(Self::TEXT_SIZE_MIN as i32, Self::TEXT_SIZE_MAX as i32) as u8;
+    }
+
+    /// Row height for the text size: 24 px up to 13 px text, then growing
+    /// with it so larger text keeps the same space around it.
+    pub fn row_height(&self) -> f32 {
+        (self.text_size() + 11.0).max(Self::ROW_HEIGHT_MIN)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn default_text_size_keeps_24_px_rows() {
+        let p = ListingPrefs::default();
+        assert_eq!(p.text_size(), 13.0);
+        assert_eq!(p.row_height(), 24.0);
+    }
+
+    #[test]
+    fn larger_text_grows_the_rows() {
+        let mut p = ListingPrefs::default();
+        p.step_text_size(1);
+        assert_eq!((p.text_size(), p.row_height()), (14.0, 25.0));
+        p.step_text_size(6);
+        assert_eq!((p.text_size(), p.row_height()), (20.0, 31.0));
+    }
+
+    #[test]
+    fn smaller_text_keeps_24_px_rows() {
+        let mut p = ListingPrefs::default();
+        p.step_text_size(-2);
+        assert_eq!((p.text_size(), p.row_height()), (11.0, 24.0));
+    }
+
+    #[test]
+    fn steps_stop_at_the_limits() {
+        let mut p = ListingPrefs::default();
+        p.step_text_size(-20);
+        assert_eq!(p.text_size, 11);
+        p.step_text_size(40);
+        assert_eq!(p.text_size, 20);
+    }
+
+    #[test]
+    fn out_of_range_file_value_is_clamped() {
+        let p: ListingPrefs = serde_json::from_str(r#"{"text_size": 200}"#).unwrap();
+        assert_eq!(p.text_size(), 20.0);
+        let p: ListingPrefs = serde_json::from_str("{}").unwrap();
+        assert_eq!(p.text_size, 13);
+    }
 }

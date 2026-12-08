@@ -12,6 +12,12 @@ remote (SFTP) browsing have their own specs.
 
 Sizes are in px; "row" means a 24 px list row unless stated otherwise.
 
+**Text size** (Settings › General › Explorer, 11–20 px, default 13): the
+font size of the rows in List and Column view, section headers included.
+Rows stay 24 px up to 13 px text and then grow with it (text size + 11 px),
+so 16 px text gives 27 px rows. Icons stay 16 px; the column header, Icon
+and Gallery view keep their own sizes. The sizes below are for the default.
+
 Conventions: notes about "the baseline" describe the simpler behaviour this
 spec starts from (acceptable unless a note says it is a bug or must change).
 *Recommended* items improve on it; build them when their priority allows.

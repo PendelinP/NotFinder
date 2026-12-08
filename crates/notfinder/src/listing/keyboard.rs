@@ -66,10 +66,10 @@ impl Listing {
     }
 
     /// Rows that fit in the viewport minus one (at least 1).
-    fn page_size(&self, _cx: &Context<Self>) -> usize {
+    fn page_size(&self, cx: &Context<Self>) -> usize {
         let state = self.scroll.0.borrow();
         let viewport = state.base_handle.bounds().size.height;
-        let row = super::list_view::ROW_HEIGHT;
+        let row = super::list_view::row_height(cx);
         ((viewport / row).floor() as usize).saturating_sub(1).max(1)
     }
 
