@@ -1,9 +1,10 @@
 //! Workspace-wide commands of the listing views (Group by Kind, Show
 //! Package Contents, the toolbar's Sort and view menus) and the menus they
-//! build as plain `ui::MenuEntry` data (spec 12 "Sorting", spec 10 "Pane
+//! build as plain `ui::MenuEntry` data, shown with the shared menu widget
+//! (`Workspace::show_menu`) (spec 12 "Sorting", spec 10 "Pane
 //! toolbar", spec 40 F23). Registered from `workspace/actions.rs`.
 
-use gpui::{prelude::*, Context, Div, Pixels, Point, Stateful, Window};
+use gpui::{prelude::*, Context, Div, Stateful, Window};
 use nf_core::{Entry, SortKey, SortSpec};
 
 use super::ViewMode;
@@ -67,7 +68,6 @@ pub fn view_menu(current: ViewMode) -> Vec<MenuEntry> {
 
 /// Item-menu entries for a package ("Show Package Contents", F23); empty
 /// for anything else. The context-menu module adds these to the item menu.
-#[allow(dead_code)] // the item context menu
 pub fn package_menu(entry: &Entry) -> Vec<MenuEntry> {
     if !entry.is_package {
         return Vec::new();
@@ -100,14 +100,14 @@ pub(crate) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
             }
             let grouped = crate::prefs::prefs(cx).listing.group_by_kind;
             let entries = sort_menu(listing.sort(), grouped);
-            show_menu(ws, entries, action.position, window, cx);
+            ws.show_menu(entries, action.position, window, cx);
         }))
         .on_action(cx.listener(|ws, action: &ShowViewMenu, window, cx| {
             let Some(listing) = ws.active_listing(cx) else {
                 return;
             };
             let entries = view_menu(listing.read(cx).view_mode());
-            show_menu(ws, entries, action.position, window, cx);
+            ws.show_menu(entries, action.position, window, cx);
         }))
 }
 
@@ -135,21 +135,6 @@ fn show_package_contents(
         tab.navigate(TabLocation::Local(path), None, cx)
     });
     ws.active_pane().read(cx).focus_active(window, cx);
-}
-
-/// Show a dropdown menu at `position`. The shared menu widget renders
-/// `MenuEntry` lists; it lands with the context-menu work and is wired here.
-fn show_menu(
-    _ws: &mut Workspace,
-    entries: Vec<MenuEntry>,
-    position: Point<Pixels>,
-    _window: &mut Window,
-    _cx: &mut Context<Workspace>,
-) {
-    log::debug!(
-        "menu with {} entries requested at {position:?}; no menu widget yet",
-        entries.len()
-    );
 }
 
 #[cfg(test)]

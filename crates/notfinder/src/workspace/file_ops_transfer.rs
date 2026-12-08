@@ -245,7 +245,7 @@ impl Workspace {
         if into.is_none() && crate::listing::refuse_in_results(&location, cx) {
             return;
         }
-        let Some(dest) = into.or_else(|| self.active_folder(cx)) else {
+        let Some(dest) = into.or_else(|| self.target_folder(cx)) else {
             return; // Paste is ignored where it doesn't apply (servers).
         };
         let sources = nf_macos::pasteboard::read_files();

@@ -123,6 +123,15 @@ fn render_column(
                 cx.notify();
             }
         }))
+        // Right-click on empty space: the background menu of this column's
+        // folder (new items and pastes go there).
+        .on_mouse_down(
+            MouseButton::Right,
+            cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| {
+                this.views.columns.focus = col;
+                this.on_secondary_mouse_down(None, event, window, cx);
+            }),
+        )
         .child(rows)
         .children(message.map(|text| {
             div()

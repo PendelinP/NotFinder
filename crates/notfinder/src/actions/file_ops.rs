@@ -84,6 +84,10 @@ pub enum Command {
     MoveToTrash,
     NewFolder,
     NewFile,
+    /// The system Quick Look panel for the targets.
+    QuickLook,
+    /// The Get Info card of the (single) target.
+    GetInfo,
 }
 
 /// Files dropped onto a folder (from NotFinder or another app).

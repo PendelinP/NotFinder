@@ -11,9 +11,13 @@ use crate::listing::Listing;
 use crate::pane::TabLocation;
 
 /// The items Quick Look shows: the selection sorted by path, else the
-/// focused item. Empty for remote tabs.
+/// focused item. Empty for remote tabs (search results are files on this
+/// Mac).
 pub fn targets(listing: &Listing) -> Vec<PathBuf> {
-    if !matches!(listing.location(), TabLocation::Local(_)) {
+    if !matches!(
+        listing.location(),
+        TabLocation::Local(_) | TabLocation::SearchResults(_)
+    ) {
         return Vec::new();
     }
     let mut paths: Vec<PathBuf> = listing
@@ -44,14 +48,18 @@ pub fn toggle(listing: &Listing, window: &Window, _cx: &App) {
         nf_macos::quicklook::close();
         return;
     }
-    let paths = targets(listing);
+    show_paths(&targets(listing), window);
+}
+
+/// The context menu's Quick Look: open the panel on `paths`.
+pub fn show_paths(paths: &[PathBuf], window: &Window) {
     if paths.is_empty() {
         return;
     }
     if let Some(view) = ns_view(window) {
         // SAFETY: GPUI's window handle points at the live content NSView;
         // actions run on the main thread.
-        unsafe { nf_macos::quicklook::show(view, &paths) };
+        unsafe { nf_macos::quicklook::show(view, paths) };
     }
 }
 

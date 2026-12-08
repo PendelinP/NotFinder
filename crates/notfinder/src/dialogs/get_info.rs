@@ -26,12 +26,14 @@ use crate::workspace::Workspace;
 const WALK_CAP: usize = 10_000_000;
 
 /// The item Get Info describes: the selection's first item by path, else
-/// the focused item, else the folder itself.
+/// the focused item, else the folder itself (not for search results).
 fn target(ws: &Workspace, cx: &App) -> Option<Entry> {
     let listing = ws.active_listing(cx)?;
     let listing = listing.read(cx);
-    let TabLocation::Local(folder) = listing.location() else {
-        return None;
+    let folder = match listing.location() {
+        TabLocation::Local(folder) => Some(folder),
+        TabLocation::SearchResults(_) => None,
+        _ => return None,
     };
     let mut selected: Vec<&Entry> = listing.selected_entries();
     selected.sort_by(|a, b| a.path.cmp(&b.path));
@@ -41,24 +43,51 @@ fn target(ws: &Workspace, cx: &App) -> Option<Entry> {
         .or(listing.focused_entry())
         .cloned()
         .or_else(|| {
+            let folder = folder?;
             let mut entry = Entry::synthetic(&nf_core::entry::display_name(folder), true);
             entry.path = folder.clone();
             Some(entry)
         })
 }
 
+/// Items of local folders and search results are files on this Mac.
+fn shows_local_items(ws: &Workspace, cx: &App) -> bool {
+    ws.active_listing(cx).is_some_and(|l| {
+        matches!(
+            l.read(cx).location(),
+            TabLocation::Local(_) | TabLocation::SearchResults(_)
+        )
+    })
+}
+
 /// ⌘I: open the card for the current target.
 pub fn open(ws: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {
-    let is_local = ws
-        .active_listing(cx)
-        .is_some_and(|l| matches!(l.read(cx).location(), TabLocation::Local(_)));
-    if !is_local {
+    if !shows_local_items(ws, cx) {
         crate::notices::show(cx, "Get Info isn't available for this location");
         return;
     }
     let Some(entry) = target(ws, cx) else { return };
     let dialog = cx.new(|cx| GetInfo::new(entry, cx));
     ws.show_overlay(dialog, Placement::Modal, window, cx);
+}
+
+/// The context menu's Get Info: the card for the listed item at `path`.
+pub fn open_path(
+    ws: &mut Workspace,
+    path: &std::path::Path,
+    window: &mut Window,
+    cx: &mut Context<Workspace>,
+) {
+    if !shows_local_items(ws, cx) {
+        return;
+    }
+    let entry = ws
+        .active_listing(cx)
+        .and_then(|l| l.read(cx).entry_at_path(path).cloned());
+    if let Some(entry) = entry {
+        let dialog = cx.new(|cx| GetInfo::new(entry, cx));
+        ws.show_overlay(dialog, Placement::Modal, window, cx);
+    }
 }
 
 pub struct GetInfo {

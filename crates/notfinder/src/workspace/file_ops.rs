@@ -89,7 +89,7 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
             let pane = ws.active_pane().clone();
             let item = ws
                 .active_listing(cx)
-                .and_then(|l| l.read(cx).selection().focused());
+                .and_then(|l| l.read(cx).context_focus());
             let size = window.viewport_size();
             let at = window.mouse_position();
             let inside = at.x > gpui::px(0.)
@@ -116,6 +116,15 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
             };
             ws.drop_files(action.paths.clone(), action.dest.clone(), force, window, cx)
         }))
+}
+
+/// Locations whose items are files on this Mac: local folders (flat view
+/// included) and search results.
+fn shows_local_items(location: &TabLocation) -> bool {
+    matches!(
+        location,
+        TabLocation::Local(_) | TabLocation::SearchResults(_)
+    )
 }
 
 fn reveal(paths: Vec<PathBuf>, cx: &mut App) {
@@ -171,14 +180,23 @@ impl Workspace {
             .map(Path::to_path_buf)
     }
 
+    /// Where new items and pastes go: the active tab's folder, in Column
+    /// view the focused column's folder (spec 12).
+    pub(super) fn target_folder(&self, cx: &App) -> Option<PathBuf> {
+        self.active_listing(cx)
+            .and_then(|l| l.read(cx).target_folder())
+            .or_else(|| self.active_folder(cx))
+    }
+
     /// Keyboard targets: the selection of the active pane, else its
-    /// focused item, sorted by path (local folders only).
+    /// focused item, sorted by path (local folders and search results,
+    /// whose items are files on this Mac).
     pub(super) fn targets(&self, cx: &App) -> Vec<PathBuf> {
         let Some(listing) = self.active_listing(cx) else {
             return Vec::new();
         };
         let listing = listing.read(cx);
-        if !matches!(listing.location(), TabLocation::Local(_)) {
+        if !shows_local_items(listing.location()) {
             return Vec::new();
         }
         let mut paths: Vec<PathBuf> = listing
@@ -197,7 +215,7 @@ impl Workspace {
     pub(super) fn focused_target(&self, cx: &App) -> Option<PathBuf> {
         let listing = self.active_listing(cx)?;
         let listing = listing.read(cx);
-        if !matches!(listing.location(), TabLocation::Local(_)) {
+        if !shows_local_items(listing.location()) {
             return None;
         }
         listing
@@ -288,7 +306,7 @@ impl Workspace {
         if crate::listing::refuse_in_results(&location, cx) {
             return;
         }
-        let Some(dir) = self.active_folder(cx) else {
+        let Some(dir) = self.target_folder(cx) else {
             crate::notices::show(cx, format!("A new {} can't be created here", kind.noun()));
             return;
         };
@@ -617,9 +635,15 @@ impl Workspace {
                 } else {
                     NewKind::File
                 };
-                match self.active_folder(cx) {
+                match self.target_folder(cx) {
                     Some(dir) => self.create_new_in(kind, dir, cx),
                     None => self.create_new(kind, cx),
+                }
+            }
+            Command::QuickLook => crate::preview::quicklook::show_paths(&targets, window),
+            Command::GetInfo => {
+                if let Some(path) = targets.first() {
+                    crate::dialogs::get_info::open_path(self, path, window, cx)
                 }
             }
         }

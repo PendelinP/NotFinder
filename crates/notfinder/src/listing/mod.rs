@@ -214,6 +214,12 @@ impl Listing {
         self.order.get(ix).map(|&i| &self.entries[i as usize])
     }
 
+    /// The listed entry at `path` (in Column view, of any column).
+    pub fn entry_at_path(&self, path: &std::path::Path) -> Option<&Entry> {
+        let item = self.find_item(path)?;
+        self.column_entry(item.col, item.ix)
+    }
+
     pub fn selection(&self) -> &Selection {
         &self.selection
     }

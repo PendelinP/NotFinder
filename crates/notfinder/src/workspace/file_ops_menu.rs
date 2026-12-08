@@ -1,11 +1,12 @@
-//! The file-area context menus on local tabs (spec 21): the item menu and
-//! the background menu, built once when the menu opens and shown with the
-//! shared menu widget (`ui::menu`).
+//! The file-area context menus on local tabs, flat view and search results
+//! (spec 21, spec 40 F19, F22): the item menu and the background menu,
+//! built once when the menu opens and shown with the shared menu widget
+//! (`ui::menu`).
 //!
 //! Other areas add their entries through [`MenuExtras`] (cloud, bookmarks,
-//! groups). Entries for features not built yet (Quick Look, Get Info, Show
-//! Package Contents, scripts, Quick Actions, Services) are marked "SPOT"
-//! below: add them when their actions exist.
+//! groups, Show Package Contents). Entries for features not built yet
+//! (scripts, Quick Actions, Services, SFTP menus) are marked "SPOT" below:
+//! add them when their actions exist.
 
 use std::path::PathBuf;
 
@@ -13,8 +14,8 @@ use gpui::{AppContext, Context, Entity, Pixels, Point, Window};
 
 use super::overlays::Placement;
 use super::Workspace;
-use crate::actions::file_ops::{Command, FileCommand};
-use crate::pane::Pane;
+use crate::actions::file_ops::{self as fa, Command, FileCommand};
+use crate::pane::{Pane, TabLocation};
 use crate::ui::menu::ContextMenu;
 use crate::ui::{MenuEntry, MenuItem};
 use nf_macos::open_with::AppChoice;
@@ -26,8 +27,12 @@ pub struct MenuFacts {
     pub single_folder: bool,
     /// The single target is an archive Extract Here understands.
     pub single_archive: bool,
-    /// The pane's folder.
-    pub folder: PathBuf,
+    /// The pane's folder; `None` in a search-results tab, where paste and
+    /// new items are refused with a notice (spec 40 F19).
+    pub folder: Option<PathBuf>,
+    /// The current Quick Look and Get Info keys, shown as hints.
+    pub quick_look_key: Option<String>,
+    pub get_info_key: Option<String>,
     /// Files on the pasteboard.
     pub pasteboard_files: usize,
     /// Apps for Open With (single target), already sorted.
@@ -52,6 +57,9 @@ pub struct MenuExtras {
     /// Search entries for the background menu (spec 40 F14, F22): Save
     /// Search / Forget This Saved Search, Show / Hide Files in Subfolders.
     pub search: Vec<MenuEntry>,
+    /// Type-specific entries of the views for a single target: Show
+    /// Package Contents (spec 40 F23).
+    pub views: Vec<MenuEntry>,
 }
 
 fn n_items(n: usize, one: &str, many: &str) -> String {
@@ -122,7 +130,14 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
         };
         out.push(MenuEntry::submenu("Open With", apps));
     }
-    // SPOT (PREVIEW): "Quick Look" / "Quick Look N Items", hint = Quick Look key.
+    let mut quick_look = MenuItem::new(
+        n_items(n, "Quick Look", "Quick Look {n} Items"),
+        command(facts, Command::QuickLook),
+    );
+    if let Some(key) = &facts.quick_look_key {
+        quick_look = quick_look.hint(key.clone());
+    }
+    out.push(MenuEntry::Item(quick_look));
     out.push(MenuEntry::Separator);
 
     // Group 2: cloud, type-specific, scripts.
@@ -130,7 +145,7 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
     if single && facts.single_archive {
         out.push(item("Extract Here", facts, Command::ExtractHere));
     }
-    // SPOT (VIEWS/PREVIEW): "Show Package Contents" for app bundles.
+    out.extend(extras.views);
     // SPOT (later): user scripts.
     out.push(MenuEntry::Separator);
 
@@ -188,7 +203,11 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
     ));
     out.push(item("Share…", facts, Command::Share));
     if single {
-        // SPOT (PREVIEW): "Get Info" (spec 29).
+        let mut info = MenuItem::new("Get Info", command(facts, Command::GetInfo));
+        if let Some(key) = &facts.get_info_key {
+            info = info.hint(key.clone());
+        }
+        out.push(MenuEntry::Item(info));
     } else {
         out.push(item(
             format!("Rename {n} Items…"),
@@ -240,22 +259,31 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
     out
 }
 
+/// New Folder / New File. Without a folder (search results) they run the
+/// keyboard commands, which refuse with the results notice.
 fn new_items(facts: &MenuFacts) -> [MenuEntry; 2] {
-    [
-        item("New Folder", facts, Command::NewFolder),
-        item("New File", facts, Command::NewFile),
-    ]
+    match facts.folder {
+        Some(_) => [
+            item("New Folder", facts, Command::NewFolder),
+            item("New File", facts, Command::NewFile),
+        ],
+        None => [
+            MenuEntry::item("New Folder", fa::NewFolder),
+            MenuEntry::item("New File", fa::NewFile),
+        ],
+    }
 }
 
 /// The background menu (spec 21 "Background menu on a local tab").
 pub fn background_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
     let mut out = Vec::new();
     if facts.pasteboard_files > 0 {
-        out.push(item(
-            n_items(facts.pasteboard_files, "Paste 1 Item", "Paste {n} Items"),
-            facts,
-            Command::PasteInto(facts.folder.clone()),
-        ));
+        let label = n_items(facts.pasteboard_files, "Paste 1 Item", "Paste {n} Items");
+        out.push(match &facts.folder {
+            Some(folder) => item(label, facts, Command::PasteInto(folder.clone())),
+            // Search results: ⌘V's command, refused with its notice.
+            None => MenuEntry::item(label, fa::PasteFiles),
+        });
         out.push(MenuEntry::Separator);
     }
     if !extras.cloud.is_empty() {
@@ -286,31 +314,36 @@ impl Workspace {
             return;
         };
         listing.update(cx, |l, cx| l.cancel_rename(cx));
-        let (folder, targets, menu_target, single_folder) = {
+        let (folder, targets, menu_target, single) = {
             let l = listing.read(cx);
-            let Some(folder) = l.location().local_path().map(|p| p.to_path_buf()) else {
-                return; // SPOT (later): SFTP menus (spec 21).
+            // Column view: new items and pastes go to the focused column.
+            let folder = match l.location() {
+                TabLocation::Local(path) => Some(l.target_folder().unwrap_or(path.clone())),
+                // Results aren't a folder: paste and new items are refused.
+                TabLocation::SearchResults(_) => None,
+                _ => return, // SPOT (later): SFTP menus (spec 21).
             };
-            match item.and_then(|ix| l.entry(ix).map(|e| (ix, e))) {
-                Some((ix, entry)) if l.selection().is_selected(ix) => {
+            match item.and_then(|ix| l.context_item(ix).map(|i| (ix, i))) {
+                Some((_, (entry, true, _))) => {
                     let mut paths: Vec<PathBuf> = l
                         .selected_entries()
                         .iter()
                         .map(|e| e.path.clone())
                         .collect();
                     paths.sort();
-                    let single_folder = paths.len() == 1 && entry.is_navigable_dir();
-                    (folder, paths, None, single_folder)
+                    let single = (paths.len() == 1).then(|| entry.clone());
+                    (folder, paths, None, single)
                 }
-                Some((ix, entry)) => (
+                Some((ix, (entry, false, deep))) => (
                     folder,
                     vec![entry.path.clone()],
-                    Some(ix),
-                    entry.is_navigable_dir(),
+                    (!deep).then_some(ix),
+                    Some(entry.clone()),
                 ),
-                None => (folder, Vec::new(), None, false),
+                None => (folder, Vec::new(), None, None),
             }
         };
+        let single_folder = single.as_ref().is_some_and(|e| e.is_navigable_dir());
         listing.update(cx, |l, cx| l.set_menu_target(menu_target, cx));
         let facts_base = MenuFacts {
             single_archive: targets.len() == 1
@@ -319,6 +352,8 @@ impl Workspace {
             targets,
             single_folder,
             folder,
+            quick_look_key: crate::keymap::display_binding("preview.quicklook", cx),
+            get_info_key: crate::keymap::display_binding("file.info", cx),
             pasteboard_files: 0,
             open_with: Vec::new(),
             other_pane: self.other_pane_folder(cx),
@@ -346,17 +381,22 @@ impl Workspace {
                 };
                 let entries = if facts.targets.is_empty() {
                     let extras = MenuExtras {
-                        cloud: crate::cloud::background_entries(&facts.folder, cx),
-                        sidebar: Vec::new(),
+                        cloud: facts
+                            .folder
+                            .as_ref()
+                            .map(|folder| crate::cloud::background_entries(folder, cx))
+                            .unwrap_or_default(),
                         search: crate::search::menu::background_menu_entries(listing.read(cx), cx),
+                        ..Default::default()
                     };
                     background_menu(&facts, extras)
                 } else {
-                    let extras = match facts.targets.as_slice() {
-                        [one] => MenuExtras {
+                    let extras = match (facts.targets.as_slice(), &single) {
+                        ([one], Some(entry)) => MenuExtras {
                             cloud: crate::cloud::menu_entries(one, single_folder, cx),
                             sidebar: crate::sidebar::menus::item_entries(one, cx),
                             search: Vec::new(),
+                            views: crate::listing::view_actions::package_menu(entry),
                         },
                         _ => MenuExtras::default(),
                     };
@@ -385,13 +425,26 @@ mod tests {
             targets: targets.iter().map(PathBuf::from).collect(),
             single_folder: false,
             single_archive: false,
-            folder: PathBuf::from("/d"),
+            folder: Some(PathBuf::from("/d")),
+            quick_look_key: Some("⌘Y".into()),
+            get_info_key: Some("⌘I".into()),
             pasteboard_files: 0,
             open_with: Vec::new(),
             other_pane: None,
             return_opens_items: false,
             anchor: (0., 0.),
         }
+    }
+
+    fn command_of(entries: &[MenuEntry], label: &str) -> Option<Command> {
+        entries.iter().find_map(|e| match e {
+            MenuEntry::Item(i) if i.label == label => i
+                .action
+                .as_any()
+                .downcast_ref::<FileCommand>()
+                .map(|c| c.command.clone()),
+            _ => None,
+        })
     }
 
     fn labels(entries: &[MenuEntry]) -> Vec<String> {
@@ -424,6 +477,7 @@ mod tests {
             [
                 "Open",
                 "Open With ›",
+                "Quick Look",
                 "—",
                 "Copy",
                 "Copy Path",
@@ -434,6 +488,7 @@ mod tests {
                 "Make Symlink",
                 "Compress",
                 "Share…",
+                "Get Info",
                 "Reveal in Finder",
                 "—",
                 "Tags ›",
@@ -453,6 +508,7 @@ mod tests {
         let l = labels(&item_menu(&f, MenuExtras::default()));
         for expected in [
             "Open 3 Items",
+            "Quick Look 3 Items",
             "Copy 3 Items",
             "Copy Paths",
             "Duplicate 3 Items",
@@ -470,6 +526,49 @@ mod tests {
         }
         assert!(!l.contains(&"Rename".to_string()));
         assert!(!l.contains(&"Open With ›".to_string()));
+        assert!(!l.contains(&"Get Info".to_string()));
+    }
+
+    #[test]
+    fn quick_look_and_get_info_act_on_the_targets() {
+        let entries = item_menu(&facts(&["/d/a.txt"]), MenuExtras::default());
+        assert_eq!(command_of(&entries, "Quick Look"), Some(Command::QuickLook));
+        assert_eq!(command_of(&entries, "Get Info"), Some(Command::GetInfo));
+        let hint = entries.iter().find_map(|e| match e {
+            MenuEntry::Item(i) if i.label == "Quick Look" => i.hint.clone(),
+            _ => None,
+        });
+        assert_eq!(hint.map(|h| h.to_string()).as_deref(), Some("⌘Y"));
+    }
+
+    #[test]
+    fn package_contents_from_the_views() {
+        let mut app = nf_core::Entry::synthetic("Tool.app", true);
+        app.is_package = true;
+        let extras = MenuExtras {
+            views: crate::listing::view_actions::package_menu(&app),
+            ..Default::default()
+        };
+        let l = labels(&item_menu(&facts(&["/d/Tool.app"]), extras));
+        let at = l.iter().position(|s| s == "Show Package Contents");
+        assert!(at.is_some_and(|i| l[i - 1] == "—"), "{l:?}");
+    }
+
+    #[test]
+    fn results_refuse_paste_and_new_items() {
+        // In a results tab, paste and new items run the keyboard commands,
+        // which refuse with the results notice.
+        let mut f = facts(&[]);
+        f.folder = None;
+        f.pasteboard_files = 1;
+        let entries = background_menu(&f, MenuExtras::default());
+        assert_eq!(
+            labels(&entries),
+            ["Paste 1 Item", "—", "New Folder", "New File"]
+        );
+        for label in ["Paste 1 Item", "New Folder", "New File"] {
+            assert_eq!(command_of(&entries, label), None, "{label}");
+        }
     }
 
     #[test]

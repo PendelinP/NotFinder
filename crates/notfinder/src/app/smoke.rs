@@ -8,7 +8,11 @@
 //! main window like a real key press, the workspace state is logged
 //! (`Workspace::debug_state`), and the app quits at the end. Set
 //! `NF_SMOKE_DELAY_MS` to wait longer between keys (default 300). A step
-//! `size:700x500` resizes the window instead of pressing a key.
+//! `size:700x500` resizes the window instead of pressing a key;
+//! `action:file::NewFolder` dispatches an action by name, and
+//! `action:sort-menu` / `action:view-menu` open the toolbar's menus (mouse
+//! clicks can't be simulated). `f19` is bound to nothing, so it works as a
+//! pause.
 
 use std::time::Duration;
 
@@ -41,7 +45,14 @@ pub fn run_if_requested(cx: &mut App) {
         };
         log_state("start", cx);
         for key in keys.split(',').map(str::trim).filter(|k| !k.is_empty()) {
-            if let Some(size) = parse_size(key) {
+            if key.starts_with("action:") {
+                cx.update_window(window, |_, window, cx| {
+                    if let Some(action) = parse_action(key, cx) {
+                        window.dispatch_action(action, cx);
+                    }
+                })
+                .ok();
+            } else if let Some(size) = parse_size(key) {
                 // "size:700x500" resizes the window (narrow-pane layouts).
                 cx.update_window(window, |_, window, _| window.resize(size))
                     .ok();
@@ -68,6 +79,22 @@ pub fn run_if_requested(cx: &mut App) {
         cx.update(|cx| cx.quit()).ok();
     })
     .detach();
+}
+
+/// `action:<name>` → the action to dispatch: a registered action by its
+/// name (`file::NewFolder`), or `sort-menu` / `view-menu` for the toolbar's
+/// menus (opened near the top right of the window).
+fn parse_action(key: &str, cx: &App) -> Option<Box<dyn gpui::Action>> {
+    let name = key.strip_prefix("action:")?;
+    let position = gpui::point(gpui::px(800.), gpui::px(80.));
+    match name {
+        "sort-menu" => Some(Box::new(crate::actions::listing::ShowSortMenu { position })),
+        "view-menu" => Some(Box::new(crate::actions::listing::ShowViewMenu { position })),
+        _ => cx
+            .build_action(name, None)
+            .map_err(|e| log::error!("smoke test: action {name:?}: {e}"))
+            .ok(),
+    }
 }
 
 /// `size:WxH` → a window content size.

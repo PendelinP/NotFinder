@@ -233,7 +233,6 @@ impl Listing {
     /// The folder new items go to: in Column view the focused column's
     /// folder, else the listing's folder (spec 12 "Paste targets the folder
     /// of the focused column").
-    #[allow(dead_code)] // paste
     pub fn target_folder(&self) -> Option<PathBuf> {
         match self.view_mode {
             ViewMode::Columns => self.column_folder(self.views.columns.focus),
@@ -478,25 +477,27 @@ impl Listing {
         }));
     }
 
-    /// Column view: the item a right-click at display index `ix` refers
-    /// to (in the focused column), or the listing's item elsewhere.
-    #[allow(dead_code)] // context menus
-    pub fn context_entry(&self, ix: usize) -> Option<&Entry> {
+    /// The item a right-click at index `ix` refers to and whether it is
+    /// selected: in Column view an item of the focused column (`true` in
+    /// the third place when that is a further column), else the listing's
+    /// item at display index `ix`.
+    pub fn context_item(&self, ix: usize) -> Option<(&Entry, bool, bool)> {
         match self.focused_deep_column() {
-            Some(column) => column.entry(ix),
-            None => self.entry(ix),
+            Some(column) => column
+                .entry(ix)
+                .map(|e| (e, column.selection.is_selected(ix), true)),
+            None => self
+                .entry(ix)
+                .map(|e| (e, self.selection.is_selected(ix), false)),
         }
     }
 
-    /// Select `name` in column `col` (keyboard: → into a column).
-    #[allow(dead_code)]
-    pub(super) fn column_index_of(&self, col: usize, name: &str) -> Option<usize> {
-        match col {
-            0 => self
-                .order
-                .iter()
-                .position(|&i| self.entries[i as usize].name == name),
-            _ => self.views.columns.list.get(col - 1)?.index_of(name),
+    /// The focused item's index for the keyboard context menu (⇧F10): in
+    /// Column view, of the focused column.
+    pub fn context_focus(&self) -> Option<usize> {
+        match self.focused_deep_column() {
+            Some(column) => column.selection.focused(),
+            None => self.selection.focused(),
         }
     }
 }
