@@ -1,8 +1,11 @@
-//! Developer tool (debug builds only): `NF_DEV_REMOTE=<folder>` opens that
-//! Mac folder at launch in a tab that behaves like a server tab, through a
-//! [`Vfs`] over the folder. With `NF_SMOKE_KEYS` this exercises remote
-//! tabs (listing, New Folder, Rename, Delete, leaving for a Mac folder)
-//! without a server or a phone.
+//! Developer tools (debug builds only), for smoke tests with
+//! `NF_SMOKE_KEYS` without a server or a phone:
+//!
+//! * `NF_DEV_REMOTE=<folder>` opens that Mac folder at launch in a tab that
+//!   behaves like a server tab, through a [`Vfs`] over the folder (listing,
+//!   New Folder, Rename, Delete, leaving for a Mac folder).
+//! * `NF_DEV_CONNECT=1` opens Connect to Server at launch (`quick` or
+//!   `credentials` pick its page and skip the first-run question).
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -15,11 +18,14 @@ use crate::pane::location::RemoteLocation;
 use crate::pane::TabLocation;
 use crate::workspace::Workspace;
 
-/// Open the folder named by `NF_DEV_REMOTE`, if any, in a new tab.
+/// Act on `NF_DEV_REMOTE` and `NF_DEV_CONNECT` once the main window is
+/// open.
 pub fn open_if_requested(cx: &mut App) {
-    let Some(root) = std::env::var_os("NF_DEV_REMOTE").map(PathBuf::from) else {
+    let root = std::env::var_os("NF_DEV_REMOTE").map(PathBuf::from);
+    let connect = std::env::var("NF_DEV_CONNECT").ok();
+    if root.is_none() && connect.is_none() {
         return;
-    };
+    }
     let Some(window) = cx
         .windows()
         .into_iter()
@@ -27,15 +33,24 @@ pub fn open_if_requested(cx: &mut App) {
     else {
         return;
     };
-    log::info!("dev remote: {}", root.display());
-    let vfs: Arc<dyn Vfs> = Arc::new(FolderVfs { root });
-    let location = TabLocation::Remote(RemoteLocation {
-        vfs,
-        path: "/".into(),
-    });
     window
         .update(cx, |ws, window, cx| {
-            ws.open_in_new_tab(location, None, window, cx)
+            if let Some(root) = root {
+                log::info!("dev remote: {}", root.display());
+                let vfs: Arc<dyn Vfs> = Arc::new(FolderVfs { root });
+                let location = TabLocation::Remote(RemoteLocation {
+                    vfs,
+                    path: "/".into(),
+                });
+                ws.open_in_new_tab(location, None, window, cx);
+            }
+            use crate::dialogs::connect_server::{show, show_page, Page};
+            match connect.as_deref() {
+                Some("quick") => show_page(ws, None, Page::QuickConnect, window, cx),
+                Some("credentials") => show_page(ws, None, Page::Credentials, window, cx),
+                Some(_) => show(ws, None, window, cx),
+                None => {}
+            }
         })
         .ok();
 }

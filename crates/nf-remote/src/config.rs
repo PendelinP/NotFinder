@@ -95,6 +95,8 @@ impl ServerConfig {
             Some("Enter a host name.")
         } else if bad(&self.host) {
             Some("The host name can't start with “-” or contain spaces.")
+        } else if self.host.contains(['/', '@']) {
+            Some("Enter just the host name; the user name has its own field.")
         } else if bad(&self.user) {
             Some("The user name can't start with “-” or contain spaces.")
         } else if self.port == Some(0) {
@@ -266,6 +268,8 @@ mod tests {
             .problem()
             .is_some());
         assert!(ServerConfig::new("a b", "", None).problem().is_some());
+        assert!(ServerConfig::new("smb://nas", "", None).problem().is_some());
+        assert!(ServerConfig::new("me@h", "", None).problem().is_some());
         assert!(ServerConfig::new("h", "-x", None).problem().is_some());
         assert!(ServerConfig::new("h", "me", Some(0)).problem().is_some());
         assert!(ServerConfig::new("h", "me", Some(22)).problem().is_none());

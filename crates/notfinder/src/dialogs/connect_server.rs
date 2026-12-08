@@ -268,13 +268,13 @@ impl ConnectServerDialog {
         if host.is_empty() {
             return;
         }
-        let mut server = ServerConfig::new(host, self.text(Field::User, cx), None);
-        server.name = self.text(Field::Name, cx);
-        server.port = self
+        let port = self
             .text(Field::Port, cx)
             .parse::<u16>()
             .ok()
             .filter(|&p| p != 0);
+        let mut server = credentials_server(&host, &self.text(Field::User, cx), port);
+        server.name = self.text(Field::Name, cx);
         let key = self.text(Field::Key, cx);
         if !self.use_ssh_config && !key.is_empty() {
             server.key_path = Some(match key.strip_prefix("~/") {
@@ -345,6 +345,32 @@ impl ConnectServerDialog {
         workspace
             .update(cx, |ws, cx| ws.dismiss_overlay(window, cx))
             .ok();
+    }
+}
+
+/// The server the Credentials fields describe. "user@host:port" or an
+/// `sftp://` address typed into Host is understood; the User and Port
+/// fields win when they are filled in.
+fn credentials_server(host: &str, user: &str, port: Option<u16>) -> ServerConfig {
+    let url = if host.contains("://") {
+        host.to_string()
+    } else {
+        format!("sftp://{host}")
+    };
+    match parse_address(&url) {
+        Some(Address::Sftp {
+            user: typed_user,
+            host,
+            port: typed_port,
+        }) => {
+            let user = if user.is_empty() {
+                typed_user
+            } else {
+                user.into()
+            };
+            ServerConfig::new(host, user, port.or(typed_port))
+        }
+        _ => ServerConfig::new(host, user, port),
     }
 }
 
@@ -628,4 +654,22 @@ fn remote_button(
         .cursor_pointer()
         .hover(move |s| if primary { s.opacity(0.9) } else { s.bg(hover) })
         .child(text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn host_field_understands_addresses() {
+        let s = credentials_server("example.com", "me", None);
+        assert_eq!(s.identity(), "me@example.com");
+        let s = credentials_server("deploy@example.com:2200", "", None);
+        assert_eq!(s.identity(), "deploy@example.com:2200");
+        let s = credentials_server("sftp://deploy@example.com:2200/srv", "me", Some(22));
+        assert_eq!(s.identity(), "me@example.com");
+        // Other schemes stay as typed, so the dialog can say what's wrong.
+        let s = credentials_server("smb://nas", "", None);
+        assert!(s.problem().is_some());
+    }
 }

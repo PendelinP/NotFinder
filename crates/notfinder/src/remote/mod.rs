@@ -51,6 +51,9 @@ pub use store::{find as find_server, recent as recent_addresses, remember as rem
 
 /// The key context of a server or phone tab's content (see `pane/tab.rs`).
 pub const KEY_CONTEXT: &str = "RemoteTab";
+/// Where the remote keys apply: a server or phone tab, but never while a
+/// text field in it has the keyboard.
+const KEY_PREDICATE: &str = "RemoteTab && !TextInput";
 
 /// Load the saved servers, fill the sidebar, start watching for phones and
 /// reconnect the servers marked for it once the main window is open.
@@ -69,7 +72,7 @@ pub fn init(cx: &mut App) {
 /// file commands bind the same keys more specifically, so when they exist
 /// they win, and their handlers come here for remote tabs.
 pub fn fixed_keys() -> Vec<FixedKey> {
-    let remote = Some(KEY_CONTEXT);
+    let remote = Some(KEY_PREDICATE);
     let key = |keystroke, action: Box<dyn gpui::Action>| FixedKey {
         keystroke,
         context: remote,
@@ -184,7 +187,7 @@ mod tests {
     #[test]
     fn remote_keys_live_in_remote_tabs_only() {
         let keys = fixed_keys();
-        assert!(keys.iter().all(|k| k.context == Some(KEY_CONTEXT)));
+        assert!(keys.iter().all(|k| k.context == Some(KEY_PREDICATE)));
         assert!(keys.iter().any(|k| k.keystroke == "cmd-backspace"));
     }
 }
