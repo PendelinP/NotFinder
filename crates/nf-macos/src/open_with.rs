@@ -79,7 +79,9 @@ pub fn apps_for(path: &Path, looks_like_text: impl FnOnce() -> bool) -> Vec<AppC
     autoreleasepool(|_| {
         let workspace = NSWorkspace::sharedWorkspace();
         let url = file_url(path);
-        let default = workspace.URLForApplicationToOpenURL(&url).and_then(|u| url_path(&u));
+        let default = workspace
+            .URLForApplicationToOpenURL(&url)
+            .and_then(|u| url_path(&u));
         let apps = paths(&workspace.URLsForApplicationsToOpenURL(&url));
         if !apps.is_empty() {
             return choose_apps(apps, default.as_deref());
@@ -98,7 +100,8 @@ fn plain_text_apps(workspace: &NSWorkspace) -> Vec<PathBuf> {
     let identifier = NSString::from_str("public.plain-text");
     // SAFETY: +[UTType typeWithIdentifier:] takes an NSString and returns
     // a UTType or nil.
-    let plain: Option<Retained<AnyObject>> = unsafe { msg_send![class, typeWithIdentifier: &*identifier] };
+    let plain: Option<Retained<AnyObject>> =
+        unsafe { msg_send![class, typeWithIdentifier: &*identifier] };
     let Some(plain) = plain else {
         return Vec::new();
     };
@@ -114,12 +117,13 @@ pub fn open_with(paths: &[PathBuf], app: &Path) {
     autoreleasepool(|_| {
         let urls: Vec<Retained<NSURL>> = paths.iter().map(|p| file_url(p)).collect();
         let configuration = NSWorkspaceOpenConfiguration::configuration();
-        NSWorkspace::sharedWorkspace().openURLs_withApplicationAtURL_configuration_completionHandler(
-            &NSArray::from_retained_slice(&urls),
-            &file_url(app),
-            &configuration,
-            None,
-        );
+        NSWorkspace::sharedWorkspace()
+            .openURLs_withApplicationAtURL_configuration_completionHandler(
+                &NSArray::from_retained_slice(&urls),
+                &file_url(app),
+                &configuration,
+                None,
+            );
     })
 }
 
@@ -141,9 +145,15 @@ pub unsafe fn show_share_picker(ns_view: *mut c_void, paths: &[PathBuf], point: 
             .collect();
         let items = NSArray::from_retained_slice(&urls);
         // SAFETY: the items are NSURLs, which the picker accepts.
-        let picker = unsafe { NSSharingServicePicker::initWithItems(NSSharingServicePicker::alloc(), &items) };
+        let picker = unsafe {
+            NSSharingServicePicker::initWithItems(NSSharingServicePicker::alloc(), &items)
+        };
         let height = view.bounds().size.height;
-        let y = if view.isFlipped() { point.1 } else { height - point.1 };
+        let y = if view.isFlipped() {
+            point.1
+        } else {
+            height - point.1
+        };
         let rect = NSRect::new(NSPoint::new(point.0, y), NSSize::new(1.0, 1.0));
         picker.showRelativeToRect_ofView_preferredEdge(rect, view, NSRectEdge::MinY);
     })
@@ -165,7 +175,9 @@ mod tests {
         let names: Vec<_> = chosen.iter().map(|a| a.name.as_str()).collect();
         assert_eq!(names, ["bbedit", "TextEdit", "Xcode"]);
         assert!(chosen[1].is_default);
-        let many: Vec<PathBuf> = (0..20).map(|i| PathBuf::from(format!("/A/App{i:02}.app"))).collect();
+        let many: Vec<PathBuf> = (0..20)
+            .map(|i| PathBuf::from(format!("/A/App{i:02}.app")))
+            .collect();
         let capped = choose_apps(many, Some(Path::new("/A/App19.app")));
         assert_eq!(capped.len(), MAX_APPS);
         assert!(capped.iter().any(|a| a.is_default));

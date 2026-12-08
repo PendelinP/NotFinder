@@ -68,9 +68,7 @@ pub(super) fn render(
         .children(hint.map(|text| states::hint(text, &theme)))
         .children(super::scrollbar::render(this, window, cx));
     // File drags and drops, the rename pill (drag_drop.rs, rename.rs).
-    let body = this
-        .file_drop_body(body, cx)
-        .children(this.rename_pill(cx));
+    let body = this.file_drop_body(body, cx).children(this.rename_pill(cx));
 
     div()
         .size_full()

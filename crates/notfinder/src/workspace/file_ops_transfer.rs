@@ -49,8 +49,10 @@ impl Workspace {
         });
         cx.spawn_in(window, async move |this, cx| {
             let groups = planning.await;
-            this.update_in(cx, |ws, window, cx| ws.ask_and_run(groups, dest, window, cx))
-                .ok();
+            this.update_in(cx, |ws, window, cx| {
+                ws.ask_and_run(groups, dest, window, cx)
+            })
+            .ok();
         })
         .detach();
     }
@@ -85,8 +87,10 @@ impl Workspace {
         });
         cx.spawn_in(window, async move |this, cx| {
             let groups = grouping.await;
-            this.update_in(cx, |ws, window, cx| ws.transfer_into(groups, dest, window, cx))
-                .ok();
+            this.update_in(cx, |ws, window, cx| {
+                ws.transfer_into(groups, dest, window, cx)
+            })
+            .ok();
         })
         .detach();
     }
@@ -144,14 +148,23 @@ impl Workspace {
     }
 
     /// Run requests (of one mode) as one job.
-    fn start_transfer(&mut self, requests: Vec<Request>, label: Option<String>, cx: &mut Context<Self>) {
-        let requests: Vec<Request> = requests.into_iter().filter(|r| !r.items.is_empty()).collect();
+    fn start_transfer(
+        &mut self,
+        requests: Vec<Request>,
+        label: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let requests: Vec<Request> = requests
+            .into_iter()
+            .filter(|r| !r.items.is_empty())
+            .collect();
         let Some(first) = requests.first() else {
             return; // Nothing left to do: nothing happens.
         };
         let mode = first.mode;
         let count: usize = requests.iter().map(|r| r.items.len()).sum();
-        let label = label.unwrap_or_else(|| messages::job_label(mode, count, &folder_name(&first.dest)));
+        let label =
+            label.unwrap_or_else(|| messages::job_label(mode, count, &folder_name(&first.dest)));
         let ws = cx.entity().downgrade();
         run_job(
             cx,
@@ -198,7 +211,10 @@ impl Workspace {
             crate::notices::show(
                 cx,
                 if placed > 0 {
-                    format!("Cancelled; {} were already done and can be undone", items(placed))
+                    format!(
+                        "Cancelled; {} were already done and can be undone",
+                        items(placed)
+                    )
                 } else {
                     "Cancelled".to_string()
                 },
@@ -234,7 +250,8 @@ impl Workspace {
             return;
         }
         let change_count = nf_macos::pasteboard::change_count();
-        let was_cut = crate::ops::ops(cx).update(cx, |ops, cx| ops.take_cut_for(&sources, change_count, cx));
+        let was_cut =
+            crate::ops::ops(cx).update(cx, |ops, cx| ops.take_cut_for(&sources, change_count, cx));
         let mode = if force_move || was_cut {
             Mode::Move
         } else {

@@ -12,8 +12,8 @@
 use std::path::PathBuf;
 
 use gpui::{
-    div, prelude::*, px, AnyElement, AppContext, Context, Entity, Focusable, IntoElement, MouseButton,
-    Subscription, Window,
+    div, prelude::*, px, AnyElement, AppContext, Context, Entity, Focusable, IntoElement,
+    MouseButton, Subscription, Window,
 };
 use nf_core::ops::rename::{self as rules, Commit, NameProblem};
 use nf_core::ops::{Record, Step};
@@ -132,8 +132,12 @@ impl Listing {
     fn validate_rename(&self, cx: &gpui::App) -> Option<(String, Option<NameProblem>)> {
         let state = self.file_ops.rename.as_ref()?;
         let text = state.input.read(cx).text().to_string();
-        let problem =
-            rules::validate(&text, &state.name, self.entries.iter().map(|e| e.name.as_str())).err();
+        let problem = rules::validate(
+            &text,
+            &state.name,
+            self.entries.iter().map(|e| e.name.as_str()),
+        )
+        .err();
         Some((text, problem))
     }
 

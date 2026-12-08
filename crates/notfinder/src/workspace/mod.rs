@@ -16,6 +16,7 @@ mod actions;
 mod chrome;
 pub mod external;
 mod file_ops;
+mod file_ops_create;
 mod file_ops_menu;
 mod file_ops_transfer;
 mod go_to_folder;

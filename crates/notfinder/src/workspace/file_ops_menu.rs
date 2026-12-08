@@ -93,7 +93,11 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
     let mut out = Vec::new();
 
     // Group 1: open / look.
-    out.push(item(n_items(n, "Open", "Open {n} Items"), facts, Command::Open));
+    out.push(item(
+        n_items(n, "Open", "Open {n} Items"),
+        facts,
+        Command::Open,
+    ));
     if single {
         let apps: Vec<MenuEntry> = if facts.open_with.is_empty() {
             vec![MenuEntry::Item(
@@ -128,8 +132,16 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
     out.push(MenuEntry::Separator);
 
     // Group 3: clipboard.
-    out.push(item(n_items(n, "Copy", "Copy {n} Items"), facts, Command::Copy));
-    out.push(item(n_items(n, "Copy Path", "Copy Paths"), facts, Command::CopyPath));
+    out.push(item(
+        n_items(n, "Copy", "Copy {n} Items"),
+        facts,
+        Command::Copy,
+    ));
+    out.push(item(
+        n_items(n, "Copy Path", "Copy Paths"),
+        facts,
+        Command::CopyPath,
+    ));
     if single && facts.single_folder && facts.pasteboard_files > 0 {
         out.push(item(
             n_items(
@@ -175,12 +187,24 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
     if single {
         // SPOT (PREVIEW): "Get Info" (spec 29).
     } else {
-        out.push(item(format!("Rename {n} Items…"), facts, Command::BatchRename));
+        out.push(item(
+            format!("Rename {n} Items…"),
+            facts,
+            Command::BatchRename,
+        ));
     }
     if let Some(other) = &facts.other_pane {
         let name = folder_label(other);
-        out.push(item(format!("Copy to “{name}”"), facts, Command::CopyToOtherPane));
-        out.push(item(format!("Move to “{name}”"), facts, Command::MoveToOtherPane));
+        out.push(item(
+            format!("Copy to “{name}”"),
+            facts,
+            Command::CopyToOtherPane,
+        ));
+        out.push(item(
+            format!("Move to “{name}”"),
+            facts,
+            Command::MoveToOtherPane,
+        ));
     }
     if single {
         out.push(item("Reveal in Finder", facts, Command::RevealInFinder));
@@ -262,20 +286,29 @@ impl Workspace {
             };
             match item.and_then(|ix| l.entry(ix).map(|e| (ix, e))) {
                 Some((ix, entry)) if l.selection().is_selected(ix) => {
-                    let mut paths: Vec<PathBuf> =
-                        l.selected_entries().iter().map(|e| e.path.clone()).collect();
+                    let mut paths: Vec<PathBuf> = l
+                        .selected_entries()
+                        .iter()
+                        .map(|e| e.path.clone())
+                        .collect();
                     paths.sort();
                     let single_folder = paths.len() == 1 && entry.is_navigable_dir();
                     (folder, paths, None, single_folder)
                 }
-                Some((ix, entry)) => (folder, vec![entry.path.clone()], Some(ix), entry.is_navigable_dir()),
+                Some((ix, entry)) => (
+                    folder,
+                    vec![entry.path.clone()],
+                    Some(ix),
+                    entry.is_navigable_dir(),
+                ),
                 None => (folder, Vec::new(), None, false),
             }
         };
         listing.update(cx, |l, cx| l.set_menu_target(menu_target, cx));
         let facts_base = MenuFacts {
             single_archive: targets.len() == 1
-                && nf_core::ops::archive::archive_kind(&nf_core::entry::display_name(&targets[0])).is_some(),
+                && nf_core::ops::archive::archive_kind(&nf_core::entry::display_name(&targets[0]))
+                    .is_some(),
             targets,
             single_folder,
             folder,
@@ -289,7 +322,9 @@ impl Workspace {
         let gather = cx.background_executor().spawn(async move {
             let apps = lookup_target
                 .map(|path| {
-                    nf_macos::open_with::apps_for(&path, || nf_core::text_sniff::looks_like_text(&path))
+                    nf_macos::open_with::apps_for(&path, || {
+                        nf_core::text_sniff::looks_like_text(&path)
+                    })
                 })
                 .unwrap_or_default();
             (apps, nf_macos::pasteboard::read_files().len())
@@ -356,7 +391,9 @@ mod tests {
                 .iter()
                 .map(|e| match e {
                     MenuEntry::Item(i) => MenuEntry::Header(i.label.clone()),
-                    MenuEntry::Submenu { label, .. } => MenuEntry::Header(format!("{label} ›").into()),
+                    MenuEntry::Submenu { label, .. } => {
+                        MenuEntry::Header(format!("{label} ›").into())
+                    }
                     MenuEntry::Separator => MenuEntry::Separator,
                     MenuEntry::Header(h) => MenuEntry::Header(h.clone()),
                 })
@@ -376,9 +413,26 @@ mod tests {
         assert_eq!(
             l,
             [
-                "Open", "Open With ›", "—", "Copy", "Copy Path", "—", "Rename", "Duplicate",
-                "Make Alias", "Make Symlink", "Compress", "Share…", "Reveal in Finder", "—",
-                "Tags ›", "—", "Move to Trash", "—", "New Folder", "New File"
+                "Open",
+                "Open With ›",
+                "—",
+                "Copy",
+                "Copy Path",
+                "—",
+                "Rename",
+                "Duplicate",
+                "Make Alias",
+                "Make Symlink",
+                "Compress",
+                "Share…",
+                "Reveal in Finder",
+                "—",
+                "Tags ›",
+                "—",
+                "Move to Trash",
+                "—",
+                "New Folder",
+                "New File"
             ]
         );
     }
@@ -400,7 +454,10 @@ mod tests {
             "Move to “Projects”",
             "Move 3 Items to Trash",
         ] {
-            assert!(l.contains(&expected.to_string()), "missing {expected}: {l:?}");
+            assert!(
+                l.contains(&expected.to_string()),
+                "missing {expected}: {l:?}"
+            );
         }
         assert!(!l.contains(&"Rename".to_string()));
         assert!(!l.contains(&"Open With ›".to_string()));
@@ -425,6 +482,7 @@ mod tests {
         let mut f = facts(&["/d/folder"]);
         f.single_folder = true;
         f.pasteboard_files = 1;
-        assert!(labels(&item_menu(&f, MenuExtras::default())).contains(&"Paste 1 Item Into Folder".to_string()));
+        assert!(labels(&item_menu(&f, MenuExtras::default()))
+            .contains(&"Paste 1 Item Into Folder".to_string()));
     }
 }

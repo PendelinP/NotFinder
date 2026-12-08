@@ -91,7 +91,10 @@ mod tests {
         );
         assert_eq!(duplicate_label(&["Photos".into()]), "Duplicating “Photos”");
         assert_eq!(clipboard_notice(true, 2), "Cut 2 items — paste to move");
-        assert_eq!(trash_notice(&["a".into(), "b".into()]), "Moved 2 items to the Trash");
+        assert_eq!(
+            trash_notice(&["a".into(), "b".into()]),
+            "Moved 2 items to the Trash"
+        );
         assert_eq!(copy_path_notice(1), "Copied path");
     }
 

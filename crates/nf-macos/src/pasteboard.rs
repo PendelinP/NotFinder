@@ -56,9 +56,13 @@ pub fn read_files() -> Vec<PathBuf> {
         let yes = NSNumber::new_bool(true);
         let value: &AnyObject = &yes;
         // SAFETY: the key constant is valid; the option takes an NSNumber.
-        let options = NSDictionary::from_slices(&[unsafe { NSPasteboardURLReadingFileURLsOnlyKey }], &[value]);
+        let options = NSDictionary::from_slices(
+            &[unsafe { NSPasteboardURLReadingFileURLsOnlyKey }],
+            &[value],
+        );
         // SAFETY: asking for NSURL objects with a valid options dictionary.
-        let Some(objects) = (unsafe { pasteboard.readObjectsForClasses_options(&classes, Some(&options)) })
+        let Some(objects) =
+            (unsafe { pasteboard.readObjectsForClasses_options(&classes, Some(&options)) })
         else {
             return Vec::new();
         };
@@ -88,7 +92,10 @@ mod tests {
 
     #[test]
     fn trailing_slashes() {
-        assert_eq!(trim_trailing_slashes(Path::new("/a/b/")), PathBuf::from("/a/b"));
+        assert_eq!(
+            trim_trailing_slashes(Path::new("/a/b/")),
+            PathBuf::from("/a/b")
+        );
         assert_eq!(trim_trailing_slashes(Path::new("/")), PathBuf::from("/"));
     }
 }

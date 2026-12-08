@@ -40,7 +40,12 @@ impl Focusable for ConflictDialog {
 
 /// Record `answer` for the current question (and with "Apply to all" for
 /// every remaining one). Returns true when all are answered. Pure.
-pub fn record_answer(answers: &mut Vec<Answer>, total: usize, answer: Answer, apply_all: bool) -> bool {
+pub fn record_answer(
+    answers: &mut Vec<Answer>,
+    total: usize,
+    answer: Answer,
+    apply_all: bool,
+) -> bool {
     if apply_all {
         answers.resize(total, answer);
     } else if answers.len() < total {
@@ -65,7 +70,12 @@ impl ConflictDialog {
     }
 
     fn answer(&mut self, answer: Answer, window: &mut Window, cx: &mut Context<Self>) {
-        if record_answer(&mut self.answers, self.questions.len(), answer, self.apply_all) {
+        if record_answer(
+            &mut self.answers,
+            self.questions.len(),
+            answer,
+            self.apply_all,
+        ) {
             cx.emit(DismissEvent);
             if let Some(on_answered) = self.on_answered.take() {
                 on_answered(std::mem::take(&mut self.answers), window, cx);
@@ -85,7 +95,10 @@ impl ConflictDialog {
 impl Render for ConflictDialog {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme().clone();
-        let current = self.answers.len().min(self.questions.len().saturating_sub(1));
+        let current = self
+            .answers
+            .len()
+            .min(self.questions.len().saturating_sub(1));
         let remaining = self.questions.len() - current;
         let Some(question) = self.questions.get(current) else {
             return div().into_any_element();
@@ -108,7 +121,9 @@ impl Render for ConflictDialog {
                         .rounded(px(3.))
                         .border_1()
                         .border_color(theme.border_strong)
-                        .when(apply_all, |d| d.bg(theme.accent).text_color(theme.on_accent))
+                        .when(apply_all, |d| {
+                            d.bg(theme.accent).text_color(theme.on_accent)
+                        })
                         .text_size(px(10.))
                         .child(if apply_all { "✓" } else { "" }),
                 )
@@ -120,9 +135,10 @@ impl Render for ConflictDialog {
         });
         let answer = |kind: Answer| {
             cx.listener(
-                move |this: &mut Self, _: &gpui::ClickEvent, window: &mut Window, cx: &mut Context<Self>| {
-                    this.answer(kind, window, cx)
-                },
+                move |this: &mut Self,
+                      _: &gpui::ClickEvent,
+                      window: &mut Window,
+                      cx: &mut Context<Self>| { this.answer(kind, window, cx) },
             )
         };
         div()
@@ -161,8 +177,14 @@ impl Render for ConflictDialog {
                                     .on_click(answer(Answer::KeepBoth)),
                             )
                             .child(
-                                button("conflict-replace", "Replace", ButtonKind::Primary, true, cx)
-                                    .on_click(answer(Answer::Replace)),
+                                button(
+                                    "conflict-replace",
+                                    "Replace",
+                                    ButtonKind::Primary,
+                                    true,
+                                    cx,
+                                )
+                                .on_click(answer(Answer::Replace)),
                             ),
                     ),
             )
@@ -183,6 +205,14 @@ mod tests {
         assert_eq!(answers, [Answer::Replace, Answer::Skip, Answer::KeepBoth]);
         let mut all = vec![Answer::Skip];
         assert!(record_answer(&mut all, 4, Answer::KeepBoth, true));
-        assert_eq!(all, [Answer::Skip, Answer::KeepBoth, Answer::KeepBoth, Answer::KeepBoth]);
+        assert_eq!(
+            all,
+            [
+                Answer::Skip,
+                Answer::KeepBoth,
+                Answer::KeepBoth,
+                Answer::KeepBoth
+            ]
+        );
     }
 }

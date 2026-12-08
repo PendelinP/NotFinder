@@ -66,7 +66,12 @@ impl Ops {
 
     /// Whether a paste of `sources` should move them (they are the pending
     /// cut). Clears the cut either way once a paste consumed it.
-    pub fn take_cut_for(&mut self, sources: &[PathBuf], change_count: isize, cx: &mut Context<Self>) -> bool {
+    pub fn take_cut_for(
+        &mut self,
+        sources: &[PathBuf],
+        change_count: isize,
+        cx: &mut Context<Self>,
+    ) -> bool {
         let Some(cut) = self.cut.take() else {
             return false;
         };
@@ -80,4 +85,3 @@ impl Ops {
         cut.change_count == change_count && a == b
     }
 }
-

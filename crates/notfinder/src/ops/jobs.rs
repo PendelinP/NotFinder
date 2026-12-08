@@ -30,7 +30,11 @@ pub struct Job {
 }
 
 impl Ops {
-    fn start_job(&mut self, label: SharedString, cx: &mut Context<Self>) -> (u64, Arc<Progress>, CancelToken) {
+    fn start_job(
+        &mut self,
+        label: SharedString,
+        cx: &mut Context<Self>,
+    ) -> (u64, Arc<Progress>, CancelToken) {
         self.next_job += 1;
         let job = Job {
             id: self.next_job,
@@ -175,16 +179,13 @@ impl Render for JobsPanel {
                                     .w(relative(snapshot.fraction())),
                             ),
                     )
-                    .child(
-                        div()
-                            .text_size(px(11.))
-                            .text_color(theme.text_muted)
-                            .child(if cancelling {
-                                "Cancelling…".to_string()
-                            } else {
-                                messages::progress_detail(&snapshot)
-                            }),
-                    )
+                    .child(div().text_size(px(11.)).text_color(theme.text_muted).child(
+                        if cancelling {
+                            "Cancelling…".to_string()
+                        } else {
+                            messages::progress_detail(&snapshot)
+                        },
+                    ))
             })
             .collect();
         if rows.is_empty() {

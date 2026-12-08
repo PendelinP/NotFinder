@@ -117,7 +117,12 @@ impl Listing {
             .flatten()
     }
 
-    fn body_drag_move(&mut self, event: &DragMoveEvent<ExternalPaths>, window: &mut Window, cx: &mut Context<Self>) {
+    fn body_drag_move(
+        &mut self,
+        event: &DragMoveEvent<ExternalPaths>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if let Some(view) = crate::ops::ns_view(window) {
             // SAFETY: the window's own content view, on the main thread.
             unsafe { nf_macos::drag::install_drop_badge_hook(view) };
@@ -155,7 +160,13 @@ impl Listing {
         self.update_badge(&paths, dest);
     }
 
-    fn drop_paths(&mut self, row: Option<DropRow>, paths: &ExternalPaths, window: &mut Window, cx: &mut Context<Self>) {
+    fn drop_paths(
+        &mut self,
+        row: Option<DropRow>,
+        paths: &ExternalPaths,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.file_ops.drag.over_body = false;
         self.file_ops.drag.over_row = None;
         cx.notify();
@@ -178,7 +189,12 @@ impl Listing {
         );
     }
 
-    fn body_mouse_move(&mut self, event: &MouseMoveEvent, window: &mut Window, cx: &mut Context<Self>) {
+    fn body_mouse_move(
+        &mut self,
+        event: &MouseMoveEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some((ix, start)) = self.file_ops.drag.press else {
             return;
         };
@@ -210,7 +226,10 @@ impl Listing {
             return; // A row being renamed can't be dragged.
         }
         let paths: Vec<PathBuf> = if self.selection.is_selected(ix) {
-            self.selected_entries().iter().map(|e| e.path.clone()).collect()
+            self.selected_entries()
+                .iter()
+                .map(|e| e.path.clone())
+                .collect()
         } else {
             vec![entry.path.clone()]
         };
@@ -276,9 +295,9 @@ impl Listing {
         let highlight = self.drop_row(cx) == Some(DropRow::Parent);
         let theme = cx.theme();
         cell.when(highlight, |d| d.bg(theme.row_selected).rounded(px(4.)))
-            .on_drag_move::<ExternalPaths>(cx.listener(|this, event, _, cx| {
-                this.row_drag_move(DropRow::Parent, event, cx)
-            }))
+            .on_drag_move::<ExternalPaths>(
+                cx.listener(|this, event, _, cx| this.row_drag_move(DropRow::Parent, event, cx)),
+            )
             .on_drop::<ExternalPaths>(cx.listener(|this, paths, window, cx| {
                 this.drop_paths(Some(DropRow::Parent), paths, window, cx)
             }))
@@ -287,7 +306,11 @@ impl Listing {
     /// Hook the pane body: drags start here once the pointer moved far
     /// enough, and drops anywhere else land in the pane's folder (the
     /// whole body is tinted while a drag is over it).
-    pub(super) fn file_drop_body(&self, body: Stateful<Div>, cx: &mut Context<Self>) -> Stateful<Div> {
+    pub(super) fn file_drop_body(
+        &self,
+        body: Stateful<Div>,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
         let tinted = cx.has_active_drag()
             && self.file_ops.drag.over_body
             && self.file_ops.drag.over_row.is_none()
@@ -300,8 +323,8 @@ impl Listing {
                 cx.listener(|this, _, _, _| this.file_ops.drag.press = None),
             )
             .on_drag_move::<ExternalPaths>(cx.listener(Self::body_drag_move))
-            .on_drop::<ExternalPaths>(cx.listener(|this, paths, window, cx| {
-                this.drop_paths(None, paths, window, cx)
-            }))
+            .on_drop::<ExternalPaths>(
+                cx.listener(|this, paths, window, cx| this.drop_paths(None, paths, window, cx)),
+            )
     }
 }

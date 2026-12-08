@@ -13,7 +13,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use objc2::rc::{autoreleasepool, Retained};
 use objc2::runtime::{AnyObject, Imp, ProtocolObject, Sel};
-use objc2::{define_class, msg_send, sel, AllocAnyThread, DefinedClass, MainThreadMarker, MainThreadOnly};
+use objc2::{
+    define_class, msg_send, sel, AllocAnyThread, DefinedClass, MainThreadMarker, MainThreadOnly,
+};
 use objc2_app_kit::{
     NSApplication, NSDragOperation, NSDraggingContext, NSDraggingItem, NSDraggingSession,
     NSDraggingSource, NSEvent, NSEventModifierFlags, NSEventType, NSView, NSWorkspace,
@@ -62,7 +64,12 @@ define_class!(
         }
 
         #[unsafe(method(draggingSession:endedAtPoint:operation:))]
-        fn ended(&self, _session: &NSDraggingSession, _point: NSPoint, _operation: NSDragOperation) {
+        fn ended(
+            &self,
+            _session: &NSDraggingSession,
+            _point: NSPoint,
+            _operation: NSDragOperation,
+        ) {
             release_mouse(self.ivars().view.get() as *mut c_void);
             if let Some(on_end) = self.ivars().on_end.borrow_mut().take() {
                 on_end();
@@ -151,7 +158,8 @@ pub unsafe fn begin_file_drag(
             .enumerate()
             .map(|(i, path)| {
                 let writer = ProtocolObject::from_retained(file_url(path));
-                let item = NSDraggingItem::initWithPasteboardWriter(NSDraggingItem::alloc(), &writer);
+                let item =
+                    NSDraggingItem::initWithPasteboardWriter(NSDraggingItem::alloc(), &writer);
                 let icon = workspace.iconForFile(&NSString::from_str(&path.to_string_lossy()));
                 let offset = (i.min(8)) as f64 * STACK_OFFSET;
                 let frame = NSRect::new(
@@ -228,7 +236,12 @@ pub fn set_drop_badge(badge: DropBadge) {
 
 type DragHandler = unsafe extern "C-unwind" fn(*mut AnyObject, Sel, *mut AnyObject) -> usize;
 
-unsafe fn call_original(slot: &AtomicUsize, this: *mut AnyObject, sel: Sel, info: *mut AnyObject) -> usize {
+unsafe fn call_original(
+    slot: &AtomicUsize,
+    this: *mut AnyObject,
+    sel: Sel,
+    info: *mut AnyObject,
+) -> usize {
     let raw = slot.load(Ordering::Relaxed);
     if raw == 0 {
         return NSDragOperation::Copy.0;
@@ -239,7 +252,11 @@ unsafe fn call_original(slot: &AtomicUsize, this: *mut AnyObject, sel: Sel, info
     unsafe { original(this, sel, info) }
 }
 
-unsafe extern "C-unwind" fn badge_entered(this: *mut AnyObject, sel: Sel, info: *mut AnyObject) -> usize {
+unsafe extern "C-unwind" fn badge_entered(
+    this: *mut AnyObject,
+    sel: Sel,
+    info: *mut AnyObject,
+) -> usize {
     let op = unsafe { call_original(&ORIGINAL_ENTERED, this, sel, info) };
     if op == 0 {
         0
@@ -248,7 +265,11 @@ unsafe extern "C-unwind" fn badge_entered(this: *mut AnyObject, sel: Sel, info: 
     }
 }
 
-unsafe extern "C-unwind" fn badge_updated(this: *mut AnyObject, sel: Sel, info: *mut AnyObject) -> usize {
+unsafe extern "C-unwind" fn badge_updated(
+    this: *mut AnyObject,
+    sel: Sel,
+    info: *mut AnyObject,
+) -> usize {
     let op = unsafe { call_original(&ORIGINAL_UPDATED, this, sel, info) };
     if op == 0 {
         0

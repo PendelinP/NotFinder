@@ -5,8 +5,8 @@
 use std::path::PathBuf;
 
 use gpui::{
-    div, prelude::*, px, App, AppContext, Context, DismissEvent, Entity, EventEmitter,
-    FocusHandle, Focusable, IntoElement, KeyDownEvent, Render, SharedString, Subscription, Window,
+    div, prelude::*, px, App, AppContext, Context, DismissEvent, Entity, EventEmitter, FocusHandle,
+    Focusable, IntoElement, KeyDownEvent, Render, SharedString, Subscription, Window,
 };
 use nf_core::ops::batch::{is_valid, plan, BatchItem, BatchMode, BatchRow};
 
@@ -241,7 +241,9 @@ impl Render for BatchRenameDialog {
                         .py(px(2.))
                         .rounded(px(5.))
                         .cursor_pointer()
-                        .when(before == value, |d| d.bg(theme.accent).text_color(theme.on_accent))
+                        .when(before == value, |d| {
+                            d.bg(theme.accent).text_color(theme.on_accent)
+                        })
                         .child(label)
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.before = value;
@@ -288,9 +290,23 @@ impl Render for BatchRenameDialog {
                     .flex()
                     .flex_row()
                     .gap(px(6.))
-                    .child(div().flex_1().min_w_0().truncate().text_color(theme.text_muted).child(row.old.clone()))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .text_color(theme.text_muted)
+                            .child(row.old.clone()),
+                    )
                     .child("→")
-                    .child(div().flex_1().min_w_0().truncate().text_color(color).child(new))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .text_color(color)
+                            .child(new),
+                    )
             }))
             .when(self.rows.len() > PREVIEW_ROWS, |d| {
                 d.child(
@@ -310,7 +326,10 @@ impl Render for BatchRenameDialog {
                     .child(tabs)
                     .child(fields)
                     .child(preview)
-                    .child(note("Extensions are kept. Return renames, Esc cancels.", cx))
+                    .child(note(
+                        "Extensions are kept. Return renames, Esc cancels.",
+                        cx,
+                    ))
                     .child(
                         button_row()
                             .child(

@@ -9,7 +9,7 @@ use gpui::{prelude::*, App, AppContext, Context, Div, Stateful, Window};
 use nf_core::ops::create::{self, NewKind};
 use nf_core::ops::journal::{items, new_label, rename_label, trash_label};
 use nf_core::ops::undo::Direction;
-use nf_core::ops::{naming, sys, Mode, Record, Step};
+use nf_core::ops::{sys, Mode, Record, Step};
 
 use super::overlays::Placement;
 use super::Workspace;
@@ -29,7 +29,9 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
             let targets = ws.targets(cx);
             ws.put_on_pasteboard(targets, true, cx)
         }))
-        .on_action(cx.listener(|ws, _: &fa::PasteFiles, window, cx| ws.paste(None, false, window, cx)))
+        .on_action(
+            cx.listener(|ws, _: &fa::PasteFiles, window, cx| ws.paste(None, false, window, cx)),
+        )
         .on_action(cx.listener(|ws, _: &fa::MovePastedFilesHere, window, cx| {
             ws.paste(None, true, window, cx)
         }))
@@ -90,8 +92,15 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
                 .and_then(|l| l.read(cx).selection().focused());
             let size = window.viewport_size();
             let at = window.mouse_position();
-            let inside = at.x > gpui::px(0.) && at.y > gpui::px(0.) && at.x < size.width && at.y < size.height;
-            let at = if inside { at } else { gpui::point(gpui::px(260.), gpui::px(160.)) };
+            let inside = at.x > gpui::px(0.)
+                && at.y > gpui::px(0.)
+                && at.x < size.width
+                && at.y < size.height;
+            let at = if inside {
+                at
+            } else {
+                gpui::point(gpui::px(260.), gpui::px(160.))
+            };
             ws.show_file_menu(&pane, at, item, window, cx)
         }))
         .on_action(cx.listener(|ws, action: &FileCommand, window, cx| {
@@ -229,7 +238,12 @@ impl Workspace {
             let Some(listing) = pane.read(cx).active_listing(cx) else {
                 continue;
             };
-            let Some(folder) = listing.read(cx).location().local_path().map(Path::to_path_buf) else {
+            let Some(folder) = listing
+                .read(cx)
+                .location()
+                .local_path()
+                .map(Path::to_path_buf)
+            else {
                 continue;
             };
             let names: Vec<String> = placed
@@ -291,7 +305,11 @@ impl Workspace {
                     let record = Record::new(new_label(std::slice::from_ref(&name))).created(&path);
                     Ok((name, record))
                 }
-                Err(e) => Err(create::explain_failure(kind, &create::folder_facts(&dir, &display), &e)),
+                Err(e) => Err(create::explain_failure(
+                    kind,
+                    &create::folder_facts(&dir, &display),
+                    &e,
+                )),
             }
         });
         cx.spawn(async move |_, cx| {
@@ -368,7 +386,8 @@ impl Workspace {
             move |_, _| nf_core::ops::rename::rename_batch(&renames),
             move |outcome, cx| {
                 let mut record = Record::new(rename_label(&names));
-                let placed: Vec<PathBuf> = outcome.renamed.iter().map(|(_, to)| to.clone()).collect();
+                let placed: Vec<PathBuf> =
+                    outcome.renamed.iter().map(|(_, to)| to.clone()).collect();
                 for (from, to) in outcome.renamed {
                     record.steps.push(Step::Renamed { from, to });
                 }
@@ -384,113 +403,6 @@ impl Workspace {
                 })
                 .ok();
             },
-        );
-    }
-
-    /// Run a background step that creates items, record them for undo,
-    /// report failures, select what was made.
-    fn create_items(
-        &mut self,
-        label: String,
-        work: impl FnOnce() -> (Vec<PathBuf>, Vec<String>) + Send + 'static,
-        cx: &mut Context<Self>,
-    ) {
-        let ws = cx.entity().downgrade();
-        run_job(
-            cx,
-            label,
-            move |_, _| {
-                let (made, problems) = work();
-                let names: Vec<String> = made.iter().map(|p| nf_core::entry::display_name(p)).collect();
-                let mut record = Record::new(new_label(&names));
-                for path in &made {
-                    record = record.created(path);
-                }
-                (made, problems, record)
-            },
-            move |(made, problems, record), cx| {
-                history::record(cx, record);
-                if let Some(text) = messages::problems_text(&problems) {
-                    crate::notices::show_error(cx, text);
-                }
-                ws.update(cx, |ws, cx| {
-                    ws.select_in_panes(&made, cx);
-                    ws.refresh_panes(cx);
-                })
-                .ok();
-            },
-        );
-    }
-
-    fn make_alias(&mut self, target: PathBuf, cx: &mut Context<Self>) {
-        let name = nf_core::entry::display_name(&target);
-        self.create_items(
-            format!("Making an alias of “{name}”"),
-            move || match alias_beside(&target) {
-                Ok(path) => (vec![path], Vec::new()),
-                Err(e) => (Vec::new(), vec![format!("Couldn't make an alias of “{name}”: {e}")]),
-            },
-            cx,
-        );
-    }
-
-    fn make_symlinks(&mut self, targets: Vec<PathBuf>, cx: &mut Context<Self>) {
-        if targets.is_empty() {
-            return;
-        }
-        let other = self.other_pane_folder(cx);
-        self.create_items(
-            format!("Making {}", if targets.len() == 1 { "a symlink".to_string() } else { format!("{} symlinks", targets.len()) }),
-            move || {
-                let (mut made, mut problems) = (Vec::new(), Vec::new());
-                for target in &targets {
-                    let result = match &other {
-                        Some(dir) => create::symlink_into(target, dir),
-                        None => create::symlink_beside(target),
-                    };
-                    match result {
-                        Ok(path) => made.push(path),
-                        Err(e) => problems.push(format!(
-                            "Couldn't create a symlink to “{}”: {}",
-                            nf_core::entry::display_name(target),
-                            sys::reason(&e)
-                        )),
-                    }
-                }
-                (made, problems)
-            },
-            cx,
-        );
-    }
-
-    fn compress(&mut self, targets: Vec<PathBuf>, cx: &mut Context<Self>) {
-        let Some(first) = targets.first() else {
-            return;
-        };
-        let what = if targets.len() == 1 {
-            format!("“{}”", nf_core::entry::display_name(first))
-        } else {
-            items(targets.len())
-        };
-        self.create_items(
-            format!("Compressing {what}"),
-            move || match nf_core::ops::archive::compress(&targets) {
-                Ok(path) => (vec![path], Vec::new()),
-                Err(e) => (Vec::new(), vec![format!("Couldn't compress {what}: {e}")]),
-            },
-            cx,
-        );
-    }
-
-    fn extract(&mut self, archive: PathBuf, cx: &mut Context<Self>) {
-        let name = nf_core::entry::display_name(&archive);
-        self.create_items(
-            format!("Extracting “{name}”"),
-            move || match nf_core::ops::archive::extract(&archive) {
-                Ok(path) => (vec![path], Vec::new()),
-                Err(e) => (Vec::new(), vec![format!("Couldn't extract “{name}”: {e}")]),
-            },
-            cx,
         );
     }
 
@@ -560,12 +472,20 @@ impl Workspace {
         );
     }
 
-    fn confirm_delete(&mut self, targets: Vec<PathBuf>, window: &mut Window, cx: &mut Context<Self>) {
+    fn confirm_delete(
+        &mut self,
+        targets: Vec<PathBuf>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if targets.is_empty() {
             return;
         }
         let title = match targets.as_slice() {
-            [one] => format!("Delete “{}” immediately?", nf_core::entry::display_name(one)),
+            [one] => format!(
+                "Delete “{}” immediately?",
+                nf_core::entry::display_name(one)
+            ),
             _ => format!("Delete {} immediately?", items(targets.len())),
         };
         let ws = cx.entity().downgrade();
@@ -639,9 +559,12 @@ impl Workspace {
                 }
             }
             Command::Share => {
-                let at = action
-                    .anchor
-                    .unwrap_or_else(|| (f32::from(window.mouse_position().x), f32::from(window.mouse_position().y)));
+                let at = action.anchor.unwrap_or_else(|| {
+                    (
+                        f32::from(window.mouse_position().x),
+                        f32::from(window.mouse_position().y),
+                    )
+                });
                 share(&targets, at, window)
             }
             Command::BatchRename => self.batch_rename(targets, window, cx),
@@ -661,14 +584,21 @@ impl Workspace {
                 let task = cx.background_executor().spawn(async move {
                     targets
                         .iter()
-                        .filter_map(|p| nf_macos::files::set_label(p, label).err().map(|e| sys::reason(&e)))
+                        .filter_map(|p| {
+                            nf_macos::files::set_label(p, label)
+                                .err()
+                                .map(|e| sys::reason(&e))
+                        })
                         .collect::<Vec<_>>()
                 });
                 cx.spawn(async move |_, cx| {
                     let errors = task.await;
                     cx.update(|cx| {
                         if let Some(first) = errors.first() {
-                            crate::notices::show_error(cx, format!("Couldn't change the tag: {first}"));
+                            crate::notices::show_error(
+                                cx,
+                                format!("Couldn't change the tag: {first}"),
+                            );
                         }
                         ws.update(cx, |ws, cx| ws.refresh_panes(cx)).ok();
                     })
@@ -694,15 +624,22 @@ impl Workspace {
     /// Open from the context menu: one folder navigates; otherwise files
     /// open in their apps and folders open as new tabs (spec 22).
     fn open_targets(&mut self, targets: Vec<PathBuf>, window: &mut Window, cx: &mut Context<Self>) {
-        let is_folder = |p: &PathBuf| p.is_dir() && !nf_core::kind::is_package_extension(&nf_core::entry::extension_of(&folder_display(p)).unwrap_or_default());
+        let is_folder = |p: &PathBuf| {
+            p.is_dir()
+                && !nf_core::kind::is_package_extension(
+                    &nf_core::entry::extension_of(&folder_display(p)).unwrap_or_default(),
+                )
+        };
         if let [only] = targets.as_slice() {
             if is_folder(only) {
                 let location = TabLocation::Local(only.clone());
-                self.active_tab(cx).update(cx, |tab, cx| tab.navigate(location, None, cx));
+                self.active_tab(cx)
+                    .update(cx, |tab, cx| tab.navigate(location, None, cx));
                 return;
             }
         }
-        let (folders, files): (Vec<PathBuf>, Vec<PathBuf>) = targets.into_iter().partition(is_folder);
+        let (folders, files): (Vec<PathBuf>, Vec<PathBuf>) =
+            targets.into_iter().partition(is_folder);
         if !files.is_empty() {
             open_files(files, cx);
         }
@@ -718,21 +655,4 @@ impl Workspace {
 
 fn folder_display(path: &Path) -> String {
     nf_core::entry::display_name(path)
-}
-
-/// A Finder alias beside `target`, named "<name> alias" (numbered if
-/// taken), written under a staging name and published exclusively.
-fn alias_beside(target: &Path) -> Result<PathBuf, String> {
-    let dir = target.parent().ok_or("no parent folder")?;
-    let name = nf_core::entry::display_name(target);
-    let staging = dir.join(naming::staging_name(&format!("{name} alias")));
-    nf_macos::files::write_alias(target, &staging).map_err(|e| sys::reason(&e))?;
-    let published = create::first_free(naming::suffixed_candidates(&name, "alias"), |candidate| {
-        let to = dir.join(candidate);
-        sys::rename_excl_any(&staging, &to).map(|()| to)
-    });
-    if published.is_err() {
-        let _ = sys::remove_tree(&staging);
-    }
-    published.map_err(|e| sys::reason(&e))
 }

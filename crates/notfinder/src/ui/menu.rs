@@ -52,8 +52,10 @@ pub struct ContextMenu {
     in_sub: bool,
     /// A pending flyout switch (target row) after the grace period.
     switch: Option<(usize, Task<()>)>,
-    on_dismiss: Option<Box<dyn FnOnce(&mut App)>>,
+    on_dismiss: Option<OnDismiss>,
 }
+
+type OnDismiss = Box<dyn FnOnce(&mut App)>;
 
 impl EventEmitter<DismissEvent> for ContextMenu {}
 
@@ -211,10 +213,17 @@ impl ContextMenu {
         }
     }
 
-    fn choose(&mut self, item_action: Box<dyn gpui::Action>, window: &mut Window, cx: &mut Context<Self>) {
+    fn choose(
+        &mut self,
+        item_action: Box<dyn gpui::Action>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.dismiss(cx);
         // After the menu is gone and focus is back where it was.
-        window.defer(cx, move |window, cx| window.dispatch_action(item_action, cx));
+        window.defer(cx, move |window, cx| {
+            window.dispatch_action(item_action, cx)
+        });
     }
 
     fn hover_root(&mut self, ix: usize, cx: &mut Context<Self>) {
@@ -228,26 +237,25 @@ impl ContextMenu {
             None if is_sub => self.open(ix),
             None => {}
             Some(open) if open == ix => self.switch = None,
-            Some(_) => {
-                if self.switch.as_ref().map(|(to, _)| *to) != Some(ix) {
-                    let task = cx.spawn(async move |this, cx| {
-                        cx.background_executor().timer(SWITCH_GRACE).await;
-                        this.update(cx, |this, cx| {
-                            if this.root_hover == Some(ix) && !this.in_sub {
-                                this.switch = None;
-                                if is_sub {
-                                    this.open(ix);
-                                } else {
-                                    this.open_sub = None;
-                                }
-                                cx.notify();
+            Some(_) if self.switch.as_ref().map(|(to, _)| *to) != Some(ix) => {
+                let task = cx.spawn(async move |this, cx| {
+                    cx.background_executor().timer(SWITCH_GRACE).await;
+                    this.update(cx, |this, cx| {
+                        if this.root_hover == Some(ix) && !this.in_sub {
+                            this.switch = None;
+                            if is_sub {
+                                this.open(ix);
+                            } else {
+                                this.open_sub = None;
                             }
-                        })
-                        .ok();
-                    });
-                    self.switch = Some((ix, task));
-                }
+                            cx.notify();
+                        }
+                    })
+                    .ok();
+                });
+                self.switch = Some((ix, task));
             }
+            Some(_) => {}
         }
         cx.notify();
     }
@@ -428,11 +436,18 @@ impl ContextMenu {
         ix: usize,
         entry: &MenuEntry,
         highlighted: bool,
-        look: &Look,
         window: &Window,
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
-        let id = (if level == Level::Root { "menu-root" } else { "menu-sub" }, ix);
+        let look = Look::new(cx);
+        let id = (
+            if level == Level::Root {
+                "menu-root"
+            } else {
+                "menu-sub"
+            },
+            ix,
+        );
         match entry {
             MenuEntry::Separator => div()
                 .h(px(SEPARATOR_HEIGHT))
@@ -461,9 +476,15 @@ impl ContextMenu {
                         item.icon.clone(),
                         hint_for(item, window),
                     ),
-                    MenuEntry::Submenu { label, .. } => {
-                        (label.clone(), true, false, false, None, None, Some("›".into()))
-                    }
+                    MenuEntry::Submenu { label, .. } => (
+                        label.clone(),
+                        true,
+                        false,
+                        false,
+                        None,
+                        None,
+                        Some("›".into()),
+                    ),
                     _ => unreachable!(),
                 };
                 let text_color = if !enabled {
@@ -533,10 +554,10 @@ impl ContextMenu {
         entries: &[MenuEntry],
         origin: (f32, f32),
         width: f32,
-        look: &Look,
         window: &Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
+        let look = Look::new(cx);
         let highlight = match level {
             Level::Root => self.root_hover,
             Level::Sub => self.sub_hover,
@@ -544,12 +565,14 @@ impl ContextMenu {
         let rows: Vec<_> = entries
             .iter()
             .enumerate()
-            .map(|(ix, entry)| {
-                self.render_row(level, ix, entry, highlight == Some(ix), look, window, cx)
-            })
+            .map(|(ix, entry)| self.render_row(level, ix, entry, highlight == Some(ix), window, cx))
             .collect();
         div()
-            .id(if level == Level::Root { "menu-panel" } else { "menu-flyout" })
+            .id(if level == Level::Root {
+                "menu-panel"
+            } else {
+                "menu-flyout"
+            })
             .absolute()
             .left(px(origin.0))
             .top(px(origin.1))
@@ -590,10 +613,10 @@ impl Render for ContextMenu {
             Some((flyout_origin(root, root_width, top, size, bounds), width))
         });
         let root_panel =
-            self.render_panel(Level::Root, &self.entries, root, root_width, &look, window, cx);
+            self.render_panel(Level::Root, &self.entries, root, root_width, window, cx);
         let flyout_panel = flyout.map(|(origin, width)| {
             let sub = self.sub_entries().unwrap_or(&[]);
-            self.render_panel(Level::Sub, sub, origin, width, &look, window, cx)
+            self.render_panel(Level::Sub, sub, origin, width, window, cx)
         });
         div()
             .id("context-menu")
@@ -603,12 +626,18 @@ impl Render for ContextMenu {
             .h(viewport.height)
             .relative()
             .text_color(look.text)
-            .on_mouse_down(MouseButton::Left, cx.listener(|this, _, _, cx| this.dismiss(cx)))
-            .on_mouse_down(MouseButton::Right, cx.listener(|this, _, _, cx| this.dismiss(cx)))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _, _, cx| this.dismiss(cx)),
+            )
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(|this, _, _, cx| this.dismiss(cx)),
+            )
             .on_key_down(cx.listener(Self::on_key_down))
-            .on_action(cx.listener(|this, _: &text_input::Submit, window, cx| {
-                this.on_submit(window, cx)
-            }))
+            .on_action(
+                cx.listener(|this, _: &text_input::Submit, window, cx| this.on_submit(window, cx)),
+            )
             .on_action(cx.listener(|this, _: &text_input::Cancel, _, cx| this.dismiss(cx)))
             .on_action(cx.listener(|this, _: &text_input::Right, _, cx| this.on_right(cx)))
             .on_action(cx.listener(|this, _: &text_input::Left, _, cx| this.on_left(cx)))
@@ -634,9 +663,18 @@ mod tests {
 
     #[test]
     fn panels_stay_inside_the_window() {
-        assert_eq!(clamp_origin((100., 100.), (200., 300.), (800., 600.)), (100., 100.));
-        assert_eq!(clamp_origin((700., 500.), (200., 300.), (800., 600.)), (592., 292.));
-        assert_eq!(clamp_origin((-5., -5.), (200., 300.), (800., 600.)), (8., 8.));
+        assert_eq!(
+            clamp_origin((100., 100.), (200., 300.), (800., 600.)),
+            (100., 100.)
+        );
+        assert_eq!(
+            clamp_origin((700., 500.), (200., 300.), (800., 600.)),
+            (592., 292.)
+        );
+        assert_eq!(
+            clamp_origin((-5., -5.), (200., 300.), (800., 600.)),
+            (8., 8.)
+        );
     }
 
     #[test]

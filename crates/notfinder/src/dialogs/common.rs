@@ -86,10 +86,5 @@ pub fn note(text: impl Into<SharedString>, cx: &App) -> Div {
 
 /// A right-aligned row of buttons.
 pub fn button_row() -> Div {
-    div()
-        .pt(px(6.))
-        .flex()
-        .flex_row()
-        .justify_end()
-        .gap(px(8.))
+    div().pt(px(6.)).flex().flex_row().justify_end().gap(px(8.))
 }
