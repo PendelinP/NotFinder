@@ -119,6 +119,23 @@ then blocks the first launch, so the release notes explain how to open the app
 secrets below switches the workflow to Developer ID signing with the hardened
 runtime and to notarization with a stapled ticket. Nothing else changes.
 
+### Quick setup
+
+Run this in a terminal and follow it:
+
+```sh
+./packaging/setup_signing.sh
+```
+
+It does steps 1 and 2 below for you, except the two that need your Apple
+account. It creates the key and the certificate request, opens the Apple pages
+and checks what you download, including the notary key with Apple. Then it
+stores all secrets with `gh` and offers to start a dry run. It never prints a
+secret, and it keeps a copy of the identity in your login keychain. If you stop
+halfway, run it again: it reuses its key.
+
+The manual steps follow.
+
 ### 1. Developer ID certificate (signing)
 
 1. Join the Apple Developer Program. In Xcode (Settings › Accounts › Manage
