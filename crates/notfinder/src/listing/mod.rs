@@ -30,6 +30,7 @@ mod scrollbar;
 pub mod selection;
 mod sizes;
 mod states;
+pub mod swipe;
 mod type_select;
 pub mod view_actions;
 mod view_keys;

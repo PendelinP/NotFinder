@@ -364,21 +364,14 @@ impl Listing {
             return;
         };
         let (tx, mut rx) = futures::channel::mpsc::unbounded::<()>();
+        // FSEvents, or 1 s polling for network and cloud folders (spec 17).
         let create = cx.background_executor().spawn(async move {
-            // FSEvents reports canonical paths; watch the folder under that name.
-            let canonical = std::fs::canonicalize(&path).unwrap_or(path);
-            nf_core::watch::DirWatcher::new(&canonical, move || {
+            nf_core::watch::FolderWatch::new(&path, move || {
                 let _ = tx.unbounded_send(());
             })
         });
         self.loader.watch_task = Some(cx.spawn(async move |this, cx| {
-            let _watcher = match create.await {
-                Ok(watcher) => watcher,
-                Err(e) => {
-                    log::debug!("can't watch folder: {e}");
-                    return;
-                }
-            };
+            let _watcher = create.await;
             while rx.next().await.is_some() {
                 // One batch per window, however many events arrive.
                 cx.background_executor().timer(EVENT_BATCH).await;

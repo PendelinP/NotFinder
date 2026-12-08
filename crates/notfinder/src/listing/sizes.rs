@@ -7,9 +7,11 @@
 //! * The walk uses `nf_core::dir_size` (hidden files included, symlinks not
 //!   followed, capped at 400,000 entries; a capped walk shows `--`).
 //! * Totals are cached app-wide for up to 4,096 folders together with the
-//!   folder's modification time. A total whose folder changed is dropped; a
-//!   total older than two minutes is still shown but recomputed in place
-//!   (changes deep inside a folder don't change its own date).
+//!   folder's modification time and the change epoch of
+//!   `nf_core::watch::changes`. A total is dropped when the folder's date
+//!   changed or a watched folder inside it changed since the walk started;
+//!   a total older than two minutes is still shown but recomputed in place
+//!   (unwatched changes deep inside don't change the folder's own date).
 //! * Known totals are written into the entries, so sorting by Size uses them.
 //! * Leaving the folder cancels the walks still running for it.
 
@@ -21,6 +23,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use gpui::{App, Context, Global, Task};
 use nf_core::dir_size::{dir_size, DirSize, DEFAULT_WALK_CAP};
+use nf_core::watch::changes;
 use nf_core::{Entry, SortKey};
 
 use super::Listing;
@@ -47,6 +50,8 @@ pub enum Lookup {
 
 struct Cached {
     modified: SystemTime,
+    /// Change epoch when the walk started.
+    epoch: u64,
     total: Option<u64>,
     computed: Instant,
     used: u64,
@@ -67,7 +72,7 @@ impl SizeCache {
         self.clock += 1;
         let clock = self.clock;
         match self.map.get_mut(path) {
-            Some(c) if c.modified == modified => {
+            Some(c) if c.modified == modified && !changes::changed_since(path, c.epoch) => {
                 c.used = clock;
                 if now.saturating_duration_since(c.computed) > STALE_AFTER {
                     Lookup::Stale(c.total)
@@ -87,6 +92,7 @@ impl SizeCache {
         &mut self,
         path: PathBuf,
         modified: SystemTime,
+        epoch: u64,
         total: Option<u64>,
         now: Instant,
     ) {
@@ -95,6 +101,7 @@ impl SizeCache {
             path,
             Cached {
                 modified,
+                epoch,
                 total,
                 computed: now,
                 used: self.clock,
@@ -132,6 +139,8 @@ fn cache(cx: &mut App) -> &mut SizeCache {
 struct Request {
     path: PathBuf,
     modified: SystemTime,
+    /// Change epoch when the walk was asked for.
+    epoch: u64,
     /// Index into the listing's entries when requested.
     index: usize,
 }
@@ -206,6 +215,7 @@ impl Listing {
         sizes.queue.push(Request {
             path,
             modified,
+            epoch: changes::epoch(),
             index,
         });
         self.pump_walks(cx);
@@ -259,6 +269,7 @@ impl Listing {
         cache(cx).insert(
             request.path.clone(),
             request.modified,
+            request.epoch,
             total,
             Instant::now(),
         );
@@ -350,7 +361,7 @@ mod tests {
         let now = Instant::now();
         let path = Path::new("/a/b");
         assert_eq!(cache.get(path, t(1), now), Lookup::Missing);
-        cache.insert(path.into(), t(1), Some(42), now);
+        cache.insert(path.into(), t(1), 0, Some(42), now);
         assert_eq!(cache.get(path, t(1), now), Lookup::Fresh(Some(42)));
         // The folder changed: the total is dropped.
         assert_eq!(cache.get(path, t(2), now), Lookup::Missing);
@@ -361,9 +372,30 @@ mod tests {
     fn old_totals_are_stale() {
         let mut cache = SizeCache::default();
         let then = Instant::now();
-        cache.insert("/x".into(), t(1), None, then);
+        cache.insert("/x".into(), t(1), 0, None, then);
         let later = then + STALE_AFTER + Duration::from_secs(1);
         assert_eq!(cache.get(Path::new("/x"), t(1), later), Lookup::Stale(None));
+    }
+
+    #[test]
+    fn a_watched_change_inside_drops_the_total() {
+        let mut cache = SizeCache::default();
+        let now = Instant::now();
+        let root = Path::new("/nf-size-epoch-test/a");
+        cache.insert(root.into(), t(1), changes::epoch(), Some(5), now);
+        cache.insert(
+            "/nf-size-epoch-test/other".into(),
+            t(1),
+            changes::epoch(),
+            Some(5),
+            now,
+        );
+        changes::note_change(Path::new("/nf-size-epoch-test/a/b/c"));
+        assert_eq!(cache.get(root, t(1), now), Lookup::Missing);
+        assert_eq!(
+            cache.get(Path::new("/nf-size-epoch-test/other"), t(1), now),
+            Lookup::Fresh(Some(5))
+        );
     }
 
     #[test]
@@ -371,7 +403,7 @@ mod tests {
         let mut cache = SizeCache::default();
         let now = Instant::now();
         for p in ["/a", "/a/b", "/a/b/c", "/a/other"] {
-            cache.insert(p.into(), t(1), Some(1), now);
+            cache.insert(p.into(), t(1), 0, Some(1), now);
         }
         cache.invalidate_with_ancestors(Path::new("/a/b"));
         assert_eq!(cache.get(Path::new("/a"), t(1), now), Lookup::Missing);
@@ -391,14 +423,14 @@ mod tests {
         let mut cache = SizeCache::default();
         let now = Instant::now();
         for i in 0..CACHE_CAPACITY {
-            cache.insert(PathBuf::from(format!("/f{i}")), t(1), Some(1), now);
+            cache.insert(PathBuf::from(format!("/f{i}")), t(1), 0, Some(1), now);
         }
         // Touch the first one so it survives.
         assert!(matches!(
             cache.get(Path::new("/f0"), t(1), now),
             Lookup::Fresh(_)
         ));
-        cache.insert("/new".into(), t(1), Some(1), now);
+        cache.insert("/new".into(), t(1), 0, Some(1), now);
         assert!(cache.len() <= CACHE_CAPACITY);
         assert!(matches!(
             cache.get(Path::new("/f0"), t(1), now),

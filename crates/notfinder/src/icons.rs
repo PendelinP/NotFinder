@@ -45,10 +45,33 @@ pub fn init(cx: &mut App) {
         (IconKey::Folder, Path::new("/usr")),
         (IconKey::Document, Path::new("/.notfinder-generic-document")),
     ] {
-        let slot = render(path, SMALL).map(Slot::Ready).unwrap_or(Slot::Failed);
+        let pack = crate::theme::icon_pack::current(cx);
+        let slot = pack_or_render(pack, &key, &cache.home, path, SMALL)
+            .map(Slot::Ready)
+            .unwrap_or(Slot::Failed);
         cache.slots.insert((key, SMALL), slot);
     }
     cx.set_global(cache);
+}
+
+/// Drop every cached icon and render them again (the icon pack changed).
+pub fn clear_cache(cx: &mut App) {
+    init(cx);
+    cx.refresh_windows();
+}
+
+/// The icon pack's image for `key` if it has one, else the macOS icon.
+fn pack_or_render(
+    pack: Option<PathBuf>,
+    key: &IconKey,
+    home: &Path,
+    path: &Path,
+    points: u32,
+) -> Option<Arc<RenderImage>> {
+    use crate::theme::icon_pack;
+    pack.and_then(|dir| icon_pack::image_for(&dir, key, home))
+        .and_then(|file| icon_pack::load(&file))
+        .or_else(|| render(path, points))
 }
 
 fn to_render_image(pixels: nf_macos::IconPixels) -> Option<Arc<RenderImage>> {
@@ -92,9 +115,14 @@ fn get(key: IconKey, path: &Path, points: u32, cx: &mut App) -> Option<Arc<Rende
         .slots
         .insert(slot_key.clone(), Slot::Loading);
     let path = path.to_path_buf();
+    let (pack, home) = (
+        crate::theme::icon_pack::current(cx),
+        cx.global::<IconCache>().home.clone(),
+    );
+    let pack_key = key.clone();
     let task = cx
         .background_executor()
-        .spawn(async move { render(&path, points) });
+        .spawn(async move { pack_or_render(pack, &pack_key, &home, &path, points) });
     cx.spawn(async move |cx| {
         let image = task.await;
         cx.update(|cx| {

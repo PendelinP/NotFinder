@@ -98,6 +98,47 @@ pub(super) fn fit_text(
     wrapper.truncate_line(text, gpui::px(width - 2.0), "…", &mut Vec::new())
 }
 
+/// The sync badge of a local item (spec 12 "Icons and badges", spec 23):
+/// a white ▾ on a blue disc for online-only files, amber while a download
+/// or eviction runs, ringed in the background colour, at the icon's
+/// bottom-right corner. `size` is the disc's diameter.
+pub(super) fn cloud_badge(
+    entry: &Entry,
+    is_local: bool,
+    size: f32,
+    theme: &crate::theme::Colors,
+    cx: &mut App,
+) -> Option<gpui::AnyElement> {
+    use crate::cloud::CloudBadge;
+    if !is_local {
+        return None;
+    }
+    let fill = match crate::cloud::badge(&entry.path, entry.is_dir, cx)? {
+        CloudBadge::OnlineOnly => gpui::rgb(0x0a84ff),
+        CloudBadge::Working => gpui::rgb(0xf5a623),
+    };
+    let ring = (size / 8.0).max(1.0);
+    Some(
+        gpui::div()
+            .absolute()
+            .right(gpui::px(-ring))
+            .bottom(gpui::px(-ring))
+            .size(gpui::px(size + 2.0 * ring))
+            .rounded_full()
+            .border(gpui::px(ring))
+            .border_color(theme.background)
+            .bg(fill)
+            .flex()
+            .items_center()
+            .justify_center()
+            .text_size(gpui::px(size * 0.75))
+            .line_height(gpui::px(size))
+            .text_color(gpui::white())
+            .child("▾")
+            .into_any_element(),
+    )
+}
+
 /// An invisible element that records the listing's size and asks for one
 /// more frame when it changed (views lay out from the measured width).
 pub(super) fn measure(size: Rc<Cell<Size<Pixels>>>) -> impl IntoElement {

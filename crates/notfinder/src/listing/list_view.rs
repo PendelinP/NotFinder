@@ -22,6 +22,8 @@ const ICON_SIZE: Pixels = px(16.);
 pub(super) const NAME_GAP: Pixels = px(8.);
 /// Font size of the rows.
 const TEXT_SIZE: f32 = 13.0;
+/// Diameter of the cloud badge on 16 px icons.
+const BADGE_SIZE: f32 = 11.0;
 /// Left padding inside the Kind, Date and Size cells.
 const CELL_GAP: Pixels = px(8.);
 
@@ -48,7 +50,7 @@ pub(super) fn render(
         _ => None,
     };
 
-    let rows = uniform_list(
+    let mut rows = uniform_list(
         "listing-rows",
         row_count,
         cx.processor(move |this: &mut Listing, range: Range<usize>, window, cx| {
@@ -58,6 +60,10 @@ pub(super) fn render(
     .with_horizontal_sizing_behavior(ListHorizontalSizingBehavior::Unconstrained)
     .track_scroll(this.scroll.clone())
     .size_full();
+    // The wheel alone never moves the columns sideways; sideways gestures
+    // go to `hscroll.rs` (overflowing columns) or the pane's swipe
+    // detector.
+    rows.style().restrict_scroll_to_axis = Some(true);
 
     let overflow = super::hscroll::overflow(this, &fitted);
     let body = div()
@@ -189,7 +195,14 @@ impl Listing {
         let row_hover = theme.row_hover;
         self.row_base(("listing-parent", row), fitted, theme)
             .hover(move |s| s.bg(row_hover))
-            .child(name_cell(icon, "..".into(), theme.file_name, fitted, cx))
+            .child(name_cell(
+                icon,
+                None,
+                "..".into(),
+                theme.file_name,
+                fitted,
+                cx,
+            ))
             .child(text_cell(Column::Kind, fitted, "Directory", cx).text_color(theme.text_muted))
             .child(cell(Column::DateModified, fitted))
             .child(cell(Column::Size, fitted))
@@ -219,6 +232,10 @@ impl Listing {
         let selected = self.selection.is_selected(ix);
         let hidden = entry.is_hidden;
         let icon = crate::icons::entry_icon(entry, is_local, cx);
+        let badge = super::views::cloud_badge(entry, is_local, BADGE_SIZE, theme, cx);
+        let Some(entry) = self.entry(ix) else {
+            return div().h(ROW_HEIGHT).into_any_element();
+        };
         let text_override = selected.then_some(theme.row_selected_text).flatten();
         let name_color = super::views::name_color(entry, selected, theme);
         let muted = text_override.unwrap_or(theme.text_muted);
@@ -243,7 +260,7 @@ impl Listing {
             .when(selected, |d| d.bg(selected_bg))
             .when(hidden, |d| d.opacity(0.6))
             .when(!selected, |d| d.hover(move |s| s.bg(row_hover)))
-            .child(name_cell(icon, name, name_color, fitted, cx))
+            .child(name_cell(icon, badge, name, name_color, fitted, cx))
             .children(
                 texts
                     .into_iter()
@@ -265,9 +282,11 @@ impl Listing {
     }
 }
 
-/// The Name cell: an 18 px icon slot with a 16 px icon, then the name.
+/// The Name cell: an 18 px icon slot with a 16 px icon (and its cloud
+/// badge), then the name.
 pub(super) fn name_cell(
     icon: Option<std::sync::Arc<gpui::RenderImage>>,
+    badge: Option<AnyElement>,
     name: SharedString,
     color: gpui::Hsla,
     fitted: &Fitted,
@@ -282,7 +301,13 @@ pub(super) fn name_cell(
         .items_center()
         .justify_center();
     let icon_slot = match icon {
-        Some(image) => icon_slot.child(img(image).size(ICON_SIZE)),
+        Some(image) => icon_slot.child(
+            div()
+                .relative()
+                .size(ICON_SIZE)
+                .child(img(image).size(ICON_SIZE))
+                .children(badge),
+        ),
         None => icon_slot,
     };
     cell(Column::Name, fitted)

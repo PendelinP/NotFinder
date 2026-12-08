@@ -100,6 +100,25 @@ pub fn volumes_from_items(volumes_dir: &Path, items: Vec<VolumesDirItem>) -> Vec
     all
 }
 
+/// Whether the file system at `path` is local (internal or external disk,
+/// disk image) rather than a network share, per `statfs`'s `MNT_LOCAL`.
+/// A mount point that can't be stat'd counts as not local (spec 40 F11).
+/// Blocks: call it off the UI thread.
+pub fn is_local_mount(path: &Path) -> bool {
+    crate::space::space_info(path).is_ok_and(|info| info.is_local)
+}
+
+/// Split a volume list into Devices (the boot volume and local mounts)
+/// and Servers (network shares), keeping the order (spec 40 F11).
+pub fn split_by_locality(
+    volumes: Vec<Volume>,
+    is_local: impl Fn(&Volume) -> bool,
+) -> (Vec<Volume>, Vec<Volume>) {
+    volumes
+        .into_iter()
+        .partition(|volume| volume.is_boot || is_local(volume))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -137,6 +156,28 @@ mod tests {
         let vols = volumes_from_items(Path::new("/Volumes"), vec![sim, item("USB", false)]);
         assert_eq!(vols.len(), 2);
         assert_eq!(vols[1].name, "USB");
+    }
+
+    #[test]
+    fn split_devices_and_servers() {
+        let vols = volumes_from_items(
+            Path::new("/Volumes"),
+            vec![
+                item("Share", false),
+                item("USB", false),
+                item("Backup", false),
+            ],
+        );
+        let (devices, servers) = split_by_locality(vols, |v| v.name != "Share");
+        let names = |list: &[Volume]| list.iter().map(|v| v.name.clone()).collect::<Vec<_>>();
+        assert_eq!(names(&devices), vec!["Macintosh HD", "Backup", "USB"]);
+        assert_eq!(names(&servers), vec!["Share"]);
+    }
+
+    #[test]
+    fn root_is_local_and_missing_is_not() {
+        assert!(is_local_mount(Path::new("/")));
+        assert!(!is_local_mount(Path::new("/Volumes/nf-does-not-exist")));
     }
 
     #[test]

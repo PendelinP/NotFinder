@@ -146,6 +146,10 @@ impl Listing {
         let selected = self.selection.is_selected(ix);
         let hidden = entry.is_hidden;
         let icon = crate::icons::entry_icon_at(entry, is_local, ICON_SIZE, cx);
+        let badge = super::views::cloud_badge(entry, is_local, 16.0, theme, cx);
+        let Some(entry) = self.entry(ix) else {
+            return div().into_any_element();
+        };
         let name_color = super::views::name_color(entry, selected, theme);
         let name: SharedString = super::views::fit_text(
             entry.name.clone(),
@@ -168,7 +172,13 @@ impl Listing {
             .items_center()
             .justify_center();
         let icon_slot = match icon {
-            Some(image) => icon_slot.child(img(image).size(px(ICON_SIZE as f32))),
+            Some(image) => icon_slot.child(
+                div()
+                    .relative()
+                    .size(px(ICON_SIZE as f32))
+                    .child(img(image).size(px(ICON_SIZE as f32)))
+                    .children(badge),
+            ),
             None => icon_slot,
         };
         div()

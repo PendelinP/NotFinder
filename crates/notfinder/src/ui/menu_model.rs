@@ -7,8 +7,6 @@
 //! chosen item's action. This keeps menu contents next to the feature they
 //! belong to, and the menu widget in one place.
 
-#![allow(dead_code)] // the shared menu widget reads these; areas build them
-
 use gpui::{Action, SharedString};
 
 /// One row of a menu.

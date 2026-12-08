@@ -196,6 +196,10 @@ impl Listing {
             return div().h(ROW_HEIGHT).into_any_element();
         };
         let icon = crate::icons::entry_icon(entry, is_local, cx);
+        let badge = super::views::cloud_badge(entry, is_local, 11.0, theme, cx);
+        let Some(entry) = self.column_entry(col, ix) else {
+            return div().h(ROW_HEIGHT).into_any_element();
+        };
         let is_folder = entry.is_navigable_dir();
         let text_override = selected.then_some(theme.row_selected_text).flatten();
         let name_color = super::views::name_color(entry, selected, theme);
@@ -217,7 +221,13 @@ impl Listing {
             .items_center()
             .justify_center();
         let icon_slot = match icon {
-            Some(image) => icon_slot.child(img(image).size(px(ICON_SIZE))),
+            Some(image) => icon_slot.child(
+                div()
+                    .relative()
+                    .size(px(ICON_SIZE))
+                    .child(img(image).size(px(ICON_SIZE)))
+                    .children(badge),
+            ),
             None => icon_slot,
         };
         div()

@@ -421,21 +421,15 @@ impl Listing {
         }
         let path = column.path.clone();
         let (tx, mut rx) = futures::channel::mpsc::unbounded::<()>();
+        // FSEvents, or polling for network and cloud folders (spec 17).
+        // Starting it blocks (statfs, canonicalize), so it runs off-thread.
         let create = cx.background_executor().spawn(async move {
-            // FSEvents reports canonical paths; watch the folder under that name.
-            let canonical = std::fs::canonicalize(&path).unwrap_or(path);
-            nf_core::watch::DirWatcher::new(&canonical, move || {
+            nf_core::watch::FolderWatch::new(&path, move || {
                 let _ = tx.unbounded_send(());
             })
         });
         column.watch_task = Some(cx.spawn(async move |this, cx| {
-            let _watcher = match create.await {
-                Ok(watcher) => watcher,
-                Err(e) => {
-                    log::debug!("can't watch column folder: {e}");
-                    return;
-                }
-            };
+            let _watcher = create.await;
             while rx.next().await.is_some() {
                 cx.background_executor().timer(EVENT_BATCH).await;
                 while rx.try_recv().is_ok() {}

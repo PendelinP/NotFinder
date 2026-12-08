@@ -1,5 +1,10 @@
-//! Favorites (spec 13): Home and the standard folders, each shown only if
-//! it exists. Click navigates; no menu, no editing.
+//! Favorites (spec 13, spec 40 F25): Home and the standard folders, each
+//! shown only if it exists and the user hasn't removed it. Right-click:
+//! Open, Remove from Favorites. The order is fixed; a re-shown folder
+//! returns to its place.
+//!
+//! Home is listed first, as on main before this section was extended (the
+//! specs disagree on it; it can be removed like the others).
 
 use std::path::PathBuf;
 
@@ -9,72 +14,92 @@ use gpui::{
 };
 use nf_core::places::StandardPlace;
 
-use super::{render_item, SectionContext, SidebarEvent, SidebarItem, SidebarSection};
+use super::tree::{rows, RowSpec};
+use super::{emitter, SectionContext, SidebarEvent, SidebarItem, SidebarSection, SidebarTarget};
 use crate::pane::TabLocation;
 
-const PLACES: [StandardPlace; 8] = [
-    StandardPlace::Home,
-    StandardPlace::Applications,
-    StandardPlace::Desktop,
-    StandardPlace::Documents,
-    StandardPlace::Downloads,
-    StandardPlace::Pictures,
-    StandardPlace::Music,
-    StandardPlace::Movies,
+/// The default Favorites in their fixed order, with the stable ids stored
+/// in `prefs.json` (`sidebar.hidden_favorites`). Settings › General ›
+/// Sidebar lists one "Show <Name> in Favorites" switch per entry.
+pub const DEFAULT_FAVORITES: [(&str, StandardPlace); 8] = [
+    ("home", StandardPlace::Home),
+    ("applications", StandardPlace::Applications),
+    ("desktop", StandardPlace::Desktop),
+    ("documents", StandardPlace::Documents),
+    ("downloads", StandardPlace::Downloads),
+    ("pictures", StandardPlace::Pictures),
+    ("music", StandardPlace::Music),
+    ("movies", StandardPlace::Movies),
 ];
 
+/// A default favorite for Settings: id, label, path.
+#[allow(dead_code)] // Settings › General › Sidebar lists these
+pub fn default_favorites() -> Vec<(&'static str, String, PathBuf)> {
+    DEFAULT_FAVORITES
+        .iter()
+        .map(|(id, place)| (*id, label(*place, &place.path()), place.path()))
+        .collect()
+}
+
+/// The ids and paths shown, in order, given which exist and which are
+/// hidden (pure, see the tests).
+pub fn visible_favorites<'a>(
+    existing: &'a [(&'static str, PathBuf)],
+    hidden: &[String],
+) -> Vec<&'a (&'static str, PathBuf)> {
+    existing
+        .iter()
+        .filter(|(id, _)| !hidden.iter().any(|h| h == id))
+        .collect()
+}
+
+fn label(place: StandardPlace, path: &std::path::Path) -> String {
+    match place {
+        StandardPlace::Home => nf_core::entry::display_name(path),
+        other => other.label().to_string(),
+    }
+}
+
 pub struct Favorites {
-    items: Vec<SidebarItem>,
+    /// Defaults whose folders exist, in the fixed order.
+    existing: Vec<(&'static str, PathBuf)>,
     context: SectionContext,
 }
 
 impl EventEmitter<SidebarEvent> for Favorites {}
 
-fn item(place: StandardPlace, path: PathBuf) -> SidebarItem {
-    let label = match place {
-        StandardPlace::Home => nf_core::entry::display_name(&path),
-        other => other.label().to_string(),
-    };
-    SidebarItem {
-        id: SharedString::from(format!("fav-{}", place.label())).into(),
-        label: label.into(),
-        path: Some(path.clone()),
-        glyph: None,
-        location: TabLocation::Local(path),
-    }
-}
-
 impl Favorites {
     pub fn new(cx: &mut Context<Self>) -> Self {
-        let places: Vec<(StandardPlace, PathBuf)> = PLACES.iter().map(|p| (*p, p.path())).collect();
-        let items = places
+        let all: Vec<(&'static str, PathBuf)> = DEFAULT_FAVORITES
             .iter()
-            .cloned()
-            .map(|(p, path)| item(p, path))
+            .map(|(id, place)| (*id, place.path()))
             .collect();
+        let check = all.clone();
         // Drop folders that don't exist, off the main thread.
-        let check = cx.background_executor().spawn(async move {
-            places
-                .into_iter()
-                .filter(|(_, path)| path.is_dir())
-                .collect::<Vec<_>>()
-        });
+        let check = cx
+            .background_executor()
+            .spawn(async move { check.into_iter().filter(|(_, p)| p.is_dir()).collect() });
         cx.spawn(async move |this, cx| {
-            let existing = check.await;
+            let existing: Vec<_> = check.await;
             this.update(cx, |this, cx| {
-                this.items = existing
-                    .into_iter()
-                    .map(|(p, path)| item(p, path))
-                    .collect();
+                this.existing = existing;
                 cx.notify();
             })
             .ok();
         })
         .detach();
         Favorites {
-            items,
+            existing: all,
             context: SectionContext::default(),
         }
+    }
+
+    fn place(id: &str) -> StandardPlace {
+        DEFAULT_FAVORITES
+            .iter()
+            .find(|(i, _)| *i == id)
+            .map(|(_, p)| *p)
+            .unwrap_or(StandardPlace::Home)
     }
 }
 
@@ -92,24 +117,83 @@ impl SidebarSection for Favorites {
         cx.notify();
     }
 
-    fn is_visible(&self, _cx: &App) -> bool {
-        !self.items.is_empty()
+    fn is_visible(&self, cx: &App) -> bool {
+        let hidden = &crate::prefs::prefs(cx).sidebar.hidden_favorites;
+        !visible_favorites(&self.existing, hidden).is_empty()
     }
 }
 
 impl Render for Favorites {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let rows: Vec<_> = self
-            .items
-            .clone()
+        let emit = emitter(cx);
+        let hidden = crate::prefs::prefs(cx).sidebar.hidden_favorites.clone();
+        let shown: Vec<(&'static str, PathBuf)> = visible_favorites(&self.existing, &hidden)
             .into_iter()
-            .map(|item| {
-                let location = item.location.clone();
-                let on_click = cx
-                    .listener(move |_, _, _, cx| cx.emit(SidebarEvent::Navigate(location.clone())));
-                render_item(&item, &self.context, cx, on_click)
-            })
+            .cloned()
             .collect();
-        div().flex().flex_col().gap_px().children(rows)
+        let mut children = Vec::new();
+        for (id, path) in shown {
+            let item = SidebarItem {
+                id: SharedString::from(format!("fav-{id}")).into(),
+                label: label(Self::place(id), &path).into(),
+                path: Some(path.clone()),
+                glyph: None,
+                location: TabLocation::Local(path.clone()),
+            };
+            let spec = RowSpec::folder("favorites", item, path.clone())
+                .with_menu(SidebarTarget::Favorite { id, path });
+            children.extend(rows(spec, &self.context, &emit, cx, |row| row));
+        }
+        div().flex().flex_col().gap_px().children(children)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn existing() -> Vec<(&'static str, PathBuf)> {
+        DEFAULT_FAVORITES
+            .iter()
+            .map(|(id, place)| (*id, place.path_in(std::path::Path::new("/Users/me"))))
+            .collect()
+    }
+
+    fn ids(list: Vec<&(&'static str, PathBuf)>) -> Vec<&'static str> {
+        list.into_iter().map(|(id, _)| *id).collect()
+    }
+
+    #[test]
+    fn all_show_in_order_when_nothing_is_hidden() {
+        let all = existing();
+        assert_eq!(
+            ids(visible_favorites(&all, &[])),
+            vec![
+                "home",
+                "applications",
+                "desktop",
+                "documents",
+                "downloads",
+                "pictures",
+                "music",
+                "movies"
+            ]
+        );
+    }
+
+    #[test]
+    fn hidden_ones_are_left_out_and_come_back_in_place() {
+        let all = existing();
+        let mut prefs = crate::prefs::SidebarPrefs::default();
+        prefs.set_favorite_hidden("music", true);
+        prefs.set_favorite_hidden("movies", true);
+        prefs.set_favorite_hidden("music", true);
+        assert_eq!(prefs.hidden_favorites.len(), 2);
+        let shown = ids(visible_favorites(&all, &prefs.hidden_favorites));
+        assert!(!shown.contains(&"music") && !shown.contains(&"movies"));
+        assert_eq!(shown.last(), Some(&"pictures"));
+        prefs.set_favorite_hidden("music", false);
+        let shown = ids(visible_favorites(&all, &prefs.hidden_favorites));
+        assert_eq!(shown.last(), Some(&"music"));
     }
 }
