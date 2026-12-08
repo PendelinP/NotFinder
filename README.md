@@ -1,0 +1,192 @@
+<div align="center">
+
+<img src="assets/logo.png" width="128" alt="NotFinder logo" />
+
+# NotFinder
+
+**The file manager macOS forgot to ship.**
+
+Fast, GPU-rendered, open source, and built for people who expect more from a
+file manager, especially those who just moved over from Windows.
+
+[![Release](https://img.shields.io/github/v/release/PendelinP/NotFinder?sort=semver)](https://github.com/PendelinP/NotFinder/releases/latest)
+[![CI](https://github.com/PendelinP/NotFinder/actions/workflows/ci.yml/badge.svg)](https://github.com/PendelinP/NotFinder/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Ideas welcome](https://img.shields.io/badge/ideas-welcome-ff69b4.svg)](https://github.com/PendelinP/NotFinder/issues/new?template=feature_idea.yml)
+
+</div>
+
+---
+
+> **Yes, it's a pun.** NotFinder is *not* Finder. It's what you reach for when
+> Finder can't find a way to do what you need.
+
+## 💡 Your ideas are explicitly welcome
+
+This is the most important section of this README, so it comes first.
+
+NotFinder is a **community-driven** project. If you have an idea, we want to
+hear it, whether it's polished or half-baked, a tiny paper cut or a big
+feature.
+
+* **[Suggest a feature →](https://github.com/PendelinP/NotFinder/issues/new?template=feature_idea.yml)**
+  "In Windows Explorer I could just…" is a great way to start.
+* **Every idea gets an answer.** New ideas are triaged regularly and labelled
+  `accepted`, `needs-discussion`, or `not-planned` with a reason. Nothing
+  disappears into silence.
+* **Pull requests are welcome.** We'd rather merge a good idea than let it
+  rot. Small, focused PRs get reviewed quickly, and if yours is close,
+  maintainers may push the last fixups for you.
+* **👍 reactions on issues** decide what gets built next.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) to get going.
+
+## 🪟 Coming from Windows? Welcome home.
+
+Switching to a Mac is great right up until you open Finder. No cut and paste,
+no folder tree, no "This PC", no way to plug in your Android phone and just
+copy your photos. NotFinder is built to pick up Windows switchers (welcome,
+defectors 👋) right where Explorer left them:
+
+| You're used to… | NotFinder |
+| :-- | :-- |
+| Explorer's keyboard shortcuts | A **Windows Explorer keymap preset**: Return opens, F2 renames, Delete moves to the Trash, Backspace goes back, F5 refreshes, and Cut + Paste moves files. One switch in Settings. |
+| The folder tree in the navigation pane | An optional **Explorer-style folder tree** in the sidebar, with a **This Mac** section and the open folder revealed automatically. |
+| "This PC" with all your drives | A **Devices** section with the system disk and every USB stick and external drive, each with an eject button. |
+| Plugging in your Android phone | **Android phones over USB (MTP)** show up under Devices. Browse, copy both ways, rename, delete. Nothing extra to install. |
+| Replace / Skip / Keep both | A **conflict dialog** for every taken name. Replacing never destroys anything: the old file goes to the Trash and one ⌘Z brings it back. |
+| Free space shown on the drive | **Free and total space** in the status bar at a drive's root, and the folder's size everywhere else. |
+| The address bar | The **full path in the title strip**: one click copies it. |
+| The blue selection | **Windows-blue row selection** in every theme that doesn't bring its own. |
+
+## ✨ Features
+
+**Fast by design**
+* GPU-rendered with [GPUI](https://www.gpui.rs/) (Metal), with fully virtualized
+  lists: 100,000 items scroll as smoothly as 10.
+* Native. No Electron, no web view.
+* Folders refresh live (FSEvents): new downloads appear instantly.
+
+**Navigate your way**
+* Tabs and **split panes**: drag a tab to an edge to split, and drag between
+  panes.
+* List, icon, column, and gallery views, with sorting, grouping by kind, and
+  folder sizes.
+* **Flat view:** every file in all subfolders in one sortable list.
+* Back and forward, go up, and **two-finger swipes** on the trackpad.
+* A resizable sidebar with Favorites (hide the ones you never use), Devices,
+  cloud drives, bookmarks, recents, and **saved searches**.
+
+**Find anything**
+* **Command palette** (`⌘P` / `⌘F`): millisecond fuzzy search over your home
+  folder, with typo tolerance and path browsing.
+* `⇧↩` opens **all hits in a results tab** with sortable columns, and `⌘↩`
+  jumps to the file's folder.
+* **In-place filter** (`/`, or just start typing) with operators like
+  `kind:image`, `ext:rs`, `size:>10mb`, `date:7d`, and `content:todo`.
+
+**Work with files safely**
+* Copy, move, duplicate, rename, and batch rename, with full **undo / redo**.
+* Replace goes to the Trash first, so nothing is ever silently overwritten.
+* Pasting a copy into the same folder names it "name copy", the way it should.
+* Native drag and drop to and from other apps.
+* Preview pane and inspector: images, PDFs, code with syntax highlighting,
+  Markdown, CSV, archives, audio, and video, plus Get Info and Quick Look.
+
+**Connect everything**
+* **Android phones over USB** and **SFTP servers** open in tabs like any
+  folder: browse, preview, rename, and copy both ways. Server passwords stay
+  in the macOS Keychain.
+* iCloud Drive, Dropbox, Google Drive, and OneDrive in the sidebar, with
+  sync badges, Download, and Free Up Space.
+* **Script actions:** drop your own shell scripts into the Scripts folder
+  and run them from the right-click menu.
+* **Quick Actions:** rotate and convert images, create PDFs, and remove an
+  image's background in one click (macOS 14+).
+* An optional **terminal bar** for people who think in `cd`.
+
+**Make it yours**
+* 30 built-in themes (Catppuccin, Dracula, Nord, Gruvbox, Solarized, Tokyo
+  Night, Finder Light/Dark, …) with per-color customization.
+* **Matches macOS appearance:** one theme for light mode, one for dark.
+* Every shortcut is rebindable, with macOS and Windows Explorer presets.
+* Apps and bundles behave like files, the way you expect.
+
+## 📦 Install
+
+Download **[NotFinder.dmg](https://github.com/PendelinP/NotFinder/releases/latest/download/NotFinder.dmg)**
+from the [latest release](https://github.com/PendelinP/NotFinder/releases/latest)
+and drag NotFinder into Applications. It's a universal app for Apple Silicon
+and Intel Macs running macOS 12 or later.
+
+> **First launch:** Releases aren't notarized by Apple yet, so macOS asks before
+> opening the app the first time. Right-click NotFinder in Applications and
+> choose **Open**, or go to **System Settings › Privacy & Security** and click
+> **Open Anyway**. You only need to do this once.
+
+Every release is built in CI from a tagged commit, and you can verify where a
+download came from:
+
+```sh
+gh attestation verify NotFinder.dmg -R PendelinP/NotFinder
+```
+
+## 🛠️ Build from source
+
+```sh
+xcode-select --install            # Command Line Tools (full Xcode is optional)
+git clone https://github.com/PendelinP/NotFinder.git
+cd NotFinder
+cargo run                         # debug build
+cargo build --release             # optimized build
+./packaging/make_app.sh           # assemble NotFinder.app in dist/
+```
+
+The code is split into small crates (UI, core file operations, search, themes,
+macOS bindings, SFTP, MTP). [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+explains the layout.
+
+## ⌨️ Keyboard shortcuts
+
+| Action | macOS preset | Windows Explorer preset |
+| :-- | :-- | :-- |
+| Command palette / search | `⌘P` / `⌘F` | `⌘P` / `⌘F` or `F3` |
+| Filter this folder | `/` or just start typing | `/` or just start typing |
+| Open | `⌘↓` | `Return` |
+| Rename | `Return` or `F2` | `F2` |
+| Go up | `⌘↑` or `⌫` | `⌥↑` |
+| Back / Forward | `⌘[` / `⌘]` | `⌫` or `⌥←` / `⌥→` |
+| Move to Trash | `⌘⌫` or `⌦` | `⌦` (fn+⌫) or `⌘⌫` |
+| Copy / Cut / Paste | `⌘C` / `⌘X` / `⌘V` | `⌘C` / `⌘X` / `⌘V` |
+| Undo / Redo | `⌘Z` / `⇧⌘Z` | `⌘Z` / `⇧⌘Z` |
+| Get Info | `⌘I` | `⌥Return` or `⌘I` |
+| Preview / Quick Look | `Space` / `⇧Space` | `Space` / `⇧Space` |
+| Refresh | `⌘R` | `F5` |
+| Edit the path | `⌘L` or `⇧⌘G` | `⌘L` or `⇧⌘G` |
+| New tab / Close tab | `⌘T` / `⌘W` | `⌘T` / `⌘W` |
+| Show hidden files | `⇧⌘.` | `⇧⌘.` |
+| All shortcuts | `F1` | `F1` |
+| Settings | `⌘,` | `⌘,` |
+
+Every action can be rebound in **Settings › Keybindings**.
+
+## 🚧 Status
+
+NotFinder is young and moving fast. The core is covered by more than 700
+unit tests, but some paths haven't met real hardware yet: Android phones,
+SFTP servers, and trackpad gestures in particular. If something breaks,
+[tell us](https://github.com/PendelinP/NotFinder/issues/new?template=bug_report.yml).
+That's how it gets better.
+
+## 🗺️ Roadmap
+
+The roadmap is whatever the community upvotes. Browse the
+[ideas](https://github.com/PendelinP/NotFinder/issues?q=is%3Aissue+label%3Aidea+sort%3Areactions-%2B1-desc)
+sorted by 👍, or add yours.
+
+## License
+
+[MIT](LICENSE)
+
+NotFinder is an independent project and isn't affiliated with or endorsed by
+Apple Inc. Finder and macOS are trademarks of Apple Inc.
