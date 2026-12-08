@@ -153,8 +153,11 @@ impl Session {
         timeout: Option<Duration>,
         tick: Option<&dyn Fn()>,
     ) -> Result<Output, RemoteError> {
-        if let Err(e) = command::prepare_socket_dir(&self.control) {
-            log::warn!("can't prepare {}: {e}", self.control.display());
+        // A local sftp-server (tests) involves no ssh and no socket.
+        if self.options.sftp_server.is_none() {
+            if let Err(e) = command::prepare_socket_dir(&self.control) {
+                log::warn!("can't prepare {}: {e}", self.control.display());
+            }
         }
         let args = command::sftp_args(&self.server, &self.options, &self.control, stage);
         log::debug!("{}", command::describe("sftp", &args).to_string_lossy());
