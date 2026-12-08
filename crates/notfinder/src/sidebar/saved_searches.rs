@@ -3,16 +3,15 @@
 //! pane with the query in the filter. Rows are never highlighted as the
 //! current location and have no context menu.
 
-use std::path::PathBuf;
-
 use gpui::{
-    div, img, prelude::*, px, App, Context, EventEmitter, IntoElement, ParentElement, Render,
-    SharedString, Styled, Window,
+    div, App, Context, EventEmitter, IntoElement, ParentElement, Render, SharedString, Styled,
+    Window,
 };
 
-use super::{SectionContext, SidebarEvent, SidebarSection};
+use super::item::{render_row, Disclosure, RowStyle};
+use super::{SectionContext, SidebarEvent, SidebarItem, SidebarSection};
+use crate::pane::TabLocation;
 use crate::search::saved::{self, SavedSearch, SavedSearches};
-use crate::theme::ActiveTheme;
 use crate::workspace::Workspace;
 
 pub struct SavedSearchesSection {
@@ -62,7 +61,7 @@ fn open_in(
     window: &mut Window,
     cx: &mut Context<Workspace>,
 ) {
-    let location = crate::pane::TabLocation::Local(search.folder);
+    let location = TabLocation::Local(search.folder);
     crate::palette::activate::go_to(ws, location, None, window, cx);
     if let Some(listing) = ws.active_listing(cx) {
         listing.update(cx, |l, cx| l.set_filter_query(&search.query, window, cx));
@@ -90,45 +89,37 @@ impl SidebarSection for SavedSearchesSection {
 
 impl Render for SavedSearchesSection {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = cx.theme().clone();
-        let rail = self.context.rail;
         let home = nf_core::places::home_dir();
         let rows: Vec<_> = saved::all(cx)
             .into_iter()
             .enumerate()
             .map(|(i, search)| {
                 let label = search.label();
-                let folder: PathBuf = search.folder.clone();
                 let tooltip = format!(
                     "{label}\n{}",
-                    nf_core::places::abbreviate_home(&folder, &home)
+                    nf_core::places::abbreviate_home(&search.folder, &home)
                 );
-                let icon = crate::icons::folder_icon(cx);
-                let (hover, pressed) = (theme.sidebar_hover, theme.pressed);
-                div()
-                    .id(("saved-search", i))
-                    .flex()
-                    .flex_row()
-                    .items_center()
-                    .gap(px(8.))
-                    .rounded(px(6.))
-                    .py(px(4.))
-                    .text_size(px(13.))
-                    .text_color(theme.sidebar_text)
-                    .cursor_pointer()
-                    .hover(move |s| s.bg(hover))
-                    .active(move |s| s.bg(pressed))
-                    .when(rail, |d| d.mx(px(4.)).justify_center())
-                    .when(!rail, |d| d.mx(px(8.)).px(px(8.)))
-                    .child(match icon {
-                        Some(image) => img(image).size(px(16.)).flex_none().into_any_element(),
-                        None => div().size(px(16.)).flex_none().into_any_element(),
-                    })
-                    .when(!rail, |d| {
-                        d.child(div().flex_1().min_w_0().truncate().child(label))
-                    })
-                    .tooltip(crate::ui::tooltip(tooltip))
-                    .on_click(move |_, window, cx| open(search.clone(), window, cx))
+                let item = SidebarItem {
+                    id: ("saved-search", i).into(),
+                    label: label.into(),
+                    path: Some(search.folder.clone()),
+                    glyph: None,
+                    location: TabLocation::Local(search.folder.clone()),
+                };
+                let style = RowStyle {
+                    disclosure: if self.context.explorer_tree {
+                        Disclosure::Spacer
+                    } else {
+                        Disclosure::None
+                    },
+                    generic_folder_icon: true,
+                    tooltip: Some(tooltip.into()),
+                    never_current: true,
+                    ..RowStyle::default()
+                };
+                render_row(&item, &self.context, style, cx, move |_, window, cx| {
+                    open(search.clone(), window, cx)
+                })
             })
             .collect();
         div().flex().flex_col().gap_px().children(rows)

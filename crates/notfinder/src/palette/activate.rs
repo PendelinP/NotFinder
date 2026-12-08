@@ -145,7 +145,8 @@ impl Palette {
 
 fn copy_path(path: &Path, cx: &mut gpui::App) {
     cx.write_to_clipboard(ClipboardItem::new_string(path.display().to_string()));
-    crate::status_bar::flash(cx, "Copied path", crate::status_bar::FLASH_DURATION);
+    // The same words as the path bar's Copy Path.
+    crate::status_bar::flash(cx, "Path copied", crate::status_bar::FLASH_DURATION);
 }
 
 /// Whether the active tab is a results tab (never reused for revealing).

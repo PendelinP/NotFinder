@@ -73,7 +73,7 @@ fn set_opacity(value: u8, cx: &mut App) {
 
 impl OpacityField {
     fn start_editing(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let input = cx.new(|cx| TextInput::new(cx));
+        let input = cx.new(TextInput::new);
         let events = cx.subscribe_in(&input, window, |this, input, event, _, cx| match event {
             TextInputEvent::Changed => {
                 let text = input.read(cx).text().to_string();
