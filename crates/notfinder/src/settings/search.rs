@@ -48,6 +48,11 @@ pub const ENTRIES: &[Entry] = &[
         "Show \"..\" (up one level)",
         "parent row dot dot list view",
     ),
+    general(
+        0,
+        "Text size",
+        "font bigger larger smaller names list column sidebar tabs",
+    ),
     general(0, "Double-click to open folders", "single click finder"),
     general(0, "Return opens items", "enter rename f2 keyboard"),
     general(
@@ -78,6 +83,22 @@ pub const ENTRIES: &[Entry] = &[
     general(3, "Sidebar groups", "custom groups collections"),
     general(3, "Waterfall folder tree", "subfolders tree"),
     general(3, "Recent folders", "recents history"),
+    general(
+        3,
+        "Show Recents in Favorites",
+        "recent files opened spotlight",
+    ),
+    // One switch per default Favorite. Their titles are built at run time
+    // ("Show <Name> in Favorites"), so they are listed by the folder's
+    // standard name; a test checks them against `DEFAULT_FAVORITES`.
+    general(3, "Show Home in Favorites", "home folder user"),
+    general(3, "Show Applications in Favorites", "apps"),
+    general(3, "Show Desktop in Favorites", ""),
+    general(3, "Show Documents in Favorites", ""),
+    general(3, "Show Downloads in Favorites", ""),
+    general(3, "Show Pictures in Favorites", "photos images"),
+    general(3, "Show Music in Favorites", "songs audio"),
+    general(3, "Show Movies in Favorites", "videos films"),
     // General › Connections
     general(
         4,
@@ -289,6 +310,38 @@ mod tests {
         }
     }
 
+    /// The titles of the "Show <Name> in Favorites" switches, one per
+    /// default Favorite, by the folder's standard name.
+    fn favorite_titles() -> Vec<String> {
+        crate::sidebar::DEFAULT_FAVORITES
+            .iter()
+            .map(|(_, place)| format!("Show {} in Favorites", place.label()))
+            .collect()
+    }
+
+    #[test]
+    fn finds_the_favorites_switches() {
+        assert!(titles("desktop").contains(&"Show Desktop in Favorites"));
+        assert_eq!(titles("recents")[0], "Show Recents in Favorites");
+        // Recents and one per default Favorite.
+        let favorites = titles("favorites");
+        assert_eq!(favorites.len(), 1 + crate::sidebar::DEFAULT_FAVORITES.len());
+    }
+
+    #[test]
+    fn every_default_favorite_has_an_entry() {
+        assert!(
+            include_str!("general.rs").contains("\"Show {label} in Favorites\""),
+            "the Favorites switches are no longer titled \"Show <Name> in Favorites\""
+        );
+        for title in favorite_titles() {
+            assert!(
+                ENTRIES.iter().any(|e| e.title == title),
+                "{title} is not in the index"
+            );
+        }
+    }
+
     #[test]
     fn every_title_still_exists_in_the_settings_code() {
         let code = [
@@ -302,7 +355,11 @@ mod tests {
             include_str!("../remote/settings.rs"),
         ]
         .concat();
-        for e in ENTRIES {
+        let favorites = favorite_titles();
+        for e in ENTRIES
+            .iter()
+            .filter(|e| !favorites.contains(&e.title.to_string()))
+        {
             let literal = format!("{:?}", e.title);
             assert!(
                 code.contains(&literal),

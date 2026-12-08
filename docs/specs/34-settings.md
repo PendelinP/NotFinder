@@ -102,6 +102,9 @@ ARCHITECTURE "Shared state"). Every control applies **immediately and live**
 * Every row of the General and Customization pages and the Keybinds page
   can be found. The index lives in `settings/search.rs`; a test fails when
   one of its titles no longer appears in the settings code.
+* The "Show <Name> in Favorites" switches are listed by the folder's
+  standard name ("Show Home in Favorites" for the home folder); a test
+  checks that every default Favorite has one.
 
 ### Card
 
