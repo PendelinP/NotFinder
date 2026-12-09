@@ -12,28 +12,28 @@ use gpui::{App, SharedString};
 pub fn show(cx: &mut App, message: impl Into<SharedString>) {
     let message = message.into();
     log::info!("notice: {message}");
-    crate::toasts::with(cx, |t, cx| t.show_notice(message, false, cx));
+    crate::toasts::with_toasts(cx, |t, cx| t.show_notice(message, false, cx));
 }
 
 /// A notice that stays until another notice replaces it.
 pub fn show_sticky(cx: &mut App, message: impl Into<SharedString>) {
     let message = message.into();
-    crate::toasts::with(cx, |t, cx| t.show_notice(message, true, cx));
+    crate::toasts::with_toasts(cx, |t, cx| t.show_notice(message, true, cx));
 }
 
-/// Take down a sticky notice its owner is done with.
+/// Take down a sticky notice its owner is done with (it fades out, as on ✕).
 pub fn clear(cx: &mut App) {
-    crate::toasts::with(cx, |t, cx| t.clear_notice(cx));
+    crate::toasts::with_toasts(cx, |t, cx| t.close_notice(cx));
 }
 
 /// The error toast; stays until dismissed or replaced.
 pub fn show_error(cx: &mut App, message: impl Into<SharedString>) {
     let message = message.into();
     log::warn!("error toast: {message}");
-    crate::toasts::with(cx, |t, cx| t.show_error(message, cx));
+    crate::toasts::with_toasts(cx, |t, cx| t.show_error(message, cx));
 }
 
 /// Dismiss the error toast, as its ✕ does.
 pub fn dismiss_error(cx: &mut App) {
-    crate::toasts::with(cx, |t, cx| t.close_error(cx));
+    crate::toasts::with_toasts(cx, |t, cx| t.close_error(cx));
 }

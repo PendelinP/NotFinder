@@ -44,11 +44,6 @@ impl Toasts {
         self.start(timer, cx);
     }
 
-    pub fn clear_notice(&mut self, cx: &mut Context<Self>) {
-        self.model.clear_notice();
-        cx.notify();
-    }
-
     fn set_hovered(&mut self, hovered: bool, cx: &mut Context<Self>) {
         let timer = self.model.set_hovered(hovered);
         self.start(timer, cx);
@@ -88,11 +83,7 @@ impl Render for Toasts {
                     error.message,
                     Some(close.into_any_element()),
                 ));
-            if error.leaving {
-                card::leave(body, "error-toast-leave")
-            } else {
-                card::appear(body, "error-toast-appear")
-            }
+            card::animate(body, "error-toast-anim", error.leaving)
         });
         let notice = self.model.notice().cloned().map(|notice| {
             let close = card::close("notice-toast-close", &theme)
@@ -105,11 +96,7 @@ impl Render for Toasts {
                     notice.message,
                     Some(close.into_any_element()),
                 ));
-            if notice.leaving {
-                card::leave(body, "notice-toast-leave")
-            } else {
-                card::appear(body, "notice-toast-appear")
-            }
+            card::animate(body, "notice-toast-anim", notice.leaving)
         });
         div()
             .w_full()
@@ -128,7 +115,7 @@ pub struct ToastsGlobal(pub WeakEntity<Toasts>);
 impl Global for ToastsGlobal {}
 
 /// Run `f` on the main window's toasts, if that window exists.
-pub fn with(cx: &mut App, f: impl FnOnce(&mut Toasts, &mut Context<Toasts>)) {
+pub fn with_toasts(cx: &mut App, f: impl FnOnce(&mut Toasts, &mut Context<Toasts>)) {
     let Some(entity) = cx.try_global::<ToastsGlobal>().and_then(|g| g.0.upgrade()) else {
         return;
     };

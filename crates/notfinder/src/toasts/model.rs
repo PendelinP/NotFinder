@@ -113,8 +113,8 @@ impl Toasts {
         self.leave(Slot::Error)
     }
 
-    /// Hide the notice at once, without a fade (its owner is done with it).
-    pub fn clear_notice(&mut self) {
+    /// Remove the notice at once (its fade has finished).
+    fn clear_notice(&mut self) {
         self.notice = None;
         self.notice_timer = None;
         self.hovered = false;

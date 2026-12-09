@@ -38,7 +38,6 @@ pub fn card(id: impl Into<ElementId>, theme: &Colors) -> Stateful<Div> {
         .shadow_lg()
         .text_size(px(12.))
         .text_color(theme.text)
-        .occlude()
 }
 
 /// Glyph, message (at most two lines) and an optional ✕.
@@ -99,21 +98,24 @@ pub fn action(id: impl Into<ElementId>, label: &'static str, theme: &Colors) -> 
         .child(label)
 }
 
-/// Fade in and slide up. The animation keeps its state while the toast is
-/// shown, so replacing the message in place doesn't replay it.
-pub fn appear(card: Stateful<Div>, id: &'static str) -> AnyElement {
-    card.with_animation(
-        id,
-        Animation::new(FADE).with_easing(ease_out_quint()),
-        |card, delta| card.opacity(delta).top(px(SLIDE * (1. - delta))),
-    )
-    .into_any_element()
-}
-
-/// Fade out while the toast leaves.
-pub fn leave(card: Stateful<Div>, id: &'static str) -> AnyElement {
-    card.with_animation(id, Animation::new(FADE), |card, delta| {
-        card.opacity(1. - delta)
-    })
-    .into_any_element()
+/// A shown card fades in and slides up, and takes the mouse; a leaving
+/// card fades out and lets clicks through to the listing. Each phase has its
+/// own animation id (`name`, 0 or 1): GPUI keeps an animation's state only
+/// while it is drawn, so replacing the message of a shown toast doesn't
+/// replay its entrance, and showing it again after it left does.
+pub fn animate(card: Stateful<Div>, name: &'static str, leaving: bool) -> AnyElement {
+    if leaving {
+        card.with_animation((name, 1usize), Animation::new(FADE), |card, delta| {
+            card.opacity(1. - delta)
+        })
+        .into_any_element()
+    } else {
+        card.occlude()
+            .with_animation(
+                (name, 0usize),
+                Animation::new(FADE).with_easing(ease_out_quint()),
+                |card, delta| card.opacity(delta).top(px(SLIDE * (1. - delta))),
+            )
+            .into_any_element()
+    }
 }

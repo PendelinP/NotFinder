@@ -170,8 +170,10 @@ the main window, never in the Settings window.
   #EF4444) for an error or a failed update. The message wraps to at most two
   lines, then ends with an ellipsis. A "✕" sits at the top right (muted, hover
   background).
-- **Motion:** a toast fades in and slides up 8 px over 150 ms when it appears,
-  and fades out over 150 ms when it is closed or hides itself. Replacing the
+- **Motion:** a toast fades in and slides up 8 px over 150 ms when it appears.
+  Notice and error toasts fade out over 150 ms when they are closed, taken
+  down or hide themselves (a fading card no longer catches clicks); the update
+  toast disappears at once. Replacing the
   message of a shown toast swaps the text without animation, so quick progress
   updates don't flicker.
 - Clicking the body of a toast does nothing; toasts never take focus.

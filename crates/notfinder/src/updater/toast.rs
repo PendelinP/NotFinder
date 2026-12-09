@@ -69,5 +69,5 @@ pub fn render(cx: &App) -> Option<AnyElement> {
             )
         }
     };
-    Some(card::appear(element, "update-toast-appear"))
+    Some(card::animate(element, "update-toast-anim", false))
 }

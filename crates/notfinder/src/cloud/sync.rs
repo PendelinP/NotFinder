@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use gpui::{App, Context};
+use gpui::Context;
 use nf_macos::cloud_helper::{self, HelperCommand};
 
 use super::watch::{count_changes, snapshot, Outcome, SyncWatch};
@@ -45,10 +45,6 @@ pub fn progress_message(provider: &str, busy: u32, changes: usize) -> String {
     }
 }
 
-fn clear_notice(cx: &mut App) {
-    crate::notices::clear(cx);
-}
-
 /// Start a Sync Now watch on `folder` (a cloud folder shown in the active
 /// tab). Without the helper it just reloads the folder.
 pub fn start(folder: PathBuf, ws: &mut Workspace, cx: &mut Context<Workspace>) {
@@ -75,7 +71,7 @@ pub fn start(folder: PathBuf, ws: &mut Workspace, cx: &mut Context<Workspace>) {
             Err(reason) => {
                 cx.update(|cx| {
                     if super::is_current_sync(cx, generation) {
-                        clear_notice(cx);
+                        crate::notices::clear(cx);
                         crate::notices::show_error(cx, reason);
                     }
                 })
@@ -101,7 +97,7 @@ pub fn start(folder: PathBuf, ws: &mut Workspace, cx: &mut Context<Workspace>) {
             if !still_here {
                 cx.update(|cx| {
                     if super::is_current_sync(cx, generation) {
-                        clear_notice(cx);
+                        crate::notices::clear(cx);
                     }
                 })
                 .ok();

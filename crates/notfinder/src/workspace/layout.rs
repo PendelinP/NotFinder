@@ -1,7 +1,8 @@
 //! Rendering the workspace (spec 10 "Region layout"): title strip, main row
 //! (sidebar | canvas | right panel), status bar, terminal bar, the toast
-//! column (toasts above the job progress panel), overlay layer. The canvas holds one or two panes with a divider and,
-//! while a tab is dragged, the split zone (spec 11).
+//! column (toasts above the job progress panel), overlay layer. The canvas
+//! holds one or two panes with a divider and, while a tab is dragged, the
+//! split zone (spec 11).
 
 use std::time::Instant;
 
