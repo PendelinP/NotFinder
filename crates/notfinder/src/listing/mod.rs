@@ -84,6 +84,9 @@ pub enum ListingEvent {
     },
     /// Open a folder in a new tab of the same pane.
     OpenInNewTab(TabLocation),
+    /// A local archive was opened: the workspace extracts it in place or
+    /// hands it to its default app (spec 12 "Opening items").
+    OpenArchive(std::path::PathBuf),
     /// A right-click. `item` is the display index under the pointer, or
     /// `None` for empty space. The context-menu module handles this.
     ContextMenu {
@@ -332,6 +335,9 @@ impl Listing {
             return;
         }
         match &self.location {
+            location if opens_as_archive(location, &entry) => {
+                cx.emit(ListingEvent::OpenArchive(entry.path.clone()));
+            }
             TabLocation::Local(_) | TabLocation::SearchResults(_) | TabLocation::Recents => {
                 let path = entry.path.clone();
                 let open = cx
@@ -379,6 +385,16 @@ impl Listing {
     }
 }
 
+/// Opening `entry` at `location` goes through the archive handling (spec
+/// 12): a file on this Mac with a suffix Extract Here understands.
+fn opens_as_archive(location: &TabLocation, entry: &Entry) -> bool {
+    matches!(
+        location,
+        TabLocation::Local(_) | TabLocation::SearchResults(_) | TabLocation::Recents
+    ) && !entry.is_dir
+        && nf_core::ops::archive::archive_kind(&entry.name).is_some()
+}
+
 impl Render for Listing {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.prepare_rename(window, cx);
@@ -402,5 +418,36 @@ impl Render for Listing {
             .child(views::measure(self.views.size.clone()))
             .children(filter_bar);
         view_keys::register(keyboard::register(element, cx), cx)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::pane::location::SearchQuery;
+
+    #[test]
+    fn local_archive_files_open_as_archives() {
+        let here = TabLocation::local("/Users/me/Downloads");
+        let results = TabLocation::SearchResults(SearchQuery {
+            text: "proj".into(),
+            scope: None,
+        });
+        let zip = Entry::synthetic("proj.zip", false);
+        let tarball = Entry::synthetic("proj.tar.gz", false);
+        assert!(opens_as_archive(&here, &zip));
+        assert!(opens_as_archive(&here, &tarball));
+        assert!(opens_as_archive(&results, &zip));
+        assert!(opens_as_archive(&TabLocation::Recents, &zip));
+        // Not an archive, a folder named like one, not a Mac folder.
+        assert!(!opens_as_archive(
+            &here,
+            &Entry::synthetic("notes.txt", false)
+        ));
+        assert!(!opens_as_archive(
+            &here,
+            &Entry::synthetic("proj.zip", true)
+        ));
+        assert!(!opens_as_archive(&TabLocation::Settings, &zip));
     }
 }

@@ -27,6 +27,22 @@ pub fn open_path(path: &Path) -> Result<()> {
     })
 }
 
+/// The app that opens `path` by default, if any.
+pub fn default_app(path: &Path) -> Option<PathBuf> {
+    autoreleasepool(|_| {
+        NSWorkspace::sharedWorkspace()
+            .URLForApplicationToOpenURL(&file_url(path))
+            .and_then(|url| crate::files::url_path(&url))
+    })
+}
+
+/// True for Archive Utility, the system's own app for zip and tar
+/// archives. Pure.
+pub fn is_archive_utility(app: &Path) -> bool {
+    app.file_name()
+        .is_some_and(|name| name == "Archive Utility.app")
+}
+
 /// Show the items selected in a Finder window.
 pub fn reveal_in_finder(paths: &[PathBuf]) {
     autoreleasepool(|_| {
@@ -63,5 +79,16 @@ mod tests {
         // A path ending in .app that doesn't exist is not a package.
         assert!(!is_package(&root.join("Missing.app")));
         std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn archive_utility_is_recognised_by_its_bundle() {
+        assert!(is_archive_utility(Path::new(
+            "/System/Library/CoreServices/Applications/Archive Utility.app"
+        )));
+        assert!(!is_archive_utility(Path::new("/Applications/Keka.app")));
+        assert!(!is_archive_utility(Path::new(
+            "/Applications/The Unarchiver.app"
+        )));
     }
 }
