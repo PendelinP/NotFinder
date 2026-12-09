@@ -50,6 +50,8 @@ pub struct Workspace {
     chrome: chrome::ChromeState,
     /// The right-hand inspector (shows itself via `set_right_panel`).
     inspector: Entity<crate::inspector::Inspector>,
+    /// Archives being opened, so one gesture extracts once.
+    archive_opens: file_ops_create::ArchiveOpens,
 }
 
 impl Focusable for Workspace {
@@ -82,6 +84,7 @@ impl Workspace {
                 let workspace = cx.weak_entity();
                 cx.new(|cx| crate::inspector::Inspector::new(workspace, cx))
             },
+            archive_opens: Default::default(),
         };
         workspace.restore_session(location, window, cx);
         workspace
@@ -241,7 +244,10 @@ impl Workspace {
             PaneEvent::ContextMenu { position, item } => {
                 self.show_file_menu(pane, *position, *item, window, cx);
             }
-            PaneEvent::Extract(archive) => self.extract(archive.clone(), cx),
+            PaneEvent::OpenArchive(archive) => {
+                let origin = pane.read(cx).active_tab().downgrade();
+                self.open_archive(archive.clone(), origin, cx);
+            }
             other => self.on_chrome_pane_event(pane, other, window, cx),
         }
     }

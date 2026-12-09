@@ -608,10 +608,20 @@ keyboard:
 - **Folder:** navigates the same tab into it (history entry).
 - **File:** opened with its default application through Launch Services
   (equivalent to `open <path>`).
-- **Archive** (a suffix Extract Here understands, spec 20) on this Mac:
-  extracted in place with Extract Here instead of being handed to Archive
-  Utility; the new folder is selected. Context menu › Open still uses the
-  default app.
+- **Archive** (a suffix Extract Here understands, spec 20) on this Mac,
+  when its default app is Archive Utility (or it has none): extracted in
+  place with Extract Here instead; ⌘Z undoes it. The new folder is
+  selected wherever a pane shows the archive's folder (in Column view, in
+  the column that lists it). From Recents or search results, when no pane
+  shows that folder, the tab goes to it with the new folder selected
+  (Back returns). If extracting fails (an encrypted zip, a read-only
+  folder), the archive goes to its default app after all. Another default
+  app (Keka, The Unarchiver, …) opens it as before. File › Open in the
+  menu bar is the same as ⌘↓; Context menu › Open always uses the default
+  app. Opening the same archive again while it is extracted, or within a
+  second after (the third click of a triple-click, key repeat), does
+  nothing. An archive extracted this way doesn't count as opened for
+  Recents (Spotlight's last-opened date only changes when an app opens it).
 - **Application bundle (.app):** launched (see Package handling).
 - **Remote file:** downloaded to ~/Downloads, then opened (remote spec).
 - How to open:

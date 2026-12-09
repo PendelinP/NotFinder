@@ -207,19 +207,27 @@ impl Listing {
     }
 
     /// Select `name` in the column that lists `folder` once it is listed
-    /// there (after a rename; the column's watcher re-lists it).
-    pub(super) fn select_in_column(&mut self, folder: &Path, name: String, cx: &mut Context<Self>) {
-        if let Some(column) = self
+    /// there (after a rename; the column's watcher re-lists it). False
+    /// when no column lists `folder`.
+    pub(super) fn select_in_column(
+        &mut self,
+        folder: &Path,
+        name: String,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(column) = self
             .views
             .columns
             .list
             .iter_mut()
             .find(|c| c.path == folder)
-        {
-            column.pending_select = Some(name);
-            column.apply_pending_select();
-            cx.notify();
-        }
+        else {
+            return false;
+        };
+        column.pending_select = Some(name);
+        column.apply_pending_select();
+        cx.notify();
+        true
     }
 
     /// The folder a column lists.

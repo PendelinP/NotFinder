@@ -41,6 +41,25 @@ impl Listing {
         self.apply_pending_file_ops(cx);
     }
 
+    /// Select the new item at `path` once it is listed, wherever this
+    /// listing shows its folder: the listing's own folder or, in Column
+    /// view, a further column. False when it shows that folder nowhere.
+    pub fn select_path_when_listed(
+        &mut self,
+        path: &std::path::Path,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(folder) = path.parent() else {
+            return false;
+        };
+        let name = nf_core::entry::display_name(path);
+        if self.location.local_path() == Some(folder) {
+            self.select_names(vec![name], cx);
+            return true;
+        }
+        self.view_mode == super::ViewMode::Columns && self.select_in_column(folder, name, cx)
+    }
+
     /// Start renaming `name` as soon as it is listed (New Folder / File).
     pub fn rename_when_listed(&mut self, name: String, cx: &mut Context<Self>) {
         self.file_ops.pending_select = Some(vec![name.clone()]);
