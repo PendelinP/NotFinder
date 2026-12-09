@@ -11,8 +11,8 @@ pub mod card;
 pub mod model;
 
 use gpui::{
-    div, prelude::*, App, Context, Entity, Global, IntoElement, Render, SharedString, WeakEntity,
-    Window,
+    canvas, div, prelude::*, px, App, Bounds, Context, Entity, Global, IntoElement, Pixels, Render,
+    SharedString, WeakEntity, Window,
 };
 
 use crate::theme::ActiveTheme;
@@ -157,6 +157,31 @@ pub fn with_toasts<R>(
     Some(entity.update(cx, f))
 }
 
+/// How tall the toast column was when last drawn (0 when it shows nothing).
+#[derive(Default)]
+struct ColumnHeight(Pixels);
+
+impl Global for ColumnHeight {}
+
+fn column_height(cx: &App) -> Pixels {
+    cx.try_global::<ColumnHeight>().map_or(px(0.), |h| h.0)
+}
+
+/// Empty rows of `row_height` a listing adds after its last row, so the
+/// last rows can scroll clear of the toast column (spec 14 "Toasts").
+pub fn spacer_rows(row_height: Pixels, cx: &App) -> usize {
+    rows_for_room(column_height(cx), row_height)
+}
+
+/// Rows covering a column `height` tall plus its inset; none for an empty
+/// column.
+fn rows_for_room(height: Pixels, row_height: Pixels) -> usize {
+    if height <= px(0.) || row_height <= px(0.) {
+        return 0;
+    }
+    ((height + card::INSET) / row_height).ceil() as usize
+}
+
 /// The bottom-right column: the toasts, then the job progress panel in the
 /// corner. Render it as a child of the workspace's main row (the row above
 /// the status bar, which must be `relative`), so it keeps clear of the
@@ -171,4 +196,37 @@ pub fn column(toasts: &Entity<Toasts>, cx: &mut App) -> impl IntoElement {
         .flex_col()
         .child(toasts.clone())
         .child(crate::ops::jobs_panel(cx))
+        .child(
+            canvas(record_height, |_, _, _, _| {})
+                .absolute()
+                .size_full(),
+        )
+}
+
+/// Remember the column's height for [`spacer_rows`]; when it changed, draw
+/// again so the listings pick it up.
+fn record_height(bounds: Bounds<Pixels>, _: &mut Window, cx: &mut App) {
+    let height = bounds.size.height;
+    if (height - column_height(cx)).abs() < px(0.5) {
+        return;
+    }
+    cx.set_global(ColumnHeight(height));
+    cx.defer(|cx| cx.refresh_windows());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_empty_column_needs_no_spacer_rows() {
+        assert_eq!(rows_for_room(px(0.), px(22.)), 0);
+    }
+
+    #[test]
+    fn spacer_rows_cover_the_column_and_its_inset() {
+        // 80 px of toasts + 12 px inset = 92 px: five 22 px rows.
+        assert_eq!(rows_for_room(px(80.), px(22.)), 5);
+        assert_eq!(rows_for_room(px(76.), px(22.)), 4);
+    }
 }

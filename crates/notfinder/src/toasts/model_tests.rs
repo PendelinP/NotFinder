@@ -207,14 +207,70 @@ fn the_owners_next_notice_shows_after_a_closed_sticky_one() {
 }
 
 #[test]
-fn a_progress_update_shows_again_after_another_notice_replaced_it() {
+fn progress_waits_while_another_notice_shows_then_comes_back() {
+    let mut t = Toasts::default();
+    let id = sticky(&mut t, "Syncing…");
+    let hide = t.show_notice(msg("Path copied"), false);
+    assert_eq!(t.update_sticky(id, msg("Syncing… 1 so far")), None);
+    assert_eq!(t.update_sticky(id, msg("Syncing… 2 so far")), None);
+    // "Path copied" keeps its full 6 s.
+    assert_eq!(t.notice().unwrap().message, msg("Path copied"));
+
+    let fade = run(&mut t, hide);
+    assert_eq!(run(&mut t, fade), None);
+    let card = t.notice().unwrap();
+    assert_eq!(card.message, msg("Syncing… 2 so far"));
+    assert_eq!(card.id, id);
+    assert!(card.sticky && !card.leaving);
+}
+
+#[test]
+fn waiting_progress_comes_back_after_the_other_notice_is_closed() {
+    let mut t = Toasts::default();
+    let id = sticky(&mut t, "Uploading…");
+    t.show_notice(msg("Path copied"), false);
+    t.update_sticky(id, msg("Uploading… 2 MB"));
+    let fade = t.close_notice();
+    run(&mut t, fade);
+    assert_eq!(t.notice().unwrap().message, msg("Uploading… 2 MB"));
+}
+
+#[test]
+fn a_new_notice_drops_waiting_progress() {
     let mut t = Toasts::default();
     let id = sticky(&mut t, "Syncing…");
     t.show_notice(msg("Path copied"), false);
-    assert_eq!(t.update_sticky(id, msg("Syncing… 1 so far")), None);
-    let card = t.notice().unwrap();
-    assert_eq!(card.message, msg("Syncing… 1 so far"));
-    assert!(card.sticky);
+    t.update_sticky(id, msg("Syncing… 1 so far"));
+    // The owner's result (or anyone's notice) replaces the waiting text;
+    // the owner's next progress update queues it again.
+    let hide = t.show_notice(msg("Synced 3 changes"), false);
+    let fade = run(&mut t, hide);
+    run(&mut t, fade);
+    assert!(t.notice().is_none());
+}
+
+#[test]
+fn clearing_drops_waiting_progress() {
+    let mut t = Toasts::default();
+    let id = sticky(&mut t, "Syncing…");
+    let hide = t.show_notice(msg("Path copied"), false);
+    t.update_sticky(id, msg("Syncing… 1 so far"));
+    assert_eq!(t.clear_sticky(id), None);
+    assert_eq!(t.notice().unwrap().message, msg("Path copied"));
+    let fade = run(&mut t, hide);
+    run(&mut t, fade);
+    assert!(t.notice().is_none());
+}
+
+#[test]
+fn progress_shows_at_once_when_no_notice_is_up() {
+    let mut t = Toasts::default();
+    let id = sticky(&mut t, "Syncing…");
+    let hide = t.show_notice(msg("Path copied"), false);
+    let fade = run(&mut t, hide);
+    run(&mut t, fade);
+    t.update_sticky(id, msg("Syncing… 1 so far"));
+    assert_eq!(t.notice().unwrap().message, msg("Syncing… 1 so far"));
 }
 
 #[test]
@@ -280,4 +336,33 @@ fn hovering_an_error_expands_it_until_the_pointer_leaves() {
     run(&mut t, fade);
     t.show_error(msg("Connection lost"));
     assert!(!t.error_expanded());
+}
+
+#[test]
+fn a_closed_sticky_notice_never_comes_back_from_waiting_progress() {
+    let mut t = Toasts::default();
+    let id = sticky(&mut t, "Syncing…");
+    t.show_notice(msg("Path copied"), false);
+    t.update_sticky(id, msg("Syncing… 1"));
+    // "Path copied" fades; progress arrives meanwhile and shows at once
+    // (the old fade's ticket goes stale).
+    let fade = t.close_notice();
+    t.update_sticky(id, msg("Syncing… 2"));
+    assert_eq!(run(&mut t, fade), None);
+    // The user closes the progress; when it has faded, nothing comes back.
+    let closed = t.close_notice();
+    run(&mut t, closed);
+    assert!(t.notice().is_none());
+}
+
+#[test]
+fn progress_of_an_older_sticky_notice_is_dropped_once_a_newer_one_showed() {
+    let mut t = Toasts::default();
+    let old = sticky(&mut t, "Syncing with iCloud…");
+    let new = sticky(&mut t, "Syncing with Dropbox…");
+    // The superseded owner's late update must not queue behind the new one.
+    t.update_sticky(old, msg("Syncing with iCloud… 1"));
+    let fade = t.clear_sticky(new);
+    run(&mut t, fade);
+    assert!(t.notice().is_none());
 }

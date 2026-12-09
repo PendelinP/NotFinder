@@ -25,9 +25,18 @@ pub const FADE: Duration = Duration::from_millis(150);
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ticket(u64);
 
-/// Names one shown notice or error, for its owner.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Names one shown notice or error, for its owner. Later toasts get
+/// larger ids.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct ToastId(u64);
+
+/// The latest progress text of a sticky notice that another notice has
+/// replaced.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Waiting {
+    id: ToastId,
+    message: SharedString,
+}
 
 /// A timer the view must start: call [`Toasts::fire`] with `ticket` after
 /// `after`.
@@ -64,6 +73,12 @@ pub struct Toasts {
     /// A sticky notice the user closed with ✕: its progress updates stay
     /// hidden.
     closed_sticky: Option<ToastId>,
+    /// Progress for a sticky notice that another notice has replaced: it
+    /// shows again once that notice is gone.
+    waiting: Option<Waiting>,
+    /// The most recently shown sticky notice. An older one has been
+    /// superseded: its progress no longer comes back.
+    newest_sticky: Option<ToastId>,
     notice_timer: Option<Ticket>,
     error_timer: Option<Ticket>,
     /// Source of both toast ids and timer tickets (one counter, so no two
@@ -90,12 +105,16 @@ impl Toasts {
     /// timer for a timed notice (none while the pointer rests on the toast).
     pub fn show_notice(&mut self, message: SharedString, sticky: bool) -> Option<Timer> {
         let id = self.id();
+        self.waiting = None;
+        if sticky {
+            self.newest_sticky = Some(id);
+        }
         self.put_notice(id, message, sticky)
     }
 
     /// New text for the sticky notice `id`: swapped in place while it
-    /// shows, shown again if another notice replaced it, and ignored once
-    /// the user closed it.
+    /// shows, kept until another notice that replaced it is gone, and
+    /// ignored once the user closed it.
     pub fn update_sticky(&mut self, id: ToastId, message: SharedString) -> Option<Timer> {
         if self.closed_sticky == Some(id) {
             return None;
@@ -103,6 +122,12 @@ impl Toasts {
         match self.notice.as_mut() {
             Some(card) if card.id == id && !card.leaving => {
                 card.message = message;
+                None
+            }
+            _ if self.newest_sticky.is_some_and(|newest| newest > id) => None,
+            // Another notice is up: don't cut it short.
+            Some(card) if !card.leaving => {
+                self.waiting = Some(Waiting { id, message });
                 None
             }
             _ => self.put_notice(id, message, true),
@@ -114,6 +139,9 @@ impl Toasts {
     pub fn clear_sticky(&mut self, id: ToastId) -> Option<Timer> {
         if self.closed_sticky == Some(id) {
             self.closed_sticky = None;
+        }
+        if self.waiting.as_ref().is_some_and(|w| w.id == id) {
+            self.waiting = None;
         }
         if self.notice.as_ref().is_some_and(|n| n.id == id) {
             return self.leave(Slot::Notice);
@@ -193,7 +221,12 @@ impl Toasts {
             self.notice_timer = None;
             if self.notice.as_ref().is_some_and(|n| n.leaving) {
                 self.remove_notice();
-                return None;
+                // Progress that waited for this notice shows now.
+                let waiting = self.waiting.take()?;
+                if self.closed_sticky == Some(waiting.id) {
+                    return None;
+                }
+                return self.put_notice(waiting.id, waiting.message, true);
             }
             return self.leave(Slot::Notice);
         }
@@ -212,6 +245,9 @@ impl Toasts {
         // pointer may never send it a "left" event.
         if self.notice.as_ref().is_none_or(|n| n.leaving) {
             self.hovered = false;
+        }
+        if self.waiting.as_ref().is_some_and(|w| w.id == id) {
+            self.waiting = None;
         }
         self.notice = Some(Card {
             id,

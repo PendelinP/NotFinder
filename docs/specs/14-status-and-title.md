@@ -164,7 +164,11 @@ the main window, never in the Settings window.
   replaces the current notice in place (and restarts its timer); a new error
   replaces the current error.
 - Toasts float over the listing and never move the layout. While shown they
-  may cover the right pane's Filter pill.
+  may cover the right pane's Filter pill. The list, icon and column views add
+  empty rows after their last row, as many as cover the column plus 12 px,
+  so the last rows can scroll clear of it. Rows still fill the listing to
+  its bottom edge; the room only shows once scrolled to the end. With
+  nothing in the column there are no extra rows.
 - **Card:** surface background, strong-border outline, rounded (8 px),
   shadow, 12 px padding, small primary text. On the left a glyph marks the
   kind: "↻" (accent) for a notice, "↑" / "↓" (accent) for an update, "⚠" (red,
@@ -194,8 +198,14 @@ the main window, never in the Settings window.
 - A **sticky** notice (e.g. "Ejecting …", "Syncing …") stays until another
   notice replaces it, or until its owner takes it down. Its owner can only
   take down its own notice: if another notice has replaced it, that one
-  stays. Progress updates swap the text in place; if another notice replaced
-  the sticky one meanwhile, the next progress update shows it again.
+  stays. Progress updates swap the text in place. If another notice has
+  replaced the sticky one, progress doesn't cut it short: the latest
+  progress text waits and shows once that notice has faded out (hidden or
+  closed). Progress arriving while that notice is already fading shows at
+  once. A newer notice drops waiting progress; the owner's next update
+  queues it again. Once a newer sticky notice has been shown, an older
+  sticky notice's progress no longer comes back (its result notice still
+  shows).
 - A new notice replaces the old one immediately and restarts the timer (an
   older pending auto-hide must not hide a newer notice). A new notice also
   cancels a fade-out in progress.
