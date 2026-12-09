@@ -33,7 +33,7 @@ in the app crate.
     sync runs, see spec 23). Used for confirmations such as "Copied 3 items",
     "Undid Move of 2 items", "Nothing to paste".
   - an *error toast*: a toast in the bottom-right corner with a red warning
-    glyph, the message (at most two lines) and a ✕ to dismiss. It stays until it
+    glyph, the message (at most four lines, all of it on hover) and a ✕ to dismiss. It stays until it
     is dismissed or replaced. Used for anything that failed or was skipped.
 - When several items in one operation have problems, the error toast shows the
   first problem followed by "(+N more)".

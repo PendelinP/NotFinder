@@ -54,7 +54,7 @@ pub fn start(folder: PathBuf, ws: &mut Workspace, cx: &mut Context<Workspace>) {
     };
     let generation = super::next_sync_generation(cx);
     let location = TabLocation::Local(folder.clone());
-    crate::notices::show_sticky(cx, progress_message(&provider, 0, 0));
+    let notice = crate::notices::show_sticky(cx, progress_message(&provider, 0, 0));
     cx.spawn(async move |ws, cx| {
         let dir = folder.clone();
         let baseline = cx
@@ -71,7 +71,7 @@ pub fn start(folder: PathBuf, ws: &mut Workspace, cx: &mut Context<Workspace>) {
             Err(reason) => {
                 cx.update(|cx| {
                     if super::is_current_sync(cx, generation) {
-                        crate::notices::clear(cx);
+                        crate::notices::clear(cx, notice);
                         crate::notices::show_error(cx, reason);
                     }
                 })
@@ -81,7 +81,7 @@ pub fn start(folder: PathBuf, ws: &mut Workspace, cx: &mut Context<Workspace>) {
         };
         if let Some(app) = &launched {
             let message = format!("Started {app} — syncing changes…");
-            cx.update(|cx| crate::notices::show_sticky(cx, message))
+            cx.update(|cx| crate::notices::update_sticky(cx, notice, message))
                 .ok();
         }
         let mut watch = SyncWatch::new(launched.is_some());
@@ -97,7 +97,7 @@ pub fn start(folder: PathBuf, ws: &mut Workspace, cx: &mut Context<Workspace>) {
             if !still_here {
                 cx.update(|cx| {
                     if super::is_current_sync(cx, generation) {
-                        crate::notices::clear(cx);
+                        crate::notices::clear(cx, notice);
                     }
                 })
                 .ok();
@@ -131,7 +131,7 @@ pub fn start(folder: PathBuf, ws: &mut Workspace, cx: &mut Context<Workspace>) {
                 }
                 None if changed_now || busy > 0 => {
                     let message = progress_message(&provider, busy, watch.changes());
-                    cx.update(|cx| crate::notices::show_sticky(cx, message))
+                    cx.update(|cx| crate::notices::update_sticky(cx, notice, message))
                         .ok();
                 }
                 None => {}

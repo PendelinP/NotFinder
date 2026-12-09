@@ -19,7 +19,7 @@ _Avoid_: notice banner, flash message
 A **Notice toast** that hides itself after a fixed time.
 
 **Sticky notice**:
-A **Notice toast** that stays until another notice replaces it. Used for progress such as ejecting, syncing or running a script.
+A **Notice toast** that stays until another notice replaces it or its owner takes it down. Used for progress such as ejecting, syncing or running a script. Closing it hides its progress until the owner's next notice.
 
 **Error toast**:
 A **Toast** reporting that something failed. It stays until the user dismisses it.

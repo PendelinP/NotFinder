@@ -172,7 +172,8 @@ pub fn dismiss(cx: &mut App) {
     hide_toast(cx);
 }
 
-/// Hide the update toast without remembering anything (✕ on Failed).
+/// Hide the update toast without remembering anything (Later on
+/// Available, ✕ on Failed).
 pub fn hide_toast(cx: &mut App) {
     change(cx, |g| g.toast = UpdateToast::Hidden);
 }

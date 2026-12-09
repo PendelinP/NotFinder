@@ -3,6 +3,11 @@
 //! the old one in place, timed notices hide after [`AUTO_HIDE`] unless the
 //! pointer rests on them, and closing fades a toast out over [`FADE`].
 //!
+//! Every shown notice and error gets a [`ToastId`]. Its owner uses the id to
+//! update a sticky notice's text or to take down its own toast, so it never
+//! takes down someone else's, and a sticky notice closed with ✕ stays closed
+//! through its progress updates.
+//!
 //! Timers are handed out as [`Timer`]s: the view sleeps for the duration and
 //! then calls [`Toasts::fire`] with the ticket. A ticket that a newer change
 //! has superseded does nothing, so an old auto-hide can never hide a newer
@@ -20,6 +25,10 @@ pub const FADE: Duration = Duration::from_millis(150);
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ticket(u64);
 
+/// Names one shown notice or error, for its owner.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ToastId(u64);
+
 /// A timer the view must start: call [`Toasts::fire`] with `ticket` after
 /// `after`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,6 +39,7 @@ pub struct Timer {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Card {
+    pub id: ToastId,
     pub message: SharedString,
     /// Sticky notices stay until replaced; errors are always sticky.
     pub sticky: bool,
@@ -49,9 +59,16 @@ pub struct Toasts {
     error: Option<Card>,
     /// The pointer rests on the notice toast: its auto-hide is paused.
     hovered: bool,
+    /// The pointer rests on the error toast: it shows its whole message.
+    error_hovered: bool,
+    /// A sticky notice the user closed with ✕: its progress updates stay
+    /// hidden.
+    closed_sticky: Option<ToastId>,
     notice_timer: Option<Ticket>,
     error_timer: Option<Ticket>,
-    next_ticket: u64,
+    /// Source of both toast ids and timer tickets (one counter, so no two
+    /// are ever equal).
+    next_serial: u64,
 }
 
 impl Toasts {
@@ -63,27 +80,71 @@ impl Toasts {
         self.error.as_ref()
     }
 
-    /// Show a notice, replacing the current one. Returns the auto-hide timer
-    /// for a timed notice (none while the pointer rests on the toast).
+    /// Whether the error toast shows its whole message instead of the
+    /// first lines.
+    pub fn error_expanded(&self) -> bool {
+        self.error_hovered
+    }
+
+    /// Show a new notice, replacing the current one. Returns the auto-hide
+    /// timer for a timed notice (none while the pointer rests on the toast).
     pub fn show_notice(&mut self, message: SharedString, sticky: bool) -> Option<Timer> {
-        self.notice = Some(Card {
-            message,
-            sticky,
-            leaving: false,
-        });
-        self.notice_timer = None;
-        self.auto_hide()
+        let id = self.id();
+        self.put_notice(id, message, sticky)
+    }
+
+    /// New text for the sticky notice `id`: swapped in place while it
+    /// shows, shown again if another notice replaced it, and ignored once
+    /// the user closed it.
+    pub fn update_sticky(&mut self, id: ToastId, message: SharedString) -> Option<Timer> {
+        if self.closed_sticky == Some(id) {
+            return None;
+        }
+        match self.notice.as_mut() {
+            Some(card) if card.id == id && !card.leaving => {
+                card.message = message;
+                None
+            }
+            _ => self.put_notice(id, message, true),
+        }
+    }
+
+    /// The owner of the sticky notice `id` is done with it: fade it out if
+    /// it still shows.
+    pub fn clear_sticky(&mut self, id: ToastId) -> Option<Timer> {
+        if self.closed_sticky == Some(id) {
+            self.closed_sticky = None;
+        }
+        if self.notice.as_ref().is_some_and(|n| n.id == id) {
+            return self.leave(Slot::Notice);
+        }
+        None
     }
 
     /// Show an error, replacing the current one. Errors never hide by
     /// themselves.
-    pub fn show_error(&mut self, message: SharedString) {
+    pub fn show_error(&mut self, message: SharedString) -> ToastId {
+        let id = self.id();
+        if self.error.as_ref().is_none_or(|e| e.leaving) {
+            self.error_hovered = false;
+        }
         self.error = Some(Card {
+            id,
             message,
             sticky: true,
             leaving: false,
         });
         self.error_timer = None;
+        id
+    }
+
+    /// The owner of error `id` no longer needs it: fade it out if it still
+    /// shows.
+    pub fn dismiss_error(&mut self, id: ToastId) -> Option<Timer> {
+        if self.error.as_ref().is_some_and(|e| e.id == id) {
+            return self.leave(Slot::Error);
+        }
+        None
     }
 
     /// The pointer entered or left the notice toast. Entering pauses the
@@ -92,19 +153,31 @@ impl Toasts {
         if self.hovered == hovered {
             return None;
         }
-        self.hovered = hovered;
         if hovered {
-            if self.notice.as_ref().is_some_and(|n| !n.leaving) {
-                self.notice_timer = None;
+            // A stray event for a card that is gone or going.
+            if self.notice.as_ref().is_none_or(|n| n.leaving) {
+                return None;
             }
+            self.hovered = true;
+            self.notice_timer = None;
             None
         } else {
+            self.hovered = false;
             self.auto_hide()
         }
     }
 
-    /// ✕ on the notice toast: fade it out.
+    /// The pointer entered or left the error toast.
+    pub fn set_error_hovered(&mut self, hovered: bool) {
+        self.error_hovered = hovered && self.error.as_ref().is_some_and(|e| !e.leaving);
+    }
+
+    /// ✕ on the notice toast: fade it out. A closed sticky notice stays
+    /// closed through its progress updates.
     pub fn close_notice(&mut self) -> Option<Timer> {
+        if let Some(card) = self.notice.as_ref().filter(|n| n.sticky) {
+            self.closed_sticky = Some(card.id);
+        }
         self.leave(Slot::Notice)
     }
 
@@ -113,20 +186,13 @@ impl Toasts {
         self.leave(Slot::Error)
     }
 
-    /// Remove the notice at once (its fade has finished).
-    fn clear_notice(&mut self) {
-        self.notice = None;
-        self.notice_timer = None;
-        self.hovered = false;
-    }
-
     /// A timer ran out. Stale tickets are ignored. Returns the fade timer
     /// when an auto-hide starts fading the notice out.
     pub fn fire(&mut self, ticket: Ticket) -> Option<Timer> {
         if self.notice_timer == Some(ticket) {
             self.notice_timer = None;
             if self.notice.as_ref().is_some_and(|n| n.leaving) {
-                self.clear_notice();
+                self.remove_notice();
                 return None;
             }
             return self.leave(Slot::Notice);
@@ -135,9 +201,33 @@ impl Toasts {
             self.error_timer = None;
             if self.error.as_ref().is_some_and(|e| e.leaving) {
                 self.error = None;
+                self.error_hovered = false;
             }
         }
         None
+    }
+
+    fn put_notice(&mut self, id: ToastId, message: SharedString, sticky: bool) -> Option<Timer> {
+        // A card that is gone or going is a new element on screen: the
+        // pointer may never send it a "left" event.
+        if self.notice.as_ref().is_none_or(|n| n.leaving) {
+            self.hovered = false;
+        }
+        self.notice = Some(Card {
+            id,
+            message,
+            sticky,
+            leaving: false,
+        });
+        self.notice_timer = None;
+        self.auto_hide()
+    }
+
+    /// Remove the notice at once (its fade has finished).
+    fn remove_notice(&mut self) {
+        self.notice = None;
+        self.notice_timer = None;
+        self.hovered = false;
     }
 
     fn auto_hide(&mut self) -> Option<Timer> {
@@ -165,15 +255,23 @@ impl Toasts {
         let timer = self.timer(FADE);
         match slot {
             Slot::Notice => self.notice_timer = Some(timer.ticket),
-            Slot::Error => self.error_timer = Some(timer.ticket),
+            Slot::Error => {
+                self.error_timer = Some(timer.ticket);
+                self.error_hovered = false;
+            }
         }
         Some(timer)
     }
 
+    fn id(&mut self) -> ToastId {
+        self.next_serial += 1;
+        ToastId(self.next_serial)
+    }
+
     fn timer(&mut self, after: Duration) -> Timer {
-        self.next_ticket += 1;
+        self.next_serial += 1;
         Timer {
-            ticket: Ticket(self.next_ticket),
+            ticket: Ticket(self.next_serial),
             after,
         }
     }

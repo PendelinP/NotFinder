@@ -156,7 +156,8 @@ the main window, never in the Settings window.
 ### Behaviour
 - **Column:** the toasts and the job progress panel share one column, 12 px
   from the window's right edge and 12 px above the status bar, **340 px**
-  wide. The job progress panel sits at the bottom, in the corner; toasts stack
+  wide. It sits in the corner of the main row (sidebar | canvas | right
+  panel), so it also stays clear of the terminal bar when that is shown. The job progress panel sits at the bottom, in the corner; toasts stack
   above it and the column grows upwards. From the corner upwards: the
   **notice toast**, the **error toast**, the **update toast**, 8 px apart.
 - **One per kind:** at most one toast of each kind exists. A new notice
@@ -168,7 +169,7 @@ the main window, never in the Settings window.
   shadow, 12 px padding, small primary text. On the left a glyph marks the
   kind: "↻" (accent) for a notice, "↑" / "↓" (accent) for an update, "⚠" (red,
   #EF4444) for an error or a failed update. The message wraps to at most two
-  lines, then ends with an ellipsis. A "✕" sits at the top right (muted, hover
+  lines (four for an error or a failed update), then ends with an ellipsis. A "✕" sits at the top right (muted, hover
   background).
 - **Motion:** a toast fades in and slides up 8 px over 150 ms when it appears.
   Notice and error toasts fade out over 150 ms when they are closed, taken
@@ -191,12 +192,16 @@ the main window, never in the Settings window.
 - A **timed** notice hides itself after **6 s**. While the pointer rests on
   it, the timer is paused; when the pointer leaves, the full 6 s start again.
 - A **sticky** notice (e.g. "Ejecting …", "Syncing …") stays until another
-  notice replaces it, or until its owner takes it down.
+  notice replaces it, or until its owner takes it down. Its owner can only
+  take down its own notice: if another notice has replaced it, that one
+  stays. Progress updates swap the text in place; if another notice replaced
+  the sticky one meanwhile, the next progress update shows it again.
 - A new notice replaces the old one immediately and restarts the timer (an
   older pending auto-hide must not hide a newer notice). A new notice also
   cancels a fade-out in progress.
 - ✕ closes the notice. For a sticky notice only the card goes away: the work
-  carries on, and its next progress message shows the toast again.
+  carries on without it, its progress updates stay hidden, and the notice
+  that reports the result (e.g. "Uploaded 3 items") shows as usual.
 
 ---
 
@@ -205,7 +210,12 @@ the main window, never in the Settings window.
 ### Behaviour
 - The error message with a red "⚠" and a 1 px red (#EF4444) border, and a ✕
   that dismisses it.
+- The message wraps to at most four lines; while the pointer rests on the
+  toast it shows the whole message.
 - Stays until dismissed or replaced by another error. Never hides by itself.
+  An owner that takes down its own error (a remote failure, once the next
+  remote operation succeeds) never takes down a newer error or one the user
+  already closed.
 - Used for: remote (SFTP) connection, listing or transfer failures; errors
   reported by copy/move jobs (e.g. a cleanup that failed after a cross-volume
   move); items that couldn't be deleted ("Couldn't delete N items"); failed
@@ -218,14 +228,15 @@ the main window, never in the Settings window.
 ### Behaviour
 - The topmost toast. States:
   - **Available:** "↑", a message naming the new version and the installed
-    version, a **✕**, and an **Update** button below the message. ✕ hides it
-    and remembers that version as skipped, so it doesn't come back until a
-    newer one exists.
+    version, a **✕**, and **Later** and **Update** buttons below the message.
+    Later hides it until the next launch. ✕ hides it and remembers that
+    version as skipped, so it doesn't come back until a newer one exists.
   - **Downloading:** "↓", a message that the update is downloading and the app
     will relaunch. No buttons.
   - **Failed:** "⚠", "Update failed: <reason>.", a **✕** (hides it), and a
     **Download manually** button (opens the release download in the browser).
-- Buttons are small, accent-filled, right-aligned under the message.
+- Buttons are small and right-aligned under the message. The main one is
+  accent-filled; Later is outlined.
 - Never hides by itself. Details of checking, verification and install are in
   the updater spec.
 

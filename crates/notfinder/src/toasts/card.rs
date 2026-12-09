@@ -17,6 +17,10 @@ pub const WIDTH: Pixels = px(340.);
 pub const INSET: Pixels = px(12.);
 /// Space between stacked toasts.
 pub const GAP: Pixels = px(8.);
+/// Lines a notice's message wraps to before it ends with an ellipsis.
+pub const NOTICE_LINES: usize = 2;
+/// Lines an error's message wraps to; hovering shows all of it.
+pub const ERROR_LINES: usize = 4;
 /// How far a toast slides up while it appears.
 const SLIDE: f32 = 8.;
 
@@ -40,27 +44,27 @@ pub fn card(id: impl Into<ElementId>, theme: &Colors) -> Stateful<Div> {
         .text_color(theme.text)
 }
 
-/// Glyph, message (at most two lines) and an optional ✕.
+/// Glyph, message (at most `lines` lines, or all of it for `None`) and an
+/// optional ✕.
 pub fn row(
     glyph: &'static str,
     color: Hsla,
     message: SharedString,
+    lines: Option<usize>,
     close: Option<AnyElement>,
 ) -> Div {
+    let text = div().flex_1().min_w_0();
+    let text = match lines {
+        Some(lines) => text.line_clamp(lines).text_ellipsis(),
+        None => text,
+    };
     div()
         .flex()
         .flex_row()
         .items_start()
         .gap(px(8.))
         .child(div().flex_none().text_color(color).child(glyph))
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .line_clamp(2)
-                .text_ellipsis()
-                .child(message),
-        )
+        .child(text.child(message))
         .children(close)
 }
 
@@ -85,14 +89,33 @@ pub fn actions() -> Div {
 
 /// A small accent-filled button.
 pub fn action(id: impl Into<ElementId>, label: &'static str, theme: &Colors) -> Stateful<Div> {
-    let hover = theme.accent.opacity(0.85);
+    button(id, label, theme.accent.opacity(0.85))
+        .bg(theme.accent)
+        .border_color(theme.accent)
+        .text_color(theme.on_accent)
+}
+
+/// A small outlined button, for the secondary choice next to an
+/// [`action`].
+pub fn quiet_action(
+    id: impl Into<ElementId>,
+    label: &'static str,
+    theme: &Colors,
+) -> Stateful<Div> {
+    button(id, label, theme.hover)
+        .border_color(theme.border_strong)
+        .text_color(theme.text)
+}
+
+/// What both buttons share: size, shape, a 1 px border (so filled and
+/// outlined buttons line up), and the hover background.
+fn button(id: impl Into<ElementId>, label: &'static str, hover: Hsla) -> Stateful<Div> {
     div()
         .id(id)
         .px(px(10.))
-        .py(px(2.))
+        .py(px(1.))
         .rounded(px(5.))
-        .bg(theme.accent)
-        .text_color(theme.on_accent)
+        .border_1()
         .hover(move |s| s.bg(hover))
         .cursor_pointer()
         .child(label)

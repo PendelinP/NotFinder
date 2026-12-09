@@ -108,16 +108,6 @@ fn closing_a_notice_fades_it_out() {
 }
 
 #[test]
-fn a_closed_sticky_notice_comes_back_with_its_next_update() {
-    let mut t = Toasts::default();
-    t.show_notice(msg("Syncing 1 of 10…"), true);
-    let fade = t.close_notice();
-    run(&mut t, fade);
-    t.show_notice(msg("Syncing 2 of 10…"), true);
-    assert_eq!(t.notice().unwrap().message, msg("Syncing 2 of 10…"));
-}
-
-#[test]
 fn hovering_does_not_stop_a_fade() {
     let mut t = Toasts::default();
     t.show_notice(msg("Path copied"), false);
@@ -167,7 +157,127 @@ fn clearing_a_notice_resets_hover() {
     let mut t = Toasts::default();
     t.show_notice(msg("Path copied"), false);
     t.set_hovered(true);
-    t.clear_notice();
+    t.remove_notice();
     // The card is gone, so the next timed notice starts its timer at once.
     assert!(t.show_notice(msg("Copied 1 item"), false).is_some());
+}
+
+fn sticky(t: &mut Toasts, s: &'static str) -> ToastId {
+    t.show_notice(msg(s), true);
+    t.notice().unwrap().id
+}
+
+#[test]
+fn progress_updates_swap_the_text_in_place() {
+    let mut t = Toasts::default();
+    let id = sticky(&mut t, "Uploading…");
+    assert_eq!(t.update_sticky(id, msg("Uploading… 2 MB")), None);
+    let card = t.notice().unwrap();
+    assert_eq!(card.message, msg("Uploading… 2 MB"));
+    assert_eq!(card.id, id);
+    assert!(!card.leaving);
+}
+
+#[test]
+fn a_closed_sticky_notice_stays_closed_through_progress_updates() {
+    let mut t = Toasts::default();
+    let id = sticky(&mut t, "Uploading…");
+    let fade = t.close_notice();
+    run(&mut t, fade);
+    t.update_sticky(id, msg("Uploading… 2 MB"));
+    assert!(t.notice().is_none());
+    // Also while it is still fading out.
+    let id = sticky(&mut t, "Syncing…");
+    t.close_notice();
+    t.update_sticky(id, msg("Syncing… 1 so far"));
+    assert!(t.notice().unwrap().leaving);
+}
+
+#[test]
+fn the_owners_next_notice_shows_after_a_closed_sticky_one() {
+    let mut t = Toasts::default();
+    sticky(&mut t, "Uploading…");
+    let fade = t.close_notice();
+    run(&mut t, fade);
+    t.show_notice(msg("Uploaded 3 items"), false);
+    assert_eq!(t.notice().unwrap().message, msg("Uploaded 3 items"));
+    // A later sticky notice is a new one and shows too.
+    sticky(&mut t, "Syncing…");
+    assert_eq!(t.notice().unwrap().message, msg("Syncing…"));
+}
+
+#[test]
+fn a_progress_update_shows_again_after_another_notice_replaced_it() {
+    let mut t = Toasts::default();
+    let id = sticky(&mut t, "Syncing…");
+    t.show_notice(msg("Path copied"), false);
+    assert_eq!(t.update_sticky(id, msg("Syncing… 1 so far")), None);
+    let card = t.notice().unwrap();
+    assert_eq!(card.message, msg("Syncing… 1 so far"));
+    assert!(card.sticky);
+}
+
+#[test]
+fn clearing_takes_down_only_the_callers_sticky_notice() {
+    let mut t = Toasts::default();
+    let id = sticky(&mut t, "Syncing…");
+    t.show_notice(msg("Path copied"), false);
+    assert_eq!(t.clear_sticky(id), None);
+    assert!(!t.notice().unwrap().leaving);
+
+    let id = sticky(&mut t, "Syncing…");
+    let fade = t.clear_sticky(id);
+    assert_eq!(fade.map(|f| f.after), Some(FADE));
+    run(&mut t, fade);
+    assert!(t.notice().is_none());
+}
+
+#[test]
+fn dismissing_an_error_takes_down_only_that_error() {
+    let mut t = Toasts::default();
+    let first = t.show_error(msg("Connection lost"));
+    let second = t.show_error(msg("Couldn't delete 2 items"));
+    assert_eq!(t.dismiss_error(first), None);
+    assert!(!t.error().unwrap().leaving);
+    assert!(t.dismiss_error(second).is_some());
+    assert!(t.error().unwrap().leaving);
+}
+
+#[test]
+fn a_notice_replacing_a_leaving_one_starts_unhovered() {
+    let mut t = Toasts::default();
+    t.show_notice(msg("Copied 1 item"), false);
+    t.set_hovered(true);
+    t.close_notice();
+    // The new card is a new element: the pointer may never leave it.
+    assert!(t.show_notice(msg("Path copied"), false).is_some());
+}
+
+#[test]
+fn hovering_without_a_notice_is_ignored() {
+    let mut t = Toasts::default();
+    assert_eq!(t.set_hovered(true), None);
+    t.show_notice(msg("Copied 1 item"), false);
+    let fade = t.close_notice();
+    t.set_hovered(true);
+    run(&mut t, fade);
+    assert!(t.show_notice(msg("Path copied"), false).is_some());
+}
+
+#[test]
+fn hovering_an_error_expands_it_until_the_pointer_leaves() {
+    let mut t = Toasts::default();
+    t.set_error_hovered(true);
+    t.show_error(msg("Couldn't move “a” to “b”: the disk is full"));
+    assert!(!t.error_expanded());
+    t.set_error_hovered(true);
+    assert!(t.error_expanded());
+    t.set_error_hovered(false);
+    assert!(!t.error_expanded());
+    // A fresh error after the old one left starts collapsed.
+    t.set_error_hovered(true);
+    let fade = t.close_error();
+    run(&mut t, fade);
+    t.show_error(msg("Connection lost"));
+    assert!(!t.error_expanded());
 }

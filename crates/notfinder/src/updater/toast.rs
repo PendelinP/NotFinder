@@ -32,13 +32,19 @@ pub fn render(cx: &App) -> Option<AnyElement> {
                     release.tag,
                     version::CURRENT
                 )),
+                Some(card::NOTICE_LINES),
                 Some(close.into_any_element()),
             ))
             .child(
-                card::actions().child(
-                    card::action("update-toast-install", label, theme)
-                        .on_mouse_down(MouseButton::Left, |_, _, cx| super::install(cx)),
-                ),
+                card::actions()
+                    .child(
+                        card::quiet_action("update-toast-later", "Later", theme)
+                            .on_mouse_down(MouseButton::Left, |_, _, cx| super::hide_toast(cx)),
+                    )
+                    .child(
+                        card::action("update-toast-install", label, theme)
+                            .on_mouse_down(MouseButton::Left, |_, _, cx| super::install(cx)),
+                    ),
             )
         }
         UpdateToast::Downloading(release) => body.child(card::row(
@@ -48,6 +54,7 @@ pub fn render(cx: &App) -> Option<AnyElement> {
                 "Downloading NotFinder {}… the app will relaunch itself.",
                 release.tag
             )),
+            Some(card::NOTICE_LINES),
             None,
         )),
         UpdateToast::Failed { reason, url } => {
@@ -57,6 +64,7 @@ pub fn render(cx: &App) -> Option<AnyElement> {
                 "⚠",
                 theme.error,
                 message(format!("Update failed: {reason}.")),
+                Some(card::ERROR_LINES),
                 Some(close.into_any_element()),
             ))
             .child(

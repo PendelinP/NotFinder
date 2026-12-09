@@ -236,7 +236,7 @@ fn run_job<T: Send + 'static>(
     cx: &mut App,
     finish: impl FnOnce(&mut App, &T, Option<&std::io::Error>) + 'static,
 ) -> Task<T> {
-    crate::notices::show_sticky(cx, format!("{label}\u{2026}"));
+    let notice = crate::notices::show_sticky(cx, format!("{label}\u{2026}"));
     let ticker_bytes = bytes.clone();
     let ticker_label = label.clone();
     let ticker = cx.spawn(async move |cx| loop {
@@ -244,7 +244,7 @@ fn run_job<T: Send + 'static>(
         let n = ticker_bytes.load(Ordering::Relaxed);
         let text = format!("{ticker_label}\u{2026} {}", format_size(n));
         if cx
-            .update(|cx| crate::notices::show_sticky(cx, text))
+            .update(|cx| crate::notices::update_sticky(cx, notice, text))
             .is_err()
         {
             break;
@@ -256,7 +256,15 @@ fn run_job<T: Send + 'static>(
         if let Some(e) = &error {
             log::warn!("{label} failed: {e}");
         }
-        cx.update(|cx| finish(cx, &result, error.as_ref())).ok();
+        cx.update(|cx| {
+            // A failure ends in the error toast, not a notice: take the
+            // progress notice down so it doesn't linger.
+            if error.is_some() {
+                crate::notices::clear(cx, notice);
+            }
+            finish(cx, &result, error.as_ref())
+        })
+        .ok();
         result
     })
 }

@@ -7,9 +7,9 @@ use std::io;
 use gpui::{App, Global};
 use nf_core::ListError;
 
-/// Whether the error toast currently shows a remote failure.
+/// The error toast showing the last remote failure, if any.
 #[derive(Default)]
-struct RemoteErrorShown(bool);
+struct RemoteErrorShown(Option<crate::notices::ToastId>);
 
 impl Global for RemoteErrorShown {}
 
@@ -42,18 +42,18 @@ pub fn show(cx: &mut App, prefix: &str, err: &io::Error) {
 
 /// Show a remote failure that is already a sentence.
 pub fn show_text(cx: &mut App, text: String) {
-    crate::notices::show_error(cx, text);
-    cx.set_global(RemoteErrorShown(true));
+    let id = crate::notices::show_owned_error(cx, text);
+    cx.set_global(RemoteErrorShown(id));
 }
 
-/// A remote operation succeeded: take down a remote failure's error toast.
+/// A remote operation succeeded: take down a remote failure's error toast,
+/// unless it was closed or another error has replaced it since.
 pub fn clear(cx: &mut App) {
-    let shown = cx.try_global::<RemoteErrorShown>().is_some_and(|b| b.0);
-    if !shown {
+    let Some(id) = cx.try_global::<RemoteErrorShown>().and_then(|s| s.0) else {
         return;
-    }
-    cx.set_global(RemoteErrorShown(false));
-    crate::notices::dismiss_error(cx);
+    };
+    cx.set_global(RemoteErrorShown(None));
+    crate::notices::dismiss_error(cx, id);
 }
 
 #[cfg(test)]
