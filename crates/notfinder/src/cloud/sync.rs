@@ -46,12 +46,7 @@ pub fn progress_message(provider: &str, busy: u32, changes: usize) -> String {
 }
 
 fn clear_notice(cx: &mut App) {
-    if let Some(notices) = cx
-        .try_global::<crate::notices::NoticesGlobal>()
-        .and_then(|g| g.0.upgrade())
-    {
-        notices.update(cx, |n, cx| n.clear(cx));
-    }
+    crate::notices::clear(cx);
 }
 
 /// Start a Sync Now watch on `folder` (a cloud folder shown in the active

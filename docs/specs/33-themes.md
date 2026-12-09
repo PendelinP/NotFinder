@@ -35,14 +35,14 @@ bridge in `theme.rs`; Dock icon call in `nf-macos`.
 | **Text** | Primary text and text carets; also the base of faint tints (scrollbar thumbs ~20–40 %, code-block and PDF-view backgrounds ~6 %) |
 | **Muted text** | Secondary text: Kind/Date/Size columns, palette subtitles, Settings row descriptions, status bar summary |
 | **Dim text** | Tertiary text: section headers, placeholders, line numbers, footer hints, "Unbound", inactive rail glyphs |
-| **Accent** | Folder names in listings, prompt glyph `›` and carets of focus, focused/active borders (filter box, recording chip, editing fields, selected preset/swatch), the active pane's tab top border when split, toggle "on" track, palette match highlights, Markdown links, text-selection highlight (~40 %), drop-target tint (~13–20 %), update and notice banners, inspector grip (tinted) |
+| **Accent** | Folder names in listings, prompt glyph `›` and carets of focus, focused/active borders (filter box, recording chip, editing fields, selected preset/swatch), the active pane's tab top border when split, toggle "on" track, palette match highlights, Markdown links, text-selection highlight (~40 %), drop-target tint (~13–20 %), update and notice toasts, inspector grip (tinted) |
 
 ### Fixed (non-theme) colours
 
 | Colour | Use |
 |---|---|
 | `#ffffff` | Text/glyphs on accent-filled elements; toggle knob; PDF page background |
-| `#ef4444` | Errors: invalid rename border and message, keybinding conflict marks, connection error banner |
+| `#ef4444` | Errors: invalid rename border and message, keybinding conflict marks, error toasts |
 | `#d9544f` | Destructive hover: Remove / Reset buttons turn this colour (border + text) on hover |
 | black ~20 % | Command-palette backdrop |
 | black ~40 % | Modal dialog backdrop |

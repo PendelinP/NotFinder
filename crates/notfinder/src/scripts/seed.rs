@@ -36,7 +36,7 @@ Dot-files, this README and files that aren't executable are ignored.
   added to the end of `PATH`.
 
 When the script ends, the pane is refreshed. The last line it prints shows
-up as a notice. If it exits with a non-zero status, the error banner shows
+up as a notice. If it exits with a non-zero status, the error toast shows
 its name and the last line it wrote to stderr. Scripts run in the
 background, can't be undone, and are stopped after 10 minutes unless the
 header says otherwise. "Stop …" in the right-click menu stops a running one;

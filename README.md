@@ -135,7 +135,7 @@ and Intel Macs running macOS 12 or later.
 
 Releases are signed with a Developer ID and notarized by Apple, so NotFinder
 opens like any other app. It also keeps itself up to date: when a new version
-is out, a banner offers to install it and relaunch.
+is out, a toast offers to install it and relaunch.
 
 > **Still on 0.1.0 or 0.1.1?** Those early builds weren't signed yet and can't
 > update themselves. Download the latest version once by hand; from then on,

@@ -1,20 +1,20 @@
 //! The updater (docs/specs/28-updater.md): checks GitHub for a newer
-//! release once per launch, offers it in the banner and in Settings ›
+//! release once per launch, offers it in the update toast and in Settings ›
 //! Software Update, and installs it in place.
 //!
-//! The state is one global ([`UpdaterGlobal`]) shared by the banner
-//! (`banner.rs`) and Settings. Builds that aren't signed with a Developer ID
+//! The state is one global ([`UpdaterGlobal`]) shared by the update toast
+//! (`toast.rs`) and Settings. Builds that aren't signed with a Developer ID
 //! can't replace themselves; they offer "Download manually" instead
 //! (decision 5).
 //!
 //! Debug builds skip the automatic check (so development runs don't spend
 //! GitHub's rate limit); set `NF_UPDATE_CHECK=1` to force it. The manual
 //! check in Settings always works. `NF_FAKE_UPDATE=v9.9.9` (debug builds)
-//! pretends that release was found, to look at the banner and Settings.
+//! pretends that release was found, to look at the update toast and Settings.
 
-pub mod banner;
 mod github;
 mod install;
+pub mod toast;
 pub mod version;
 
 use gpui::{App, Global};
@@ -33,9 +33,9 @@ pub enum Status {
     Installing(Release),
 }
 
-/// The main window's banner (spec 28 "Update banner").
+/// The main window's update toast (spec 28 "Update toast").
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub enum Banner {
+pub enum UpdateToast {
     #[default]
     Hidden,
     Available(Release),
@@ -49,7 +49,7 @@ pub enum Banner {
 #[derive(Default)]
 pub struct UpdaterGlobal {
     pub status: Status,
-    pub banner: Banner,
+    pub toast: UpdateToast,
     /// Signed by a Developer team, so it can install in place. Unknown
     /// until the background check finishes.
     can_self_update: Option<bool>,
@@ -78,7 +78,7 @@ pub fn init(cx: &mut App) {
         let release = Release::for_tag(&tag, None);
         change(cx, |g| {
             g.status = Status::Available(release.clone());
-            g.banner = Banner::Available(release);
+            g.toast = UpdateToast::Available(release);
         });
     }
     let signed = cx
@@ -117,7 +117,7 @@ fn dismissed_file() -> std::path::PathBuf {
 }
 
 /// Check GitHub in the background. A manual check (Settings) shows its
-/// progress and failures and shows the banner even for a dismissed
+/// progress and failures and shows the update toast even for a dismissed
 /// version; the automatic one is silent unless it finds something new.
 pub fn check(manual: bool, cx: &mut App) {
     if matches!(status(cx), Status::Checking | Status::Installing(_)) {
@@ -139,8 +139,8 @@ pub fn check(manual: bool, cx: &mut App) {
                 let show = manual || dismissed.as_deref() != Some(release.tag.as_str());
                 change(cx, |g| {
                     g.status = Status::Available(release.clone());
-                    if show && !matches!(g.banner, Banner::Downloading(_)) {
-                        g.banner = Banner::Available(release);
+                    if show && !matches!(g.toast, UpdateToast::Downloading(_)) {
+                        g.toast = UpdateToast::Available(release);
                     }
                 });
             }
@@ -157,9 +157,9 @@ pub fn check(manual: bool, cx: &mut App) {
     .detach();
 }
 
-/// ✕ on the Available banner: hide it and remember the tag.
+/// ✕ on the Available update toast: hide it and remember the tag.
 pub fn dismiss(cx: &mut App) {
-    if let Banner::Available(release) = &global(cx).banner {
+    if let UpdateToast::Available(release) = &global(cx).toast {
         let tag = release.tag.clone();
         cx.background_executor()
             .spawn(async move {
@@ -169,23 +169,25 @@ pub fn dismiss(cx: &mut App) {
             })
             .detach();
     }
-    hide_banner(cx);
+    hide_toast(cx);
 }
 
-/// Hide the banner without remembering anything (✕ on Failed).
-pub fn hide_banner(cx: &mut App) {
-    change(cx, |g| g.banner = Banner::Hidden);
+/// Hide the update toast without remembering anything (✕ on Failed).
+pub fn hide_toast(cx: &mut App) {
+    change(cx, |g| g.toast = UpdateToast::Hidden);
 }
 
-/// Open `url` in the browser and hide the banner.
+/// Open `url` in the browser and hide the update toast.
 pub fn download_manually(url: &str, cx: &mut App) {
     cx.open_url(url);
-    hide_banner(cx);
+    hide_toast(cx);
 }
 
 fn available_release(cx: &App) -> Option<Release> {
-    match (&global(cx).status, &global(cx).banner) {
-        (Status::Available(release), _) | (_, Banner::Available(release)) => Some(release.clone()),
+    match (&global(cx).status, &global(cx).toast) {
+        (Status::Available(release), _) | (_, UpdateToast::Available(release)) => {
+            Some(release.clone())
+        }
         _ => None,
     }
 }
@@ -194,7 +196,7 @@ fn available_release(cx: &App) -> Option<Release> {
 /// that was found, then quit so the helper can swap the app. Builds that
 /// can't replace themselves open the release page instead.
 pub fn install(cx: &mut App) {
-    if matches!(global(cx).banner, Banner::Downloading(_)) {
+    if matches!(global(cx).toast, UpdateToast::Downloading(_)) {
         return;
     }
     let Some(release) = available_release(cx) else {
@@ -206,7 +208,7 @@ pub fn install(cx: &mut App) {
     }
     change(cx, |g| {
         g.status = Status::Installing(release.clone());
-        g.banner = Banner::Downloading(release.clone());
+        g.toast = UpdateToast::Downloading(release.clone());
     });
     let work = cx.background_executor().spawn({
         let release = release.clone();
@@ -221,7 +223,7 @@ pub fn install(cx: &mut App) {
             Ok(()) => cx.quit(),
             Err(e) => change(cx, |g| {
                 g.status = Status::Available(release.clone());
-                g.banner = Banner::Failed {
+                g.toast = UpdateToast::Failed {
                     reason: e.to_string(),
                     url: release.dmg_url.clone(),
                 };

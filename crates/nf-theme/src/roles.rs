@@ -71,11 +71,9 @@ pub struct ThemeColors {
     pub folder_name: Rgba,
     pub file_name: Rgba,
 
-    // Status bar and banners
+    // Status bar
     pub status_bar: Rgba,
     pub status_text: Rgba,
-    pub notice_banner: Rgba,
-    pub error_banner: Rgba,
 
     // Scrollbars
     pub scrollbar_thumb: Rgba,
@@ -132,8 +130,6 @@ impl ThemeColors {
 
             status_bar: p.background,
             status_text: p.muted_text,
-            notice_banner: p.accent,
-            error_banner: fixed::ERROR,
 
             scrollbar_thumb: p.text.alpha(0.2),
             scrollbar_thumb_hover: p.text.alpha(0.33),

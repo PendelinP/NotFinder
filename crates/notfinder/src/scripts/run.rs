@@ -6,7 +6,7 @@
 //! pane's folder as working directory. After a second a "Running …"
 //! notice appears. When it ends, the tab it was started from is refreshed
 //! (if it still shows the folder), and the outcome becomes a notice: the
-//! script's last output line, "Stopped …", or the error banner with the
+//! script's last output line, "Stopped …", or the error toast with the
 //! last line it wrote to stderr.
 
 use std::ffi::{OsStr, OsString};
@@ -147,7 +147,7 @@ fn extended_path(path: Option<&OsStr>) -> OsString {
     parts.join(":").into()
 }
 
-/// Turn the outcome into a notice or the error banner.
+/// Turn the outcome into a notice or the error toast.
 fn report(name: &str, outcome: &Outcome, timeout: Option<Duration>, announced: bool, cx: &mut App) {
     match outcome_message(name, outcome, timeout) {
         Message::Notice(text) => crate::notices::show(cx, text),

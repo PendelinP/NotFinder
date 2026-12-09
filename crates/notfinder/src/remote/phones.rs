@@ -83,7 +83,7 @@ fn row(device: &PhoneDevice) -> ExtraRow {
 
 /// Open the phone `id` in a new tab of the active pane. Opening starts its
 /// MTP session in the background; problems (another app holds the phone,
-/// the wrong USB mode) go to the error banner.
+/// the wrong USB mode) go to the error toast.
 pub fn open(id: &str, window: &mut Window, cx: &mut Context<Workspace>) {
     let device = cx
         .global::<Phones>()

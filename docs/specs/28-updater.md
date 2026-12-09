@@ -1,6 +1,6 @@
 # 28 · Updater
 
-NotFinder checks GitHub for a newer release, offers it in a slim banner and in
+NotFinder checks GitHub for a newer release, offers it in a toast and in
 Settings, and can replace itself in place and relaunch — verifying the download
 first and keeping the user's macOS privacy permissions intact.
 
@@ -24,9 +24,9 @@ DMG must contain `NotFinder.app` at its top level.
   leading digits of each part as a number (non-numeric parts count as 0), and
   compare component-wise. Only a strictly greater version than the running one
   counts.
-- **Dismissed versions**: if the user dismissed the banner for exactly this
+- **Dismissed versions**: if the user dismissed the update toast for exactly this
   tag before, the automatic check stays quiet. A still-newer release shows the
-  banner again.
+  update toast again.
 - Networking uses the system `curl` (or NSURLSession); no credentials, no
   telemetry, a plain GitHub API request.
 
@@ -36,19 +36,19 @@ DMG must contain `NotFinder.app` at its top level.
 
 ---
 
-## Update banner [important]
+## Update toast [important]
 
 **Behaviour**
-- A slim accent-coloured bar directly under the title bar, above any notices,
-  in three states:
+- The topmost card of the toast column in the main window's bottom-right
+  corner (spec 14 "Toasts"), in three states:
   - **Available**: up-arrow glyph, "NotFinder <tag> is available (you have
-    v<current>).", an **Update** button and a ✕. ✕ hides the banner and
+    v<current>).", an **Update** button and a ✕. ✕ hides the toast and
     remembers the tag as dismissed.
   - **Downloading**: down-arrow glyph, "Downloading NotFinder <tag>… the app
     will relaunch itself." No buttons.
   - **Failed**: warning glyph, "Update failed: <short reason>.", a **Download
     manually** button (opens the release's DMG link in the browser and hides
-    the banner) and a ✕ (hides it, does not mark the version as dismissed).
+    the toast) and a ✕ (hides it, does not mark the version as dismissed).
 - Buttons react on mouse-down (no accidental double triggers).
 
 ---
@@ -70,8 +70,8 @@ DMG must contain `NotFinder.app` at its top level.
   - installing: "Installing <tag>… the app will relaunch."; no button
 - The state is shared app-wide: Settings (window or tab) and the main window
   observe it. A manual check that finds a newer version also shows the main
-  window's banner, **even for a previously dismissed version**. Install &
-  Relaunch starts the same install flow as the banner's Update button (unless
+  window's update toast, **even for a previously dismissed version**. Install &
+  Relaunch starts the same install flow as the update toast's Update button (unless
   a download is already running).
 
 ---
@@ -79,7 +79,7 @@ DMG must contain `NotFinder.app` at its top level.
 ## Install and relaunch [important]
 
 **Behaviour**
-1. The banner switches to Downloading.
+1. The update toast switches to Downloading.
 2. Locate the running app bundle (the nearest ancestor of the executable whose
    name ends in `.app`). Running outside a bundle (e.g. `cargo run`) fails with
    "couldn't locate the app bundle".
@@ -122,8 +122,8 @@ DMG must contain `NotFinder.app` at its top level.
      ended up in the Trash, and launches the new app;
    - on failure: removes the temporary copy, unmounts the image, and opens the
      DMG (or, failing that, the download URL) so the user can install by hand.
-9. If the helper can't be started, the image is unmounted and the banner shows
-   Failed.
+9. If the helper can't be started, the image is unmounted and the update toast
+   shows Failed.
 
 **Details & edge cases**
 - All network and disk work runs off the UI thread.

@@ -31,7 +31,7 @@ contract is the `nf_core::vfs::Vfs` trait (kind *Phone*), implemented by the
   appear under Devices. Once the user switches to File transfer it appears
   within a couple of seconds.
 * If the phone is locked or not ready when NotFinder first talks to it, the
-  error banner says so and suggests unlocking and choosing File transfer
+  error toast says so and suggests unlocking and choosing File transfer
   (see *Errors*). Refresh retries.
 
 ---
@@ -149,7 +149,7 @@ contract is the `nf_core::vfs::Vfs` trait (kind *Phone*), implemented by the
 ### Details & edge cases
 
 * Listing a path that resolves to a **file** is a "not found" error.
-* On a listing error the list stays empty and the error banner shows the
+* On a listing error the list stays empty and the error toast shows the
   reason (section 9).
 * Dot-files on the phone: apply NotFinder's "show hidden files" preference as
   for Mac folders (phones have no hidden flag; the name decides).
@@ -240,7 +240,7 @@ contract is the `nf_core::vfs::Vfs` trait (kind *Phone*), implemented by the
 * Uploads are **always copies**: the Mac originals stay, even if they were cut
   with ⌘X.
 * When the upload finishes, the phone tab reloads; errors go to the error
-  banner.
+  toast.
 
 ### Download (phone → Mac folder)
 
@@ -252,7 +252,7 @@ contract is the `nf_core::vfs::Vfs` trait (kind *Phone*), implemented by the
   under a **free name** (keep-both rule; nothing is overwritten).
 * Runs in the background; the Mac pane updates through the folder watcher.
   It should show in the progress panel (the Vfs reports transferred bytes).
-* Errors appear in the error banner, prefixed to say the download failed.
+* Errors appear in the error toast, prefixed to say the download failed.
 * Downloads are not recorded in the undo journal.
 
 ### Refused operations
@@ -262,8 +262,8 @@ contract is the `nf_core::vfs::Vfs` trait (kind *Phone*), implemented by the
 | ⌘X in a phone (or SFTP) tab | notice: cut only works for Mac files; copy, paste, then delete instead |
 | ⌘V of items copied in a phone/SFTP tab into a phone/SFTP folder (also the same phone) | notice: paste them in a Mac folder; phone-to-phone or server-to-phone copies aren't supported |
 | dropping phone items onto a phone or SFTP pane (including the same tab) | nothing is transferred; show the same notice as the paste above |
-| upload over an existing file | error banner naming the file; nothing overwritten |
-| upload a folder where a file of that name exists | error banner |
+| upload over an existing file | error toast naming the file; nothing overwritten |
+| upload a folder where a file of that name exists | error toast |
 | upload or New Folder / New File at the storage list | message: open one of the phone's storages first |
 | rename into another folder | message: phone items can only be renamed within their folder |
 | create, rename or delete a storage | refused (storages are fixed by the phone) |
@@ -349,7 +349,7 @@ These change behaviour for SFTP tabs as well.
    folder:
    * view mode and sort order (key and direction) are kept;
    * history starts fresh, so Back can never lead to remote paths;
-   * selection is cleared and the remote error banner is dismissed;
+   * selection is cleared and the remote error toast is dismissed;
    * if the Mac folder doesn't exist, nothing happens.
 2. **Open goes into remote folders.** Open (⌘↓, or Return when "Return opens
    items" is on or in the Windows preset) on a remote folder used to try to
@@ -372,19 +372,19 @@ Downloads" stays files-only for SFTP but takes whole folders on a phone.
 
 ### Behaviour
 
-* Remote failures appear in the red **error banner** with a ✕ to dismiss. It
+* Remote failures appear in the red **error toast** with a ✕ to dismiss. It
   is cleared by the next successful remote operation, by a successful listing,
   and when the tab turns into a Mac tab.
 * **Phone can't be opened** (locked, not in File transfer mode, or another app
-  holds the phone's only MTP session): the banner names the phone, includes the
+  holds the phone's only MTP session): the error toast names the phone, includes the
   reason the device gave, and tells the user to unlock the phone and choose
   File transfer for USB. The listing stays empty; Refresh tries again.
 * **Phone unplugged** while a tab is open: the tab stays with its last
-  listing; the next operation fails with a disconnection error in the banner.
+  listing; the next operation fails with a disconnection error in the error toast.
   That failure discards the phone's session, so once the phone is back, the
   next operation (for example Refresh) opens a new session automatically.
 * **Not found** (an item deleted on the phone meanwhile, or a stale path):
-  the banner shows the device's not-found error; Refresh shows the current
+  the error toast shows the device's not-found error; Refresh shows the current
   state.
 * **Mac-side failures** during transfers (a local file can't be read, the
   destination can't be written): the system's error text.

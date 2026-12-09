@@ -14,7 +14,7 @@
 //!   isn't supported.
 //!
 //! Both jobs run off the main thread, show a sticky progress notice with
-//! the running byte total, end with a notice (or the error banner on
+//! the running byte total, end with a notice (or the error toast on
 //! failure), and resolve to what was placed so the caller can reload,
 //! select or open it.
 

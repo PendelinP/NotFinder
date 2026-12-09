@@ -28,14 +28,14 @@ in the app crate.
   focused item: Rename, Make Alias, Compress (keyboard), Copy Path (keyboard),
   Open, Reveal in Finder. Context-menu versions follow the rules in spec 21.
 - **Two kinds of status message**:
-  - a *notice*: a neutral, accent-coloured strip under the title bar that
+  - a *notice*: a notice toast in the bottom-right corner (spec 14) that
     disappears by itself after about 6 seconds (or stays while a long cloud
     sync runs, see spec 23). Used for confirmations such as "Copied 3 items",
     "Undid Move of 2 items", "Nothing to paste".
-  - an *error banner*: a red strip under the title bar with a warning glyph,
-    the message (truncated to one line) and a ✕ to dismiss. It stays until it
+  - an *error toast*: a toast in the bottom-right corner with a red warning
+    glyph, the message (at most two lines) and a ✕ to dismiss. It stays until it
     is dismissed or replaced. Used for anything that failed or was skipped.
-- When several items in one operation have problems, the banner shows the
+- When several items in one operation have problems, the error toast shows the
   first problem followed by "(+N more)".
 - Every operation that changes files on disk marks the search index stale so
   it is refreshed soon (spec for search), and reloads every pane whose folder
@@ -146,7 +146,7 @@ by default).
 
 **Conflict handling (moving / cut-paste)**
 - Never overwrites. An item whose name is already taken in the destination is
-  **skipped** and left where it was; the error banner reports
+  **skipped** and left where it was; the error toast reports
   "“name” already exists there" (with "(+N more)" when several).
 - Items that already live in the destination folder are silently left alone
   (pasting a cut item back into its own folder does nothing).
@@ -324,7 +324,7 @@ duplicate, other-pane copy/move, and undo/redo of those).
 - On SFTP tabs they create the item on the server instead (spec 24).
 - Available from: ⇧⌘N, the toolbar's New Folder button (hidden on SFTP tabs and
   very narrow panes), the File menu (New Folder), and both context menus.
-- Failure to create (e.g. no write permission) is reported in the error banner.
+- Failure to create (e.g. no write permission) is reported in the error toast.
 
 **Shortcuts**: New folder ⇧⌘N; New file unbound by default (both rebindable).
 
@@ -369,7 +369,7 @@ duplicate, other-pane copy/move, and undo/redo of those).
   - The selection and focus follow the item to its new name. Undoable as
     "Rename of “new name”".
   - If the rename fails (permissions, the name was taken meanwhile), the field
-    closes and the error banner explains why.
+    closes and the error toast explains why.
 - **Cancel**: Escape, or any click that changes selection elsewhere, starting a
   marquee, navigating, or opening a context menu. Cancelling discards the edit.
 
@@ -483,7 +483,7 @@ duplicate, other-pane copy/move, and undo/redo of those).
 - Both run in the background; the pane refreshes when they finish. The created
   archive/folder is recorded as a created item for undo (undo trashes it if
   unchanged). Failures (tool exit status non-zero) are reported in the error
-  banner with the tool's last error line.
+  toast with the tool's last error line.
 - Not available on SFTP tabs.
 
 **Shortcuts**: Compress unbound by default (rebindable; acts on the focused
@@ -515,7 +515,7 @@ item).
 - If any trashed item's Trash location is unknown, that item can't be put back
   by undo; the others still can.
 - Volumes without a Trash (some network shares): the system call fails; the
-  error banner says the item can't be moved to the Trash and suggests "Delete
+  error toast says the item can't be moved to the Trash and suggests "Delete
   Immediately" — NotFinder never silently falls back to permanent deletion.
 - The keyboard's plain Backspace does **not** trash; it goes to the enclosing
   folder.

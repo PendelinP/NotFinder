@@ -30,7 +30,7 @@ NotFinder.
   the same pane (files: no action).
 - **SFTP tabs**: opening a file downloads it to ~/Downloads (free name, see
   spec 20 numbering) in the background and then opens the local copy with its
-  default app. Failure shows "Download failed: <reason>" in the error banner
+  default app. Failure shows "Download failed: <reason>" in the error toast
   (spec 24).
 
 **Details & edge cases**

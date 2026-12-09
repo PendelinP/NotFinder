@@ -1,6 +1,6 @@
-//! Rendering the workspace (spec 10 "Region layout"): title strip, banners,
-//! main row (sidebar | canvas | right panel), status bar, terminal bar,
-//! overlay layer. The canvas holds one or two panes with a divider and,
+//! Rendering the workspace (spec 10 "Region layout"): title strip, main row
+//! (sidebar | canvas | right panel), status bar, terminal bar, the toast
+//! column (toasts above the job progress panel), overlay layer. The canvas holds one or two panes with a divider and,
 //! while a tab is dragged, the split zone (spec 11).
 
 use std::time::Instant;
@@ -56,12 +56,10 @@ impl Render for Workspace {
             .text_color(theme.text)
             .text_size(px(13.))
             .child(crate::title_strip::render(&location, window, cx))
-            .children(crate::updater::banner::render(cx))
-            .child(self.notices.clone())
             .child(main_row)
             .child(self.status_bar.clone())
             .children(terminal)
-            .child(crate::ops::jobs_panel(cx))
+            .child(crate::toasts::column(&self.toasts, cx))
             .children(fps)
             .children(self.render_overlay(cx));
         super::actions::register(root, cx)
