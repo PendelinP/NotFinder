@@ -3428,7 +3428,7 @@ checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
 
 [[package]]
 name = "nf-core"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "chrono",
  "libc",
@@ -3441,7 +3441,7 @@ dependencies = [
 
 [[package]]
 name = "nf-macos"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "anyhow",
  "block2",
@@ -3462,7 +3462,7 @@ dependencies = [
 
 [[package]]
 name = "nf-mtp"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "bytes",
  "chrono",
@@ -3478,7 +3478,7 @@ dependencies = [
 
 [[package]]
 name = "nf-remote"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "chrono",
  "libc",
@@ -3494,7 +3494,7 @@ dependencies = [
 
 [[package]]
 name = "nf-search"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "chrono",
  "log",
@@ -3509,7 +3509,7 @@ dependencies = [
 
 [[package]]
 name = "nf-theme"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "serde",
  "serde_json",
@@ -3575,7 +3575,7 @@ checksum = "0676bb32a98c1a483ce53e500a81ad9c3d5b3f7c920c28c24e9cb0980d0b5bc8"
 
 [[package]]
 name = "notfinder"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "anyhow",
  "chrono",
