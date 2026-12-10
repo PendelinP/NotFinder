@@ -59,9 +59,11 @@ pub(super) fn render(
 
     let mut grid = uniform_list(
         "icon-rows",
-        rows,
+        super::toast_room::row_count(rows, px(CELL_HEIGHT), cx),
         cx.processor(move |this: &mut Listing, range: Range<usize>, window, cx| {
-            this.render_icon_rows(range, columns, window, cx)
+            super::toast_room::rows(range, rows, px(CELL_HEIGHT), |range| {
+                this.render_icon_rows(range, columns, window, cx)
+            })
         }),
     )
     .track_scroll(this.scroll.clone())

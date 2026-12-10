@@ -77,9 +77,12 @@ fn render_column(
     };
     let mut rows = uniform_list(
         ("column", col),
-        len,
+        super::toast_room::row_count(len, row_height(cx), cx),
         cx.processor(move |this: &mut Listing, range: Range<usize>, window, cx| {
-            this.render_column_rows(col, range, window, cx)
+            let height = row_height(cx);
+            super::toast_room::rows(range, len, height, |range| {
+                this.render_column_rows(col, range, window, cx)
+            })
         }),
     )
     .track_scroll(scroll.clone())

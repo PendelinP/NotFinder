@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use gpui::{App, Context};
+use gpui::Context;
 use nf_macos::cloud_helper::{self, HelperCommand};
 
 use super::watch::{count_changes, snapshot, Outcome, SyncWatch};
@@ -45,15 +45,6 @@ pub fn progress_message(provider: &str, busy: u32, changes: usize) -> String {
     }
 }
 
-fn clear_notice(cx: &mut App) {
-    if let Some(notices) = cx
-        .try_global::<crate::notices::NoticesGlobal>()
-        .and_then(|g| g.0.upgrade())
-    {
-        notices.update(cx, |n, cx| n.clear(cx));
-    }
-}
-
 /// Start a Sync Now watch on `folder` (a cloud folder shown in the active
 /// tab). Without the helper it just reloads the folder.
 pub fn start(folder: PathBuf, ws: &mut Workspace, cx: &mut Context<Workspace>) {
@@ -63,7 +54,7 @@ pub fn start(folder: PathBuf, ws: &mut Workspace, cx: &mut Context<Workspace>) {
     };
     let generation = super::next_sync_generation(cx);
     let location = TabLocation::Local(folder.clone());
-    crate::notices::show_sticky(cx, progress_message(&provider, 0, 0));
+    let notice = crate::notices::show_sticky(cx, progress_message(&provider, 0, 0));
     cx.spawn(async move |ws, cx| {
         let dir = folder.clone();
         let baseline = cx
@@ -80,7 +71,7 @@ pub fn start(folder: PathBuf, ws: &mut Workspace, cx: &mut Context<Workspace>) {
             Err(reason) => {
                 cx.update(|cx| {
                     if super::is_current_sync(cx, generation) {
-                        clear_notice(cx);
+                        crate::notices::clear(cx, notice);
                         crate::notices::show_error(cx, reason);
                     }
                 })
@@ -90,7 +81,7 @@ pub fn start(folder: PathBuf, ws: &mut Workspace, cx: &mut Context<Workspace>) {
         };
         if let Some(app) = &launched {
             let message = format!("Started {app} — syncing changes…");
-            cx.update(|cx| crate::notices::show_sticky(cx, message))
+            cx.update(|cx| crate::notices::update_sticky(cx, notice, message))
                 .ok();
         }
         let mut watch = SyncWatch::new(launched.is_some());
@@ -106,7 +97,7 @@ pub fn start(folder: PathBuf, ws: &mut Workspace, cx: &mut Context<Workspace>) {
             if !still_here {
                 cx.update(|cx| {
                     if super::is_current_sync(cx, generation) {
-                        clear_notice(cx);
+                        crate::notices::clear(cx, notice);
                     }
                 })
                 .ok();
@@ -140,7 +131,7 @@ pub fn start(folder: PathBuf, ws: &mut Workspace, cx: &mut Context<Workspace>) {
                 }
                 None if changed_now || busy > 0 => {
                     let message = progress_message(&provider, busy, watch.changes());
-                    cx.update(|cx| crate::notices::show_sticky(cx, message))
+                    cx.update(|cx| crate::notices::update_sticky(cx, notice, message))
                         .ok();
                 }
                 None => {}

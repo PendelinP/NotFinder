@@ -13,7 +13,7 @@
 //! terminals are looked up in the background at startup (and again, at
 //! most every 30 s, when a menu asks), so building a menu never blocks.
 //! Handlers run the work off the UI thread, refresh the tab afterwards and
-//! report failures in the error banner.
+//! report failures in the error toast.
 //!
 //! Files: `formats.rs` (types and names), `naming.rs` (free names),
 //! `terminals.rs` (the terminal apps), `ops.rs` (the tools).
@@ -355,7 +355,7 @@ pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful
                 move || ops::remove_background(&helper, &path),
                 move |result, cx| {
                     if result.is_err() {
-                        // End the "Removing …" flash; the banner explains.
+                        // End the "Removing …" flash; the error toast explains.
                         crate::status_bar::flash(cx, "", Duration::ZERO);
                     }
                     created(result, failed, cx)

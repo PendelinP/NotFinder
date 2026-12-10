@@ -2,7 +2,7 @@
 //! server", spec 41 §5): Open, Download to Downloads, Copy, Copy Path,
 //! Rename, Delete, New Folder / New File, Copy to the other pane. Everything
 //! talks to the tab's `Vfs` off the main thread; a success clears a remote
-//! error banner and reloads the listing, a failure shows the banner. None
+//! error toast and reloads the listing, a failure shows the error toast. None
 //! of it is undoable.
 
 use std::io;

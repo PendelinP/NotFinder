@@ -83,7 +83,7 @@ provider-specific work is done by a small bundled Swift helper.
   30 s for iCloud), so one stuck file can't block the rest; on expiry the
   helper is killed and reaped and the file counts as failed with a "timed out
   talking to the cloud provider" reason.
-- When everything has been tried: failures are reported in the error banner —
+- When everything has been tried: failures are reported in the error toast —
   one file: "Couldn't download “name”: reason"; several: "Couldn't download N
   files (e.g. “name”: reason)". If the pane still shows the same folder it is
   reloaded so freshly downloaded files lose their badge.
@@ -106,7 +106,7 @@ provider-specific work is done by a small bundled Swift helper.
 - Evicts the local copies (keeping the items online-only): the file itself or
   up to **5,000** downloaded descendants. They show the amber badge while
   working; the pane reloads when done.
-- Errors: the last helper error is shown in the error banner.
+- Errors: the last helper error is shown in the error toast.
 - Not offered for third-party providers: their eviction is driven by the
   provider's own app.
 
@@ -145,7 +145,7 @@ provider-specific work is done by a small bundled Swift helper.
      the background and the folder shows what has arrived so far.
 - Leaving the folder, closing the pane, or starting another Sync Now ends the
   watch and removes its notice.
-- If the provider's app isn't installed, or starting it fails, the error banner
+- If the provider's app isn't installed, or starting it fails, the error toast
   says the folder can't sync because the app isn't installed / couldn't be
   started.
 

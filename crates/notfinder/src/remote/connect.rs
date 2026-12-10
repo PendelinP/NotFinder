@@ -3,7 +3,7 @@
 //! A new tab opens at once, labelled with the server's name and empty
 //! while NotFinder connects in the background and asks for the login
 //! folder. On success the tab starts there with a one-entry history. On
-//! failure the tab closes, the error banner says why, and the Connect to
+//! failure the tab closes, the error toast says why, and the Connect to
 //! Server dialog reopens for the server so it can be fixed.
 
 use std::io;
@@ -128,7 +128,7 @@ fn close_tab(
 }
 
 /// Servers marked "Reconnect on launch", each in its own new tab of the
-/// main window. A failure only shows the banner (no dialog at launch).
+/// main window. A failure only shows the error toast (no dialog at launch).
 pub fn reconnect_on_launch(ws: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {
     let servers: Vec<ServerConfig> = super::store::servers(cx)
         .servers

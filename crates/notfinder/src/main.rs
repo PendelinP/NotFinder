@@ -25,6 +25,7 @@ mod status_bar;
 mod terminal_bar;
 mod theme;
 mod title_strip;
+mod toasts;
 mod ui;
 mod updater;
 mod workspace;

@@ -1,5 +1,5 @@
-//! The main window's root view: title strip, banners, sidebar | panes |
-//! right panel, status bar, and an overlay layer (spec 10).
+//! The main window's root view: title strip, sidebar | panes | right panel,
+//! status bar, the toast column and an overlay layer (spec 10).
 //!
 //! Files: `layout.rs` (rendering), `actions.rs` (routing commands to the
 //! active pane/tab/listing), `overlays.rs` (palette, dialogs, menus),
@@ -9,7 +9,7 @@
 //! * Workspace-wide command handlers: `workspace/actions.rs`.
 //! * Overlays (dialogs, palette, context menus): [`Workspace::show_overlay`].
 //! * Right-hand panel (inspector / preview): [`Workspace::set_right_panel`].
-//! * Banners: `crate::notices::{show, show_sticky, show_error}`.
+//! * Toasts: `crate::notices::{show, show_sticky, show_error}`.
 
 pub mod about;
 mod actions;
@@ -30,17 +30,17 @@ mod settings_tab;
 use gpui::{AnyView, AppContext, Context, Entity, FocusHandle, Focusable, Subscription, Window};
 
 use crate::listing::Listing;
-use crate::notices::{Notices, NoticesGlobal};
 use crate::pane::tab::Tab;
 use crate::pane::{Pane, PaneEvent, TabLocation};
 use crate::sidebar::{Sidebar, SidebarEvent};
 use crate::status_bar::StatusBar;
+use crate::toasts::{Toasts, ToastsGlobal};
 
 pub struct Workspace {
     sidebar: Entity<Sidebar>,
     panes: Vec<Entity<Pane>>,
     active_pane: usize,
-    notices: Entity<Notices>,
+    toasts: Entity<Toasts>,
     status_bar: Entity<StatusBar>,
     overlay: Option<overlays::Overlay>,
     right_panel: Option<AnyView>,
@@ -64,8 +64,8 @@ impl Workspace {
     /// The main window's workspace: the saved session, plus `location` (a
     /// folder handed over at launch) in a new tab.
     pub fn new(location: Option<TabLocation>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let notices = cx.new(|_| Notices::default());
-        cx.set_global(NoticesGlobal(notices.downgrade()));
+        let toasts = cx.new(|_| Toasts::default());
+        cx.set_global(ToastsGlobal(toasts.downgrade()));
         let sidebar = cx.new(Sidebar::new);
         let status_bar = cx.new(|_| StatusBar::default());
         let sidebar_events = cx.subscribe_in(&sidebar, window, Self::on_sidebar_event);
@@ -73,7 +73,7 @@ impl Workspace {
             sidebar,
             panes: Vec::new(),
             active_pane: 0,
-            notices,
+            toasts,
             status_bar,
             overlay: None,
             right_panel: None,

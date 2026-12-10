@@ -1,7 +1,9 @@
-//! Rendering the workspace (spec 10 "Region layout"): title strip, banners,
-//! main row (sidebar | canvas | right panel), status bar, terminal bar,
-//! overlay layer. The canvas holds one or two panes with a divider and,
-//! while a tab is dragged, the split zone (spec 11).
+//! Rendering the workspace (spec 10 "Region layout"): title strip, main row
+//! (sidebar | canvas | right panel, with the toast column — toasts above
+//! the job progress panel — in its bottom-right corner), status bar,
+//! terminal bar, overlay layer. The canvas
+//! holds one or two panes with a divider and, while a tab is dragged, the
+//! split zone (spec 11).
 
 use std::time::Instant;
 
@@ -30,7 +32,10 @@ impl Render for Workspace {
                 .child(panel)
         });
 
+        // The toast column floats in the main row's corner, so it stays above
+        // the status bar and the terminal bar.
         let main_row = div()
+            .relative()
             .flex_1()
             .min_h_0()
             .w_full()
@@ -38,7 +43,8 @@ impl Render for Workspace {
             .flex_row()
             .child(self.sidebar.clone())
             .child(canvas)
-            .children(right_panel);
+            .children(right_panel)
+            .child(crate::toasts::column(&self.toasts, cx));
 
         let location = self.active_tab(cx).read(cx).location().clone();
         let terminal = crate::terminal_bar::is_enabled(cx).then(|| self.chrome.terminal.clone());
@@ -56,12 +62,9 @@ impl Render for Workspace {
             .text_color(theme.text)
             .text_size(px(13.))
             .child(crate::title_strip::render(&location, window, cx))
-            .children(crate::updater::banner::render(cx))
-            .child(self.notices.clone())
             .child(main_row)
             .child(self.status_bar.clone())
             .children(terminal)
-            .child(crate::ops::jobs_panel(cx))
             .children(fps)
             .children(self.render_overlay(cx));
         super::actions::register(root, cx)

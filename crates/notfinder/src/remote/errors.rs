@@ -1,5 +1,5 @@
-//! Remote failures as readable text, and the red error banner they use
-//! (spec 24 "Errors", spec 41 §9). The banner is cleared by the next
+//! Remote failures as readable text, and the error toast they use
+//! (spec 24 "Errors", spec 41 §9). The toast is cleared by the next
 //! successful remote operation or listing.
 
 use std::io;
@@ -7,11 +7,11 @@ use std::io;
 use gpui::{App, Global};
 use nf_core::ListError;
 
-/// Whether the error banner currently shows a remote failure.
+/// The error toast showing the last remote failure, if any.
 #[derive(Default)]
-struct RemoteBanner(bool);
+struct RemoteErrorShown(Option<crate::notices::ToastId>);
 
-impl Global for RemoteBanner {}
+impl Global for RemoteErrorShown {}
 
 /// The sentence for a failed remote call: the phone's or server's own
 /// wording when there is one, else the system's.
@@ -35,30 +35,25 @@ pub fn list_error(err: &io::Error) -> ListError {
     }
 }
 
-/// Show `"<prefix>: <message>"` in the error banner.
+/// Show `"<prefix>: <message>"` in the error toast.
 pub fn show(cx: &mut App, prefix: &str, err: &io::Error) {
     show_text(cx, format!("{prefix}: {}", message(err)));
 }
 
 /// Show a remote failure that is already a sentence.
 pub fn show_text(cx: &mut App, text: String) {
-    crate::notices::show_error(cx, text);
-    cx.set_global(RemoteBanner(true));
+    let id = crate::notices::show_owned_error(cx, text);
+    cx.set_global(RemoteErrorShown(id));
 }
 
-/// A remote operation succeeded: take down a remote failure's banner.
+/// A remote operation succeeded: take down a remote failure's error toast,
+/// unless it was closed or another error has replaced it since.
 pub fn clear(cx: &mut App) {
-    let shown = cx.try_global::<RemoteBanner>().is_some_and(|b| b.0);
-    if !shown {
+    let Some(id) = cx.try_global::<RemoteErrorShown>().and_then(|s| s.0) else {
         return;
-    }
-    cx.set_global(RemoteBanner(false));
-    if let Some(notices) = cx
-        .try_global::<crate::notices::NoticesGlobal>()
-        .and_then(|g| g.0.upgrade())
-    {
-        notices.update(cx, |n, cx| n.dismiss_error(cx));
-    }
+    };
+    cx.set_global(RemoteErrorShown(None));
+    crate::notices::dismiss_error(cx, id);
 }
 
 #[cfg(test)]

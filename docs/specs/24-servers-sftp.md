@@ -165,7 +165,7 @@ the key for de-duplication, the Keychain entry and the connection socket.
   the server's name, empty while loading), then asks the server for the login
   directory (the remote working directory) and starts there. If that can't be
   determined, it starts at `/`.
-- If connecting fails, the placeholder tab is closed, the error banner shows
+- If connecting fails, the placeholder tab is closed, the error toast shows
   "<server name>: <reason>", and the Connect to Server dialog reopens
   pre-filled for that server so the user can fix it and retry.
 - Remote tabs behave like local ones for navigation: history (back/forward),
@@ -180,7 +180,7 @@ the key for de-duplication, the Keychain entry and the connection socket.
   files" toggle. The listing's date is parsed when present (both the
   "month day time" and "month day year" forms); otherwise dates show as "--".
 - A listing that arrives after the user navigated elsewhere is discarded.
-- Listing errors clear the list and show the error banner.
+- Listing errors clear the list and show the error toast.
 - Remote tabs are not restored by session restore (only servers marked
   Reconnect on launch come back, starting at their home).
 - The folder watcher and periodic re-polling don't apply to remote tabs;
@@ -203,7 +203,7 @@ Information panel.
   **Download to Downloads** does the same without opening. Failures:
   "Download failed: <reason>".
 - **Rename** (inline, Return/F2/menu): renamed on the server; the listing
-  reloads. Not undoable. Errors in the banner.
+  reloads. Not undoable. Errors in the error toast.
 - **Copy Path**: the remote absolute path as text.
 - **Delete from Server** (context menu, ⌘⌫, forward delete): a confirmation
   that clearly says the item(s) will be deleted from the server permanently and
@@ -217,7 +217,7 @@ Information panel.
   uploaded with sftp, folders recursively, keeping its name. The listing
   reloads afterwards.
 - All operations run in the background; a success clears any previous error
-  banner and reloads the pane; a failure shows the error banner.
+  toast and reloads the pane; a failure shows the error toast.
 - Paths sent to `sftp`/`ssh` are quoted/escaped correctly so names with
   spaces, quotes, backslashes or leading dashes work (remote shell commands use
   single-quote escaping).
@@ -241,6 +241,6 @@ Information panel.
 
 ## Errors (summary) [important]
 
-- One red, dismissible error banner under the title bar shows the latest
+- One dismissible error toast (spec 14) shows the latest
   remote failure (connection, listing, transfer, rename, delete). It is cleared
   by the next successful remote operation or by its ✕.

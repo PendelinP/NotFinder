@@ -31,7 +31,7 @@ pub struct Palette {
     pub muted_text: Rgba,
     /// Tertiary text (section headers, placeholders).
     pub dim_text: Rgba,
-    /// Folder names, focus borders, banners, toggles.
+    /// Folder names, focus borders, toasts, toggles.
     pub accent: Rgba,
 }
 

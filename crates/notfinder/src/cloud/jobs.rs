@@ -2,7 +2,7 @@
 //! the files to act on (at most 2,000 to download, 5,000 to evict), mark
 //! them all as working (amber badge), run the helper for one file at a
 //! time in the background (each badge clears as soon as its request is
-//! done), report failures in the error banner, and reload the pane if it
+//! done), report failures in the error toast, and reload the pane if it
 //! still shows the same folder.
 
 use std::path::PathBuf;
@@ -87,7 +87,7 @@ pub fn start(kind: JobKind, target: PathBuf, ws: &mut Workspace, cx: &mut Contex
     .detach();
 }
 
-/// The error banner text for failed downloads (spec 23): one file names
+/// The error toast text for failed downloads (spec 23): one file names
 /// it, several give the count and one example.
 pub fn download_failure_message(failures: &[(String, String)]) -> Option<String> {
     match failures {

@@ -44,7 +44,7 @@ small Services submenu.
   - stdin closed, stdout and stderr discarded (or captured for the error
     message, see below).
 - When the script exits, the pane refreshes (scripts often create, rename or
-  delete files). A non-zero exit status shows the error banner with the
+  delete files). A non-zero exit status shows the error toast with the
   script's name and the last line it wrote to stderr.
 - Scripts are not undoable and are never run without the user choosing them
   from the menu.
@@ -95,7 +95,7 @@ Image types: jpg, jpeg, png, gif, heic, heif, tiff, tif, bmp, webp
   bundled): see below.
 - Conversions and rotation run off the UI thread; the pane refreshes when they
   finish. Failures (tool error, unsupported format) are shown in the error
-  banner. Created files are recorded for undo as created items; in-place
+  toast. Created files are recorded for undo as created items; in-place
   rotation is not undoable.
 
 ---
@@ -108,7 +108,7 @@ Image types: jpg, jpeg, png, gif, heic, heif, tiff, tif, bmp, webp
   at the original image size (not cropped). The original is untouched.
 - Runs in the background (the Vision request can take a second); the pane
   refreshes when it succeeds. Failure shows the helper's message in the error
-  banner (e.g. no subject found, unsupported macOS version).
+  toast (e.g. no subject found, unsupported macOS version).
 
 **The background-removal helper (`nf-cutout`)**
 - A small Swift command-line tool in `helpers/`, bundled next to the main

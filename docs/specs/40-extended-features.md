@@ -53,9 +53,10 @@ design work of [marcelkb](https://github.com/marcelkb).
 
 **Terms used below**
 
-* *Notice*: the app's transient, auto-dismissing banner (neutral colour).
-* *Error banner*: the sticky red banner with a ✕ used for remote (SFTP/phone)
-  failures; it stays until dismissed or until the next successful remote action.
+* *Notice*: the app's transient, auto-dismissing notice toast (spec 14).
+* *Error toast*: the sticky toast with a red ⚠ and a ✕ used for remote
+  (SFTP/phone) failures; it stays until dismissed or until the next successful
+  remote action.
 * *Status flash*: a short-lived badge in the status bar (new in F09).
 * *Friendly path*: a path with the home folder shown as `~`.
 * *Local tab*: a tab showing a Mac folder (not an SFTP server, not a phone, not
@@ -308,7 +309,7 @@ happened at all.
 
 ### Details & edge cases
 
-* Phone and SFTP tabs keep their own path: failures appear in the error banner
+* Phone and SFTP tabs keep their own path: failures appear in the error toast
   (see doc 41).
 * Search-results tabs refuse creation with their own notice (F19).
 

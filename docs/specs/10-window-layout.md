@@ -83,12 +83,14 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 Top to bottom, every row spans the full window width:
 
 1. Titlebar strip (34 px).
-2. Optional banners, each full width, stacked in this order when present:
-   update banner, error banner (red), notice banner (accent). See spec 14.
-3. **Main row** (fills the remaining height):
+2. **Main row** (fills the remaining height):
    `sidebar | canvas (one or two panes) | inspector (optional)`.
-4. **Status bar** (24 px), full width, also under the sidebar. See spec 14.
-5. **Terminal bar** (optional, only when Terminal mode is on). See spec 16.
+3. **Status bar** (24 px), full width, also under the sidebar. See spec 14.
+4. **Terminal bar** (optional, only when Terminal mode is on). See spec 16.
+
+Floating over the main row, in the bottom-right corner: the toast column
+(update, error and notice toasts above the job progress panel). It never
+moves the layout. See spec 14 "Toasts".
 
 The canvas takes all horizontal space the sidebar and inspector leave. Inside
 the canvas, each pane is a column made of:

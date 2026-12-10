@@ -87,8 +87,6 @@ colors!(
     file_name,
     status_bar,
     status_text,
-    notice_banner,
-    error_banner,
     scrollbar_thumb,
     scrollbar_thumb_hover,
     scrollbar_thumb_active,

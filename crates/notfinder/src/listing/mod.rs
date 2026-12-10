@@ -45,6 +45,7 @@ pub mod selection;
 mod sizes;
 mod states;
 pub mod swipe;
+mod toast_room;
 pub mod view_actions;
 mod view_keys;
 pub mod view_mode;

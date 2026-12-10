@@ -20,7 +20,7 @@
 //! * `prompts.rs` — the delete confirmation
 //! * `transfer.rs` — download/upload jobs with progress notices
 //! * `settings.rs` — Settings › General › Connections
-//! * `errors.rs` — readable messages and the error banner
+//! * `errors.rs` — readable messages and the error toast
 //! * `dev.rs` — debug builds: `NF_DEV_REMOTE=<folder>` opens a Mac folder
 //!   as if it were a server, for smoke tests
 //!
@@ -152,7 +152,7 @@ pub fn rename_inline(
 }
 
 /// A listing of `location` finished (the full pass): a remote failure goes
-/// to the error banner, a remote success takes a remote banner down.
+/// to the error toast, a remote success takes a remote error toast down.
 pub fn listing_finished(location: &TabLocation, error: Option<&ListError>, cx: &mut App) {
     let TabLocation::Remote(remote) = location else {
         return;
@@ -172,7 +172,7 @@ pub fn listing_finished(location: &TabLocation, error: Option<&ListError>, cx: &
 
 /// A Mac location was chosen while `tab` shows a server or phone (spec 41
 /// §8.1): if the folder exists, the tab becomes a Mac tab there, keeping
-/// view and sort, with a fresh history and no remote banner.
+/// view and sort, with a fresh history and no remote error toast.
 pub fn leave_for_mac(tab: WeakEntity<Tab>, location: TabLocation, cx: &mut App) {
     let Some(path) = location.local_path().map(|p| p.to_path_buf()) else {
         return;

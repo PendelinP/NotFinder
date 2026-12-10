@@ -237,7 +237,7 @@ this is the Settings view of it.)
   description: check GitHub for a newer release and install it in place (the
   app replaces itself and relaunches).
 * Right: a status text and a button, driven by a shared update-check state
-  (shared with the main window's update banner):
+  (shared with the main window's update toast):
 
   | State | Status text | Button |
   |---|---|---|
@@ -253,9 +253,9 @@ this is the Settings view of it.)
   (numeric dot-separated comparison) → Available, otherwise Up to date; any
   failure → Failed.
 * A check that finds a new version also makes the main window show its
-  update banner, even if that version was dismissed there before.
+  update toast, even if that version was dismissed there before.
 * Install & Relaunch asks the main window to download, verify and install
-  the update (updater spec); the banner then shows progress.
+  the update (updater spec); the update toast then shows progress.
 
 ### 4.8 Developer — "Diagnostics for checking performance."
 

@@ -60,9 +60,12 @@ pub(super) fn render(
 
     let mut rows = uniform_list(
         "listing-rows",
-        row_count,
+        super::toast_room::row_count(row_count, row_height(cx), cx),
         cx.processor(move |this: &mut Listing, range: Range<usize>, window, cx| {
-            this.render_rows(range, window, cx)
+            let height = row_height(cx);
+            super::toast_room::rows(range, row_count, height, |range| {
+                this.render_rows(range, window, cx)
+            })
         }),
     )
     .with_horizontal_sizing_behavior(ListHorizontalSizingBehavior::Unconstrained)

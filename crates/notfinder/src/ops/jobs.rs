@@ -1,7 +1,8 @@
 //! Background jobs and the progress panel (spec 20 "Progress and
 //! cancellation"): every copy, move and undo runs as a job on its own
 //! thread; jobs that run longer than half a second show in a floating
-//! panel in the bottom-right corner with a ✕ to cancel.
+//! panel at the foot of the toast column (bottom-right corner) with a ✕ to
+//! cancel.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -19,7 +20,6 @@ use crate::theme::ActiveTheme;
 const SHOW_AFTER: Duration = Duration::from_millis(500);
 /// The panel refreshes this often while any job runs.
 const REFRESH: Duration = Duration::from_millis(150);
-const PANEL_WIDTH: f32 = 340.;
 
 pub struct Job {
     id: u64,
@@ -108,9 +108,8 @@ pub fn run_job<T: Send + 'static>(
     .detach();
 }
 
-/// The floating panel; render it as a child of the workspace root (it
-/// positions itself in the bottom-right corner and is empty when no job
-/// has run long enough).
+/// The progress panel; the toast column (`crate::toasts::column`) places it
+/// in the bottom-right corner. It is empty when no job has run long enough.
 pub fn jobs_panel(cx: &mut App) -> Entity<JobsPanel> {
     let ops = super::ops(cx);
     if let Some(panel) = ops.read(cx).panel.clone() {
@@ -193,10 +192,8 @@ impl Render for JobsPanel {
         }
         div()
             .id("jobs-panel")
-            .absolute()
-            .right(px(12.))
-            .bottom(crate::status_bar::HEIGHT + px(12.))
-            .w(px(PANEL_WIDTH))
+            .w_full()
+            .mt(crate::toasts::card::GAP)
             .p(px(12.))
             .flex()
             .flex_col()

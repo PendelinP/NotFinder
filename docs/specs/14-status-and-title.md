@@ -2,7 +2,7 @@
 
 Everything NotFinder uses to tell the user where they are and what is going
 on: the path bar (back/forward, breadcrumb, path editor), the status bar, the
-banners, the rename error pill and the job progress panel.
+toasts, the rename error pill and the job progress panel.
 
 Related specs: window layout (10, placement and toolbar), tabs and panes (11,
 tab titles and history), listing views (12).
@@ -146,36 +146,86 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 
 ---
 
-## Notice banner [important]
+## Toasts [important]
+
+Notices, errors and update offers appear as **toasts**: floating cards in the
+main window's bottom-right corner. There are three kinds (see `CONTEXT.md`):
+the notice toast, the error toast and the update toast. Toasts appear only in
+the main window, never in the Settings window.
 
 ### Behaviour
-- A full-width strip directly under the titlebar strip (below the update and
-  error banners when those are shown): accent background, white text, 16 px
-  horizontal / 6 px vertical padding, a "↻" glyph, then the message on one line
-  (truncated with an ellipsis).
+- **Column:** the toasts and the job progress panel share one column, 12 px
+  from the window's right edge and 12 px above the status bar, **340 px**
+  wide. It sits in the corner of the main row (sidebar | canvas | right
+  panel), so it also stays clear of the terminal bar when that is shown. The job progress panel sits at the bottom, in the corner; toasts stack
+  above it and the column grows upwards. From the corner upwards: the
+  **notice toast**, the **error toast**, the **update toast**, 8 px apart.
+- **One per kind:** at most one toast of each kind exists. A new notice
+  replaces the current notice in place (and restarts its timer); a new error
+  replaces the current error.
+- Toasts float over the listing and never move the layout. While shown they
+  may cover the right pane's Filter pill. The list, icon and column views add
+  empty rows after their last row, as many as cover the column plus 12 px,
+  so the last rows can scroll clear of it. Rows still fill the listing to
+  its bottom edge; the room only shows once scrolled to the end. With
+  nothing in the column there are no extra rows.
+- **Card:** surface background, strong-border outline, rounded (8 px),
+  shadow, 12 px padding, small primary text. On the left a glyph marks the
+  kind: "↻" (accent) for a notice, "↑" / "↓" (accent) for an update, "⚠" (red,
+  #EF4444) for an error or a failed update. The message wraps to at most two
+  lines (four for an error or a failed update), then ends with an ellipsis. A "✕" sits at the top right (muted, hover
+  background).
+- **Motion:** a toast fades in and slides up 8 px over 150 ms when it appears.
+  Notice and error toasts fade out over 150 ms when they are closed, taken
+  down or hide themselves (a fading card no longer catches clicks); the update
+  toast disappears at once. Replacing the
+  message of a shown toast swaps the text without animation, so quick progress
+  updates don't flicker.
+- Clicking the body of a toast does nothing; toasts never take focus.
+
+---
+
+## Notice toast [important]
+
+### Behaviour
 - Used for short confirmations and progress of quick actions, for example:
   showing/hiding hidden files, files copied or cut to the clipboard, nothing to
   paste, undo / redo results ("Undid …", "Couldn't undo … — the items have
   moved since"), nothing to undo/redo, batch rename done, path copied, cloud
   sync status, ejecting / ejected / eject failed.
-- A normal notice hides itself after **6 s**. A **sticky** notice (e.g.
-  "Ejecting …", "Syncing …") stays until another notice replaces it.
-- Only one notice exists at a time; a new one replaces the old one immediately
-  and restarts the timer (an older pending auto-hide must not hide a newer
-  notice).
-
-### Details & edge cases
-- Notices never take focus and have no close button.
+- A **timed** notice hides itself after **6 s**. While the pointer rests on
+  it, the timer is paused; when the pointer leaves, the full 6 s start again.
+- A **sticky** notice (e.g. "Ejecting …", "Syncing …") stays until another
+  notice replaces it, or until its owner takes it down. Its owner can only
+  take down its own notice: if another notice has replaced it, that one
+  stays. Progress updates swap the text in place. If another notice has
+  replaced the sticky one, progress doesn't cut it short: the latest
+  progress text waits and shows once that notice has faded out (hidden or
+  closed). Progress arriving while that notice is already fading shows at
+  once. A newer notice drops waiting progress; the owner's next update
+  queues it again. Once a newer sticky notice has been shown, an older
+  sticky notice's progress no longer comes back (its result notice still
+  shows).
+- A new notice replaces the old one immediately and restarts the timer (an
+  older pending auto-hide must not hide a newer notice). A new notice also
+  cancels a fade-out in progress.
+- ✕ closes the notice. For a sticky notice only the card goes away: the work
+  carries on without it, its progress updates stay hidden, and the notice
+  that reports the result (e.g. "Uploaded 3 items") shows as usual.
 
 ---
 
-## Error banner [important]
+## Error toast [important]
 
 ### Behaviour
-- A full-width red strip (#EF4444, white text) under the titlebar strip, above
-  the notice banner: a "⚠", the message (single line, truncated), and a "✕"
-  button on the right (hover: translucent white) that dismisses it.
-- Stays until dismissed or replaced by another error.
+- The error message with a red "⚠" and a 1 px red (#EF4444) border, and a ✕
+  that dismisses it.
+- The message wraps to at most four lines; while the pointer rests on the
+  toast it shows the whole message.
+- Stays until dismissed or replaced by another error. Never hides by itself.
+  An owner that takes down its own error (a remote failure, once the next
+  remote operation succeeds) never takes down a newer error or one the user
+  already closed.
 - Used for: remote (SFTP) connection, listing or transfer failures; errors
   reported by copy/move jobs (e.g. a cleanup that failed after a cross-volume
   move); items that couldn't be deleted ("Couldn't delete N items"); failed
@@ -183,19 +233,22 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 
 ---
 
-## Update banner [nice]
+## Update toast [nice]
 
 ### Behaviour
-- Full-width accent strip under the titlebar strip (the topmost banner), small
-  white text. States:
+- The topmost toast. States:
   - **Available:** "↑", a message naming the new version and the installed
-    version, an **Update** button and a **✕**. ✕ hides it and remembers
-    that version as skipped, so it doesn't come back until a newer one exists.
+    version, a **✕**, and **Later** and **Update** buttons below the message.
+    Later hides it until the next launch. ✕ hides it and remembers that
+    version as skipped, so it doesn't come back until a newer one exists.
   - **Downloading:** "↓", a message that the update is downloading and the app
-    will relaunch.
-  - **Failed:** "⚠", "Update failed: <reason>.", a **Download manually** button
-    (opens the release download in the browser) and **✕**.
-- Details of checking, verification and install are in the updater spec.
+    will relaunch. No buttons.
+  - **Failed:** "⚠", "Update failed: <reason>.", a **✕** (hides it), and a
+    **Download manually** button (opens the release download in the browser).
+- Buttons are small and right-aligned under the message. The main one is
+  accent-filled; Later is outlined.
+- Never hides by itself. Details of checking, verification and install are in
+  the updater spec.
 
 ---
 
@@ -214,9 +267,10 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 
 ### Behaviour
 - Background copies, moves and undo/redo of transfers appear in a floating
-  panel at the **bottom-right of the window**, 16 px from the bottom and right
-  edges, **340 px** wide: surface background, strong-border outline, rounded,
-  shadow, 12 px padding, 8 px between jobs, small text.
+  panel at the **bottom-right of the window**, at the foot of the toast column
+  (12 px from the right edge and 12 px above the status bar), **340 px** wide:
+  surface background, strong-border outline, rounded, shadow, 12 px padding,
+  8 px between jobs, small text. Toasts stack above it.
 - A job appears only after it has been running for **500 ms** (quick jobs never
   flash the panel). The panel disappears when no visible job remains.
 - Each job shows:
@@ -229,7 +283,7 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
     "Preparing…" while the total is still being counted.
 - The panel repaints about every 150 ms while any job runs.
 - When a job finishes, all panes re-list, the operation goes on the undo stack,
-  and any error is shown in the error banner.
+  and any error is shown in the error toast.
 
 ### Details & edge cases
 - Cancelling stops the job at a safe point; what was already placed stays and

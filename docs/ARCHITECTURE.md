@@ -78,7 +78,9 @@ paths.rs                   Application Support locations, atomic writes, JSON re
 theme.rs  theme/           nf_theme roles → gpui colors; ThemeGlobal; cx.theme();
                              appearance (F24), Dock icon, icon packs
 icons.rs                   NSWorkspace file icons rendered off-thread, cached by IconKey
-notices.rs                 notice banner (6 s / sticky) and red error banner
+notices.rs                 notice toasts (6 s / sticky) and error toasts, from anywhere
+toasts/                    the bottom-right toast column above the job panel:
+  mod.rs  card.rs  model.rs  view, card parts, replace/auto-hide/hover rules (tested)
 status_bar/                24 px bar: selection summary, folder totals (F12), drive
                              space (F13), results text (F19), flashes (F09)
 title_strip.rs             34 px strip: the full path, click to copy (F20)
@@ -88,7 +90,7 @@ ui/                        shared widgets: icon_button, tooltip, TextInput (one-
   glyphs.rs  text_input.rs   the shared menu widget (ContextMenu renders any
                              Vec<MenuEntry>), monochrome SVG icons (glyphs.rs)
 workspace/                 root view of the main window
-  mod.rs  layout.rs          sidebar | panes | right panel, banners, status bar
+  mod.rs  layout.rs          sidebar | panes | right panel, status bar, toast column
   actions.rs  panes.rs       routes commands to the active pane/tab/listing
   chrome.rs                  split canvas, tab/path bar menus, terminal bar,
                              Workspace::show_menu (opens the shared menu widget)
@@ -132,7 +134,7 @@ settings/                  the Settings window or tab: General, Keybinds and
   mod.rs  general.rs  …      Customization pages; devtools.rs (NF_SETTINGS_*)
 cloud/                     cloud drives: badges, sync, the nf-cloud helper (spec 23)
 terminal_bar/              terminal mode (spec 16)
-updater/                   GitHub release check, banner, self-install (spec 28)
+updater/                   GitHub release check, update toast, self-install (spec 28)
 ```
 
 Keep it this way when features land: a new module per concern, and split a
@@ -169,7 +171,7 @@ area's own file plus at most one registration line elsewhere.
 | A toolbar or button icon | A 16 × 16 stroke SVG in `crates/notfinder/icons/` plus a `ui::glyphs::Glyph` variant; draw it with `ui::glyphs::glyph(Glyph::…, size, color)`. Don't use emoji or font symbols for UI icons. |
 | A text field | `cx.new(\|cx\| ui::TextInput::new(cx).with_text(…))`, render it as a child, subscribe to `TextInputEvent::{Changed, Submit, Cancel}`. Its editing keys live in `keymap/fixed.rs` (context `TextInput`); `workspace/go_to_folder.rs` is a complete example. |
 | A right-hand panel | `workspace.set_right_panel(Some(view.into()), cx)`. |
-| A notice | `notices::show(cx, "…")`, `notices::show_sticky`, `notices::show_error`. |
+| A notice or error toast | `notices::show(cx, "…")`, `notices::show_sticky` (returns an id: progress via `notices::update_sticky`, take it down with `notices::clear`), `notices::show_error` (`show_owned_error` + `dismiss_error` for one you take down yourself). |
 | A status-bar flash ("Copied 3 items") | `status_bar::flash(cx, "…", status_bar::FLASH_DURATION)`. |
 | Menu contents | Build a `Vec<ui::MenuEntry>` (see `ui/menu_model.rs`) in your own module; the shared menu widget (`ui/menu.rs`, opened with `Workspace::show_menu`) renders it with one level of flyouts and keyboard navigation, shows each action's current shortcut (or the item's `hint`), and dispatches the chosen action to the element that had focus. |
 | Folder totals | `nf_core::dir_size::dir_size(path, DEFAULT_WALK_CAP, &cancel)` (blocking, capped). |
