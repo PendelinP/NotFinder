@@ -70,6 +70,28 @@ defectors 👋) right where Explorer left them:
   <img src="assets/screenshot-palette.png" alt="NotFinder with the Explorer-style folder tree in the sidebar, a USB volume with an eject button under Devices, and the command palette finding a PDF by fuzzy search" width="900" />
 </p>
 
+## 🗺️ See what fills your disk
+
+Disk full again? Click **Disk Usage** at the top of Favorites. NotFinder scans
+your home folder (or the whole drive) in seconds and draws it as a map of
+rectangles: the bigger the rectangle, the more space it takes. Colors tell
+videos, photos, disk images and developer clutter apart, so the forgotten
+installer and the bloated `node_modules` stand out at a glance.
+
+<p align="center">
+  <img src="assets/screenshot-disk-usage.png" alt="NotFinder's Disk Usage view: a home folder drawn as nested rectangles sized by how much space Movies, Pictures, Library, Developer and Downloads take, colored by kind, above a list of the largest files with where they are, their size and when they were last opened" width="900" />
+</p>
+
+* **Double-click** a folder to zoom in. Back, the breadcrumb and `⌘[` take
+  you out again.
+* Under the map, the **largest files** (or folders) anywhere inside the
+  folder you're looking at, with where they are and when you last opened
+  them.
+* Select anything and press `⌘⌫`: it goes to the Trash and the map shrinks
+  right away. One `⌘Z` brings it back.
+* Right-click any folder or drive and choose **Show Disk Usage**. Nothing is
+  indexed in the background: the scan runs when you ask and stays in memory.
+
 ## ✨ Features
 
 **Fast by design**
@@ -98,6 +120,10 @@ defectors 👋) right where Explorer left them:
   so on, the same list Finder shows.
 * **In-place filter** (`/`, or just start typing) with operators like
   `kind:image`, `ext:rs`, `size:>10mb`, `date:7d`, and `content:todo`.
+* **Disk Usage** (at the top of Favorites): a map of rectangles sized by
+  what each folder and file takes up, with a list of the largest files
+  below it. Zoom in with a double-click, move the space hogs to the Trash
+  right there. Your home folder scans in seconds.
 
 **Work with files safely**
 * Copy, move, duplicate, rename, and batch rename, with full **undo / redo**.

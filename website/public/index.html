@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NotFinder: the file manager macOS forgot to ship</title>
-  <meta name="description" content="NotFinder is a fast, GPU-rendered, open source file manager for macOS. Tabs, split panes, a folder tree, cut and paste, Android phones over USB, SFTP, 30 themes and a Windows Explorer keymap.">
+  <meta name="description" content="NotFinder is a fast, GPU-rendered, open source file manager for macOS. Tabs, split panes, a folder tree, cut and paste, a disk usage map, Android phones over USB, SFTP, 30 themes and a Windows Explorer keymap.">
   <meta name="theme-color" content="#0b0910">
   <meta name="color-scheme" content="dark">
   <link rel="canonical" href="https://notfinder.app/">
@@ -76,6 +76,7 @@
       </a>
       <nav class="nav-links" aria-label="Main">
         <a href="#windows">Windows switchers</a>
+        <a href="#disk-usage">Disk Usage</a>
         <a href="#features">Features</a>
         <a href="#themes">Themes</a>
         <a href="#shortcuts">Shortcuts</a>
@@ -176,7 +177,7 @@
           <article class="swap reveal">
             <p class="was">Free space shown on the drive</p>
             <h3>Space where you need it</h3>
-            <p>Free and total space in the status bar at a drive's root, and the folder's size everywhere else.</p>
+            <p>Free and total space in the status bar at a drive's root, the folder's size everywhere else, and <a href="#disk-usage">Disk Usage</a> to see what fills it.</p>
           </article>
           <article class="swap reveal">
             <p class="was">The address bar</p>
@@ -211,6 +212,31 @@
             <source srcset="/img/screenshot-palette.webp" type="image/webp">
             <img src="/img/screenshot-palette.png" width="1320" height="1000" loading="lazy"
                  alt="NotFinder with the Explorer-style folder tree in the sidebar, a USB volume with an eject button under Devices, and the command palette finding a PDF by fuzzy search">
+          </picture>
+        </div>
+      </div>
+    </section>
+
+    <!-- Spotlight: disk usage -->
+    <section class="section spotlight spotlight-flip" id="disk-usage">
+      <div class="wrap spotlight-inner">
+        <div class="spotlight-copy">
+          <p class="eyebrow">Disk Usage</p>
+          <h2>See what fills your disk.</h2>
+          <p class="sub">Click <b>Disk Usage</b> at the top of Favorites. Your home folder is scanned in seconds and drawn as a map: the bigger the rectangle, the more space it takes.</p>
+          <ul class="ticks">
+            <li>Colors tell videos, photos, disk images and developer clutter apart</li>
+            <li>Double-click to zoom into a folder, <kbd>⌘[</kbd> to go back out</li>
+            <li>The <b>largest files</b> inside, with where they are and when you last opened them</li>
+            <li><kbd>⌘⌫</kbd> moves one to the Trash and the map shrinks at once; <kbd>⌘Z</kbd> brings it back</li>
+            <li>Right-click any folder or drive: <b>Show Disk Usage</b></li>
+          </ul>
+        </div>
+        <div class="spotlight-shot reveal">
+          <picture>
+            <source srcset="/img/screenshot-disk-usage.webp" type="image/webp">
+            <img src="/img/screenshot-disk-usage.png" width="1600" height="1000" loading="lazy"
+                 alt="NotFinder's Disk Usage view: a home folder drawn as nested rectangles sized by how much space Movies, Pictures, Library, Developer and Downloads take, colored by kind, above a list of the largest files with where they are, their size and when they were last opened">
           </picture>
         </div>
       </div>
