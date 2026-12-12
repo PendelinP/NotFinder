@@ -62,7 +62,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 - **Forward tail:** NotFinder remembers the deepest folder reached along the
   current path. After moving up to an ancestor (via the breadcrumb, ⌘↑, "..",
   back), the breadcrumb keeps showing the deeper segments after the current
-  folder in **dim** text; they stay clickable to jump back down. Segments up to
+  folder in **faint** text (the dim text colour at half opacity, so they
+  clearly read as "not here"); they stay clickable to jump back down. Segments up to
   and including the current folder are in primary text. Navigating anywhere
   that is not an ancestor of the deepest folder resets the tail.
 - **Click** a segment other than the current folder: navigates the pane there
