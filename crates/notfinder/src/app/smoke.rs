@@ -9,10 +9,12 @@
 //! (`Workspace::debug_state`), and the app quits at the end. Set
 //! `NF_SMOKE_DELAY_MS` to wait longer between keys (default 300). A step
 //! `size:700x500` resizes the window instead of pressing a key;
-//! `action:file::NewFolder` dispatches an action by name, and
-//! `action:sort-menu` / `action:view-menu` open the toolbar's menus (mouse
-//! clicks can't be simulated). `f19` is bound to nothing, so it works as a
-//! pause.
+//! `action:file::NewFolder` dispatches an action by name,
+//! `action:sort-menu` / `action:view-menu` open the toolbar's menus, and
+//! `click:x:y` and `dblclick:x:y` click at a point of the window (in
+//! points, from its top left; right clicks can't be simulated, use
+//! `action:file::ShowContextMenu`). `f19` is bound to nothing, so it
+//! works as a pause.
 
 use std::time::Duration;
 
@@ -52,6 +54,16 @@ pub fn run_if_requested(cx: &mut App) {
                     }
                 })
                 .ok();
+            } else if let Some((clicks, (x, y))) = parse_click(key) {
+                // Sent outside the GPUI update: AppKit hands it to GPUI at once.
+                let view = cx
+                    .update_window(window, |_, window, _| crate::ops::ns_view(window))
+                    .ok()
+                    .flatten();
+                if let Some(view) = view {
+                    // SAFETY: the main window's own view, on the main thread.
+                    unsafe { nf_macos::synthetic::click(view, x, y, clicks) };
+                }
             } else if let Some(size) = parse_size(key) {
                 // "size:700x500" resizes the window (narrow-pane layouts).
                 cx.update_window(window, |_, window, _| window.resize(size))
@@ -95,6 +107,20 @@ fn parse_action(key: &str, cx: &App) -> Option<Box<dyn gpui::Action>> {
             .map_err(|e| log::error!("smoke test: action {name:?}: {e}"))
             .ok(),
     }
+}
+
+/// `click:x:y`, `dblclick:x:y` → the number of clicks and where (window
+/// points from the top left).
+fn parse_click(key: &str) -> Option<(isize, (f64, f64))> {
+    let mut parts = key.split(':');
+    let clicks = match parts.next()? {
+        "click" => 1,
+        "dblclick" => 2,
+        _ => return None,
+    };
+    let x = parts.next()?.trim().parse().ok()?;
+    let y = parts.next()?.trim().parse().ok()?;
+    Some((clicks, (x, y)))
 }
 
 /// `size:WxH` → a window content size.

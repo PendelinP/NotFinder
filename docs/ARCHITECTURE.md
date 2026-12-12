@@ -202,10 +202,12 @@ Environment variables (grep the code for `env::var("NF_` to find them):
   workspace state after each one (`Workspace::debug_state`), then quits.
   `NF_SMOKE_DELAY_MS` sets the pause between keys (default 300). Besides
   keystrokes, a step can be `size:700x500` (resize the window),
-  `action:file::NewFolder` (dispatch an action by name) or
-  `action:sort-menu` / `action:view-menu` (open the toolbar's menus; mouse
-  clicks can't be simulated). `f19` is bound to nothing, so it works as a
-  pause (for example to take a screenshot between steps).
+  `action:file::NewFolder` (dispatch an action by name),
+  `action:sort-menu` / `action:view-menu` (open the toolbar's menus) or
+  `click:x:y`, `dblclick:x:y` (left clicks at a point of the window, in
+  points from its top left; for a right-click menu use
+  `action:file::ShowContextMenu`). `f19` is bound to nothing, so it
+  works as a pause (for example to take a screenshot between steps).
 * `NF_SETTINGS_PAGE=<page>[:<section>]` opens Settings on that page at
   launch (`general:3` is General › Sidebar). `NF_SETTINGS_STATE=record:<id>`
   or `hex:<target>` starts with a shortcut being recorded or a colour field
