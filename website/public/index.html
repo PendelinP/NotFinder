@@ -51,6 +51,7 @@
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16 8V5.5A2.5 2.5 0 0 0 13.5 3h-8A2.5 2.5 0 0 0 3 5.5v8A2.5 2.5 0 0 0 5.5 16H8"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></symbol>
     <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0C17.3 4.9 18.3 5.2 18.3 5.2c.6 1.6.2 2.8.1 3.1.7.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></symbol>
   </svg>
@@ -82,10 +83,10 @@
 
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
-      <div class="wrap hero-inner">
+      <div class="wrap hero-inner" data-dl>
         <img class="hero-icon" src="/img/icon-192.png" width="96" height="96" alt="">
         <h1 id="hero-title">The file manager<br> macOS forgot to ship.</h1>
-        <p class="lead">Fast, GPU-rendered, native and open source. Built for people who expect more from a file manager, especially those who just moved over from Windows.</p>
+        <p class="lead">Tabs, split panes, a real folder tree, cut and paste, and folder sizes everywhere. Native, fast and free, for people who outgrew Finder and everyone who just moved over from Windows.</p>
         <div class="cta">
           <a class="btn btn-primary btn-lg" href="https://github.com/PendelinP/NotFinder/releases/latest/download/NotFinder.dmg">
             <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> Download for macOS
@@ -94,30 +95,46 @@
             <svg class="ic" aria-hidden="true"><use href="#i-github"/></svg> View on GitHub
           </a>
         </div>
-        <p class="meta"><a href="https://github.com/PendelinP/NotFinder/releases/latest"><span data-version>v0.1.8</span> release notes</a><span>Free and open source</span><span>Universal for Apple Silicon &amp; Intel</span><span>macOS 12 or later</span><span data-size>20 MB</span></p>
+        <p class="dl-note" data-dl-note role="status" hidden>Downloading NotFinder.dmg. Open it and drag NotFinder into Applications. <a href="#download">Install steps</a></p>
+        <p class="phone-note">NotFinder runs on your Mac. Open notfinder.app there to download it.</p>
+        <p class="meta"><a href="https://github.com/PendelinP/NotFinder/releases/latest"><span data-version>v0.1.8</span> release notes</a><span>Free and open source</span><span>Notarized by Apple</span><span>Universal for Apple Silicon &amp; Intel</span><span>macOS 12 or later</span><span data-size>20 MB</span></p>
       </div>
 
       <div class="wrap hero-shot">
         <picture class="shot">
-          <source srcset="/img/screenshot.webp" type="image/webp">
-          <img src="/img/screenshot.png" width="1600" height="1000" fetchpriority="high"
-               alt="NotFinder showing a folder in List view with folder sizes, the sidebar with Favorites, Devices, Recents and Cloud, and a Markdown preview in the inspector">
+          <source srcset="/img/hero-dark.webp" type="image/webp" media="(prefers-color-scheme: dark)">
+          <source srcset="/img/hero-light.webp" type="image/webp">
+          <img src="/img/hero-light.png" width="1440" height="900" fetchpriority="high"
+               alt="NotFinder with two panes side by side: a project folder with folder sizes and an Explorer-blue selection on the left, Downloads sorted by size on the right, and a sidebar with the folder tree under This Mac and a USB stick with an eject button under Devices">
         </picture>
-        <p class="pun"><strong>Yes, it's a pun.</strong> NotFinder is <em>not</em> Finder. It's what you reach for when Finder can't find a way to do what you need.</p>
+      </div>
+
+      <div class="wrap pun">
+        <p class="pun-line">Yes, it's a pun.</p>
+        <p class="pun-sub">NotFinder is <em>not</em> Finder. It's what you reach for when Finder can't find a way to do what you need.</p>
       </div>
     </section>
 
     <section class="section tint" id="windows" aria-labelledby="windows-title">
       <div class="wrap split split-sticky">
         <div class="split-copy">
-          <h2 id="windows-title">Welcome home.</h2>
+          <h2 id="windows-title">Welcome, defectors.</h2>
           <p class="sub">Coming from Windows? Switching to a Mac is great right up until you open Finder. No cut and paste, no folder tree, no “This PC”, no way to plug in your Android phone and just copy your photos.</p>
           <p class="sub">NotFinder picks you up right where Explorer left you.</p>
+          <figure class="side-shot">
+            <picture>
+              <source srcset="/img/sidebar-dark.webp" type="image/webp" media="(prefers-color-scheme: dark)">
+              <source srcset="/img/sidebar-light.webp" type="image/webp">
+              <img src="/img/sidebar-light.png" width="212" height="318" loading="lazy"
+                   alt="NotFinder's sidebar: Devices with Macintosh HD and a USB stick with an eject button, and the folder tree under This Mac opened to Documents and Projects">
+            </picture>
+            <figcaption>Your drives and the folder tree, right in the sidebar.</figcaption>
+          </figure>
         </div>
         <table class="swap">
           <thead><tr><th scope="col">You're used to</th><th scope="col">NotFinder</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Explorer's keyboard shortcuts</th><td><h3>A Windows Explorer keymap</h3><p>Return opens, <kbd>F2</kbd> renames, <kbd>Delete</kbd> moves to the Trash, <kbd>Backspace</kbd> goes back, <kbd>F5</kbd> refreshes, and Cut + Paste moves files. One switch in Settings.</p></td></tr>
+            <tr><th scope="row">Explorer's keyboard shortcuts</th><td><h3>A Windows Explorer keymap</h3><p>Return opens, <kbd>F2</kbd> renames, <kbd>Delete</kbd> (fn + delete on a MacBook) moves to the Trash, <kbd>Backspace</kbd> (the delete key) goes back, <kbd>F5</kbd> refreshes, and Cut + Paste moves files. One switch in Settings.</p></td></tr>
             <tr><th scope="row">The folder tree in the navigation pane</th><td><h3>An Explorer-style folder tree</h3><p>An optional tree in the sidebar with a <b>This Mac</b> section, and the open folder revealed automatically.</p></td></tr>
             <tr><th scope="row">“This PC” with all your drives</th><td><h3>Devices, all in one place</h3><p>The system disk and every USB stick and external drive, each with an eject button.</p></td></tr>
             <tr><th scope="row">Plugging in your Android phone</th><td><h3>Android phones over USB</h3><p>Your phone shows up under Devices (MTP). Browse, copy both ways, rename, delete. Nothing extra to install.</p></td></tr>
@@ -134,7 +151,7 @@
       <div class="wrap">
         <div class="search-head">
           <div>
-            <h2 id="search-title">Find anything in milliseconds.</h2>
+            <h2 id="search-title">Find it before you finish typing.</h2>
             <p class="sub">Press <kbd>⌘P</kbd> and start typing. Fuzzy search over your whole home folder, with typo tolerance and path browsing.</p>
           </div>
           <ul class="ticks">
@@ -153,23 +170,23 @@
     </section>
 
     <section class="section section-flush" id="disk-usage" aria-labelledby="disk-title">
-      <div class="wrap split split-flip">
-        <div class="split-copy">
+      <div class="wrap">
+        <div class="section-head">
           <h2 id="disk-title">See what fills your disk.</h2>
           <p class="sub">Click <b>Disk Usage</b> at the top of Favorites. Your home folder is scanned in seconds and drawn as a map: the bigger the rectangle, the more space it takes.</p>
-          <ul class="ticks">
-            <li>Colors tell videos, photos, disk images and developer clutter apart</li>
-            <li>Double-click to zoom into a folder, <kbd>⌘[</kbd> to go back out</li>
-            <li>The <b>largest files</b> inside, with where they are and when you last opened them</li>
-            <li><kbd>⌘⌫</kbd> moves one to the Trash and the map shrinks at once; <kbd>⌘Z</kbd> brings it back</li>
-            <li>Right-click any folder or drive: <b>Show Disk Usage</b></li>
-          </ul>
         </div>
         <picture class="shot">
           <source srcset="/img/screenshot-disk-usage.webp" type="image/webp">
           <img src="/img/screenshot-disk-usage.png" width="1600" height="1000" loading="lazy"
                alt="NotFinder's Disk Usage view: a home folder drawn as nested rectangles sized by how much space Movies, Pictures, Library, Developer and Downloads take, colored by kind, above a list of the largest files with where they are, their size and when they were last opened">
         </picture>
+        <ul class="ticks ticks-cols">
+          <li>Colors tell videos, photos, disk images and developer clutter apart</li>
+          <li>Double-click to zoom into a folder, <kbd>⌘[</kbd> to go back out</li>
+          <li>The <b>largest files</b> inside, with where they are and when you last opened them</li>
+          <li><kbd>⌘⌫</kbd> moves one to the Trash and the map shrinks at once; <kbd>⌘Z</kbd> brings it back</li>
+          <li>Right-click any folder or drive: <b>Show Disk Usage</b></li>
+        </ul>
       </div>
     </section>
 
@@ -180,10 +197,21 @@
           <p class="sub">Tabs, split panes, a real filter, undo for everything, and every device you own, in one fast native window.</p>
         </div>
 
+        <div class="leads">
+          <article class="lead-item">
+            <h3>Tabs and split panes</h3>
+            <p>Drag a tab to an edge to split the window, then drag files from one pane to the other. Every tab keeps its own folder, view and sort.</p>
+          </article>
+          <article class="lead-item">
+            <h3>Flat view</h3>
+            <p>Every file in all subfolders in one sortable list. The PDF you saved somewhere in a project is one click away.</p>
+          </article>
+        </div>
+
         <div class="filter-panel" data-filter-demo>
           <div class="filter-copy">
             <h3>Filter like you mean it</h3>
-            <p>Press <kbd>/</kbd> or just start typing. Operators narrow any folder instantly. Try one:</p>
+            <p>Press <kbd>/</kbd> or just start typing. Operators narrow any folder instantly. Type in the box, or try one:</p>
             <div class="chips" role="group" aria-label="Try a filter">
               <button type="button" data-q="kind:image">kind:image</button>
               <button type="button" data-q="ext:rs">ext:rs</button>
@@ -195,7 +223,8 @@
           <div class="filter-demo">
             <div class="filter-bar">
               <svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg>
-              <span class="filter-query" data-query aria-live="polite">kind:image</span><span class="caret" aria-hidden="true"></span>
+              <input class="filter-input" type="text" data-query aria-label="Filter the sample files" placeholder="Filter, for example kind:image" autocomplete="off" spellcheck="false">
+              <button type="button" class="filter-clear" data-clear aria-label="Clear the filter" hidden><svg class="ic ic-sm" aria-hidden="true"><use href="#i-x"/></svg></button>
               <span class="filter-count" data-count></span>
             </div>
             <ul class="filter-list" data-list>
@@ -214,79 +243,35 @@
         <div class="groups">
           <article class="group">
             <h3>Fast by design</h3>
-            <p>No Electron, no web view.</p>
-            <ul class="ticks">
-              <li>GPU-rendered with <a href="https://www.gpui.rs/">GPUI</a> on Metal</li>
-              <li>Fully virtualized lists: 100,000 items scroll as smoothly as 10</li>
-              <li>Live folders via FSEvents: new downloads appear instantly</li>
-            </ul>
-          </article>
-          <article class="group">
-            <h3>Navigate your way</h3>
-            <p>Tabs, splits and four views.</p>
-            <ul class="ticks">
-              <li>Drag a tab to an edge to <b>split panes</b>, drag files between them</li>
-              <li>List, icon, column and gallery views, with folder sizes</li>
-              <li><b>Flat view</b>: every file in all subfolders in one list</li>
-              <li>Two-finger swipes for back and forward</li>
-            </ul>
+            <p>GPU-rendered with <a href="https://www.gpui.rs/">GPUI</a> on Metal, no Electron, no web view. 100,000 items scroll as smoothly as 10, and new downloads appear instantly.</p>
           </article>
           <article class="group">
             <h3>Work with files safely</h3>
-            <p>Nothing is ever silently overwritten.</p>
+            <p>Copy, move and batch rename with full undo. Nothing is ever silently overwritten.</p>
             <div class="conflict" aria-hidden="true">
               <p><b>“Roadmap.md”</b> already exists here.</p>
               <div class="conflict-btns"><span>Skip</span><span>Keep both</span><span class="primary">Replace</span></div>
             </div>
-            <ul class="ticks">
-              <li>Copy, move, rename and batch rename with full <b>undo / redo</b></li>
-              <li>Pasting into the same folder makes “name copy”, as it should</li>
-              <li>Native drag and drop to and from other apps</li>
-            </ul>
           </article>
           <article class="group">
             <h3>Connect everything</h3>
-            <p>Phones, servers and clouds open like folders.</p>
-            <ul class="tags" aria-label="Supported connections">
-              <li>Android (MTP)</li><li>SFTP</li><li>iCloud Drive</li><li>Dropbox</li><li>Google Drive</li><li>OneDrive</li><li>USB drives</li>
-            </ul>
-            <ul class="ticks">
-              <li>Server passwords stay in the macOS Keychain</li>
-              <li>Sync badges, Download and Free Up Space for cloud files</li>
-            </ul>
+            <p>Phones, servers and clouds open like folders. Server passwords stay in the macOS Keychain.</p>
+            <p class="tags">Android (MTP) · SFTP · iCloud Drive · Dropbox · Google Drive · OneDrive · USB drives</p>
           </article>
           <article class="group">
             <h3>See before you open</h3>
-            <p>Preview pane, inspector and Quick Look.</p>
-            <ul class="tags" aria-label="Preview formats">
-              <li>Images</li><li>PDFs</li><li>Code</li><li>Markdown</li><li>CSV</li><li>Archives</li><li>Audio</li><li>Video</li>
-            </ul>
-            <ul class="ticks">
-              <li>Syntax highlighting for source code</li>
-              <li>Get Info with <kbd>⌘I</kbd>, Quick Look with <kbd>⇧Space</kbd></li>
-            </ul>
-          </article>
-          <article class="group">
-            <h3>Power tools built in</h3>
-            <p>The small things that add up to a better day.</p>
-            <dl class="minis">
-              <dt>Script actions</dt><dd>Drop your own shell scripts into the Scripts folder and run them from the right-click menu.</dd>
-              <dt>Quick Actions</dt><dd>Rotate and convert images, create PDFs, and remove an image's background in one click.</dd>
-              <dt>Terminal bar</dt><dd>An optional terminal right in the window, for people who think in <code>cd</code>.</dd>
-              <dt>A sidebar that works</dt><dd>Favorites you can trim, Devices, cloud drives, bookmarks, recents and saved searches.</dd>
-            </dl>
+            <p>A preview pane and inspector for images, PDFs, code, Markdown, CSV, archives, audio and video, plus Get Info and Quick Look.</p>
           </article>
         </div>
+        <p class="more">Also built in: list, icon, column and gallery views, script actions, Quick Actions, a terminal bar, saved searches and two-finger swipes. <a href="https://github.com/PendelinP/NotFinder#-features">Every feature in the README</a></p>
       </div>
     </section>
 
     <section class="section" id="themes" aria-labelledby="themes-title">
-      <div class="wrap split split-themes">
-        <div class="split-copy">
+      <div class="wrap themes-stage">
+        <div class="section-head section-head-center">
           <h2 id="themes-title">30 themes. Try them right here.</h2>
           <p class="sub">Catppuccin, Dracula, Nord, Gruvbox, Solarized, Tokyo Night, Finder Light and Dark and many more, each with per-color customization. NotFinder can follow macOS appearance with one theme for light mode and one for dark.</p>
-          <div class="swatches" role="group" aria-label="Theme" data-swatches></div>
-          <p class="theme-name">Showing <b data-theme-name>NotFinder Dark</b></p>
         </div>
         <div class="mock" data-mock aria-label="Preview of NotFinder in the selected theme" role="img">
           <div class="mock-title"><i></i><i></i><i></i><span>/Users/you/Documents</span></div>
@@ -310,6 +295,8 @@
             </div>
           </div>
         </div>
+        <div class="swatches" role="group" aria-label="Theme" data-swatches></div>
+        <p class="theme-name">Showing <b data-theme-name>NotFinder Dark</b></p>
       </div>
     </section>
 
@@ -317,12 +304,15 @@
       <div class="wrap">
         <div class="section-head section-head-row">
           <div>
-            <h2 id="shortcuts-title">Your muscle memory, respected.</h2>
-            <p class="sub">Pick the macOS preset or the Windows Explorer preset, then rebind anything you like in Settings › Keybinds.</p>
+            <h2 id="shortcuts-title">Bring your shortcuts with you.</h2>
+            <p class="sub">Pick the macOS preset or the Windows Explorer preset, then rebind anything you like in Settings › Keybinds. On a Mac, <kbd>⌘</kbd> does what Ctrl did and <kbd>⌥</kbd> is Alt.</p>
           </div>
-          <div class="seg" role="tablist" aria-label="Keymap preset">
-            <button type="button" role="tab" aria-selected="true" data-preset="mac">macOS</button>
-            <button type="button" role="tab" aria-selected="false" data-preset="win">Windows Explorer</button>
+          <div class="seg-wrap">
+            <div class="seg" role="group" aria-label="Keymap preset">
+              <button type="button" aria-pressed="true" data-preset="mac">macOS</button>
+              <button type="button" aria-pressed="false" data-preset="win">Windows Explorer</button>
+            </div>
+            <p class="diff-note" data-diff-note aria-live="polite"></p>
           </div>
         </div>
         <div class="keys" data-keys>
@@ -331,8 +321,8 @@
           <div class="key-row"><span>Open</span><span data-mac><kbd>⌘↓</kbd></span><span data-win><kbd>Return</kbd></span></div>
           <div class="key-row"><span>Rename</span><span data-mac><kbd>Return</kbd> or <kbd>F2</kbd></span><span data-win><kbd>F2</kbd></span></div>
           <div class="key-row"><span>Go up</span><span data-mac><kbd>⌘↑</kbd> or <kbd>⌫</kbd></span><span data-win><kbd>⌥↑</kbd></span></div>
-          <div class="key-row"><span>Back / Forward</span><span data-mac><kbd>⌘[</kbd> / <kbd>⌘]</kbd></span><span data-win><kbd>⌫</kbd> or <kbd>⌥←</kbd> / <kbd>⌥→</kbd></span></div>
-          <div class="key-row"><span>Move to Trash</span><span data-mac><kbd>⌘⌫</kbd> or <kbd>⌦</kbd></span><span data-win><kbd>⌦</kbd> or <kbd>⌘⌫</kbd></span></div>
+          <div class="key-row"><span>Back / Forward</span><span data-mac><kbd>⌘[</kbd> / <kbd>⌘]</kbd></span><span data-win><kbd>⌫</kbd> (delete) or <kbd>⌥←</kbd> / <kbd>⌥→</kbd></span></div>
+          <div class="key-row"><span>Move to Trash</span><span data-mac><kbd>⌘⌫</kbd> or <kbd>⌦</kbd></span><span data-win><kbd>⌦</kbd> (fn + delete) or <kbd>⌘⌫</kbd></span></div>
           <div class="key-row"><span>Copy / Cut / Paste</span><span data-mac><kbd>⌘C</kbd> / <kbd>⌘X</kbd> / <kbd>⌘V</kbd></span><span data-win><kbd>⌘C</kbd> / <kbd>⌘X</kbd> / <kbd>⌘V</kbd></span></div>
           <div class="key-row"><span>Undo / Redo</span><span data-mac><kbd>⌘Z</kbd> / <kbd>⇧⌘Z</kbd></span><span data-win><kbd>⌘Z</kbd> / <kbd>⇧⌘Z</kbd></span></div>
           <div class="key-row"><span>Get Info</span><span data-mac><kbd>⌘I</kbd></span><span data-win><kbd>⌥Return</kbd> or <kbd>⌘I</kbd></span></div>
@@ -367,17 +357,18 @@
     <section class="section" id="download" aria-labelledby="download-title">
       <div class="wrap">
         <div class="section-head">
-          <h2 id="download-title">Up and running in a minute.</h2>
+          <h2 id="download-title">Three steps, one minute.</h2>
           <p class="sub">A universal app for Apple Silicon and Intel Macs running macOS 12 or later.</p>
         </div>
 
         <ol class="steps">
-          <li>
+          <li data-dl>
             <h3>Download</h3>
             <p>Get the latest <b>NotFinder.dmg</b> from GitHub Releases.</p>
             <a class="btn btn-primary" href="https://github.com/PendelinP/NotFinder/releases/latest/download/NotFinder.dmg">
               <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> NotFinder.dmg
             </a>
+            <p class="dl-note" data-dl-note role="status" hidden>Downloading NotFinder.dmg. Next: step 2.</p>
           </li>
           <li>
             <h3>Install</h3>
@@ -424,7 +415,7 @@ cargo run</code></pre>
     </section>
 
     <section class="final tint" aria-labelledby="final-title">
-      <div class="wrap final-inner">
+      <div class="wrap final-inner" data-dl>
         <img src="/img/icon-192.png" width="88" height="88" alt="" loading="lazy">
         <h2 id="final-title">Stop fighting Finder.</h2>
         <p class="sub">Free, open source, and shaped by the people who use it.</p>
@@ -436,6 +427,9 @@ cargo run</code></pre>
             <svg class="ic" aria-hidden="true"><use href="#i-github"/></svg> Star on GitHub
           </a>
         </div>
+        <p class="dl-note" data-dl-note role="status" hidden>Downloading NotFinder.dmg. Open it and drag NotFinder into Applications. <a href="#download">Install steps</a></p>
+        <p class="phone-note">NotFinder runs on your Mac. Open notfinder.app there to download it.</p>
+        <p class="meta"><span data-version>v0.1.8</span><span>Notarized by Apple</span><span>macOS 12 or later</span><span data-size>20 MB</span></p>
       </div>
     </section>
   </main>

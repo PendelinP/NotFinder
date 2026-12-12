@@ -139,6 +139,9 @@
       }
     };
 
+    const input = queryEl;
+    const clearBtn = $("[data-clear]", demo);
+
     const filter = (q) => {
       let hits = 0;
       for (const li of rows) {
@@ -151,50 +154,86 @@
       for (const c of chips) c.setAttribute("aria-pressed", String(c.dataset.q === q));
     };
 
+    // The demo types by itself once, then hands over. Anything the visitor
+    // does stops it, and only their own changes are announced.
     let auto = !reducedMotion;
     let visible = false;
-    const show = (q) => { queryEl.textContent = q; filter(q); };
+    const show = (q) => {
+      input.value = q;
+      clearBtn.hidden = !q;
+      filter(q);
+    };
+    const takeOver = () => {
+      auto = false;
+      countEl.setAttribute("aria-live", "polite");
+    };
 
-    chips.forEach((c) => c.addEventListener("click", () => { auto = false; show(c.dataset.q); }));
+    input.addEventListener("input", () => { takeOver(); clearBtn.hidden = !input.value; filter(input.value.trim()); });
+    input.addEventListener("focus", takeOver);
+    demo.addEventListener("pointerdown", takeOver);
+    clearBtn.addEventListener("click", () => { takeOver(); show(""); input.focus(); });
+    chips.forEach((c) => c.addEventListener("click", () => {
+      takeOver();
+      // A second click on the pressed chip lets go of it.
+      show(c.getAttribute("aria-pressed") === "true" ? "" : c.dataset.q);
+    }));
 
     const cycle = [...chips.map((c) => c.dataset.q), "report"];
     const run = async () => {
-      let i = 0;
-      while (auto) {
-        if (!visible) { await sleep(400); continue; }
-        const q = cycle[i++ % cycle.length];
+      for (const q of cycle) {
+        while (auto && !visible) await sleep(400);
+        if (!auto) return;
         filter("");
         for (let n = 1; n <= q.length && auto; n++) {
-          queryEl.textContent = q.slice(0, n);
+          input.value = q.slice(0, n);
           await sleep(65 + Math.random() * 50);
         }
-        if (!auto) break;
+        if (!auto) return;
         filter(q);
-        await sleep(2600);
+        await sleep(2400);
         for (let n = q.length; n >= 0 && auto; n--) {
-          queryEl.textContent = q.slice(0, n);
+          input.value = q.slice(0, n);
           await sleep(28);
         }
         await sleep(250);
       }
+      if (auto) show("kind:image");
     };
 
     show("kind:image");
     if (auto && "IntersectionObserver" in window) {
       new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(demo);
-      queryEl.textContent = "";
-      filter("");
+      show("");
       run();
     }
   }
 
-  /* Keymap preset toggle */
+  /* Keymap preset toggle: mark the rows that differ between the presets. */
   const keys = $("[data-keys]");
-  const presetTabs = $$("[data-preset]");
-  presetTabs.forEach((tab) => tab.addEventListener("click", () => {
-    keys.classList.toggle("win", tab.dataset.preset === "win");
-    presetTabs.forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
-  }));
+  const presets = $$("[data-preset]");
+  const diffNote = $("[data-diff-note]");
+  if (keys) {
+    const rows = $$(".key-row", keys);
+    for (const row of rows) {
+      const mac = $("[data-mac]", row), win = $("[data-win]", row);
+      if (mac && win && mac.innerHTML.trim() !== win.innerHTML.trim()) row.classList.add("differs");
+    }
+    const differ = $$(".key-row.differs", keys).length;
+    presets.forEach((btn) => btn.addEventListener("click", () => {
+      const win = btn.dataset.preset === "win";
+      keys.classList.toggle("win", win);
+      presets.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      if (diffNote) diffNote.textContent = win ? `${differ} of ${rows.length} shortcuts differ from macOS (marked).` : "";
+    }));
+  }
+
+  /* After a download starts, say what comes next. */
+  for (const link of $$('a[href$="/NotFinder.dmg"]')) {
+    link.addEventListener("click", () => {
+      const note = link.closest("[data-dl]")?.querySelector("[data-dl-note]");
+      if (note) note.hidden = false;
+    });
+  }
 
   /* Copy buttons */
   for (const btn of $$("[data-copy]")) {
