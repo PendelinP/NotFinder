@@ -123,7 +123,8 @@ fn breadcrumb(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> impl Int
             let color = match i.cmp(&current) {
                 std::cmp::Ordering::Less => theme.text_muted,
                 std::cmp::Ordering::Equal => theme.text,
-                std::cmp::Ordering::Greater => theme.text_dim,
+                // The forward tail must read as "not here" at a glance.
+                std::cmp::Ordering::Greater => theme.text_dim.opacity(0.5),
             };
             let text_hover = theme.text;
             let segment = div()
