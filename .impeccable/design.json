@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T00:00:00Z",
+  "title": "Design System: NotFinder",
+  "extensions": {
+    "colorMeta": {
+      "icon-violet": { "role": "primary", "displayName": "Icon Violet", "canonical": "#5a3ee8", "dark": "#6a50ff", "tonalRamp": ["#1c1250", "#2d1d86", "#3f29b8", "#5a3ee8", "#7b63ff", "#a597ff", "#cdc4ff", "#ece8ff"] },
+      "icon-violet-deep": { "role": "primary", "displayName": "Icon Violet, hover", "canonical": "#4b30d4", "dark": "#7b63ff" },
+      "link-violet": { "role": "primary", "displayName": "Link Violet", "canonical": "#5236e0", "dark": "#ab9cff" },
+      "violet-wash": { "role": "primary", "displayName": "Violet Wash", "canonical": "rgba(90, 62, 232, 0.11)", "dark": "rgba(124, 102, 255, 0.2)" },
+      "ground": { "role": "neutral", "displayName": "Ground", "canonical": "#ffffff", "dark": "#111113", "tonalRamp": ["#111113", "#1b1b1e", "#232326", "#6e6e73", "#a1a1a6", "#d9d9de", "#f5f5f7", "#ffffff"] },
+      "ground-soft": { "role": "neutral", "displayName": "Ground Soft", "canonical": "#f5f5f7", "dark": "#1b1b1e" },
+      "raised": { "role": "neutral", "displayName": "Raised", "canonical": "#ffffff", "dark": "#232326" },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#1d1d1f", "dark": "#f5f5f7" },
+      "ink-muted": { "role": "neutral", "displayName": "Ink Muted", "canonical": "#6e6e73", "dark": "#a1a1a6" },
+      "hairline": { "role": "neutral", "displayName": "Hairline", "canonical": "#d9d9de", "dark": "rgba(255, 255, 255, 0.15)" },
+      "hairline-soft": { "role": "neutral", "displayName": "Hairline Soft", "canonical": "#e8e8ed", "dark": "rgba(255, 255, 255, 0.09)" },
+      "chip": { "role": "neutral", "displayName": "Chip", "canonical": "#ececf0", "dark": "rgba(255, 255, 255, 0.09)" },
+      "chip-hover": { "role": "neutral", "displayName": "Chip, hover", "canonical": "#e2e2e7", "dark": "rgba(255, 255, 255, 0.14)" },
+      "keycap": { "role": "neutral", "displayName": "Keycap", "canonical": "#ffffff", "dark": "#2c2c2f" },
+      "keycap-edge": { "role": "neutral", "displayName": "Keycap Edge", "canonical": "#cfcfd5", "dark": "#4a4a4f" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The hero headline and the 404 headline only." },
+      "headline": { "displayName": "Headline", "purpose": "One per section, left-aligned except the final call." },
+      "title": { "displayName": "Title", "purpose": "Group, step, table-row and panel headings." },
+      "lead": { "displayName": "Lead", "purpose": "The hero lead, muted." },
+      "body": { "displayName": "Body", "purpose": "Running text." },
+      "label": { "displayName": "Label", "purpose": "Meta line, nav, footer, legal, column heads, counts." },
+      "mono": { "displayName": "Mono", "purpose": "Code, filter queries, chips and keycaps." }
+    },
+    "shadows": [
+      { "name": "window", "value": "0 0 0 1px rgba(0,0,0,0.06), 0 2px 6px rgba(0,0,0,0.06), 0 28px 64px -20px rgba(0,0,0,0.32)", "dark": "0 0 0 1px rgba(255,255,255,0.1), 0 2px 6px rgba(0,0,0,0.4), 0 32px 72px -18px rgba(0,0,0,0.8)", "purpose": "Screenshots and the theme mock." },
+      { "name": "panel", "value": "0 1px 2px rgba(0,0,0,0.04), 0 18px 48px -28px rgba(0,0,0,0.25)", "purpose": "The one raised feature panel." },
+      { "name": "segment", "value": "0 1px 2px rgba(0,0,0,0.12), 0 0 0 0.5px rgba(0,0,0,0.06)", "purpose": "The selected segment of the segmented control." },
+      { "name": "icon-glow", "value": "drop-shadow(0 10px 18px rgba(64,40,190,0.28))", "purpose": "The 88px app icon in hero and final call." },
+      { "name": "nav-frost", "value": "saturate(180%) blur(20px) over rgba(255,255,255,0.82) / rgba(17,17,19,0.8)", "purpose": "Sticky nav backdrop." },
+      { "name": "focus-ring", "value": "outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px", "purpose": "Every focus-visible state." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Buttons, swatches, filter rows collapsing." },
+      { "name": "control", "value": "0.2s", "purpose": "Button and segment background changes; press scale 0.98." },
+      { "name": "chip", "value": "0.15s ease", "purpose": "Chip and swatch hover." },
+      { "name": "theme", "value": "0.35s ease", "purpose": "Theme mock recolor, only after the first paint." },
+      { "name": "caret", "value": "blink 1s steps(1) infinite", "purpose": "Filter bar caret." },
+      { "name": "reduced-motion", "value": "animation and transition none", "purpose": "prefers-reduced-motion: reduce." }
+    ],
+    "breakpoints": [
+      { "name": "tablet", "value": "1000px" },
+      { "name": "narrow", "value": "760px" },
+      { "name": "phone", "value": "640px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Violet pill for the one main action, usually Download.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Download for macOS</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; font: 600 15px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif; letter-spacing: -0.01em; border-radius: 999px; border: 0; cursor: pointer; transition: background-color 0.2s cubic-bezier(0.16,1,0.3,1), transform 0.2s cubic-bezier(0.16,1,0.3,1); } .ds-btn-primary { background: #5a3ee8; color: #fff; } .ds-btn-primary:hover { background: #4b30d4; } .ds-btn:active { transform: scale(0.98); } .ds-btn:focus-visible { outline: 3px solid rgba(90,62,232,0.55); outline-offset: 2px; }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Chip-filled pill for the secondary action beside a primary.",
+      "html": "<button class=\"ds-btn-quiet\">View on GitHub</button>",
+      "css": ".ds-btn-quiet { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; font: 600 15px/1 -apple-system, BlinkMacSystemFont, sans-serif; border-radius: 999px; border: 0; background: #ececf0; color: #1d1d1f; cursor: pointer; transition: background-color 0.2s; } .ds-btn-quiet:hover { background: #e2e2e7; } .ds-btn-quiet:active { transform: scale(0.98); } .ds-btn-quiet:focus-visible { outline: 3px solid rgba(90,62,232,0.55); outline-offset: 2px; }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "nav",
+      "refersTo": "segmented-control",
+      "description": "Settings-style switch between keymap presets.",
+      "html": "<div class=\"ds-seg\" role=\"tablist\"><button role=\"tab\" aria-selected=\"true\">macOS</button><button role=\"tab\" aria-selected=\"false\">Windows Explorer</button></div>",
+      "css": ".ds-seg { display: inline-flex; padding: 3px; border-radius: 10px; background: #ececf0; } .ds-seg button { font: 500 14px/1 -apple-system, BlinkMacSystemFont, sans-serif; color: #1d1d1f; background: none; border: 0; cursor: pointer; padding: 9px 18px; border-radius: 8px; transition: background-color 0.2s ease, box-shadow 0.2s ease; } .ds-seg button[aria-selected=\"true\"] { background: #fff; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.12), 0 0 0 0.5px rgba(0,0,0,0.06); } .ds-seg button:focus-visible { outline: 3px solid rgba(90,62,232,0.55); outline-offset: 2px; }"
+    },
+    {
+      "name": "Keycap Row",
+      "kind": "custom",
+      "refersTo": "keycap",
+      "description": "Action on the left, keycaps right-aligned, hairline below.",
+      "html": "<div class=\"ds-key-row\"><span>Command palette / search</span><span><kbd class=\"ds-kbd\">⌘</kbd> <kbd class=\"ds-kbd\">K</kbd></span></div>",
+      "css": ".ds-key-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 15px 0; border-bottom: 1px solid #e8e8ed; font: 15.5px/1.55 -apple-system, BlinkMacSystemFont, sans-serif; color: #1d1d1f; } .ds-kbd { display: inline-block; min-width: 1.75em; padding: 0.02em 0.42em; font: 500 0.8em/1.55 ui-monospace, 'SF Mono', Menlo, monospace; text-align: center; background: #fff; border: 1px solid #cfcfd5; border-bottom-width: 2px; border-radius: 6px; color: #1d1d1f; }"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "filter-chip",
+      "description": "Mono pill that toggles a demo filter; pressed turns violet.",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"false\">kind:image</button><button class=\"ds-chip\" aria-pressed=\"true\">ext:rs</button>",
+      "css": ".ds-chip { font: 500 13px/1 ui-monospace, 'SF Mono', Menlo, monospace; color: #1d1d1f; cursor: pointer; padding: 9px 13px; border-radius: 999px; background: #ececf0; border: 0; margin-right: 8px; transition: background-color 0.15s ease, color 0.15s ease; } .ds-chip:hover { background: #e2e2e7; } .ds-chip[aria-pressed=\"true\"] { background: #5a3ee8; color: #fff; } .ds-chip:focus-visible { outline: 3px solid rgba(90,62,232,0.55); outline-offset: 2px; }"
+    },
+    {
+      "name": "Screenshot Frame",
+      "kind": "custom",
+      "description": "A real app capture clipped to the window radius with the window shadow.",
+      "html": "<div class=\"ds-shot\"><div class=\"ds-shot-fill\"></div></div>",
+      "css": ".ds-shot { display: block; max-width: 480px; border-radius: 0.8% / 1.2%; overflow: hidden; box-shadow: 0 0 0 1px rgba(0,0,0,0.06), 0 2px 6px rgba(0,0,0,0.06), 0 28px 64px -20px rgba(0,0,0,0.32); } .ds-shot-fill { aspect-ratio: 16 / 10; background: #1e1e22; }"
+    },
+    {
+      "name": "Hairline Group",
+      "kind": "card",
+      "description": "A feature group: hairline top, title, muted line, tick list. Never a card.",
+      "html": "<div class=\"ds-group\"><h3>Fast by design</h3><p>No Electron, no web view.</p><ul><li>GPU-rendered with GPUI on Metal</li><li>Fully virtualized lists</li></ul></div>",
+      "css": ".ds-group { border-top: 1px solid #d9d9de; padding-top: 26px; max-width: 320px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; color: #1d1d1f; } .ds-group h3 { margin: 0; font: 650 19px/1.3 -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif; letter-spacing: -0.018em; } .ds-group p { margin: 6px 0 0; color: #6e6e73; font-size: 16px; } .ds-group ul { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 10px; } .ds-group li { position: relative; padding-left: 28px; font-size: 15px; line-height: 1.5; } .ds-group li::before { content: '✓'; position: absolute; left: 2px; color: #6e6e73; font-weight: 700; }"
+    },
+    {
+      "name": "Code Block",
+      "kind": "custom",
+      "refersTo": "code-block",
+      "description": "Soft-ground block with a titled header and a copy button.",
+      "html": "<div class=\"ds-code\"><div class=\"ds-code-head\">Build from source<button class=\"ds-copy\" aria-label=\"Copy\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"9\" y=\"9\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M5 15V5a2 2 0 0 1 2-2h10\"/></svg></button></div><pre><span class=\"ds-c\"># clone and build</span>\ncargo run --release</pre></div>",
+      "css": ".ds-code { border-radius: 16px; background: #f5f5f7; overflow: hidden; max-width: 420px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; color: #1d1d1f; } .ds-code-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 12px 12px 20px; border-bottom: 1px solid #e8e8ed; font-size: 14px; font-weight: 600; } .ds-copy { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; border: 0; background: transparent; color: #6e6e73; cursor: pointer; } .ds-copy:hover { color: #1d1d1f; background: #ececf0; } .ds-copy:focus-visible { outline: 3px solid rgba(90,62,232,0.55); outline-offset: 2px; } .ds-code pre { margin: 0; padding: 18px 20px; font: 13.5px/1.7 ui-monospace, 'SF Mono', Menlo, monospace; } .ds-c { color: #6e6e73; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Mac App Page, Played Straight",
+    "overview": "The website is the category standard for a Mac app, done at the craft level of Things 3, CleanShot X and Panic's Transmit. A white, calm page where the real app is the hero: big, tight SF Pro headlines, real screenshots in soft-shadowed window frames, and one violet taken from the app icon. It follows the visitor's Mac: white and #f5f5f7 grounds by day, near-black and graphite in dark mode, swapped entirely through custom properties under `prefers-color-scheme: dark`.\n\nStructure comes from the Mac's own vocabulary rather than the web's: hairline rules instead of cards, a segmented control like the one in System Settings, keycaps for shortcuts, a sticky frosted nav bar. Sections alternate between the white ground and the soft tint, and each opens with a left-aligned headline and a muted sub; only the hero and the final call are centered.\n\nIt rejects the dark dev-tool launch template the site used before: near-black-only ground, gradient headlines, glowing card grids, stat rows.",
+    "keyCharacteristics": [
+      "System type only (SF Pro Display and Text, SF Mono); no web fonts.",
+      "One accent, the icon violet, used only for actions, links and active states.",
+      "Hairline-divided groups, tables and lists; one raised panel at most per section.",
+      "Real app captures in window frames clipped to the window's own radius.",
+      "Light and dark are equal citizens, driven by the visitor's system setting."
+    ],
+    "rules": [
+      { "name": "The One Violet Rule", "body": "Violet is spent only on what can be clicked or is currently active: buttons, links, pressed chips, the selected swatch, the caret and focus. Headlines, icons in lists, dividers and decoration stay neutral.", "section": "colors" },
+      { "name": "The Follow-the-Mac Rule", "body": "Every color is a custom property with a dark counterpart in the `prefers-color-scheme: dark` block; a new color without both values is not done.", "section": "colors" },
+      { "name": "The Headline-Is-The-Opener Rule", "body": "Each section opens straight on its headline. No eyebrow, kicker or small uppercase label sits above it.", "section": "typography" },
+      { "name": "The Only-Windows-Float Rule", "body": "A soft shadow means \"this is a window or a raised control\". Text groups, tables and lists never get one; they get a hairline.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep every color as a custom property with a light value in `:root` and a dark value in the `prefers-color-scheme: dark` block.",
+      "Do use Icon Violet (#5a3ee8 / #6a50ff) only for actions, links and active states; use Link Violet (#5236e0 / #ab9cff) for inline links.",
+      "Do separate content with 1px hairlines (#d9d9de / #e8e8ed) and alternating Ground Soft (#f5f5f7) sections.",
+      "Do show the real app: captures in `.shot` frames clipped to the window radius (0.8% / 1.2%) with the window shadow.",
+      "Do set shortcuts as keycaps and use the system font stack for everything.",
+      "Do open each section with its headline (700, -0.032em) and a muted sub of at most 640px.",
+      "Do honor `prefers-reduced-motion`: transitions and the caret blink switch off."
+    ],
+    "donts": [
+      "Don't put an eyebrow, kicker or small uppercase label above a headline.",
+      "Don't build card grids; groups are hairline-topped columns, and one raised panel per section is the ceiling.",
+      "Don't use gradient text, glows on type or a stat row.",
+      "Don't use violet for headings, icons in lists, dividers or decoration.",
+      "Don't load web fonts or swap SF Pro for a display face.",
+      "Don't shadow text groups, tables or lists; shadows belong to windows and raised controls.",
+      "Don't return to the near-black-only dev-tool look; dark mode is the visitor's choice, not the default."
+    ]
+  }
+}

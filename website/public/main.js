@@ -14,26 +14,6 @@
   addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
-  /* Reveal on scroll: only elements still below the fold get hidden, so
-     nothing that is already visible flashes. */
-  if (!reducedMotion && "IntersectionObserver" in window) {
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (e.isIntersecting) {
-          e.target.classList.add("in");
-          io.unobserve(e.target);
-        }
-      }
-    }, { rootMargin: "0px 0px -8% 0px" });
-    for (const el of $$(".reveal")) {
-      if (el.getBoundingClientRect().top < innerHeight) continue;
-      const siblings = $$(":scope > .reveal", el.parentElement);
-      el.style.transitionDelay = `${Math.min(siblings.indexOf(el), 6) * 60}ms`;
-      el.classList.add("pending");
-      io.observe(el);
-    }
-  }
-
   /* Themes: the app's 30 presets (crates/nf-theme/src/presets). Colors in
      order: background, sidebar, surface, hover, selected, border, strong
      border, text, muted text, dim text, accent. Kind h = hand-tuned
@@ -110,7 +90,14 @@
       b.addEventListener("click", () => apply(theme, b));
       swatchBox.append(b);
     }
-    apply(THEMES[0], swatchBox.firstElementChild);
+    // Start where the app starts with "Match macOS appearance" on: GitHub
+    // Light on a light Mac, NotFinder Dark on a dark one.
+    const startName = matchMedia("(prefers-color-scheme: dark)").matches ? "NotFinder Dark" : "GitHub Light";
+    const start = Math.max(0, THEMES.findIndex(([name]) => name === startName));
+    apply(THEMES[start], swatchBox.children[start]);
+    // Flush the first palette without a transition, then animate later picks.
+    void mock.offsetWidth;
+    mock.classList.add("ready");
   }
 
   /* Filter demo */

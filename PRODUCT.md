@@ -49,6 +49,7 @@ The app itself is out of scope for Impeccable: it is a native GPUI (Metal) app w
 - **Name and pun:** NotFinder is *not* Finder ("Yes, it's a pun"). Tagline: "The file manager macOS forgot to ship."
 - **Logo:** `assets/logo.png`; web icons in `website/public/img/`.
 - **Existing voice** in the README and site: plain, direct and friendly, with light humor ("welcome, defectors 👋", "Stop fighting Finder."). It welcomes ideas openly ("Your ideas are explicitly welcome").
+- **Website look** (chosen 2026-12-12): the standard Mac app page, done at the craft level of Things 3, CleanShot X and Panic's Transmit, rather than a distinctive themed world or a dark dev-tool template. It follows the visitor's light or dark setting.
 - **Legal line** stays in the footer: NotFinder is an independent project and isn't affiliated with or endorsed by Apple Inc. Finder and macOS are trademarks of Apple Inc.
 - **Credit:** NotFinder started from Shuffle by Jaime Guzman, and many extended features began as pull requests to Shuffle by marcelkb. The README credits both. Keep that credit wherever the project's origins come up.
 
