@@ -42,6 +42,22 @@ pub fn came_up_from(previous: Option<&TabLocation>, current: &TabLocation) -> Op
     (previous.parent().as_ref() == Some(current)).then(|| previous.clone())
 }
 
+/// Whether swipes at `location` go Back and Forward instead of up and down:
+/// at the top of Disk Usage, where there is no folder to go up to.
+pub fn swipes_through_history(location: &TabLocation) -> bool {
+    matches!(location, TabLocation::DiskUsage(_)) && location.parent().is_none()
+}
+
+/// How many steps Back lead out of the Disk Usage scan shown at `top`, to
+/// where it was opened from: past every visit inside that scan. `back` is
+/// the back history, oldest first. `None` when no visit lies outside.
+pub fn steps_back_out_of(top: &TabLocation, back: &[TabLocation]) -> Option<usize> {
+    back.iter()
+        .rev()
+        .position(|location| !is_ancestor_or_self(top, location))
+        .map(|index| index + 1)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -73,6 +89,32 @@ mod tests {
         assert!(is_ancestor_or_self(&local("/"), &local("/p")));
         assert!(!is_ancestor_or_self(&local("/p/q"), &local("/p/qr")));
         assert!(!is_ancestor_or_self(&local("/p/q"), &TabLocation::Settings));
+    }
+
+    #[test]
+    fn only_the_top_of_disk_usage_swipes_through_history() {
+        let top = TabLocation::disk_usage("/p");
+        let inside = top.child("q").unwrap();
+        assert!(swipes_through_history(&top));
+        assert!(!swipes_through_history(&inside));
+        assert!(!swipes_through_history(&local("/")));
+        assert!(!swipes_through_history(&local("/p")));
+    }
+
+    #[test]
+    fn back_out_of_disk_usage_skips_the_visits_inside_the_scan() {
+        let top = TabLocation::disk_usage("/p");
+        let inside = top.child("q").unwrap();
+        let other_scan = TabLocation::disk_usage("/x");
+        // Oldest first, as in the history: opened from /p, zoomed in, came up.
+        let back = [local("/p"), top.clone(), inside.clone()];
+        assert_eq!(steps_back_out_of(&top, &back), Some(3));
+        assert_eq!(
+            steps_back_out_of(&top, &[other_scan, inside.clone()]),
+            Some(2)
+        );
+        assert_eq!(steps_back_out_of(&top, &[inside]), None);
+        assert_eq!(steps_back_out_of(&top, &[]), None);
     }
 
     #[test]
