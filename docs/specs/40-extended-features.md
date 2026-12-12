@@ -1069,6 +1069,10 @@ gestures, so swipes did nothing.
 * A **swipe right** goes **back down** into the subfolder the tab just came up
   from: it performs Back, but only when the previous history entry lies
   directly inside the current folder. Otherwise it does nothing.
+* At the top of Disk Usage (the scanned folder itself, which has no folder
+  to go up to), a **swipe left** goes back to where Disk Usage was opened
+  from, past every visit inside that scan, and a **swipe right** goes
+  **Forward** when it doesn't go back down.
 * The swiped pane becomes the active pane.
 
 ### Details & edge cases

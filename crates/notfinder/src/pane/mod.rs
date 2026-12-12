@@ -360,7 +360,7 @@ impl Pane {
         cx.emit(PaneEvent::Activated);
         let tab = self.active_tab().clone();
         tab.update(cx, |tab, cx| match swipe {
-            Swipe::Left => tab.go_to_parent(cx),
+            Swipe::Left => tab.swipe_up(cx),
             Swipe::Right => tab.go_back_down(cx),
         });
     }
