@@ -11,11 +11,18 @@ struct CommandSpec {
     subtitle: &'static str,
 }
 
-const COMMANDS: &[CommandSpec] = &[CommandSpec {
-    command: Command::Settings,
-    aliases: &["settings", "preferences", "config"],
-    subtitle: "Open NotFinder settings",
-}];
+const COMMANDS: &[CommandSpec] = &[
+    CommandSpec {
+        command: Command::Settings,
+        aliases: &["settings", "preferences", "config"],
+        subtitle: "Open NotFinder settings",
+    },
+    CommandSpec {
+        command: Command::DiskUsage,
+        aliases: &["disk usage", "storage", "space", "large files", "treemap"],
+        subtitle: "See what takes up the space in your home folder",
+    },
+];
 
 fn matches(aliases: &[&str], query: &str) -> bool {
     let query = query.trim().to_lowercase();

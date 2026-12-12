@@ -26,7 +26,7 @@ use gpui::{
 
 use crate::listing::swipe::{Swipe, SwipeDetector};
 use crate::listing::Listing;
-pub use location::TabLocation;
+pub use location::{TabLocation, UsagePlace};
 use split::TabDrag;
 use tab::{Tab, TabEvent};
 
@@ -58,6 +58,11 @@ pub enum PaneEvent {
     PathBarMenu { position: Point<Pixels> },
     /// Click on the current folder's breadcrumb segment.
     FolderActions { position: Point<Pixels> },
+    /// The active tab's view asks for this menu (the disk usage view).
+    ShowMenu {
+        entries: std::rc::Rc<std::cell::RefCell<Option<Vec<crate::ui::MenuEntry>>>>,
+        position: Point<Pixels>,
+    },
 }
 
 struct TabSlot {
@@ -173,6 +178,11 @@ impl Pane {
                         if let Some(listing) = tab.read(cx).listing().cloned() {
                             listing.update(cx, |l, cx| l.set_active(true, cx));
                         }
+                        // New content (disk usage ↔ listing): keep the keyboard on it.
+                        let replaced = tab.update(cx, |t, _| t.replaced_focus.take());
+                        if replaced.is_some_and(|old| old.is_focused(window)) {
+                            this.focus_active(window, cx);
+                        }
                         cx.emit(PaneEvent::LocationChanged)
                     }
                     TabEvent::ContentChanged if is_active => cx.emit(PaneEvent::ContentChanged),
@@ -189,6 +199,10 @@ impl Pane {
                         position: *position,
                     }),
                     TabEvent::FolderActions { position } => cx.emit(PaneEvent::FolderActions {
+                        position: *position,
+                    }),
+                    TabEvent::ShowMenu { entries, position } => cx.emit(PaneEvent::ShowMenu {
+                        entries: entries.clone(),
                         position: *position,
                     }),
                     _ => {}

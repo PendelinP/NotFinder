@@ -80,7 +80,10 @@ pub(super) fn render(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> i
         .child(forward)
         .child(up)
         .child(middle)
-        .child(super::toolbar::render(tab, window, cx))
+        .when(
+            tab.location().is_folder() || tab.location().is_results(),
+            |d| d.child(super::toolbar::render(tab, window, cx)),
+        )
 }
 
 /// Segments from the disk root to the deepest folder visited along the
@@ -203,7 +206,11 @@ fn segments(location: &TabLocation, boot_name: &str) -> Vec<(SharedString, TabLo
     let mut out = Vec::new();
     let mut current = Some(location.clone());
     while let Some(loc) = current {
-        let label = loc.title(boot_name);
+        // Disk usage segments are plain folder names (spec 40 F28).
+        let label = match &loc {
+            TabLocation::DiskUsage(place) => place.name(boot_name),
+            _ => loc.title(boot_name),
+        };
         current = loc.parent();
         out.push((label.into(), loc));
     }
@@ -241,5 +248,14 @@ mod tests {
         assert_eq!(segs[1].1, TabLocation::local("/Users"));
         assert_eq!(current_index(&TabLocation::local("/Users/me")), 2);
         assert_eq!(current_index(&TabLocation::local("/")), 0);
+        let usage = TabLocation::disk_usage("/Users/me")
+            .child("Library")
+            .unwrap();
+        let labels: Vec<_> = segments(&usage, "HD")
+            .into_iter()
+            .map(|(l, _)| l.to_string())
+            .collect();
+        assert_eq!(labels, vec!["me", "Library"]);
+        assert_eq!(current_index(&usage), 1);
     }
 }

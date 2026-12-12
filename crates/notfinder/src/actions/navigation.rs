@@ -24,6 +24,8 @@ actions!(
         GoComputer,
         /// The files opened lately (spec 40 F27).
         GoRecents,
+        /// What takes up the space in the home folder (spec 40 F28).
+        GoDiskUsage,
         /// Re-list the current folder.
         Refresh,
     ]
@@ -56,6 +58,7 @@ pub fn key_actions() -> Vec<KeyAction> {
             .mac(&["cmd-shift-a"]),
         KeyAction::new::<GoComputer>("nav.computer", "Go to Computer", C).mac(&["cmd-shift-c"]),
         KeyAction::new::<GoRecents>("nav.recents", "Go to Recents", C).mac(&["cmd-shift-f"]),
+        KeyAction::new::<GoDiskUsage>("nav.disk_usage", "Go to Disk Usage", C),
         KeyAction::new::<Refresh>("nav.refresh", "Refresh", C)
             .mac(&["cmd-r"])
             .windows(&["f5"]),

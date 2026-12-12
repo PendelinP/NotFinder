@@ -10,6 +10,8 @@ pub enum Command {
     CopyCurrentDirectory,
     /// "Settings": open NotFinder settings.
     Settings,
+    /// "Disk Usage": the home folder's disk usage (spec 40 F28).
+    DiskUsage,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -89,6 +91,7 @@ impl Row {
         let title = match command {
             Command::CopyCurrentDirectory => "Copy current directory",
             Command::Settings => "Settings",
+            Command::DiskUsage => "Disk Usage",
         };
         Row {
             kind: RowKind::Command(command),

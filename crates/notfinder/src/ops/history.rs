@@ -2,7 +2,10 @@
 //! history for the window, run as background jobs ("Undoing Move of 3
 //! items"), each recording its own inverse on the other stack.
 
+use std::path::PathBuf;
+
 use gpui::App;
+use nf_core::ops::journal::Step;
 use nf_core::ops::undo::{message, reverse, Direction};
 use nf_core::ops::Record;
 
@@ -10,6 +13,15 @@ use super::{ops, run_job, SystemTrash};
 
 /// Record a finished operation (clears the redo stack).
 pub fn record(cx: &mut App, record: Record) {
+    // Disk usage scans follow the Trash themselves; anything else they
+    // can only flag as out of date (spec 40 F28).
+    let changed: Vec<PathBuf> = record
+        .steps
+        .iter()
+        .filter(|s| !matches!(s, Step::Trashed { .. }))
+        .flat_map(touched)
+        .collect();
+    crate::disk_usage::store::note_changed(&changed, cx);
     ops(cx).update(cx, |ops, _| ops.journal.record(record));
     // The search index refreshes sooner after file operations (spec 30 §1).
     crate::palette::index_service::note_file_operation(cx);
@@ -45,6 +57,8 @@ pub fn step(direction: Direction, cx: &mut App, refresh: impl FnOnce(&mut App) +
             (record, reversal)
         },
         move |(record, reversal), cx| {
+            let touched: Vec<PathBuf> = record.steps.iter().flat_map(touched).collect();
+            crate::disk_usage::store::note_changed(&touched, cx);
             let (text, is_error) = message(direction, &record.label, &reversal);
             ops.update(cx, |ops, _| match direction {
                 Direction::Undo => ops.journal.push_redo(reversal.inverse),
@@ -58,4 +72,16 @@ pub fn step(direction: Direction, cx: &mut App, refresh: impl FnOnce(&mut App) +
             refresh(cx);
         },
     );
+}
+
+/// The paths a step changed.
+fn touched(step: &Step) -> Vec<PathBuf> {
+    match step {
+        Step::Created { path, .. } => vec![path.clone()],
+        Step::Moved { from, to, .. } | Step::Renamed { from, to } => {
+            vec![from.clone(), to.clone()]
+        }
+        Step::Trashed { original, .. } => vec![original.clone()],
+        Step::PartlyMoved { source, dest, .. } => vec![source.clone(), dest.clone()],
+    }
 }

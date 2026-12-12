@@ -7,6 +7,7 @@ pub mod archive;
 pub mod cloud;
 pub mod date_group;
 pub mod dir_size;
+pub mod disk_usage;
 pub mod entry;
 pub mod flat;
 pub mod format;

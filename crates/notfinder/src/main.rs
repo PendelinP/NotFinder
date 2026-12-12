@@ -4,6 +4,7 @@ mod actions;
 mod app;
 mod cloud;
 mod dialogs;
+mod disk_usage;
 mod icons;
 mod image_tools;
 mod inspector;

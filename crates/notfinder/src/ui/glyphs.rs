@@ -28,6 +28,8 @@ pub enum Glyph {
     ArrowUp,
     /// Recents in the sidebar (spec 40 F27).
     Clock,
+    /// Disk Usage in the sidebar (spec 40 F28): a treemap.
+    DiskUsage,
 }
 
 macro_rules! icon {
@@ -40,7 +42,7 @@ macro_rules! icon {
 }
 
 impl Glyph {
-    pub const ALL: [Glyph; 14] = [
+    pub const ALL: [Glyph; 15] = [
         Glyph::NewFolder,
         Glyph::Share,
         Glyph::Trash,
@@ -55,6 +57,7 @@ impl Glyph {
         Glyph::ChevronRight,
         Glyph::ArrowUp,
         Glyph::Clock,
+        Glyph::DiskUsage,
     ];
 
     /// The asset path and the SVG source.
@@ -74,6 +77,7 @@ impl Glyph {
             Glyph::ChevronRight => icon!("chevron-right.svg"),
             Glyph::ArrowUp => icon!("arrow-up.svg"),
             Glyph::Clock => icon!("clock.svg"),
+            Glyph::DiskUsage => icon!("disk-usage.svg"),
         }
     }
 

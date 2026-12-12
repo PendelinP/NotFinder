@@ -32,10 +32,12 @@ struct CopiedBadge(Option<Instant>);
 impl Global for CopiedBadge {}
 
 /// The text the strip shows for a location: the full path, a remote
-/// folder's URL, a results tab's title; nothing for Settings.
+/// folder's URL, a results tab's title, the folder shown by Disk Usage;
+/// nothing for Settings.
 pub fn title_text(location: &TabLocation) -> Option<String> {
     match location {
         TabLocation::Local(path) => Some(path.display().to_string()),
+        TabLocation::DiskUsage(place) => Some(format!("Disk Usage: {}", place.path.display())),
         TabLocation::Remote(remote) => Some(remote.vfs.display_url(&remote.path)),
         TabLocation::SearchResults(_) | TabLocation::Recents => Some(location.title("")),
         TabLocation::Settings => None,

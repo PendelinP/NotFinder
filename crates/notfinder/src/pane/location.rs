@@ -22,6 +22,36 @@ pub enum TabLocation {
     Recents,
     /// Settings shown as a tab (spec 34 §2).
     Settings,
+    /// What takes up the space below a folder (spec 40 F28).
+    DiskUsage(UsagePlace),
+}
+
+/// A folder in the disk usage view: the scan of `root`, zoomed into `path`
+/// (`root` itself or a folder below it).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UsagePlace {
+    pub root: PathBuf,
+    pub path: PathBuf,
+}
+
+impl UsagePlace {
+    /// The scan of `root`, showing `root`.
+    pub fn of(root: impl Into<PathBuf>) -> Self {
+        let root = root.into();
+        UsagePlace {
+            path: root.clone(),
+            root,
+        }
+    }
+
+    /// The folder's name in the breadcrumb: "Macintosh HD" for `/`.
+    pub fn name(&self, boot_volume_name: &str) -> String {
+        if self.path == Path::new("/") {
+            boot_volume_name.to_string()
+        } else {
+            nf_core::entry::display_name(&self.path)
+        }
+    }
 }
 
 /// A remote folder: the connection and an absolute `/`-separated path.
@@ -41,6 +71,11 @@ pub struct SearchQuery {
 impl TabLocation {
     pub fn local(path: impl Into<PathBuf>) -> Self {
         TabLocation::Local(path.into())
+    }
+
+    /// The disk usage of `root` (spec 40 F28).
+    pub fn disk_usage(root: impl Into<PathBuf>) -> Self {
+        TabLocation::DiskUsage(UsagePlace::of(root))
     }
 
     pub fn local_path(&self) -> Option<&Path> {
@@ -81,6 +116,9 @@ impl TabLocation {
             TabLocation::SearchResults(query) => format!("Search: {}", query.text),
             TabLocation::Recents => "Recents".to_string(),
             TabLocation::Settings => "⚙ Settings".to_string(),
+            TabLocation::DiskUsage(place) => {
+                format!("Disk Usage: {}", place.name(boot_volume_name))
+            }
         }
     }
 
@@ -94,6 +132,15 @@ impl TabLocation {
                     path: nf_core::vfs::parent(&remote.path).to_string(),
                 }))
             }
+            TabLocation::DiskUsage(place) if place.path != place.root => {
+                let parent = place.path.parent()?;
+                parent.starts_with(&place.root).then(|| {
+                    TabLocation::DiskUsage(UsagePlace {
+                        root: place.root.clone(),
+                        path: parent.to_path_buf(),
+                    })
+                })
+            }
             _ => None,
         }
     }
@@ -106,6 +153,10 @@ impl TabLocation {
             TabLocation::Remote(remote) => {
                 Some(nf_core::vfs::file_name(&remote.path).to_string()).filter(|n| !n.is_empty())
             }
+            TabLocation::DiskUsage(place) => place
+                .path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned()),
             _ => None,
         }
     }
@@ -117,6 +168,10 @@ impl TabLocation {
             TabLocation::Remote(remote) => Some(TabLocation::Remote(RemoteLocation {
                 vfs: remote.vfs.clone(),
                 path: nf_core::vfs::join(&remote.path, name),
+            })),
+            TabLocation::DiskUsage(place) => Some(TabLocation::DiskUsage(UsagePlace {
+                root: place.root.clone(),
+                path: place.path.join(name),
             })),
             _ => None,
         }
@@ -133,6 +188,7 @@ impl PartialEq for TabLocation {
             (TabLocation::SearchResults(a), TabLocation::SearchResults(b)) => a == b,
             (TabLocation::Recents, TabLocation::Recents) => true,
             (TabLocation::Settings, TabLocation::Settings) => true,
+            (TabLocation::DiskUsage(a), TabLocation::DiskUsage(b)) => a == b,
             _ => false,
         }
     }
@@ -148,6 +204,14 @@ impl fmt::Debug for TabLocation {
             TabLocation::SearchResults(query) => write!(f, "SearchResults({:?})", query.text),
             TabLocation::Recents => write!(f, "Recents"),
             TabLocation::Settings => write!(f, "Settings"),
+            TabLocation::DiskUsage(place) => {
+                write!(
+                    f,
+                    "DiskUsage({} in {})",
+                    place.path.display(),
+                    place.root.display()
+                )
+            }
         }
     }
 }
@@ -180,6 +244,20 @@ mod tests {
         assert!(TabLocation::local("/").has_mac_items());
         assert!(!TabLocation::local("/").is_results());
         assert!(!TabLocation::Settings.has_mac_items());
+    }
+
+    #[test]
+    fn disk_usage_stays_inside_its_scan() {
+        let home = TabLocation::disk_usage("/Users/me");
+        assert_eq!(home.parent(), None);
+        assert_eq!(home.title("HD"), "Disk Usage: me");
+        assert_eq!(TabLocation::disk_usage("/").title("HD"), "Disk Usage: HD");
+        let lib = home.child("Library").unwrap();
+        assert_eq!(lib.parent(), Some(home.clone()));
+        assert_eq!(lib.name_in_parent().as_deref(), Some("Library"));
+        assert!(!lib.is_folder() && !lib.is_results() && !lib.has_mac_items());
+        assert_eq!(lib.local_path(), None);
+        assert_ne!(lib, TabLocation::local("/Users/me/Library"));
     }
 
     #[test]

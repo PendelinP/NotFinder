@@ -51,6 +51,11 @@ impl Palette {
                     window.dispatch_action(Box::new(crate::actions::app::OpenSettings), cx)
                 })
             }
+            (RowKind::Command(Command::DiskUsage), _) => {
+                self.close_then(window, cx, |_, window, cx| {
+                    window.dispatch_action(Box::new(crate::actions::navigation::GoDiskUsage), cx)
+                })
+            }
             _ => {}
         }
     }

@@ -94,9 +94,13 @@ pub fn render_item(
     render_row(item, context, style, cx, on_click)
 }
 
-/// Whether `item` is the active tab's current folder (exact match only).
+/// Whether `item` is the active tab's current folder (exact match only;
+/// the Disk Usage row is current for any folder of a disk usage tab).
 pub fn is_current(item: &SidebarItem, context: &SectionContext) -> bool {
-    context.current.as_ref() == Some(&item.location)
+    match (&item.location, &context.current) {
+        (TabLocation::DiskUsage(_), Some(TabLocation::DiskUsage(_))) => true,
+        (location, current) => current.as_ref() == Some(location),
+    }
 }
 
 /// The tooltip text: the friendly path, or label + path in the rail (or

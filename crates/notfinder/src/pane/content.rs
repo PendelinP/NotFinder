@@ -5,10 +5,13 @@
 use gpui::{AnyView, App, AppContext, Entity};
 
 use super::location::TabLocation;
+use crate::disk_usage::DiskUsageView;
 use crate::listing::Listing;
 
 pub enum TabContent {
     Listing(Entity<Listing>),
+    /// The disk usage map (spec 40 F28).
+    DiskUsage(Entity<DiskUsageView>),
     View(AnyView),
 }
 
@@ -25,5 +28,9 @@ pub fn content_for(location: &TabLocation, cx: &mut App) -> TabContent {
             TabContent::Listing(cx.new(|cx| Listing::new(location, cx)))
         }
         TabLocation::Settings => TabContent::View(crate::settings::tab_view(cx).into()),
+        TabLocation::DiskUsage(place) => {
+            let place = place.clone();
+            TabContent::DiskUsage(cx.new(|cx| DiskUsageView::new(place, cx)))
+        }
     }
 }

@@ -52,7 +52,11 @@ pub(super) fn volume_spec(
         glyph: None,
         location: TabLocation::Local(volume.path.clone()),
     };
-    let mut spec = RowSpec::folder(section, item, volume.path.clone());
+    let mut spec =
+        RowSpec::folder(section, item, volume.path.clone()).with_menu(SidebarTarget::Volume {
+            name: volume.name.clone(),
+            path: volume.path.clone(),
+        });
     if !volume.is_boot {
         let (name, path) = (volume.name.clone(), volume.path.clone());
         let emit = emit.clone();
@@ -70,12 +74,7 @@ pub(super) fn volume_spec(
                 )
             },
         );
-        spec = spec
-            .with_trailing(Some(button))
-            .with_menu(SidebarTarget::Volume {
-                name: volume.name.clone(),
-                path: volume.path.clone(),
-            });
+        spec = spec.with_trailing(Some(button));
     }
     spec
 }

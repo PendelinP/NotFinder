@@ -171,6 +171,14 @@ fn register_navigation(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
         .on_action(
             cx.listener(|ws, _: &nav::GoRecents, w, cx| ws.go_to(TabLocation::Recents, w, cx)),
         )
+        .on_action(cx.listener(|ws, _: &nav::GoDiskUsage, w, cx| {
+            ws.go_to(TabLocation::disk_usage(nf_core::places::home_dir()), w, cx)
+        }))
+        .on_action(cx.listener(
+            |ws, action: &crate::actions::disk_usage::ShowDiskUsage, w, cx| {
+                ws.go_to(TabLocation::disk_usage(action.path.clone()), w, cx)
+            },
+        ))
         .on_action(
             cx.listener(|ws, _: &nav::GoToFolder, window, cx| ws.show_go_to_folder(window, cx)),
         )

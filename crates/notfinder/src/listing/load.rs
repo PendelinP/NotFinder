@@ -80,7 +80,7 @@ fn reader(location: &TabLocation, cheap: bool) -> Option<Box<dyn FnOnce() -> Lis
         // One Spotlight query per load (spec 40 F27).
         TabLocation::Recents if cheap => None,
         TabLocation::Recents => Some(Box::new(super::recents::read)),
-        TabLocation::SearchResults(_) | TabLocation::Settings => None,
+        TabLocation::SearchResults(_) | TabLocation::Settings | TabLocation::DiskUsage(_) => None,
     }
 }
 

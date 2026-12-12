@@ -149,6 +149,14 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
         out.push(item("Extract Here", facts, Command::ExtractHere));
     }
     out.extend(extras.views);
+    if single && facts.single_folder {
+        out.push(MenuEntry::item(
+            "Show Disk Usage",
+            crate::actions::disk_usage::ShowDiskUsage {
+                path: facts.targets[0].clone(),
+            },
+        ));
+    }
     out.extend(extras.scripts);
     out.push(MenuEntry::Separator);
 

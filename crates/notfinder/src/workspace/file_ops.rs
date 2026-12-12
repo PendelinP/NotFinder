@@ -92,6 +92,7 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
             let item = ws
                 .active_listing(cx)
                 .and_then(|l| l.read(cx).context_focus());
+            let disk_usage = ws.active_tab(cx).read(cx).disk_usage().cloned();
             let size = window.viewport_size();
             let at = window.mouse_position();
             let inside = at.x > gpui::px(0.)
@@ -103,7 +104,10 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
             } else {
                 gpui::point(gpui::px(260.), gpui::px(160.))
             };
-            ws.show_file_menu(&pane, at, item, window, cx)
+            match disk_usage {
+                Some(view) => view.update(cx, |v, cx| v.show_selection_menu(at, cx)),
+                None => ws.show_file_menu(&pane, at, item, window, cx),
+            }
         }))
         .on_action(cx.listener(|ws, action: &FileCommand, window, cx| {
             ws.run_command(action.clone(), window, cx)
@@ -191,6 +195,9 @@ impl Workspace {
     /// focused item, sorted by path (local folders, search results and
     /// Recents, whose items are files on this Mac).
     pub(super) fn targets(&self, cx: &App) -> Vec<PathBuf> {
+        if let Some(view) = self.active_tab(cx).read(cx).disk_usage() {
+            return view.read(cx).selected_paths();
+        }
         let Some(listing) = self.active_listing(cx) else {
             return Vec::new();
         };
@@ -212,6 +219,9 @@ impl Workspace {
 
     /// The focused item of the active pane (single-item keyboard actions).
     pub(super) fn focused_target(&self, cx: &App) -> Option<PathBuf> {
+        if let Some(view) = self.active_tab(cx).read(cx).disk_usage() {
+            return view.read(cx).selected_paths().into_iter().next();
+        }
         let listing = self.active_listing(cx)?;
         let listing = listing.read(cx);
         if !shows_local_items(listing.location()) {
@@ -501,6 +511,15 @@ impl Workspace {
                     }
                 }
                 record.label = trash_label(names.len());
+                let trashed: Vec<PathBuf> = record
+                    .steps
+                    .iter()
+                    .filter_map(|step| match step {
+                        Step::Trashed { original, .. } => Some(original.clone()),
+                        _ => None,
+                    })
+                    .collect();
+                crate::disk_usage::store::note_removed(&trashed, cx);
                 history::record(cx, record);
                 if !names.is_empty() {
                     crate::notices::show(cx, messages::trash_notice(&names));
@@ -562,12 +581,18 @@ impl Workspace {
             cx,
             format!("Deleting {}", items(targets.len())),
             move |_, _| {
-                targets
-                    .iter()
-                    .filter_map(|p| create::delete_permanently(p).err().map(|e| sys::reason(&e)))
-                    .collect::<Vec<_>>()
+                let mut deleted = Vec::new();
+                let mut errors = Vec::new();
+                for path in targets {
+                    match create::delete_permanently(&path) {
+                        Ok(()) => deleted.push(path),
+                        Err(e) => errors.push(sys::reason(&e)),
+                    }
+                }
+                (deleted, errors)
             },
-            move |errors, cx| {
+            move |(deleted, errors), cx| {
+                crate::disk_usage::store::note_removed(&deleted, cx);
                 if let Some(first) = errors.first() {
                     crate::notices::show_error(
                         cx,

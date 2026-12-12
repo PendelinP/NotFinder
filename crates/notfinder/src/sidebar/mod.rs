@@ -50,7 +50,7 @@ use gpui::{
 
 pub use devices::boot_volume_name;
 #[allow(unused_imports)] // Settings › General › Sidebar lists them
-pub use favorites::{default_favorites, DEFAULT_FAVORITES, RECENTS_ID};
+pub use favorites::{default_favorites, DEFAULT_FAVORITES, DISK_USAGE_ID, RECENTS_ID};
 pub use header::{empty_hint, HeaderAccessory};
 #[allow(unused_imports)] // the simple row for new sections (saved searches)
 pub use item::render_item;
@@ -107,6 +107,8 @@ pub enum SidebarTarget {
     },
     /// The Recents row at the top of Favorites (F27).
     Recents,
+    /// The Disk Usage row above it (F28).
+    DiskUsage,
     Bookmark(PathBuf),
     GroupHeader(String),
     GroupMember {

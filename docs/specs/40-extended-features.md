@@ -93,6 +93,7 @@ design work of [marcelkb](https://github.com/marcelkb).
 | F25 | Remove default Favorites and bring them back | P2 | sidebar, Settings › General, persistence |
 | F26 | About NotFinder panel with version and build ID | P2 | app menu, AppKit |
 | F27 | Recents: the files opened lately | P1 | sidebar, tabs, list view, Spotlight, keymap |
+| F28 | Disk Usage: what takes up the space | P1 | sidebar, tabs, nf-core scan, Trash, inspector, menus |
 
 ### Combined sidebar order
 
@@ -100,8 +101,8 @@ With F01, F11, F14, F25 and the phone feature in place, the expanded sidebar
 reads top to bottom:
 
 1. collapse / expand toggle
-2. **Favorites**: Recents (F27), then the default folders the user hasn't
-   removed (F25)
+2. **Favorites**: Disk Usage (F28), Recents (F27), then the default folders
+   the user hasn't removed (F25)
 3. **Devices**: boot disk, local drives, then plugged-in phones (F11, doc 41)
 4. **Bookmarks**
 5. **Groups** (when that feature is on)
@@ -1423,6 +1424,149 @@ opened by a terminal tool. NotFinder runs the same query with `mdfind -0
 * Date runs follow a date-sorted order and carry the right labels.
 * Recents offers Date Last Opened in the Sort menu; folders don't.
 * The Recents columns are Name / Found in / Date Last Opened / Size.
+
+---
+
+## F28 · Disk Usage: what takes up the space
+
+**Priority:** P1
+
+**Baseline.** When the disk fills up, Finder offers nothing to find out
+why: System Settings › Storage shows a few categories, and folder sizes only
+appear one folder at a time. Users install a separate storage analyser
+(DaisyDisk, GrandPerspective) to see where the space went and to find big
+files they can delete.
+
+### Where the sizes come from
+
+macOS keeps no folder totals: APFS doesn't store them, Finder's "Calculate
+all sizes" walks the folders itself, and Spotlight skips most of
+`~/Library`, hidden folders and system files and knows no folder sizes.
+NotFinder's own search index skips developer folders on purpose (spec 30).
+So Disk Usage **scans** the folder itself, on demand, and keeps the result
+in memory for the session. Nothing is written to disk.
+
+### Behaviour
+
+* **Disk Usage** is the first row of **Favorites**, above Recents: a
+  treemap glyph and the label "Disk Usage". Clicking it shows the disk usage
+  of the home folder in the active tab; the row is highlighted while the tab
+  shows any disk usage. **Go › Disk Usage** and the rebindable **Go to Disk
+  Usage** (`nav.disk_usage`, unbound) do the same; so does the palette
+  command "Disk Usage" (aliases *disk usage*, *storage*, *space*, *large
+  files*, *treemap*).
+* **Show Disk Usage** in the right-click menu of a single folder (listing)
+  and of a volume (Devices, the startup disk included) shows that folder's
+  or volume's disk usage in the active tab.
+* The tab reads **Disk Usage: <folder>**, the title strip "Disk Usage:
+  <path>". The path bar shows Back, Forward, Up and a breadcrumb from the
+  scanned folder down to the one shown (plain folder names); it has no
+  toolbar.
+* **Header**: a switch **Home | Macintosh HD** (plus the scanned folder's
+  name when it is neither) to scan the other one; what the shown folder
+  holds ("412.3 GB in 1,234,567 files · scanned 2 min ago in 8.1 s") or,
+  while scanning, the progress ("Scanning… 345,678 files · 120.4 GB");
+  "N folders not readable" when some couldn't be read (click: System
+  Settings › Privacy & Security › Full Disk Access; tooltip explains);
+  "Changed since the scan" when file operations made the totals unreliable;
+  **Rescan** (**Stop** while scanning).
+* **The map**: the shown folder's items as a squarified treemap, each
+  rectangle's area in proportion to its size. A folder big enough
+  (64 × 44 pt) is drawn as a frame with a header band (name, size) and its
+  own items inside, down to two levels; smaller folders and files are
+  coloured tiles with the name and, where it fits whole, the size.
+  Packages (apps, Photos libraries) are one tile. A folder's files that
+  aren't kept one by one (see below) share an "N smaller files" tile; past
+  300 items per folder the rest share an "N more items" tile. At a
+  volume's root, a **System and other** tile shows the volume's used space
+  the scan can't see (other volumes of the container, snapshots, purgeable
+  space, unreadable folders).
+* **Colours** by what the data is: Videos, Images, Audio, Documents,
+  Archives and disk images, Apps, Developer, Other, with a legend under the
+  map. Everything inside a developer folder (`node_modules`, `target`,
+  `.git`, `DerivedData`, `CoreSimulator`, `venv`, `.cargo`, …) counts as
+  Developer; packages count as what they hold (a Photos library as Images,
+  a Final Cut library as Videos). Light tints with dark text in light
+  themes, deep tones with light text in dark themes.
+* Mouse: hover outlines a tile and shows its path relative to the shown
+  folder and its size at the right of the legend; click selects it (accent
+  outline); double-click zooms into a folder (a navigation of the tab, so
+  Back returns) or opens a file; double-click on "smaller files" / "more
+  items" zooms into their folder.
+* **The list** under the map, resizable by dragging the divider:
+  **Largest files in “<folder>”**, the 100 largest files anywhere below the
+  shown folder (packages count as files, empty files don't), with Name,
+  Where (the folder, relative to the shown one), Size, Last Opened (access
+  time, as in Get Info) and Date Modified. **Folders** switches to the
+  largest folders below; a folder that is mostly (≥ 80 %) one subfolder is
+  left out in favour of that subfolder, so `a/b/c/big` appears once.
+  Narrow lists drop Date Modified, then Last Opened, then Where.
+* The selection is shared by the map and the list. ↑ / ↓ move it in the
+  list, Return zooms into a folder or opens a file, Esc clears it. The
+  inspector (spec 32) shows the selected item.
+* File commands act on the selection: **Move to Trash** (⌘⌫), Delete
+  Immediately, Reveal in Finder, Copy Path, Share, Show Context Menu.
+* Right-click on an item: folders **Show Disk Usage**, **Open Disk Usage
+  in New Tab**, **Open Folder**; files **Open**, **Quick Look**; then
+  **Show in Enclosing Folder** (lists the folder with the item selected),
+  **Reveal in Finder**, **Get Info**, **Copy Path**, and **Move to Trash**.
+* Moving items to the Trash or deleting them takes them out of every scan
+  at once: tiles, list and totals shrink without a rescan. Other file
+  operations on scanned items (copies, moves, renames, an undone Trash)
+  only mark the scan "Changed since the scan".
+
+### Scanning
+
+* One scan per folder per session, shared by all tabs: zooming, Back and a
+  second tab never scan again; a folder inside a scanned one uses that scan.
+  The last four finished scans are kept.
+* A parallel walk on its own threads (cores − 2, at least 2), reading each
+  folder with `getattrlistbulk` (a few hundred entries per system call).
+  About 170,000 files take 0.2 s on an M2 Max (`du` needs 1 s).
+* The map fills in while the walk runs: each subfolder of the scanned folder
+  joins when its own walk is done; the list follows.
+* Sizes are **bytes allocated on disk**: cloud placeholders count 0,
+  compressed files what they take. Hard-linked files count once. APFS clones
+  share their blocks but can't be told apart, so they count fully.
+* The walk doesn't follow symlinks and stays on the scanned volume: mount
+  points and automounter triggers are skipped, and so are folders that are
+  cloud placeholders (listing one would download it).
+* Folders it can't read count as "not readable" (without Full Disk Access,
+  macOS keeps Mail, Messages, Safari and other apps' data private; the
+  first scan of the home folder may ask for access to Desktop, Documents,
+  Downloads and other apps' data).
+* What a scan keeps: every folder with its total, file count and bytes per
+  category, the 24 largest files of each folder and every file of at least
+  8 MiB; the other files are only summed. A million files take a few MB.
+
+### Details & edge cases
+
+* Disk Usage is not saved in the session.
+* Choosing it in a server or phone tab turns the tab into a Mac tab, as
+  Recents does (spec 41).
+* A shown folder that was moved to the Trash says "“name” is no longer
+  there."; a failed scan says why; a stopped one offers Rescan.
+* Settings › General › Sidebar lists **Show Disk Usage in Favorites** first;
+  it is stored with the hidden Favorites (F25) under the id `disk-usage`.
+  Right-click on the row: **Open** and **Remove from Favorites**.
+
+### Tests worth writing
+
+* `getattrlistbulk` records: names (Unicode), types, allocated size equal to
+  `st_blocks × 512`, dates, link counts, file ids; mount points under `/`.
+* A scan: totals, hard links counted once, developer folders, packages as
+  one item without details, unreadable folders counted, a missing folder
+  fails.
+* The tree: totals add up, lookups by path, largest files across folders,
+  largest folders without wrappers, removals update every ancestor, small
+  files summed, large files always kept.
+* Squarified layout: areas follow sizes, tiles stay inside and don't
+  overlap, equal sizes make squares, zero sizes give empty tiles.
+* Tiles: folders frame their contents below a header, small areas don't
+  frame, the System tile, long folders cut off at 300 items, hits find the
+  deepest tile.
+* Locations stay inside their scan; breadcrumb labels; the item menus; the
+  list's columns for a width.
 
 ---
 

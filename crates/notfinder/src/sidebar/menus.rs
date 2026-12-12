@@ -24,6 +24,7 @@ pub fn entries(target: &SidebarTarget, cx: &App) -> Vec<MenuEntry> {
         }
         SidebarTarget::Favorite { id, path } => favorite_entries(id, path),
         SidebarTarget::Recents => recents_entries(),
+        SidebarTarget::DiskUsage => disk_usage_entries(),
         SidebarTarget::Bookmark(path) => {
             let marks = &store::store(cx).bookmarks;
             match marks.position(path) {
@@ -61,6 +62,19 @@ pub fn favorite_entries(id: &str, path: &Path) -> Vec<MenuEntry> {
             },
         ),
         MenuEntry::item("Remove from Favorites", act::HideFavorite { id: id.into() }),
+    ]
+}
+
+/// The Disk Usage row (F28): Open, Remove from Favorites.
+pub fn disk_usage_entries() -> Vec<MenuEntry> {
+    vec![
+        MenuEntry::item("Open", crate::actions::navigation::GoDiskUsage),
+        MenuEntry::item(
+            "Remove from Favorites",
+            act::HideFavorite {
+                id: super::DISK_USAGE_ID.into(),
+            },
+        ),
     ]
 }
 
@@ -118,25 +132,38 @@ pub fn group_header_entries(name: &str) -> Vec<MenuEntry> {
     ]
 }
 
+/// A volume: Open, Show Disk Usage (spec 40 F28), and Eject unless it
+/// is the startup disk.
 pub fn volume_entries(name: &str, path: &Path) -> Vec<MenuEntry> {
-    vec![
+    let mut entries = vec![
         MenuEntry::item(
             "Open",
             act::OpenSidebarLocation {
                 path: path.to_path_buf(),
             },
         ),
-        MenuEntry::Separator,
-        MenuItem::new(
-            "Eject",
-            act::EjectVolume {
-                name: name.into(),
+        MenuEntry::item(
+            "Show Disk Usage",
+            crate::actions::disk_usage::ShowDiskUsage {
                 path: path.to_path_buf(),
             },
-        )
-        .destructive()
-        .into(),
-    ]
+        ),
+    ];
+    if path != Path::new("/") {
+        entries.push(MenuEntry::Separator);
+        entries.push(
+            MenuItem::new(
+                "Eject",
+                act::EjectVolume {
+                    name: name.into(),
+                    path: path.to_path_buf(),
+                },
+            )
+            .destructive()
+            .into(),
+        );
+    }
+    entries
 }
 
 /// The sidebar part of the listing's item menu for a single local item
@@ -231,7 +258,15 @@ mod tests {
         );
         assert_eq!(
             labels(&volume_entries("USB", Path::new("/Volumes/USB"))),
-            vec!["Open", "—", "Eject"]
+            vec!["Open", "Show Disk Usage", "—", "Eject"]
+        );
+        assert_eq!(
+            labels(&volume_entries("Macintosh HD", Path::new("/"))),
+            vec!["Open", "Show Disk Usage"]
+        );
+        assert_eq!(
+            labels(&disk_usage_entries()),
+            vec!["Open", "Remove from Favorites"]
         );
         assert_eq!(
             labels(&recents_entries()),

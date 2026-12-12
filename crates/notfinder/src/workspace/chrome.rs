@@ -111,6 +111,11 @@ impl Workspace {
                     }
                 }
             }
+            PaneEvent::ShowMenu { entries, position } => {
+                if let Some(entries) = entries.borrow_mut().take() {
+                    self.show_menu(entries, *position, window, cx);
+                }
+            }
             _ => {}
         }
     }

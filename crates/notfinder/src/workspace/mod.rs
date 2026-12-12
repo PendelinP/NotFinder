@@ -139,10 +139,13 @@ impl Workspace {
         let tab = self.active_tab(cx);
         let location = tab.read(cx).location().clone();
         let listing = tab.read(cx).listing().cloned();
+        let disk_usage = tab.read(cx).disk_usage().cloned();
         self.sidebar
             .update(cx, |s, cx| s.set_current(Some(location.clone()), cx));
-        self.inspector
-            .update(cx, |i, cx| i.set_listing(listing.clone(), cx));
+        self.inspector.update(cx, |i, cx| {
+            i.set_disk_usage(disk_usage, cx);
+            i.set_listing(listing.clone(), cx);
+        });
         self.status_bar
             .update(cx, |s, cx| s.set_listing(listing, cx));
         window.set_window_title(&location.title(&crate::sidebar::boot_volume_name(cx)));
@@ -163,6 +166,9 @@ impl Workspace {
         );
         let tab = pane.active_tab().read(cx);
         out.push_str(&format!(" at {:?}", tab.location()));
+        if let Some(view) = tab.disk_usage() {
+            out.push_str(&format!(" selected={:?}", view.read(cx).selected_paths()));
+        }
         if let Some(listing) = tab.listing() {
             let l = listing.read(cx);
             let selected = l.selection().sorted();

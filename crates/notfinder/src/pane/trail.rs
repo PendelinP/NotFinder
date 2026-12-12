@@ -14,6 +14,9 @@ pub fn is_ancestor_or_self(ancestor: &TabLocation, location: &TabLocation) -> bo
         (TabLocation::Remote(a), TabLocation::Remote(b)) => {
             std::sync::Arc::ptr_eq(&a.vfs, &b.vfs) && remote_starts_with(&b.path, &a.path)
         }
+        (TabLocation::DiskUsage(a), TabLocation::DiskUsage(b)) => {
+            a.root == b.root && b.path.starts_with(&a.path)
+        }
         _ => ancestor == location,
     }
 }

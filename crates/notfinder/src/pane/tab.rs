@@ -6,11 +6,16 @@ use gpui::{
     Render, ScrollHandle, Subscription, Window,
 };
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use super::content::{content_for, TabContent};
 use super::history::History;
 use super::location::TabLocation;
 use super::path_editor::PathEditor;
+use crate::disk_usage::{DiskUsageEvent, DiskUsageView};
 use crate::listing::{Listing, ListingEvent, LoadState};
+use crate::ui::MenuEntry;
 use nf_core::ListError;
 
 /// A place in the history, with the item that was focused there.
@@ -39,6 +44,11 @@ pub enum TabEvent {
     FolderActions {
         position: Point<Pixels>,
     },
+    /// Show a menu the content built (the disk usage view). Taken once.
+    ShowMenu {
+        entries: Rc<RefCell<Option<Vec<MenuEntry>>>>,
+        position: Point<Pixels>,
+    },
 }
 
 pub struct Tab {
@@ -56,6 +66,10 @@ pub struct Tab {
     /// The current folder was listed once (so a later "not found" means it
     /// was deleted or unmounted while shown).
     listed_once: bool,
+    /// The focus handle of content this tab just replaced (a listing
+    /// turning into the disk usage view or back). The pane moves the focus
+    /// to the new content if the old one had it.
+    pub(super) replaced_focus: Option<gpui::FocusHandle>,
     _subscription: Option<Subscription>,
 }
 
@@ -74,6 +88,7 @@ impl Tab {
             breadcrumb_scroll: ScrollHandle::new(),
             crumb_reveal_frames: Default::default(),
             listed_once: false,
+            replaced_focus: None,
             _subscription: subscription,
         };
         tab.reveal_current_crumb();
@@ -128,6 +143,23 @@ impl Tab {
                     }
                 },
             )),
+            TabContent::DiskUsage(view) => Some(cx.subscribe(
+                view,
+                |_, _, event: &DiskUsageEvent, cx| match event {
+                    DiskUsageEvent::Navigate { location, reveal } => {
+                        let (location, reveal) = (location.clone(), reveal.clone());
+                        cx.defer_in_tab(move |tab, cx| tab.navigate(location, reveal, cx));
+                    }
+                    DiskUsageEvent::OpenInNewTab(location) => {
+                        cx.emit(TabEvent::OpenInNewTab(location.clone()))
+                    }
+                    DiskUsageEvent::SelectionChanged => cx.emit(TabEvent::ContentChanged),
+                    DiskUsageEvent::ShowMenu { entries, position } => cx.emit(TabEvent::ShowMenu {
+                        entries: entries.clone(),
+                        position: *position,
+                    }),
+                },
+            )),
             TabContent::View(_) => None,
         }
     }
@@ -139,7 +171,15 @@ impl Tab {
     pub fn listing(&self) -> Option<&Entity<Listing>> {
         match &self.content {
             TabContent::Listing(listing) => Some(listing),
-            TabContent::View(_) => None,
+            _ => None,
+        }
+    }
+
+    /// The disk usage view, when the tab shows one (spec 40 F28).
+    pub fn disk_usage(&self) -> Option<&Entity<DiskUsageView>> {
+        match &self.content {
+            TabContent::DiskUsage(view) => Some(view),
+            _ => None,
         }
     }
 
@@ -147,6 +187,7 @@ impl Tab {
     pub fn focus_handle(&self, cx: &gpui::App) -> Option<gpui::FocusHandle> {
         self.listing()
             .map(|l| l.focus_handle(cx))
+            .or_else(|| self.disk_usage().map(|v| v.focus_handle(cx)))
             .or_else(|| crate::settings::tab_focus_handle(&self.location, cx))
     }
 
@@ -241,8 +282,8 @@ impl Tab {
             if location.local_path().is_some() {
                 return crate::remote::leave_for_mac(cx.weak_entity(), location, cx);
             }
-            if matches!(location, TabLocation::Recents) {
-                return crate::remote::leave_for_recents(self, cx);
+            if matches!(location, TabLocation::Recents | TabLocation::DiskUsage(_)) {
+                return crate::remote::leave_for(self, location, cx);
             }
         }
         let visit = self.current_visit(cx);
@@ -256,11 +297,18 @@ impl Tab {
                 let target = location.clone();
                 listing.update(cx, |l, cx| l.navigate(target, reveal, cx));
             }
+            (TabContent::DiskUsage(view), _) if matches!(location, TabLocation::DiskUsage(_)) => {
+                if let TabLocation::DiskUsage(place) = &location {
+                    let place = place.clone();
+                    view.update(cx, |v, cx| v.set_place(place, cx));
+                }
+            }
             _ => {
                 let content = content_for(&location, cx);
                 if let (TabContent::Listing(listing), Some(name)) = (&content, reveal) {
                     listing.update(cx, |l, cx| l.reveal(name, cx));
                 }
+                self.replaced_focus = self.focus_handle(cx);
                 self.set_content(content, cx);
             }
         }
@@ -318,6 +366,7 @@ impl Tab {
     fn content_view(&self) -> AnyView {
         match &self.content {
             TabContent::Listing(listing) => listing.clone().into(),
+            TabContent::DiskUsage(view) => view.clone().into(),
             TabContent::View(view) => view.clone(),
         }
     }
@@ -339,10 +388,13 @@ impl DeferInTab for Context<'_, Tab> {
 }
 
 impl Tab {
-    /// Folders, search results and Recents show the path bar (with the
-    /// toolbar) under the tab strip; Settings doesn't.
+    /// Folders, search results, Recents and disk usage show the path bar
+    /// (folders and results with the toolbar) under the tab strip;
+    /// Settings doesn't.
     pub fn shows_path_bar(&self) -> bool {
-        self.location.is_folder() || self.location.is_results()
+        self.location.is_folder()
+            || self.location.is_results()
+            || matches!(self.location, TabLocation::DiskUsage(_))
     }
 }
 

@@ -139,6 +139,7 @@ fn go_menu() -> Menu {
             MenuItem::action("Forward", nav::GoForward),
             MenuItem::action("Enclosing Folder", nav::GoToParent),
             MenuItem::separator(),
+            MenuItem::action("Disk Usage", nav::GoDiskUsage),
             MenuItem::action("Recents", nav::GoRecents),
             MenuItem::action("Home", nav::GoHome),
             MenuItem::action("Desktop", nav::GoDesktop),
