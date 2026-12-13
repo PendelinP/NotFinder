@@ -68,6 +68,8 @@ pub struct SearchQuery {
     pub text: String,
     /// Folder the search is limited to, if any.
     pub scope: Option<PathBuf>,
+    /// A Find Files search (spec 40 F32) instead of a palette query.
+    pub find: Option<crate::find::FindHandle>,
 }
 
 impl TabLocation {
@@ -120,6 +122,7 @@ impl TabLocation {
                 remote.vfs.display_name()
             }
             TabLocation::Remote(remote) => nf_core::vfs::file_name(&remote.path).to_string(),
+            TabLocation::SearchResults(query) if query.find.is_some() => "Find Files".to_string(),
             TabLocation::SearchResults(query) => format!("Search: {}", query.text),
             TabLocation::Recents => "Recents".to_string(),
             TabLocation::Settings => "⚙ Settings".to_string(),

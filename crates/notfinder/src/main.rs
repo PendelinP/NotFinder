@@ -6,6 +6,7 @@ mod cloud;
 mod dialogs;
 mod disk_usage;
 mod duplicates;
+mod find;
 mod icons;
 mod image_tools;
 mod inspector;

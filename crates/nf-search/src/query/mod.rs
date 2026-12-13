@@ -9,7 +9,7 @@
 mod exclude;
 mod glob;
 mod kind;
-mod media;
+pub mod media;
 mod scope;
 pub mod syntax;
 mod values;

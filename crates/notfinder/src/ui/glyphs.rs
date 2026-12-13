@@ -32,6 +32,8 @@ pub enum Glyph {
     DiskUsage,
     /// Find Duplicates in the palette (spec 40 F29): two documents.
     Duplicates,
+    /// The date fields of Find Files (spec 40 F32).
+    Calendar,
 }
 
 macro_rules! icon {
@@ -44,7 +46,7 @@ macro_rules! icon {
 }
 
 impl Glyph {
-    pub const ALL: [Glyph; 16] = [
+    pub const ALL: [Glyph; 17] = [
         Glyph::NewFolder,
         Glyph::Share,
         Glyph::Trash,
@@ -61,6 +63,7 @@ impl Glyph {
         Glyph::Clock,
         Glyph::DiskUsage,
         Glyph::Duplicates,
+        Glyph::Calendar,
     ];
 
     /// The asset path and the SVG source.
@@ -82,6 +85,7 @@ impl Glyph {
             Glyph::Clock => icon!("clock.svg"),
             Glyph::DiskUsage => icon!("disk-usage.svg"),
             Glyph::Duplicates => icon!("duplicates.svg"),
+            Glyph::Calendar => icon!("calendar.svg"),
         }
     }
 

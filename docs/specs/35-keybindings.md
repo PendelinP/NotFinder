@@ -63,6 +63,7 @@ Keybinds page groups rows under the category headings in this order.
 |---|---|---|---|
 | `palette.toggle` | Command palette | ⌘P | Opens/closes the palette (30) |
 | `palette.search` | Search… | ⌘F | NotFinder addition: opens the palette (never closes it); same as View › Search… |
+| `find.files` | Find Files… | ⌥⌘F | Opens a Find Files tab on the current folder (40 F32) |
 | `filter.open` | Filter current folder | / | Opens the in-place filter (31) |
 
 ### Tabs & panes

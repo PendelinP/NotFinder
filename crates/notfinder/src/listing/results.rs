@@ -41,6 +41,10 @@ impl Listing {
     /// or the search of a results tab.
     pub(super) fn search_reader(&self, cx: &App) -> Option<Reader> {
         if let TabLocation::SearchResults(query) = &self.location {
+            // Find Files: what its search has found so far (spec 40 F32).
+            if let Some(find) = query.find.clone() {
+                return Some(Box::new(move || Ok(find.entries())));
+            }
             let text = query.text.clone();
             let inputs = crate::palette::engine::Inputs::capture(cx);
             return Some(Box::new(move || {

@@ -56,6 +56,11 @@ impl Palette {
                     window.dispatch_action(Box::new(crate::actions::navigation::GoDiskUsage), cx)
                 })
             }
+            (RowKind::Command(Command::FindFiles), _) => {
+                self.close_then(window, cx, |_, window, cx| {
+                    window.dispatch_action(Box::new(crate::actions::search::FindFiles), cx)
+                })
+            }
             (RowKind::Command(Command::Duplicates), _) => {
                 self.close_then(window, cx, |_, window, cx| {
                     window.dispatch_action(Box::new(crate::actions::navigation::GoDuplicates), cx)
@@ -130,6 +135,7 @@ impl Palette {
             let location = TabLocation::SearchResults(SearchQuery {
                 text: query,
                 scope: None,
+                find: None,
             });
             open_tab(ws, location, None, window, cx);
         });

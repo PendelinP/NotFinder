@@ -198,6 +198,14 @@ fn current_index(location: &TabLocation) -> usize {
 
 /// Labels and locations of the breadcrumb, root first.
 fn segments(location: &TabLocation, boot_name: &str) -> Vec<(SharedString, TabLocation)> {
+    // Find Files names the searched folder (spec 40 F32).
+    if let TabLocation::SearchResults(super::location::SearchQuery {
+        find: Some(find), ..
+    }) = location
+    {
+        let label = format!("Find Files in “{}”", find.folder());
+        return vec![(label.into(), location.clone())];
+    }
     // A results tab shows its query instead of a path (spec 40 F19).
     if let TabLocation::SearchResults(query) = location {
         let label = format!("Search results for “{}”", query.text);

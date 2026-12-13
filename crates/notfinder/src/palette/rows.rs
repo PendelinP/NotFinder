@@ -14,6 +14,8 @@ pub enum Command {
     DiskUsage,
     /// "Find Duplicates": the home folder's duplicates (spec 40 F29).
     Duplicates,
+    /// "Find Files": a Find Files tab on the current folder (spec 40 F32).
+    FindFiles,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -95,6 +97,7 @@ impl Row {
             Command::Settings => "Settings",
             Command::DiskUsage => "Disk Usage",
             Command::Duplicates => "Find Duplicates",
+            Command::FindFiles => "Find Files…",
         };
         Row {
             kind: RowKind::Command(command),

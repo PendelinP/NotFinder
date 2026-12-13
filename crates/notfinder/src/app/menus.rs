@@ -141,6 +141,7 @@ fn go_menu() -> Menu {
             MenuItem::separator(),
             MenuItem::action("Disk Usage", nav::GoDiskUsage),
             MenuItem::action("Duplicates", nav::GoDuplicates),
+            MenuItem::action("Find Files…", crate::actions::search::FindFiles),
             MenuItem::action("Recents", nav::GoRecents),
             MenuItem::action("Home", nav::GoHome),
             MenuItem::action("Desktop", nav::GoDesktop),

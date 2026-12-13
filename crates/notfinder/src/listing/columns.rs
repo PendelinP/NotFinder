@@ -518,6 +518,7 @@ mod tests {
         let results = crate::pane::TabLocation::SearchResults(crate::pane::location::SearchQuery {
             text: "a".into(),
             scope: None,
+            find: None,
         });
         assert_eq!(columns_for(&results, &[])[1], Column::FoundIn);
         assert_eq!(Column::FoundIn.sort_key(), SortKey::FoundIn);

@@ -40,6 +40,9 @@ pub fn title_text(location: &TabLocation) -> Option<String> {
         TabLocation::DiskUsage(place) => Some(format!("Disk Usage: {}", place.path.display())),
         TabLocation::Duplicates(root) => Some(format!("Duplicates: {}", root.display())),
         TabLocation::Remote(remote) => Some(remote.vfs.display_url(&remote.path)),
+        TabLocation::SearchResults(query) if query.find.is_some() => {
+            Some(format!("Find Files in {}", query.find.as_ref()?.folder()))
+        }
         TabLocation::SearchResults(_) | TabLocation::Recents => Some(location.title("")),
         TabLocation::Settings => None,
     }

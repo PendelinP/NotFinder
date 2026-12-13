@@ -97,6 +97,7 @@ design work of [marcelkb](https://github.com/marcelkb).
 | F29 | Find Duplicates | P1 | tabs, nf-core search, Trash, inspector, menus, palette |
 | F30 | Metadata columns: Date Taken, Dimensions, Duration, Pages | P2 | List view, Spotlight, ImageIO, sorting, filter, palette, prefs |
 | F31 | Folder picker | P2 | Settings (Customization), sidebar places, scripts |
+| F32 | Find Files | P1 | tabs, results listing (F19), folder picker (F31), menus, palette, keymap |
 
 ### Combined sidebar order
 
@@ -1826,7 +1827,8 @@ keys and look behind.
 * Cancel, Esc or a click outside closes it without a choice.
 * Used by Settings › Customization (spec 33): **Icon Pack › Choose
   Folder…** (folder mode) and **App Icon › Upload Background…** (file mode,
-  PNG and JPG). In the Settings window, which has no overlays of its own,
+  PNG and JPG), and **Choose…** of Find Files (F32, folder mode). In the
+  Settings window, which has no overlays of its own,
   the dialog sits on a dimmed backdrop over Settings.
 * **Open Scripts Folder** (spec 26) no longer leaves for Finder either: it
   opens the folder in a new NotFinder tab with the README selected.
@@ -1836,6 +1838,116 @@ keys and look behind.
 * The listing: visible subfolders sorted, without files, hidden folders
   and packages; in file mode the wanted files after them; an unreadable
   folder lists nothing.
+
+---
+
+## F32 · Find Files
+
+**Priority:** P1
+
+**Baseline.** Finder's search (⌘F) searches the Spotlight index: it can't
+search a folder Spotlight skips, doesn't limit how deep it looks, and
+can't leave out folders like `node_modules`. File managers such as
+FreeCommander have a search form for this: name patterns, contained text,
+a folder and its subfolders down to a level, a date range, a size range,
+and a table of hits.
+
+### Behaviour
+
+* **Find Files…** (`find.files`, ⌥⌘F), **Go › Find Files…** and the
+  palette command "Find Files…" (aliases *find files*, *search files*,
+  *file search*, *search folder*, *find in folder*) open a new tab with the
+  form, "Search in" set to the active tab's folder (home when the active
+  tab is not a local folder). The file name field has the focus.
+* The tab reads **Find Files**, the title strip "Find Files in <folder>".
+  The path bar shows Back, Forward and one segment, "Find Files in
+  “<folder>”".
+* The form has three pages, switched above it; a page with a criterion
+  set shows a dot after its name, as its criteria count while another page
+  shows:
+  * **Location:** *File name*, *Contained text*, the switch *Download
+    cloud-only files to search their text* (off), *Search in* with
+    **Choose…** (the folder picker, F31), the switch *Search subfolders
+    down to level* with a level field (empty or 0 = all levels; off = only
+    the folder itself), and *Exclude*.
+  * **Date & Size:** *Date* = Any / Modified / Created / Last Opened /
+    Taken, and for a date "between" two days (`2026-12-31`, `31.12.2026`
+    or `31.12.26`; either may stay empty, the second day counts whole);
+    *Size* from / to in bytes, KB, MB or GB (decimals with `.` or `,`).
+  * **Media:** *Dimensions* from width × height to width × height in
+    pixels, *Duration* from / to (`3:25`, `1:02:03`, `90` or `90s`, `10m`,
+    `1.5h`), *Pages* from / to. Every field may stay empty; a bound is
+    inclusive.
+* **Calendar:** the calendar button in each date field opens a month at
+  the click (the field's day, else today's month): weeks from Monday,
+  days of the next and last month dimmed, the field's day filled, today
+  outlined. ‹ › or Page Up / Page Down change the month; arrows move a
+  day or a week. A click on a day or Return writes it as `2026-12-31`;
+  Today writes today; Clear empties the field; Esc or a click outside
+  leaves it. Typing a date still works.
+* **Choose…** opens the folder picker (F31) titled "Search in" at the
+  folder typed so far (home if there is none); the chosen folder goes into
+  Search in.
+* File name and Exclude take patterns separated by `;`, case ignored:
+  `*` any run of characters, `?` one character; a pattern without either
+  matches names containing it (`report` = `*report*`). A name matches if
+  any pattern matches. Excluded folders are not searched.
+* Contained text: files are read, case ignored; files over 100 MB and
+  binary files (a NUL byte in the first 8 KB) are skipped. Folders never
+  match a contained text or a size.
+* **Cloud-only files** (iCloud or a File Provider such as Dropbox or
+  OneDrive, the contents not on this Mac) are found by name, date, size
+  and what Spotlight knows of their metadata like any file. Their contained
+  text is searched only with the switch on, which downloads each one read;
+  with it off they are not hits, and the status adds "N cloud-only files
+  not searched". Cloud folders are entered (that lists their names, it
+  downloads nothing).
+* **Taken** and the **Media** criteria are the values of the metadata
+  columns (F30), read the same way (Spotlight first, a cloud-only file
+  never read), only for files that pass every other criterion but the
+  contained text. A file without the value (another kind, a photo without
+  a date) never matches; folders never do.
+* An unknown date (a file system without creation or access dates) never
+  matches a date filter.
+* **Search** (or Return in any field) starts the search; a running search
+  is replaced. While it runs the button reads **Stop**, the status beside
+  it "Searching… N items found · M items looked at", and the hits appear
+  below as they are found (every 400 ms; only the new hits are read).
+  Afterwards it reads "N items found", or "Stopped · N items found", and
+  every hit is read once more (what was moved or deleted meanwhile goes).
+* Closing the tab stops its search.
+* A form that can't be searched (no or no such folder, a level, date or
+  size that is not one, a first date after the second, a minimum above the
+  maximum) shows what is wrong below the form and doesn't search.
+* The hits are a results listing (F19): columns Name, Found in, Date
+  Modified, Size; all file operations, Quick Look and drag work, nothing can
+  be pasted or created there.
+* Opening a found folder (double-click, ⌘↓) opens it in a new tab
+  right of the Find Files tab, which stays as it is; files open in their
+  app as anywhere else.
+* Symbolic links are listed but not followed. Hidden items (names
+  starting with `.`, `chflags hidden`) are searched only while hidden
+  files are shown (⇧⌘.). Packages (apps, libraries, bundles) can be hits
+  but are not entered. Another volume mounted below the folder is not
+  entered (so a search of `/` doesn't go through `/Volumes` or list the
+  data volume twice); firmlinks such as `/Users` are.
+* Going Back to the tab brings the form and its hits back; a search still
+  running goes on.
+
+### Tests
+
+* Patterns, `;` lists and contained-text matching across read chunks, the
+  binary and size skips (`nf_search::find`).
+* The walk: depth limit, excluded folders not entered, Stop; hidden items
+  (dot names, the hidden flag) and packages not entered; metadata read
+  only for files that pass the rest; hits handed out from a start.
+* Taken and the media criteria tested after reading; closing the tab (the
+  last handle) stops the search, a new search stops the one before.
+* The calendar's six-week grid from Monday and month steps that clamp the
+  day (31 January + 1 month = 28 February).
+* The form: levels, both date spellings and the whole end day, sizes with
+  units and decimal commas, folder errors, media ranges and their errors,
+  the cloud switch (`find/form.rs`).
 
 ---
 
