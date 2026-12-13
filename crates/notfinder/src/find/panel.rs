@@ -9,9 +9,10 @@ use nf_core::format::format_count;
 use nf_search::find::DateField;
 
 use super::form::SizeUnit;
-use super::view::{FindView, Page};
+use super::view::{DateEnd, FindView, Page};
 use crate::settings::widgets::{accent_button, button, switch};
 use crate::theme::{ActiveTheme, Colors};
+use crate::ui::glyphs::{glyph, Glyph};
 use crate::ui::text_input::TextInput;
 
 /// Width of the labels on the left.
@@ -150,9 +151,9 @@ fn date_size_page(view: &FindView, theme: &Colors, cx: &mut Context<FindView>) -
             d.child(
                 line("", theme)
                     .child("between")
-                    .child(field(&f.date_from, Some(110.), theme))
+                    .child(date_field(DateEnd::From, &f.date_from, theme, cx))
                     .child("and")
-                    .child(field(&f.date_to, Some(110.), theme))
+                    .child(date_field(DateEnd::To, &f.date_to, theme, cx))
                     .child(
                         div()
                             .text_color(theme.text_dim)
@@ -188,6 +189,40 @@ fn line(label: &'static str, theme: &Colors) -> Div {
                 .text_color(theme.text_muted)
                 .child(label),
         )
+}
+
+/// A date field with a calendar button that opens the date picker.
+fn date_field(
+    end: DateEnd,
+    input: &Entity<TextInput>,
+    theme: &Colors,
+    cx: &mut Context<FindView>,
+) -> Div {
+    let hover = theme.hover;
+    let id = match end {
+        DateEnd::From => "find-date-from",
+        DateEnd::To => "find-date-to",
+    };
+    let calendar = div()
+        .id(id)
+        .flex_none()
+        .size(px(20.))
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(px(4.))
+        .cursor_pointer()
+        .hover(move |s| s.bg(hover))
+        .child(glyph(Glyph::Calendar, 14., theme.text_muted))
+        .on_click(
+            cx.listener(move |this, event: &gpui::ClickEvent, window, cx| {
+                this.pick_date(end, event.position(), window, cx)
+            }),
+        );
+    field(input, Some(130.), theme)
+        .pr(px(3.))
+        .gap(px(4.))
+        .child(calendar)
 }
 
 /// A framed text field, `width` px wide or filling the row.

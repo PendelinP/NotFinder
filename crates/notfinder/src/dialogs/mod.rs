@@ -7,5 +7,6 @@ pub mod confirm;
 pub mod conflict;
 pub mod connect_server;
 pub mod connect_server_choice;
+pub mod date_picker;
 pub mod folder_picker;
 pub mod get_info;

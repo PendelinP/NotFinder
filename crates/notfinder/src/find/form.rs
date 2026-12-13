@@ -164,7 +164,7 @@ pub(super) fn folder_path(text: &str, home: &std::path::Path) -> Result<PathBuf,
 }
 
 /// A day as `2026-12-31`, `31.12.2026` or `31.12.26`; empty is `None`.
-fn parse_day(text: &str) -> Result<Option<NaiveDate>, String> {
+pub(super) fn parse_day(text: &str) -> Result<Option<NaiveDate>, String> {
     let text = text.trim();
     if text.is_empty() {
         return Ok(None);

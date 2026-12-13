@@ -11,9 +11,12 @@ use nf_search::find::{DateField, FindJob};
 
 use super::form::{Form, SizeUnit};
 use super::state::FindHandle;
+use crate::dialogs::date_picker::DatePicker;
 use crate::dialogs::folder_picker::{self, FolderPicker, Pick};
 use crate::listing::Listing;
 use crate::ui::text_input::{TextInput, TextInputEvent};
+use crate::workspace::overlays::Placement;
+use crate::workspace::Workspace;
 
 /// How often the results listing re-reads the hits while searching.
 const POLL: Duration = Duration::from_millis(400);
@@ -24,6 +27,13 @@ pub enum Page {
     #[default]
     Location,
     DateSize,
+}
+
+/// Which of the two date fields.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DateEnd {
+    From,
+    To,
 }
 
 /// The form's text fields.
@@ -209,6 +219,36 @@ impl FindView {
             )
         });
         folder_picker::show(picker, window, cx);
+    }
+
+    /// Pick a day for a date field in the calendar popover at `at`.
+    pub(super) fn pick_date(
+        &mut self,
+        end: DateEnd,
+        at: gpui::Point<gpui::Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let input = match end {
+            DateEnd::From => self.fields.date_from.clone(),
+            DateEnd::To => self.fields.date_to.clone(),
+        };
+        let typed = super::form::parse_day(input.read(cx).text()).ok().flatten();
+        let picker = cx.new(|cx| {
+            DatePicker::new(
+                typed,
+                move |day, _, cx| {
+                    let text = day.map(|d| d.format("%Y-%m-%d").to_string());
+                    input.update(cx, |input, cx| input.set_text(text.unwrap_or_default(), cx));
+                },
+                cx,
+            )
+        });
+        if let Some(workspace) = window.root::<Workspace>().flatten() {
+            workspace.update(cx, |ws, cx| {
+                ws.show_overlay(picker, Placement::At(at), window, cx)
+            });
+        }
     }
 
     pub(super) fn set_page(&mut self, page: Page, cx: &mut Context<Self>) {

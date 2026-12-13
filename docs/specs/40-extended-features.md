@@ -1868,6 +1868,13 @@ and a table of hits.
     for a date "between" two days (`2026-12-31`, `31.12.2026` or
     `31.12.26`; either may stay empty, the second day counts whole); *Size*
     from / to in bytes, KB, MB or GB (decimals with `.` or `,`).
+* **Calendar:** the calendar button in each date field opens a month at
+  the click (the field's day, else today's month): weeks from Monday,
+  days of the next and last month dimmed, the field's day filled, today
+  outlined. ‹ › or Page Up / Page Down change the month; arrows move a
+  day or a week. A click on a day or Return writes it as `2026-12-31`;
+  Today writes today; Clear empties the field; Esc or a click outside
+  leaves it. Typing a date still works.
 * **Choose…** opens the folder picker (F31) titled "Search in" at the
   folder typed so far (home if there is none); the chosen folder goes into
   Search in.
@@ -1900,6 +1907,8 @@ and a table of hits.
 * Patterns, `;` lists and contained-text matching across read chunks, the
   binary and size skips (`nf_search::find`).
 * The walk: depth limit, excluded folders not entered, Stop.
+* The calendar's six-week grid from Monday and month steps that clamp the
+  day (31 January + 1 month = 28 February).
 * The form: levels, both date spellings and the whole end day, sizes with
   units and decimal commas, folder errors (`find/form.rs`).
 
