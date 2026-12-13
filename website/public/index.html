@@ -174,57 +174,26 @@
       </div>
     </section>
 
-    <section class="section tint" id="terminal" aria-labelledby="terminal-title">
-      <div class="wrap split split-term">
-        <div class="split-copy term-copy">
+    <section class="section tint term-sec" id="terminal" aria-labelledby="terminal-title">
+      <div class="wrap">
+        <div class="section-head">
           <h2 id="terminal-title">A terminal that's already in the right folder.</h2>
           <p class="sub">For everyone who thinks in <code>cd</code>. Show the terminal bar at the bottom of the window and type: every command runs in the folder you're looking at.</p>
-          <ul class="ticks">
-            <li>It works both ways: <code>cd</code> moves the file list, and opening a folder or switching panes moves the prompt</li>
-            <li>Runs through your login shell in the background, so the window stays responsive and <kbd>⌃C</kbd> cancels</li>
-            <li>The list refreshes when a command finishes: what <code>mkdir</code>, <code>git checkout</code> or a build leaves behind shows up at once</li>
-            <li><kbd>Tab</kbd> completes names, <kbd>↑</kbd> <kbd>↓</kbd> bring back earlier commands</li>
-            <li>Need vim or a REPL? Right-click › Services › <b>Open in Terminal</b>, iTerm, Ghostty, kitty, WezTerm, Warp or Alacritty</li>
-          </ul>
-          <p class="term-how">Turn it on under <b>View › Show/Hide Terminal Bar</b>. <b>Terminal history</b> in Settings › General keeps the output above the prompt.</p>
         </div>
-        <div class="term-stage">
-          <div class="mock term" data-term role="group" aria-label="Try the terminal bar">
-            <div class="mock-title"><i></i><i></i><i></i><span data-term-path>/Users/you/Code/notfinder/website</span></div>
-            <div class="mock-body">
-              <div class="mock-side">
-                <p>Favorites</p>
-                <button type="button" data-go="/Users/you">you</button>
-                <button type="button" data-go="/Users/you/Code">Code</button>
-                <button type="button" data-go="/Users/you/Documents">Documents</button>
-                <button type="button" data-go="/Users/you/Downloads">Downloads</button>
-              </div>
-              <div class="mock-main">
-                <div class="mock-head"><span>Name</span><span>Kind</span></div>
-                <ul class="term-list" data-term-list>
-                  <li class="mock-row"><span><i class="d"></i>public</span><span>Folder</span></li>
-                  <li class="mock-row"><span><i></i>README.md</span><span>Markdown</span></li>
-                  <li class="mock-row"><span><i></i>wrangler.jsonc</span><span>JSON</span></li>
-                </ul>
-                <div class="mock-status"><span data-term-count>3 items</span><span class="accent" data-term-sel></span></div>
-              </div>
-            </div>
-            <div class="term-bar" data-term-bar>
-              <div class="term-scroll" data-term-scroll>
-                <div>notfinder ❯ git status</div>
-                <div>On branch main</div>
-                <div>nothing to commit, working tree clean</div>
-                <div>notfinder ❯ cd website</div>
-              </div>
-              <label class="term-prompt">
-                <span data-term-name>website ❯</span>
-                <input class="term-input" type="text" data-term-input aria-label="Type a command in the demo" placeholder="Type a command · cd changes the folder · Tab completes" autocomplete="off" autocapitalize="off" spellcheck="false">
-                <span class="term-run" data-term-run hidden>running… ⌃C stops</span>
-              </label>
-            </div>
-          </div>
-          <p class="term-hint" data-term-hint hidden>Try it yourself: <code>cd ..</code>, <code>ls</code>, <kbd>Tab</kbd>, or double-click a folder.</p>
-        </div>
+        <picture class="shot shot-term">
+          <source srcset="/img/screenshot-terminal-dark.webp" type="image/webp" media="(prefers-color-scheme: dark)">
+          <source srcset="/img/screenshot-terminal-light.webp" type="image/webp">
+          <img src="/img/screenshot-terminal-light.png" width="1770" height="885" loading="lazy"
+               alt="NotFinder showing the src folder of a project, with the terminal bar at the bottom: git status, cd src, mkdir hooks and git log ran in the open folder, the new hooks folder is in the list, and npm test is typed at the src prompt">
+        </picture>
+        <ul class="ticks ticks-cols">
+          <li>It works both ways: <code>cd</code> moves the file list, and opening a folder or switching panes moves the prompt</li>
+          <li>Runs through your login shell in the background, so the window stays responsive and <kbd>⌃C</kbd> cancels</li>
+          <li>The list refreshes when a command finishes: what <code>mkdir</code>, <code>git checkout</code> or a build leaves behind shows up at once</li>
+          <li><kbd>Tab</kbd> completes names, <kbd>↑</kbd> <kbd>↓</kbd> bring back earlier commands</li>
+          <li>Need vim or a REPL? Right-click › Services › <b>Open in Terminal</b>, iTerm, Ghostty, kitty, WezTerm, Warp or Alacritty</li>
+        </ul>
+        <p class="term-how">Turn it on under <b>View › Show/Hide Terminal Bar</b>. <b>Terminal history</b> in Settings › General keeps the output above the prompt.</p>
       </div>
     </section>
 
