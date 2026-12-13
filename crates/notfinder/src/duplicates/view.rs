@@ -498,6 +498,7 @@ pub(super) fn entry_for(path: &Path, len: u64, modified: i64) -> Entry {
         modified: time(modified),
         created: None,
         last_opened: None,
+        media: None,
         mode: 0o644,
     }
 }

@@ -46,7 +46,7 @@ pub(super) fn render(
         return states::error_view(error, &folder, this.location.local_path(), &theme);
     }
 
-    let fitted = this.fitted_columns();
+    let fitted = this.fitted_columns(cx);
     let row_count = this.with_rows(cx, |rows| rows.row_count());
     let hint = match &this.state {
         LoadState::Loading { since } if since.elapsed().as_millis() >= 300 => Some("Loading…"),
@@ -162,7 +162,8 @@ impl Listing {
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let theme = cx.theme().clone();
-        let fitted = self.fitted_columns();
+        let fitted = self.fitted_columns(cx);
+        let columns = self.visible_columns(cx);
         let is_local = self.shows_local_items();
         let focused = self.focus_handle.contains_focused(window, cx);
         let runs = self.section_runs();
@@ -172,9 +173,9 @@ impl Listing {
         range
             .zip(kinds)
             .map(|(row, kind)| match kind {
-                Row::Parent => self.render_parent_row(row, &fitted, &theme, cx),
+                Row::Parent => self.render_parent_row(row, &columns, &fitted, &theme, cx),
                 Row::Item(ix) => {
-                    self.render_item_row(row, ix, is_local, focused, &fitted, &theme, cx)
+                    self.render_item_row(row, ix, is_local, focused, &columns, &fitted, &theme, cx)
                 }
                 Row::Header(k) => {
                     let run = runs.as_ref().and_then(|r| r.get(k).copied());
@@ -202,6 +203,7 @@ impl Listing {
     fn render_parent_row(
         &mut self,
         row: usize,
+        columns: &[Column],
         fitted: &Fitted,
         theme: &Colors,
         cx: &mut Context<Self>,
@@ -214,9 +216,12 @@ impl Listing {
                 let cell = name_cell(icon, None, "..".into(), theme.file_name, fitted, cx);
                 self.file_drop_parent_cell(cell, cx)
             })
-            .child(text_cell(Column::Kind, fitted, "Directory", cx).text_color(theme.text_muted))
-            .child(cell(Column::DateModified, fitted))
-            .child(cell(Column::Size, fitted))
+            .children(columns.iter().skip(1).map(|&column| match column {
+                Column::Kind => {
+                    text_cell(Column::Kind, fitted, "Directory", cx).text_color(theme.text_muted)
+                }
+                _ => cell(column, fitted),
+            }))
             .on_click(cx.listener(Listing::on_parent_row_click))
             .into_any_element()
     }
@@ -228,6 +233,7 @@ impl Listing {
         ix: usize,
         is_local: bool,
         listing_focused: bool,
+        columns: &[Column],
         fitted: &Fitted,
         theme: &Colors,
         cx: &mut Context<Self>,
@@ -237,6 +243,10 @@ impl Listing {
             Some(e) if e.is_dir && e.size.is_none() => self.folder_total(ix, cx),
             _ => None,
         };
+        // So is the metadata of the optional columns (spec 40 F30).
+        if columns.iter().any(|c| c.is_media()) {
+            self.request_media(ix, cx);
+        }
         let Some(entry) = self.entry(ix) else {
             return div().h(row_height(cx)).into_any_element();
         };
@@ -256,14 +266,16 @@ impl Listing {
             None => Column::Size.text(entry),
         };
         // Kind, or Found in for search results and Recents; the date is
-        // Date Last Opened in Recents (columns::columns_for).
-        let columns = super::columns::columns_for(&self.location);
-        let (second, date) = (columns[1], columns[2]);
-        let texts = [
-            (second, second.text(entry)),
-            (date, date.text(entry)),
-            (Column::Size, size_text),
-        ];
+        // Date Last Opened in Recents; then Size and the optional columns
+        // (columns::columns_for).
+        let texts: Vec<(Column, SharedString)> = columns
+            .iter()
+            .skip(1)
+            .map(|&column| match column {
+                Column::Size => (column, size_text.clone()),
+                _ => (column, column.text(entry)),
+            })
+            .collect();
         let row_hover = theme.row_hover;
         let selected_bg = if listing_focused {
             theme.row_selected

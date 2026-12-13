@@ -107,6 +107,7 @@ fn operator_hits(
         parsed.needs_metadata(),
         limit,
         stat_limit,
+        &crate::listing::media::read_meta_of,
     )
 }
 

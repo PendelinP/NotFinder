@@ -9,8 +9,10 @@ use objc2::runtime::AnyObject;
 use objc2_core_foundation::{CFDictionary, CFString, CFURL};
 use objc2_foundation::{NSDictionary, NSNumber, NSString};
 use objc2_image_io::{
-    kCGImagePropertyColorModel, kCGImagePropertyHasAlpha, kCGImagePropertyOrientation,
-    kCGImagePropertyPixelHeight, kCGImagePropertyPixelWidth, CGImageSource,
+    kCGImagePropertyColorModel, kCGImagePropertyExifDateTimeOriginal,
+    kCGImagePropertyExifDictionary, kCGImagePropertyHasAlpha, kCGImagePropertyOrientation,
+    kCGImagePropertyPixelHeight, kCGImagePropertyPixelWidth, kCGImagePropertyTIFFDateTime,
+    kCGImagePropertyTIFFDictionary, CGImageSource,
 };
 
 /// What ImageIO reports about the first image in a file.
@@ -22,6 +24,9 @@ pub struct ImageHeader {
     /// "RGB", "Gray", "CMYK", "Lab", or empty when unknown.
     pub color_model: String,
     pub has_alpha: bool,
+    /// When the photo was taken, as EXIF writes it ("2024:06:01
+    /// 09:30:15", local time): `DateTimeOriginal`, else the TIFF date.
+    pub date_taken: Option<String>,
 }
 
 fn ns(key: &CFString) -> &NSString {
@@ -66,11 +71,32 @@ pub fn image_header(path: &Path) -> Option<ImageHeader> {
             .objectForKey(ns(model_key))
             .and_then(|v| v.downcast_ref::<NSString>().map(|s| s.to_string()))
             .unwrap_or_default();
+        // SAFETY: static CFStrings exported by ImageIO.
+        let (exif, exif_date, tiff, tiff_date) = unsafe {
+            (
+                kCGImagePropertyExifDictionary,
+                kCGImagePropertyExifDateTimeOriginal,
+                kCGImagePropertyTIFFDictionary,
+                kCGImagePropertyTIFFDateTime,
+            )
+        };
+        let text_in = |group: &CFString, key: &CFString| -> Option<String> {
+            let group = dict.objectForKey(ns(group))?;
+            let group = group.downcast_ref::<NSDictionary>()?;
+            // SAFETY: NSString keys, as in the top-level dictionary.
+            let group: &NSDictionary<NSString, AnyObject> = unsafe {
+                &*(group as *const NSDictionary as *const NSDictionary<NSString, AnyObject>)
+            };
+            let value = group.objectForKey(ns(key))?;
+            value.downcast_ref::<NSString>().map(|s| s.to_string())
+        };
+        let date_taken = text_in(exif, exif_date).or_else(|| text_in(tiff, tiff_date));
         Some(ImageHeader {
             width,
             height,
             color_model,
             has_alpha,
+            date_taken,
         })
     })
 }
@@ -89,6 +115,7 @@ mod tests {
         assert_eq!((header.width, header.height), (3, 2));
         assert_eq!(header.color_model, "RGB");
         assert!(header.has_alpha);
+        assert_eq!(header.date_taken, None);
         std::fs::remove_file(&path).unwrap();
     }
 

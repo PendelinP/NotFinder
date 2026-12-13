@@ -7,6 +7,7 @@
 //! answered by the caller.
 
 mod kind;
+mod media;
 mod values;
 
 use std::time::SystemTime;
@@ -14,6 +15,7 @@ use std::time::SystemTime;
 use chrono::{NaiveDate, TimeZone};
 
 pub use kind::KindClass;
+pub use media::{IntRange, MediaMatcher, MediaQuery};
 pub use values::{parse_date, parse_size, DateSetting, SizeRange};
 
 use crate::fold::fold;
@@ -35,6 +37,8 @@ pub struct ParsedQuery {
     pub date_before: Option<NaiveDate>,
     /// The last `content:` value, as typed.
     pub content: Option<String>,
+    /// `taken:`, `duration:`, `pages:`, `width:`, `height:` (spec 40 F30).
+    pub media: MediaQuery,
 }
 
 impl ParsedQuery {
@@ -106,7 +110,7 @@ impl ParsedQuery {
                 self.content = Some(value.to_string());
                 true
             }
-            _ => false,
+            other => self.media.apply(other, value, today),
         }
     }
 
@@ -118,12 +122,22 @@ impl ParsedQuery {
             || self.date_from.is_some()
             || self.date_before.is_some()
             || self.content.is_some()
+            || !self.media.is_empty()
     }
 
     /// True when the query has operators other than `content:` that need
-    /// metadata (size or date).
+    /// metadata (size, date, or the metadata operators).
     pub fn needs_metadata(&self) -> bool {
-        self.size.is_some() || self.date_from.is_some() || self.date_before.is_some()
+        self.size.is_some()
+            || self.date_from.is_some()
+            || self.date_before.is_some()
+            || self.needs_media()
+    }
+
+    /// True when the query has metadata operators (`duration:`, …), whose
+    /// values the caller reads into `Facts::media`.
+    pub fn needs_media(&self) -> bool {
+        !self.media.is_empty()
     }
 
     /// The `content:` term to send to Spotlight: quotes removed, trimmed;
@@ -150,6 +164,7 @@ impl ParsedQuery {
             from: self.date_from.and_then(midnight),
             before: self.date_before.and_then(midnight),
             has_dates: self.date_from.is_some() || self.date_before.is_some(),
+            media: self.media.matcher(midnight),
         }
     }
 }
@@ -165,6 +180,9 @@ pub struct Facts<'a> {
     pub is_package: bool,
     pub size: Option<u64>,
     pub modified: Option<SystemTime>,
+    /// The metadata columns' values, when read (only needed for the
+    /// metadata operators).
+    pub media: Option<&'a nf_core::media::MediaMeta>,
 }
 
 impl Facts<'_> {
@@ -192,11 +210,18 @@ pub struct QueryMatcher {
     from: Option<SystemTime>,
     before: Option<SystemTime>,
     has_dates: bool,
+    media: MediaMatcher,
 }
 
 impl QueryMatcher {
     pub fn has_free_text(&self) -> bool {
         !self.free_text.is_empty()
+    }
+
+    /// Whether items need their metadata read (`Facts::media`) to be
+    /// tested.
+    pub fn needs_media(&self) -> bool {
+        self.media.is_active()
     }
 
     /// Cheap predicates (no disk I/O): `kind:` and `ext:`.
@@ -232,7 +257,7 @@ impl QueryMatcher {
                 return false;
             }
         }
-        true
+        self.media.matches(facts.media)
     }
 
     /// The free-text name score (spec 31 §2) of the item's name; `Some(0)`
@@ -305,6 +330,7 @@ mod tests {
                     is_package: false,
                     size: item.size,
                     modified: item.modified,
+                    media: None,
                 };
                 matcher.score(&facts).is_some()
             })
@@ -388,6 +414,7 @@ mod tests {
             is_package: false,
             size: Some(1),
             modified,
+            media: None,
         };
         assert!(matcher.matches_meta(&facts(Some(at(2024, 1, 15)))));
         assert!(matcher.matches_meta(&facts(Some(at(2024, 1, 1)))));
@@ -406,6 +433,7 @@ mod tests {
             is_package: false,
             size: Some(1),
             modified: Some(modified),
+            media: None,
         };
         assert!(!matcher.matches_meta(&facts(SystemTime::now())));
         let start_of_today = Local
@@ -426,6 +454,7 @@ mod tests {
             is_package: true,
             size: None,
             modified: None,
+            media: None,
         };
         assert!(matcher.matches_cheap(&app));
         let parsed = ParsedQuery::parse("kind:folder", today());
@@ -444,6 +473,7 @@ mod tests {
             is_package: false,
             size: Some(1),
             modified: None,
+            media: None,
         };
         assert!(matcher.score(&facts).is_some());
     }

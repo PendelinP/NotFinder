@@ -113,7 +113,8 @@ listing/                   the folder content of one tab (its mod.rs lists the
                              Column (with its preview column) and Gallery views;
                              inline rename, drag and drop, marquee, folder sizes,
                              the filter (spec 31), flat view (F22), results (F19),
-                             Recents (F27, polled Spotlight query)
+                             Recents (F27, polled Spotlight query), metadata
+                             columns (F30, media.rs)
 palette/                   ⌘P / ⌘F command palette, file index service, frecency
 preview/                   preview types (text, markdown, table, image, PDF, media,
                              listings), the preview pane, Information, Quick Look
@@ -170,7 +171,7 @@ area's own file plus at most one registration line elsewhere.
 | A color role | `nf_theme::roles::ThemeColors` (derived from the 11-color palette) and the list in `theme.rs`'s `colors!`. A preset: one file in `nf-theme/src/presets/` plus one line in `presets::builtin()`. Switch themes with `theme::set_theme`. |
 | A sidebar section | `sidebar/<name>.rs` implementing `SidebarSection` (copy `favorites.rs`, draw rows with `render_item`), plus one `self.add(…)` line in `Sidebar::new`. Emit `SidebarEvent`s. |
 | A view mode | The variants exist in `listing/view_mode.rs`; write `listing/<mode>_view.rs` with `render(listing, window, cx)` and switch its arm in `view_mode::render`. |
-| A list column | `listing/columns.rs`: a `Column` variant, its match arms, and `LIST_COLUMNS`. |
+| A list column | `listing/columns.rs`: a `Column` variant, its match arms and width slot, and `LIST_COLUMNS` (or `OPTIONAL_COLUMNS` for one the header's menu turns on). File metadata for a column: `nf_core::media::MediaMeta`, read by `listing/media.rs` (Spotlight, then ImageIO / AVFoundation / PDF via `nf_macos::file_meta`). |
 | A sort key | `nf_core::sort::SortKey` plus its arm in `compare_key`. |
 | A kind of tab location | `pane/location.rs` (`Local`, `Remote`, `SearchResults`, `Recents`, `Settings`, `DiskUsage` and `Duplicates` exist) and its arm in `pane/content.rs`. Remote folders already list through `nf_core::vfs::Vfs`; a list of Mac files from many folders (results, Recents) answers `is_results()` and gets its reader in `listing/load.rs`. |
 | An overlay (dialog, palette, menu) | Any `ManagedView` entity: `workspace.show_overlay(entity, Placement::…, window, cx)`; emit `DismissEvent` to close it. Native views drawn over the window check `overlays::overlay_open_in(window, cx)` and hide meanwhile (the media player does). |

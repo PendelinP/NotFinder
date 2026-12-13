@@ -120,6 +120,9 @@ installer and the bloated `node_modules` stand out at a glance.
   panes.
 * List, icon, column, and gallery views, with sorting, grouping by kind, and
   folder sizes.
+* **Metadata columns** (right-click the column header): Date Taken,
+  Dimensions, Duration and Pages, sortable and filterable
+  (`duration:>10m`, `width:>=1920`, `taken:>2024-01-01`).
 * **Flat view:** every file in all subfolders in one sortable list.
 * Back and forward, go up, and **two-finger swipes** on the trackpad.
 * A resizable sidebar with Favorites (hide the ones you never use), Devices,

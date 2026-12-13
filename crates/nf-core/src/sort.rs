@@ -32,6 +32,13 @@ pub enum SortKey {
     /// When the file was last opened (Recents, spec 40 F27). Offered only
     /// where that date is known.
     DateLastOpened,
+    /// The metadata columns (spec 40 F30), offered while their column is
+    /// shown. The values come from `Entry::media`.
+    DateTaken,
+    /// By pixel count.
+    Dimensions,
+    Duration,
+    Pages,
 }
 
 impl SortKey {
@@ -55,6 +62,10 @@ impl SortKey {
             SortKey::Relevance => "Relevance",
             SortKey::FoundIn => "Found in",
             SortKey::DateLastOpened => "Date Last Opened",
+            SortKey::DateTaken => "Date Taken",
+            SortKey::Dimensions => "Dimensions",
+            SortKey::Duration => "Duration",
+            SortKey::Pages => "Pages",
         }
     }
 }
@@ -151,7 +162,16 @@ fn compare_key(a: &Entry, b: &Entry, key: SortKey) -> Ordering {
             &a.path.parent().unwrap_or(&a.path).to_string_lossy(),
             &b.path.parent().unwrap_or(&b.path).to_string_lossy(),
         ),
+        SortKey::DateTaken => media_key(a, |m| m.taken).cmp(&media_key(b, |m| m.taken)),
+        SortKey::Dimensions => media_key(a, |m| m.pixels()).cmp(&media_key(b, |m| m.pixels())),
+        SortKey::Duration => media_key(a, |m| m.duration_ms).cmp(&media_key(b, |m| m.duration_ms)),
+        SortKey::Pages => media_key(a, |m| m.pages).cmp(&media_key(b, |m| m.pages)),
     }
+}
+
+/// A metadata value of `entry`, `None` when not read or not known.
+fn media_key<T>(entry: &Entry, value: impl Fn(&crate::media::MediaMeta) -> Option<T>) -> Option<T> {
+    entry.media.as_deref().and_then(value)
 }
 
 /// How to turn raw entries into the visible rows.
@@ -473,6 +493,49 @@ mod tests {
         let desc = spec(SortKey::DateLastOpened, SortDirection::Descending);
         assert_eq!(arranged(&entries, desc, false), vec!["new", "mid", "old"]);
         assert_eq!(SortKey::DateLastOpened.label(), "Date Last Opened");
+    }
+
+    #[test]
+    fn metadata_keys_sort_by_media_values() {
+        use crate::media::MediaMeta;
+        use std::sync::Arc;
+        let with = |name: &str, meta: MediaMeta| {
+            let mut e = file(name, 1, 1);
+            e.media = Some(Arc::new(meta));
+            e
+        };
+        let entries = vec![
+            with(
+                "long.mov",
+                MediaMeta {
+                    duration_ms: Some(90_000),
+                    width: Some(1920),
+                    height: Some(1080),
+                    ..MediaMeta::default()
+                },
+            ),
+            with(
+                "short.mov",
+                MediaMeta {
+                    duration_ms: Some(5_000),
+                    width: Some(3840),
+                    height: Some(2160),
+                    ..MediaMeta::default()
+                },
+            ),
+            // Not read yet: sorts first ascending, like other unknowns.
+            file("unknown.mov", 1, 1),
+        ];
+        let by = |key| arranged(&entries, spec(key, SortDirection::Ascending), false);
+        assert_eq!(
+            by(SortKey::Duration),
+            vec!["unknown.mov", "short.mov", "long.mov"]
+        );
+        assert_eq!(
+            by(SortKey::Dimensions),
+            vec!["unknown.mov", "long.mov", "short.mov"]
+        );
+        assert_eq!(SortKey::Pages.label(), "Pages");
     }
 
     #[test]

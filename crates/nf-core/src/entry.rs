@@ -36,6 +36,9 @@ pub struct Entry {
     /// Human-readable kind ("Directory", "PNG Image", ...). Shared between
     /// entries of the same kind to keep large listings small.
     pub kind: Arc<str>,
+    /// Date taken, dimensions, duration and pages (the metadata columns,
+    /// spec 40 F30). `None` until read; listings fill it in on demand.
+    pub media: Option<Arc<crate::media::MediaMeta>>,
 }
 
 impl Entry {
@@ -74,6 +77,7 @@ impl Entry {
             last_opened: None,
             mode: 0o644,
             kind: Arc::from(if is_dir { "Directory" } else { "Document" }),
+            media: None,
         }
     }
 }

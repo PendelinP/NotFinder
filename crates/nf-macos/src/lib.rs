@@ -7,6 +7,7 @@ pub mod default_handler;
 pub mod dock_icon;
 pub mod drag;
 pub mod eject;
+pub mod file_meta;
 pub mod files;
 pub mod icons;
 pub mod image_props;

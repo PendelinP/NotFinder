@@ -126,6 +126,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
   label in primary text with ▲ (ascending) or ▼ (descending) appended.
 - Each label has a resize handle on its right edge: an 11 px wide grab zone
   centred on a 1 px strong-border line, resize cursor, selection-colour hover.
+- Right-clicking the header offers the optional columns Date Created, Date
+  Taken, Dimensions, Duration and Pages, which follow Size (spec 40 F30).
 
 ### Column widths and fitting
 - Preferred widths (per pane): Kind **165**, Date Modified **185**,

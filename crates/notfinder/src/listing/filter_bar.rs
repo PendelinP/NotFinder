@@ -34,7 +34,7 @@ pub(super) fn render(
             } else {
                 theme.text_muted
             };
-            let count = if this.filter.is_searching_content() {
+            let count = if this.filter.is_searching_content() || this.is_reading_media() {
                 "searching…".to_string()
             } else {
                 format_count(this.order.len(), "item", "items")

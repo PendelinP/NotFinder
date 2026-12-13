@@ -14,6 +14,10 @@ pub struct ListingPrefs {
     pub group_by_kind: bool,
     /// Font size in px of the rows in List and Column view (11–20).
     pub text_size: u8,
+    /// The optional List view columns turned on (spec 40 F30), by id:
+    /// `date_created`, `date_taken`, `dimensions`, `duration`, `pages`.
+    /// Unknown ids are ignored.
+    pub columns: Vec<String>,
 }
 
 impl Default for ListingPrefs {
@@ -23,6 +27,7 @@ impl Default for ListingPrefs {
             folders_first: false,
             group_by_kind: false,
             text_size: ListingPrefs::TEXT_SIZE_DEFAULT,
+            columns: Vec::new(),
         }
     }
 }
@@ -53,6 +58,15 @@ impl ListingPrefs {
         (self.text_size() + 11.0).max(Self::ROW_HEIGHT_MIN)
     }
 
+    /// Turn the optional column `id` on or off.
+    pub fn toggle_column(&mut self, id: &str) {
+        if let Some(at) = self.columns.iter().position(|c| c == id) {
+            self.columns.remove(at);
+        } else {
+            self.columns.push(id.to_string());
+        }
+    }
+
     /// Tab titles are 1 px smaller than the rows (12 px at the default).
     pub fn tab_text_size(&self) -> f32 {
         self.text_size() - 1.0
@@ -68,6 +82,22 @@ mod tests {
         let p = ListingPrefs::default();
         assert_eq!(p.text_size(), 13.0);
         assert_eq!(p.row_height(), 24.0);
+    }
+
+    #[test]
+    fn columns_toggle_and_survive_a_round_trip() {
+        let mut p = ListingPrefs::default();
+        assert!(p.columns.is_empty());
+        p.toggle_column("duration");
+        p.toggle_column("pages");
+        p.toggle_column("duration");
+        assert_eq!(p.columns, vec!["pages".to_string()]);
+        let json = serde_json::to_string(&p).unwrap();
+        let back: ListingPrefs = serde_json::from_str(&json).unwrap();
+        assert_eq!(back.columns, p.columns);
+        // Older files have no `columns`.
+        let old: ListingPrefs = serde_json::from_str(r#"{"text_size":14}"#).unwrap();
+        assert!(old.columns.is_empty());
     }
 
     #[test]

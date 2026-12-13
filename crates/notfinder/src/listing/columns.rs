@@ -1,12 +1,14 @@
 //! List view columns (spec 12 "List view", "Column widths and fitting").
 //!
 //! Name has no width of its own: it fills what the others leave, but never
-//! gets narrower than 180 px. Kind, Date Modified and Size have a preferred
-//! width (per listing, changed by dragging the header handles) and shrink
-//! proportionally toward their minimums when the pane is narrow. When even
-//! the minimums don't fit, the columns overflow and the list scrolls
-//! sideways. To add a column, add a variant, give it a row in each `match`,
-//! and list it in [`LIST_COLUMNS`].
+//! gets narrower than 180 px. Kind, Date Modified, Size and the optional
+//! columns (spec 40 F30: Date Created, Date Taken, Dimensions, Duration,
+//! Pages) have a preferred width (per listing, changed by dragging the
+//! header handles) and shrink proportionally toward their minimums when the
+//! pane is narrow. When even the minimums don't fit, the columns overflow
+//! and the list scrolls sideways. To add a column, add a variant, give it a
+//! row in each `match` and a width slot, and list it in [`LIST_COLUMNS`] or
+//! [`OPTIONAL_COLUMNS`].
 
 use gpui::SharedString;
 use nf_core::{format, Entry, SortKey};
@@ -21,6 +23,13 @@ pub enum Column {
     FoundIn,
     /// When the file was last opened (Recents, spec 40 F27).
     DateLastOpened,
+    /// The optional columns (spec 40 F30), turned on from the header's
+    /// right-click menu.
+    DateCreated,
+    DateTaken,
+    Dimensions,
+    Duration,
+    Pages,
 }
 
 /// Columns of the List view, left to right.
@@ -47,13 +56,36 @@ pub const RECENTS_COLUMNS: [Column; 4] = [
     Column::Size,
 ];
 
-/// The List view columns for a location.
-pub fn columns_for(location: &crate::pane::TabLocation) -> &'static [Column] {
-    match location {
+/// The optional columns, in the order they follow Size (spec 40 F30).
+pub const OPTIONAL_COLUMNS: [Column; 5] = [
+    Column::DateCreated,
+    Column::DateTaken,
+    Column::Dimensions,
+    Column::Duration,
+    Column::Pages,
+];
+
+/// The List view columns for a location with the optional columns in
+/// `optional` turned on: Name, Kind (or Found in), the date, Size, then
+/// the optional ones in their fixed order.
+pub fn columns_for(location: &crate::pane::TabLocation, optional: &[Column]) -> Vec<Column> {
+    let base: &[Column] = match location {
         crate::pane::TabLocation::SearchResults(_) => &RESULTS_COLUMNS,
         crate::pane::TabLocation::Recents => &RECENTS_COLUMNS,
         _ => &LIST_COLUMNS,
-    }
+    };
+    let mut columns = base.to_vec();
+    columns.extend(OPTIONAL_COLUMNS.iter().filter(|c| optional.contains(c)));
+    columns
+}
+
+/// The optional columns named in the preferences (`listing.columns`);
+/// unknown names are skipped.
+pub fn optional_from_ids(ids: &[String]) -> Vec<Column> {
+    OPTIONAL_COLUMNS
+        .into_iter()
+        .filter(|c| ids.iter().any(|id| c.id() == Some(id.as_str())))
+        .collect()
 }
 
 /// Name never gets narrower than this.
@@ -62,6 +94,9 @@ pub const NAME_MIN_WIDTH: f32 = 180.0;
 pub const ROW_PADDING: f32 = 12.0;
 /// No preferred width can be dragged below this.
 pub const MIN_PREFERRED: f32 = 50.0;
+/// Width slots: every column but Name has one; columns that stand in for
+/// each other (Kind and Found in, the two dates) share theirs.
+pub const SLOTS: usize = 8;
 
 impl Column {
     pub fn label(self) -> &'static str {
@@ -72,6 +107,23 @@ impl Column {
             Column::Size => "Size",
             Column::FoundIn => "Found in",
             Column::DateLastOpened => "Date Last Opened",
+            Column::DateCreated => "Date Created",
+            Column::DateTaken => "Date Taken",
+            Column::Dimensions => "Dimensions",
+            Column::Duration => "Duration",
+            Column::Pages => "Pages",
+        }
+    }
+
+    /// The name an optional column is stored under in the preferences.
+    pub fn id(self) -> Option<&'static str> {
+        match self {
+            Column::DateCreated => Some("date_created"),
+            Column::DateTaken => Some("date_taken"),
+            Column::Dimensions => Some("dimensions"),
+            Column::Duration => Some("duration"),
+            Column::Pages => Some("pages"),
+            _ => None,
         }
     }
 
@@ -83,7 +135,21 @@ impl Column {
             Column::Size => SortKey::Size,
             Column::FoundIn => SortKey::FoundIn,
             Column::DateLastOpened => SortKey::DateLastOpened,
+            Column::DateCreated => SortKey::DateCreated,
+            Column::DateTaken => SortKey::DateTaken,
+            Column::Dimensions => SortKey::Dimensions,
+            Column::Duration => SortKey::Duration,
+            Column::Pages => SortKey::Pages,
         }
+    }
+
+    /// Whether the column shows file metadata read on demand
+    /// (`listing/media.rs`).
+    pub fn is_media(self) -> bool {
+        matches!(
+            self,
+            Column::DateTaken | Column::Dimensions | Column::Duration | Column::Pages
+        )
     }
 
     /// Preferred and minimum width; `None` for the column that fills.
@@ -91,24 +157,41 @@ impl Column {
         match self {
             Column::Name => None,
             Column::Kind => Some((165.0, 70.0)),
-            Column::DateModified | Column::DateLastOpened => Some((185.0, 110.0)),
+            Column::DateModified
+            | Column::DateLastOpened
+            | Column::DateCreated
+            | Column::DateTaken => Some((185.0, 110.0)),
             Column::Size => Some((90.0, 60.0)),
             Column::FoundIn => Some((240.0, 100.0)),
+            Column::Dimensions => Some((110.0, 70.0)),
+            Column::Duration => Some((80.0, 55.0)),
+            Column::Pages => Some((60.0, 45.0)),
         }
     }
 
     pub fn right_aligned(self) -> bool {
-        self == Column::Size
+        matches!(
+            self,
+            Column::Size | Column::Dimensions | Column::Duration | Column::Pages
+        )
     }
 
     /// Text for a non-name cell. `--` when unknown. Folders and packages
     /// show their total once the background walk has filled it in.
     pub fn text(self, entry: &Entry) -> SharedString {
+        let media = entry.media.as_deref();
+        let or_dash =
+            |text: Option<String>| -> SharedString { text.unwrap_or_else(|| "--".into()).into() };
         match self {
             Column::Name => entry.name.clone().into(),
             Column::Kind => SharedString::from(entry.kind.to_string()),
             Column::DateModified => date_text(entry.modified),
             Column::DateLastOpened => date_text(entry.last_opened),
+            Column::DateCreated => date_text(entry.created),
+            Column::DateTaken => date_text(media.and_then(|m| m.taken)),
+            Column::Dimensions => or_dash(media.and_then(|m| m.dimensions_text())),
+            Column::Duration => or_dash(media.and_then(|m| m.duration_text())),
+            Column::Pages => or_dash(media.and_then(|m| m.pages).map(|p| p.to_string())),
             Column::Size => match entry.size {
                 Some(size) => format::format_size(size).into(),
                 None => "--".into(),
@@ -121,6 +204,40 @@ impl Column {
                 .into(),
         }
     }
+
+    /// The width slot of every column but Name.
+    fn slot(self) -> Option<usize> {
+        match self {
+            Column::Name => None,
+            Column::Kind | Column::FoundIn => Some(0),
+            Column::DateModified | Column::DateLastOpened => Some(1),
+            Column::Size => Some(2),
+            Column::DateCreated => Some(3),
+            Column::DateTaken => Some(4),
+            Column::Dimensions => Some(5),
+            Column::Duration => Some(6),
+            Column::Pages => Some(7),
+        }
+    }
+}
+
+/// The column whose widths a slot starts from (Kind for Kind and Found in,
+/// Date Modified for both dates).
+const SLOT_COLUMNS: [Column; SLOTS] = [
+    Column::Kind,
+    Column::DateModified,
+    Column::Size,
+    Column::DateCreated,
+    Column::DateTaken,
+    Column::Dimensions,
+    Column::Duration,
+    Column::Pages,
+];
+
+fn slot_widths(slot: usize) -> (f32, f32) {
+    SLOT_COLUMNS[slot]
+        .widths()
+        .unwrap_or((MIN_PREFERRED, MIN_PREFERRED))
 }
 
 fn date_text(date: Option<std::time::SystemTime>) -> SharedString {
@@ -129,112 +246,134 @@ fn date_text(date: Option<std::time::SystemTime>) -> SharedString {
         .into()
 }
 
-/// Preferred widths of Kind, Date Modified and Size (per listing; not
-/// persisted).
+/// Which slots a row shows (from its columns).
+pub type Shown = [bool; SLOTS];
+
+/// The slots of `columns`.
+pub fn shown(columns: &[Column]) -> Shown {
+    let mut shown = [false; SLOTS];
+    for slot in columns.iter().filter_map(|c| c.slot()) {
+        shown[slot] = true;
+    }
+    shown
+}
+
+/// Preferred widths of every column but Name (per listing; not persisted).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ColumnWidths {
-    pub kind: f32,
-    pub date: f32,
-    pub size: f32,
+    slots: [f32; SLOTS],
 }
 
 impl Default for ColumnWidths {
     fn default() -> Self {
-        let pref = |c: Column| c.widths().map(|(p, _)| p).unwrap_or(0.0);
         ColumnWidths {
-            kind: pref(Column::Kind),
-            date: pref(Column::DateModified),
-            size: pref(Column::Size),
+            slots: std::array::from_fn(|i| slot_widths(i).0),
         }
     }
 }
 
 impl ColumnWidths {
-    fn as_array(self) -> [f32; 3] {
-        [self.kind, self.date, self.size]
+    /// The preferred width of `column` (0 for Name).
+    #[cfg(test)]
+    pub fn get(&self, column: Column) -> f32 {
+        column.slot().map(|s| self.slots[s]).unwrap_or(0.0)
+    }
+
+    /// The same widths with `column` set to `width`.
+    #[cfg(test)]
+    pub fn with(mut self, column: Column, width: f32) -> Self {
+        if let Some(slot) = column.slot() {
+            self.slots[slot] = width;
+        }
+        self
     }
 }
 
-/// The widths on screen.
+/// The widths on screen. Slots not shown keep their preferred width, so
+/// resizing never loses it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Fitted {
     pub name: f32,
-    pub kind: f32,
-    pub date: f32,
-    pub size: f32,
-}
-
-impl Column {
-    /// The slot a column fills: 0 Name, 1 Kind (or Found in), 2 the date,
-    /// 3 Size. Results tabs and Recents swap columns within a slot.
-    fn slot(self) -> usize {
-        match self {
-            Column::Name => 0,
-            Column::Kind | Column::FoundIn => 1,
-            Column::DateModified | Column::DateLastOpened => 2,
-            Column::Size => 3,
-        }
-    }
+    slots: [f32; SLOTS],
+    shown: Shown,
 }
 
 impl Fitted {
     pub fn width(&self, column: Column) -> f32 {
-        [self.name, self.kind, self.date, self.size][column.slot()]
+        match column.slot() {
+            Some(slot) => self.slots[slot],
+            None => self.name,
+        }
     }
 
     /// Width of a whole row, padding included.
     pub fn row_width(&self) -> f32 {
-        self.name + self.kind + self.date + self.size + 2.0 * ROW_PADDING
+        self.name + self.shown_sum(SLOTS) + 2.0 * ROW_PADDING
+    }
+
+    /// Sum of the shown slots before `end`.
+    fn shown_sum(&self, end: usize) -> f32 {
+        (0..end.min(SLOTS))
+            .filter(|&s| self.shown[s])
+            .map(|s| self.slots[s])
+            .sum()
     }
 
     /// X of a column's right edge within a row (padding included).
     pub fn right_edge(&self, column: Column) -> f32 {
-        LIST_COLUMNS[..=column.slot()]
-            .iter()
-            .fold(ROW_PADDING, |x, &c| x + self.width(c))
+        let end = column.slot().map(|s| s + 1).unwrap_or(0);
+        ROW_PADDING + self.name + self.shown_sum(end)
     }
 
     pub fn widths(&self) -> ColumnWidths {
-        ColumnWidths {
-            kind: self.kind,
-            date: self.date,
-            size: self.size,
-        }
+        ColumnWidths { slots: self.slots }
+    }
+
+    /// The shown slots, left to right.
+    fn shown_slots(&self) -> Vec<usize> {
+        (0..SLOTS).filter(|&s| self.shown[s]).collect()
     }
 }
 
-/// The narrowest row in which every column gets its preferred width.
-pub fn unsqueezed_width(preferred: ColumnWidths) -> f32 {
-    preferred.as_array().iter().sum::<f32>() + NAME_MIN_WIDTH + 2.0 * ROW_PADDING
+/// The narrowest row in which every shown column gets its preferred width.
+pub fn unsqueezed_width(preferred: ColumnWidths, shown: Shown) -> f32 {
+    let sum: f32 = (0..SLOTS)
+        .filter(|&s| shown[s])
+        .map(|s| preferred.slots[s])
+        .sum();
+    sum + NAME_MIN_WIDTH + 2.0 * ROW_PADDING
 }
 
-/// Fit the columns into a row `row_width` wide (padding included).
-pub fn fit(preferred: ColumnWidths, row_width: f32) -> Fitted {
+/// Fit the shown columns into a row `row_width` wide (padding included):
+/// preferred widths while Name keeps its minimum, else every column
+/// shrinks in proportion toward its minimum, then the row overflows.
+pub fn fit(preferred: ColumnWidths, shown: Shown, row_width: f32) -> Fitted {
     let available = (row_width - 2.0 * ROW_PADDING).max(0.0);
-    let pref = preferred.as_array();
-    let mins = [Column::Kind, Column::DateModified, Column::Size]
-        .map(|c| c.widths().map(|(_, m)| m).unwrap_or(0.0));
+    let pref = preferred.slots;
     // A minimum never exceeds the preferred width.
-    let mins: [f32; 3] = std::array::from_fn(|i| mins[i].min(pref[i]));
-    let sum_pref: f32 = pref.iter().sum();
-    let widths = if available - sum_pref >= NAME_MIN_WIDTH {
-        pref
-    } else {
+    let mins: [f32; SLOTS] = std::array::from_fn(|i| slot_widths(i).1.min(pref[i]));
+    let visible = |i: usize| shown[i];
+    let sum_pref: f32 = (0..SLOTS).filter(|&i| visible(i)).map(|i| pref[i]).sum();
+    let mut slots = pref;
+    if available - sum_pref < NAME_MIN_WIDTH {
         let needed = sum_pref + NAME_MIN_WIDTH - available;
-        let shrinkable: f32 = (0..3).map(|i| pref[i] - mins[i]).sum();
-        if shrinkable > 0.0 && needed <= shrinkable {
-            let ratio = needed / shrinkable;
-            std::array::from_fn(|i| pref[i] - (pref[i] - mins[i]) * ratio)
-        } else {
-            mins
+        let shrinkable: f32 = (0..SLOTS)
+            .filter(|&i| visible(i))
+            .map(|i| pref[i] - mins[i])
+            .sum();
+        for i in (0..SLOTS).filter(|&i| visible(i)) {
+            slots[i] = if shrinkable > 0.0 && needed <= shrinkable {
+                pref[i] - (pref[i] - mins[i]) * (needed / shrinkable)
+            } else {
+                mins[i]
+            };
         }
-    };
-    let rest: f32 = widths.iter().sum();
+    }
+    let rest: f32 = (0..SLOTS).filter(|&i| visible(i)).map(|i| slots[i]).sum();
     Fitted {
         name: (available - rest).max(NAME_MIN_WIDTH),
-        kind: widths[0],
-        date: widths[1],
-        size: widths[2],
+        slots,
+        shown,
     }
 }
 
@@ -243,29 +382,39 @@ pub fn fit(preferred: ColumnWidths, row_width: f32) -> Fitted {
 /// jump).
 pub fn resize(start: Fitted, column: Column, dx: f32) -> ColumnWidths {
     let mut w = start.widths();
+    let shown = start.shown_slots();
     // Name can give up space down to its minimum.
     let name_slack = (start.name - NAME_MIN_WIDTH).max(0.0);
-    match column {
-        // Name trades width with Kind.
-        Column::Name => {
-            w.kind = (start.kind - dx).clamp(MIN_PREFERRED, start.kind + name_slack);
-        }
+    let Some(&first) = shown.first() else {
+        return w;
+    };
+    let Some(slot) = column.slot() else {
+        // Name trades width with the column right of it.
+        w.slots[first] =
+            (start.slots[first] - dx).clamp(MIN_PREFERRED, start.slots[first] + name_slack);
+        return w;
+    };
+    match shown
+        .iter()
+        .position(|&s| s == slot)
+        .map(|i| shown.get(i + 1))
+    {
         // The boundary follows the pointer: the column grows and its right
         // neighbour shrinks by the same amount.
-        Column::Kind | Column::FoundIn => {
-            let dx = dx.clamp(MIN_PREFERRED - start.kind, start.date - MIN_PREFERRED);
-            w.kind = start.kind + dx;
-            w.date = start.date - dx;
-        }
-        Column::DateModified | Column::DateLastOpened => {
-            let dx = dx.clamp(MIN_PREFERRED - start.date, start.size - MIN_PREFERRED);
-            w.date = start.date + dx;
-            w.size = start.size - dx;
+        Some(Some(&next)) => {
+            let dx = dx.clamp(
+                MIN_PREFERRED - start.slots[slot],
+                start.slots[next] - MIN_PREFERRED,
+            );
+            w.slots[slot] = start.slots[slot] + dx;
+            w.slots[next] = start.slots[next] - dx;
         }
         // The last column: dragging left widens it (Name gives up space).
-        Column::Size => {
-            w.size = (start.size - dx).clamp(MIN_PREFERRED, start.size + name_slack);
+        Some(None) => {
+            w.slots[slot] =
+                (start.slots[slot] - dx).clamp(MIN_PREFERRED, start.slots[slot] + name_slack);
         }
+        None => {}
     }
     w
 }
@@ -273,6 +422,28 @@ pub fn resize(start: Fitted, column: Column, dx: f32) -> ColumnWidths {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Arc;
+
+    /// The plain List view: Kind, Date Modified, Size.
+    fn base() -> Shown {
+        shown(&LIST_COLUMNS)
+    }
+
+    fn widths(f: &Fitted) -> (f32, f32, f32) {
+        (
+            f.width(Column::Kind),
+            f.width(Column::DateModified),
+            f.width(Column::Size),
+        )
+    }
+
+    fn triple(w: ColumnWidths) -> (f32, f32, f32) {
+        (
+            w.get(Column::Kind),
+            w.get(Column::DateModified),
+            w.get(Column::Size),
+        )
+    }
 
     #[test]
     fn cells() {
@@ -288,6 +459,55 @@ mod tests {
     }
 
     #[test]
+    fn media_cells() {
+        let mut clip = Entry::synthetic("clip.mov", false);
+        for column in OPTIONAL_COLUMNS {
+            assert_eq!(column.text(&clip), "--", "{column:?}");
+        }
+        clip.media = Some(Arc::new(nf_core::media::MediaMeta {
+            width: Some(1920),
+            height: Some(1080),
+            duration_ms: Some(65_000),
+            pages: None,
+            taken: Some(std::time::SystemTime::now()),
+        }));
+        assert_eq!(Column::Dimensions.text(&clip), "1920 × 1080");
+        assert_eq!(Column::Duration.text(&clip), "1:05");
+        assert_eq!(Column::Pages.text(&clip), "--");
+        assert_ne!(Column::DateTaken.text(&clip), "--");
+        assert!(Column::Duration.is_media() && !Column::DateCreated.is_media());
+        assert_eq!(Column::Dimensions.sort_key(), SortKey::Dimensions);
+    }
+
+    #[test]
+    fn optional_columns_follow_size_in_their_order() {
+        let folder = crate::pane::TabLocation::local("/tmp");
+        assert_eq!(columns_for(&folder, &[]), LIST_COLUMNS.to_vec());
+        let ids = vec!["pages".to_string(), "bogus".into(), "date_taken".into()];
+        let optional = optional_from_ids(&ids);
+        assert_eq!(optional, vec![Column::DateTaken, Column::Pages]);
+        let columns = columns_for(&folder, &optional);
+        assert_eq!(
+            columns,
+            vec![
+                Column::Name,
+                Column::Kind,
+                Column::DateModified,
+                Column::Size,
+                Column::DateTaken,
+                Column::Pages
+            ]
+        );
+        for column in OPTIONAL_COLUMNS {
+            assert_eq!(
+                optional_from_ids(&[column.id().unwrap().into()]),
+                vec![column]
+            );
+        }
+        assert_eq!(Column::Kind.id(), None);
+    }
+
+    #[test]
     fn found_in_shows_the_friendly_folder() {
         let home = nf_core::places::home_dir();
         let mut hit = Entry::synthetic("a.txt", false);
@@ -299,14 +519,14 @@ mod tests {
             text: "a".into(),
             scope: None,
         });
-        assert_eq!(columns_for(&results)[1], Column::FoundIn);
+        assert_eq!(columns_for(&results, &[])[1], Column::FoundIn);
         assert_eq!(Column::FoundIn.sort_key(), SortKey::FoundIn);
     }
 
     #[test]
     fn only_name_fills() {
         assert!(Column::Name.widths().is_none());
-        for col in LIST_COLUMNS.iter().skip(1) {
+        for col in LIST_COLUMNS.iter().skip(1).chain(&OPTIONAL_COLUMNS) {
             let (pref, min) = col.widths().unwrap();
             assert!(min <= pref);
         }
@@ -314,8 +534,8 @@ mod tests {
 
     #[test]
     fn wide_panes_use_preferred_widths() {
-        let f = fit(ColumnWidths::default(), 1000.0);
-        assert_eq!((f.kind, f.date, f.size), (165.0, 185.0, 90.0));
+        let f = fit(ColumnWidths::default(), base(), 1000.0);
+        assert_eq!(widths(&f), (165.0, 185.0, 90.0));
         assert_eq!(f.name, 1000.0 - 24.0 - 440.0);
         assert_eq!(f.row_width(), 1000.0);
     }
@@ -323,64 +543,98 @@ mod tests {
     #[test]
     fn narrow_panes_shrink_proportionally_until_name_fits() {
         // 440 preferred + 180 name + 24 padding = 644 needed; give 600.
-        let f = fit(ColumnWidths::default(), 600.0);
+        let f = fit(ColumnWidths::default(), base(), 600.0);
         assert!((f.name - 180.0).abs() < 0.01);
         assert!((f.row_width() - 600.0).abs() < 0.01);
         // Shrunk by 44 in proportion to (pref - min): 95, 75, 30 of 200.
-        assert!((f.kind - (165.0 - 44.0 * 95.0 / 200.0)).abs() < 0.01);
-        assert!((f.size - (90.0 - 44.0 * 30.0 / 200.0)).abs() < 0.01);
+        let (kind, _, size) = widths(&f);
+        assert!((kind - (165.0 - 44.0 * 95.0 / 200.0)).abs() < 0.01);
+        assert!((size - (90.0 - 44.0 * 30.0 / 200.0)).abs() < 0.01);
     }
 
     #[test]
     fn very_narrow_panes_overflow_at_minimums() {
-        let f = fit(ColumnWidths::default(), 300.0);
-        assert_eq!((f.name, f.kind, f.date, f.size), (180.0, 70.0, 110.0, 60.0));
+        let f = fit(ColumnWidths::default(), base(), 300.0);
+        assert_eq!(f.name, 180.0);
+        assert_eq!(widths(&f), (70.0, 110.0, 60.0));
         assert!(f.row_width() > 300.0);
     }
 
     #[test]
     fn minimum_is_never_above_preferred() {
-        let w = ColumnWidths {
-            kind: 50.0,
-            date: 185.0,
-            size: 90.0,
-        };
-        let f = fit(w, 300.0);
-        assert_eq!(f.kind, 50.0);
+        let w = ColumnWidths::default().with(Column::Kind, 50.0);
+        let f = fit(w, base(), 300.0);
+        assert_eq!(f.width(Column::Kind), 50.0);
     }
 
     #[test]
     fn resizing_edges() {
-        let start = fit(ColumnWidths::default(), 1000.0);
+        let start = fit(ColumnWidths::default(), base(), 1000.0);
         // Name's edge: dragging right narrows Kind.
-        assert_eq!(resize(start, Column::Name, 20.0).kind, 145.0);
-        assert_eq!(resize(start, Column::Name, 500.0).kind, MIN_PREFERRED);
+        assert_eq!(resize(start, Column::Name, 20.0).get(Column::Kind), 145.0);
+        assert_eq!(
+            resize(start, Column::Name, 500.0).get(Column::Kind),
+            MIN_PREFERRED
+        );
         // Kind's edge: Kind grows, Date shrinks by the same amount.
-        let w = resize(start, Column::Kind, 30.0);
-        assert_eq!((w.kind, w.date, w.size), (195.0, 155.0, 90.0));
-        let w = resize(start, Column::Kind, 1000.0);
-        assert_eq!((w.kind + w.date, w.date), (350.0, MIN_PREFERRED));
+        assert_eq!(
+            triple(resize(start, Column::Kind, 30.0)),
+            (195.0, 155.0, 90.0)
+        );
+        let (kind, date, _) = triple(resize(start, Column::Kind, 1000.0));
+        assert_eq!((kind + date, date), (350.0, MIN_PREFERRED));
         // Date's edge trades with Size.
-        let w = resize(start, Column::DateModified, -10.0);
-        assert_eq!((w.date, w.size), (175.0, 100.0));
+        let (_, date, size) = triple(resize(start, Column::DateModified, -10.0));
+        assert_eq!((date, size), (175.0, 100.0));
         // Size's edge: dragging left widens Size.
-        assert_eq!(resize(start, Column::Size, -40.0).size, 130.0);
-        assert_eq!(resize(start, Column::Size, 80.0).size, MIN_PREFERRED);
+        assert_eq!(resize(start, Column::Size, -40.0).get(Column::Size), 130.0);
+        assert_eq!(
+            resize(start, Column::Size, 80.0).get(Column::Size),
+            MIN_PREFERRED
+        );
+    }
+
+    #[test]
+    fn optional_columns_take_part_in_fitting_and_resizing() {
+        let columns = columns_for(
+            &crate::pane::TabLocation::local("/tmp"),
+            &[Column::Dimensions, Column::Duration],
+        );
+        let shown = shown(&columns);
+        let w = ColumnWidths::default();
+        assert_eq!(
+            unsqueezed_width(w, shown),
+            440.0 + 110.0 + 80.0 + 180.0 + 24.0
+        );
+        let f = fit(w, shown, 1200.0);
+        assert_eq!(f.width(Column::Dimensions), 110.0);
+        assert_eq!(f.right_edge(Column::Duration), 1200.0 - 12.0);
+        // Size is no longer last: its edge trades with Dimensions.
+        let r = resize(f, Column::Size, 10.0);
+        assert_eq!(
+            (r.get(Column::Size), r.get(Column::Dimensions)),
+            (100.0, 100.0)
+        );
+        // Duration is last now: dragging left widens it.
+        assert_eq!(
+            resize(f, Column::Duration, -20.0).get(Column::Duration),
+            100.0
+        );
+        // A hidden column keeps its preferred width through a resize.
+        assert_eq!(r.get(Column::Pages), 60.0);
     }
 
     #[test]
     fn unsqueezed_rows_keep_preferred_widths() {
         let w = ColumnWidths::default();
-        let f = fit(w, unsqueezed_width(w));
-        assert_eq!(
-            (f.kind, f.date, f.size, f.name),
-            (165.0, 185.0, 90.0, 180.0)
-        );
+        let f = fit(w, base(), unsqueezed_width(w, base()));
+        assert_eq!(widths(&f), (165.0, 185.0, 90.0));
+        assert_eq!(f.name, 180.0);
     }
 
     #[test]
     fn edges() {
-        let f = fit(ColumnWidths::default(), 1000.0);
+        let f = fit(ColumnWidths::default(), base(), 1000.0);
         assert_eq!(f.right_edge(Column::Name), 12.0 + f.name);
         assert_eq!(f.right_edge(Column::Size), 1000.0 - 12.0);
         // Swapped columns use the edge of their slot.
@@ -397,7 +651,7 @@ mod tests {
         assert_eq!(Column::DateLastOpened.text(&file), "--");
         file.last_opened = Some(std::time::SystemTime::now());
         assert_ne!(Column::DateLastOpened.text(&file), "--");
-        let columns = columns_for(&crate::pane::TabLocation::Recents);
+        let columns = columns_for(&crate::pane::TabLocation::Recents, &[]);
         assert_eq!(columns[1], Column::FoundIn);
         assert_eq!(columns[2], Column::DateLastOpened);
         assert_eq!(Column::DateLastOpened.sort_key(), SortKey::DateLastOpened);

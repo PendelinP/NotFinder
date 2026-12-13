@@ -95,6 +95,7 @@ design work of [marcelkb](https://github.com/marcelkb).
 | F27 | Recents: the files opened lately | P1 | sidebar, tabs, list view, Spotlight, keymap |
 | F28 | Disk Usage: what takes up the space | P1 | sidebar, tabs, nf-core scan, Trash, inspector, menus |
 | F29 | Find Duplicates | P1 | tabs, nf-core search, Trash, inspector, menus, palette |
+| F30 | Metadata columns: Date Taken, Dimensions, Duration, Pages | P2 | List view, Spotlight, ImageIO, sorting, filter, palette, prefs |
 
 ### Combined sidebar order
 
@@ -1701,6 +1702,96 @@ them and win the space back.
   sets whose every copy is selected.
 * Select Duplicates: oldest, newest, shortest path, ties.
 * The list's rows for sets, its columns for a width; the item menu.
+
+---
+
+## F30 · Metadata columns: Date Taken, Dimensions, Duration, Pages
+
+**Priority:** P2
+
+**Baseline.** The List view shows Name, Kind, Date Modified and Size.
+Finder adds a few more columns (Date Created, Date Added, Version), but
+none for what photos, videos, music and documents are about: when a photo
+was taken, how big it is, how long a video runs, how many pages a PDF has.
+That is only in Get Info, one file at a time.
+
+### Behaviour
+
+* **Right-click the List view's column header** for a menu of optional
+  columns, the ones shown checked: **Date Created**, **Date Taken**,
+  **Dimensions**, **Duration**, **Pages**. Choosing one shows or hides it in
+  every List view of every window (folders, search results, Recents). They
+  are off by default and remembered in `prefs.json` (`listing.columns`, by
+  id: `date_created`, `date_taken`, `dimensions`, `duration`, `pages`;
+  unknown ids are ignored).
+* The optional columns follow Size, in that order. They resize, shrink and
+  overflow like the others (spec 12 "Column widths and fitting"):
+  preferred / minimum widths Date Created and Date Taken 185 / 110,
+  Dimensions 110 / 70, Duration 80 / 55, Pages 60 / 45. The last column's
+  edge widens it, as Size's did. Dimensions, Duration and Pages are
+  right-aligned.
+* Cells, `--` when unknown or not applicable (folders, other kinds):
+  * **Date Created**: the file's creation date.
+  * **Date Taken**: when a photo or video was taken (images: EXIF
+    `DateTimeOriginal`, else Spotlight; videos: Spotlight). Images and
+    videos only; a document's "content created" date is not shown here.
+  * **Dimensions**: "4032 × 3024" (as displayed, EXIF rotations applied)
+    for images and videos.
+  * **Duration**: "3:25", "1:02:03" for audio and video.
+  * **Pages**: PDFs and office documents (Pages, Word, …) whose page count
+    Spotlight knows.
+* Clicking a column's label sorts by it (▲/▼ as for the others); the Sort
+  By menu offers Date Taken, Dimensions (by pixel count), Duration and
+  Pages while their column shows. Items without a value sort first
+  ascending, like other unknown dates.
+
+### Where the values come from
+
+* Spotlight's index first: one in-process lookup per file
+  (`NSMetadataItem`), no file access. Then the file itself where Spotlight
+  knows nothing (a volume or folder that isn't indexed, a file just
+  created): images read their header (ImageIO: size and EXIF date),
+  audio and video their length (AVFoundation), PDFs their page count.
+  Video dimensions come only from Spotlight.
+* Read in the background, only for Mac files of a kind that has them
+  (images, videos, audio, PDF and office documents), only while one of
+  these columns shows, and only once a row is drawn; the newest rows
+  first, in batches of 24, two batches at a time. Server and phone tabs
+  show `--`.
+* Sorting by one of these columns, or filtering with a metadata operator
+  (below), reads every file of the list; the order follows as values
+  arrive.
+* Values are cached app-wide for up to 20,000 files with the file's
+  modification date (a changed file is read again), and written into the
+  listing's entries. Leaving the folder drops what is still queued.
+
+### Filter and palette operators (spec 31)
+
+* `taken:` takes the values of `date:` and filters on Date Taken.
+* `duration:` (also `length:`): `>10m`, `<30s`, `1m..5m`, `>=3:25`; a bare
+  number is seconds; units `s`, `m`, `h`.
+* `pages:`, `width:`, `height:`: whole numbers (`pages:>10`,
+  `width:>=1920`, `height:1080..2160`).
+* Comparators work as for `size:` (`>` and `>=` both include the value); a
+  bare value means "at least". The last valid token of a key wins.
+* Items without the value never match: folders, other kinds, and files
+  whose metadata isn't read yet. In the in-place filter a metadata
+  operator reads every file of the folder, and the count says
+  "searching…" until it is done. The palette reads the values of the
+  candidates it stats (the top 400, as for `size:` and `date:`).
+
+### Tests worth writing
+
+* Values follow the kind (no Date Taken for a PDF, no Pages for a video);
+  EXIF dates win over Spotlight's; bad values are unknown.
+* EXIF date parsing; class by extension (packages such as `.pages` too).
+* Column cells and `--`; optional columns in their order after Size;
+  fitting and resizing with optional columns; a hidden column keeps its
+  width; prefs round trip and unknown ids.
+* Sorting by duration and dimensions; unknown values first.
+* Operator parsing (`10m`, `3:25`, ranges), matching, unknown values never
+  match; the Sort By and column menus.
+* The cache follows the file date and drops the least recently used.
 
 ---
 

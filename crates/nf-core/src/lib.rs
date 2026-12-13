@@ -17,6 +17,7 @@ pub mod icon_key;
 pub mod info;
 pub mod kind;
 pub mod listing;
+pub mod media;
 pub mod natural;
 pub mod ops;
 pub mod package;

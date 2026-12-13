@@ -125,6 +125,7 @@ pub fn list_names(dir: &Path) -> Result<Vec<Entry>, ListError> {
                 last_opened: None,
                 mode: 0,
                 kind: kinds.get(&name, is_dir, is_package),
+                media: None,
                 is_dir,
                 is_symlink,
                 is_package,
@@ -176,6 +177,7 @@ fn build_entry(path: PathBuf, name: String, meta: &Metadata, kinds: &KindInterne
         is_symlink,
         is_package,
         kind,
+        media: None,
         name,
         path,
     }

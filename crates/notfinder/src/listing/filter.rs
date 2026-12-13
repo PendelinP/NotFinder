@@ -61,6 +61,12 @@ impl FilterSpec {
         self.active
     }
 
+    /// The filter has metadata operators (`duration:`, …, spec 40 F30):
+    /// the listing reads every file's metadata.
+    pub fn needs_media(&self) -> bool {
+        self.matcher.needs_media()
+    }
+
     /// Keep the entries of `order` that match, ranked by name score when
     /// there is free text and no column sort (spec 31 §1 "Ordering").
     pub fn apply(&self, entries: &[Entry], order: Vec<u32>, sort: SortKey) -> Vec<u32> {
@@ -83,6 +89,7 @@ impl FilterSpec {
                     is_package: entry.is_package,
                     size: entry.size,
                     modified: entry.modified,
+                    media: entry.media.as_deref(),
                 };
                 self.matcher.score(&facts).map(|score| (i, score))
             })

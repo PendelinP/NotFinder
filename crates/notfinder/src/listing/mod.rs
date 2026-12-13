@@ -21,7 +21,7 @@
 mod column_preview;
 mod column_state;
 mod column_view;
-mod columns;
+pub(crate) mod columns;
 mod drag_drop;
 mod filter;
 mod filter_bar;
@@ -34,6 +34,7 @@ mod list_header;
 mod list_view;
 mod load;
 mod marquee;
+pub(crate) mod media;
 mod mouse;
 mod ops_state;
 mod recents;

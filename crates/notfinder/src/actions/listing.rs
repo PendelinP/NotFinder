@@ -46,3 +46,27 @@ pub struct ShowSortMenu {
 pub struct ShowViewMenu {
     pub position: Point<Pixels>,
 }
+
+/// Right-click on the List view's column header: show the menu of
+/// optional columns at `position` (spec 40 F30).
+#[derive(Clone, Debug, Default, PartialEq, Action)]
+#[action(namespace = listing, no_json)]
+pub struct ShowColumnsMenu {
+    pub position: Point<Pixels>,
+}
+
+/// Show or hide the optional column with this id (`date_taken`, …) in
+/// every List view.
+#[derive(Clone, Debug, Default, PartialEq, Action)]
+#[action(namespace = listing, no_json)]
+pub struct ToggleColumn {
+    pub id: String,
+}
+
+/// Sort by a key that has no command of its own (the optional columns,
+/// from the Sort By menu).
+#[derive(Clone, Debug, PartialEq, Action)]
+#[action(namespace = listing, no_json)]
+pub struct SortByKey {
+    pub key: nf_core::SortKey,
+}

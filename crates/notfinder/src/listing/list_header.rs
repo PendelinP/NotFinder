@@ -1,13 +1,14 @@
 //! The List view's column header (spec 12 "Column header"): labels that sort
 //! when clicked (▲/▼ on the active one) and a resize handle on each label's
-//! right edge. The header scrolls sideways with the rows.
+//! right edge. A right-click offers the optional columns (spec 40 F30). The
+//! header scrolls sideways with the rows.
 
 use gpui::{
     canvas, div, prelude::*, px, Context, CursorStyle, IntoElement, MouseButton, MouseMoveEvent,
     MouseUpEvent, Pixels, SharedString, Window,
 };
 
-use super::columns::{self, Column, Fitted, LIST_COLUMNS, ROW_PADDING};
+use super::columns::{self, Column, Fitted, ROW_PADDING};
 use super::list_view::{cell, row_frame, ICON_SLOT, NAME_GAP};
 use super::Listing;
 use crate::theme::Colors;
@@ -33,51 +34,50 @@ pub(super) fn render(
     let sort = this.sort;
     let offset_x = this.scroll.0.borrow().base_handle.offset().x;
     let hover_color = theme.header_text_active;
+    let visible = this.visible_columns(cx);
 
-    let labels =
-        row_frame(fitted)
-            .relative()
-            .left(offset_x)
-            .py(px(4.))
-            .text_size(px(12.))
-            .text_color(theme.header_text)
-            .children(columns::columns_for(&this.location).iter().enumerate().map(
-                |(i, &column)| {
-                    let active = sort.key == column.sort_key();
-                    let label: SharedString = if active {
-                        format!("{} {}", column.label(), sort.direction.arrow()).into()
-                    } else {
-                        column.label().into()
-                    };
-                    let content = div()
-                        .id(("listing-header", i))
-                        .truncate()
-                        .cursor_pointer()
-                        .when(active, |d| d.text_color(theme.header_text_active))
-                        .hover(move |s| s.text_color(hover_color))
-                        .child(label)
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            let sort = this.sort.clicked(column.sort_key());
-                            this.set_sort(sort, cx);
-                        }));
-                    let cell = cell(column, fitted);
-                    // Line the Name label up with the names, past the icon.
-                    let cell = if column == Column::Name {
-                        cell.pl(ICON_SLOT + NAME_GAP)
-                    } else {
-                        cell
-                    };
-                    cell.child(content)
-                },
-            ));
+    let labels = row_frame(fitted)
+        .relative()
+        .left(offset_x)
+        .py(px(4.))
+        .text_size(px(12.))
+        .text_color(theme.header_text)
+        .children(visible.iter().enumerate().map(|(i, &column)| {
+            let active = sort.key == column.sort_key();
+            let label: SharedString = if active {
+                format!("{} {}", column.label(), sort.direction.arrow()).into()
+            } else {
+                column.label().into()
+            };
+            let content = div()
+                .id(("listing-header", i))
+                .truncate()
+                .cursor_pointer()
+                .when(active, |d| d.text_color(theme.header_text_active))
+                .hover(move |s| s.text_color(hover_color))
+                .child(label)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    let sort = this.sort.clicked(column.sort_key());
+                    this.set_sort(sort, cx);
+                }));
+            let cell = cell(column, fitted);
+            // Line the Name label up with the names, past the icon.
+            let cell = if column == Column::Name {
+                cell.pl(ICON_SLOT + NAME_GAP)
+            } else {
+                cell
+            };
+            cell.child(content)
+        }));
 
     // Drawn after the labels so a press on an edge never sorts.
     let fitted = *fitted;
-    let handles = LIST_COLUMNS.map(|column| {
+    let last_column = visible.last().copied();
+    let handles = visible.iter().map(|&column| {
         // The last column's edge is the end of the row: its handle sits in
         // the row's right padding, without a separator line, so it never
-        // covers the right-aligned "Size" label.
-        let last = column == LIST_COLUMNS[LIST_COLUMNS.len() - 1];
+        // covers a right-aligned label such as "Size".
+        let last = Some(column) == last_column;
         let left = if last {
             fitted.right_edge(column) + (ROW_PADDING - HANDLE_WIDTH) / 2.0
         } else {
@@ -124,6 +124,18 @@ pub(super) fn render(
         .overflow_hidden()
         .border_b_1()
         .border_color(theme.border)
+        .on_mouse_down(
+            MouseButton::Right,
+            cx.listener(|_, event: &gpui::MouseDownEvent, window, cx| {
+                cx.stop_propagation();
+                window.dispatch_action(
+                    Box::new(crate::actions::listing::ShowColumnsMenu {
+                        position: event.position,
+                    }),
+                    cx,
+                );
+            }),
+        )
         .child(labels)
         .children(handles)
         .children(this.views.resize.is_some().then(|| tracker(cx)))

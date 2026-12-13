@@ -7,21 +7,46 @@
 use gpui::{prelude::*, Context, Div, Stateful, Window};
 use nf_core::{Entry, SortKey, SortSpec};
 
+use super::columns::{self, Column, OPTIONAL_COLUMNS};
 use super::ViewMode;
-use crate::actions::listing::{ShowPackageContents, ShowSortMenu, ShowViewMenu, ToggleGroupByKind};
+use crate::actions::listing::{
+    ShowColumnsMenu, ShowPackageContents, ShowSortMenu, ShowViewMenu, SortByKey, ToggleColumn,
+    ToggleGroupByKind,
+};
 use crate::actions::view;
 use crate::pane::TabLocation;
 use crate::ui::{MenuEntry, MenuItem};
 use crate::workspace::Workspace;
 
 /// The sort keys a location offers: Recents adds Date Last Opened
-/// (spec 40 F27).
-pub fn sort_keys(location: &TabLocation) -> Vec<SortKey> {
+/// (spec 40 F27); the metadata columns shown add theirs (spec 40 F30).
+pub fn sort_keys(location: &TabLocation, optional: &[Column]) -> Vec<SortKey> {
     let mut keys = SortKey::ALL.to_vec();
     if matches!(location, TabLocation::Recents) {
         keys.push(SortKey::DateLastOpened);
     }
+    keys.extend(
+        optional
+            .iter()
+            .filter(|c| c.is_media())
+            .map(|c| c.sort_key()),
+    );
     keys
+}
+
+/// The header's menu: the optional columns, those shown checked.
+pub fn columns_menu(shown: &[Column]) -> Vec<MenuEntry> {
+    OPTIONAL_COLUMNS
+        .iter()
+        .filter_map(|&column| {
+            let id = column.id()?;
+            Some(
+                MenuItem::new(column.label(), ToggleColumn { id: id.into() })
+                    .checked(shown.contains(&column))
+                    .into(),
+            )
+        })
+        .collect()
 }
 
 /// The Sort By menu: the `keys` (the current one marked • or ▲/▼;
@@ -38,6 +63,9 @@ pub fn sort_menu(sort: SortSpec, grouped: bool, keys: &[SortKey]) -> Vec<MenuEnt
                 SortKey::DateCreated => MenuItem::new(key.label(), view::SortByDateCreated),
                 SortKey::Size => MenuItem::new(key.label(), view::SortBySize),
                 SortKey::DateLastOpened => MenuItem::new(key.label(), view::SortByDateLastOpened),
+                SortKey::DateTaken | SortKey::Dimensions | SortKey::Duration | SortKey::Pages => {
+                    MenuItem::new(key.label(), SortByKey { key })
+                }
                 // Search results only; not in `SortKey::ALL`.
                 SortKey::Relevance | SortKey::FoundIn => {
                     MenuItem::new(key.label(), view::SortByNone)
@@ -109,10 +137,21 @@ pub(crate) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
             if listing.view_mode() == ViewMode::Columns {
                 return;
             }
-            let grouped = crate::prefs::prefs(cx).listing.group_by_kind;
-            let entries = sort_menu(listing.sort(), grouped, &sort_keys(listing.location()));
+            let prefs = &crate::prefs::prefs(cx).listing;
+            let optional = columns::optional_from_ids(&prefs.columns);
+            let keys = sort_keys(listing.location(), &optional);
+            let entries = sort_menu(listing.sort(), prefs.group_by_kind, &keys);
             ws.show_menu(entries, action.position, window, cx);
         }))
+        .on_action(cx.listener(|ws, action: &ShowColumnsMenu, window, cx| {
+            let optional = columns::optional_from_ids(&crate::prefs::prefs(cx).listing.columns);
+            ws.show_menu(columns_menu(&optional), action.position, window, cx);
+        }))
+        .on_action(cx.listener(|_, action: &ToggleColumn, _, cx| {
+            let id = action.id.clone();
+            crate::prefs::update(cx, move |p| p.listing.toggle_column(&id));
+        }))
+        .on_action(cx.listener(|ws, action: &SortByKey, _, cx| ws.sort_by(action.key, cx)))
         .on_action(cx.listener(|ws, action: &ShowViewMenu, window, cx| {
             let Some(listing) = ws.active_listing(cx) else {
                 return;
@@ -188,8 +227,8 @@ mod tests {
     #[test]
     fn recents_offers_date_last_opened() {
         let folder = crate::pane::TabLocation::local("/tmp");
-        assert!(!sort_keys(&folder).contains(&SortKey::DateLastOpened));
-        let keys = sort_keys(&crate::pane::TabLocation::Recents);
+        assert!(!sort_keys(&folder, &[]).contains(&SortKey::DateLastOpened));
+        let keys = sort_keys(&crate::pane::TabLocation::Recents, &[]);
         assert_eq!(keys.last(), Some(&SortKey::DateLastOpened));
         let sort = SortSpec {
             key: SortKey::DateLastOpened,
@@ -200,6 +239,30 @@ mod tests {
             items[6],
             ("Date Last Opened".into(), Some("▼".into()), false)
         );
+    }
+
+    #[test]
+    fn metadata_columns_add_their_sort_keys_and_menu() {
+        let folder = crate::pane::TabLocation::local("/tmp");
+        let keys = sort_keys(&folder, &[Column::DateCreated, Column::Duration]);
+        // Date Created is always offered; Duration while its column shows.
+        assert_eq!(&keys[SortKey::ALL.len()..], &[SortKey::Duration]);
+        let items = labels_and_marks(&sort_menu(SortSpec::default(), false, &keys));
+        assert_eq!(items[6].0, "Duration");
+        let menu = labels_and_marks(&columns_menu(&[Column::Pages]));
+        let labels: Vec<_> = menu.iter().map(|i| i.0.as_str()).collect();
+        assert_eq!(
+            labels,
+            [
+                "Date Created",
+                "Date Taken",
+                "Dimensions",
+                "Duration",
+                "Pages"
+            ]
+        );
+        let checked: Vec<_> = menu.iter().filter(|i| i.2).map(|i| i.0.as_str()).collect();
+        assert_eq!(checked, ["Pages"]);
     }
 
     #[test]

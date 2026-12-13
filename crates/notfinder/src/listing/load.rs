@@ -310,6 +310,7 @@ impl Listing {
         cx: &mut Context<Self>,
     ) {
         let entries = self.with_known_totals(entries, cx);
+        let entries = self.with_known_media(entries, cx);
         let arrangement = self.arrangement(cx);
         let filter = self.filter.spec.clone();
         self.loader.arrange_generation += 1;
@@ -369,6 +370,7 @@ impl Listing {
             }
         }
         self.apply_pending_file_ops(cx);
+        self.media_after_install(cx);
         cx.emit(ListingEvent::Changed);
         cx.notify();
     }

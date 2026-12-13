@@ -85,7 +85,7 @@ impl Workspace {
         self.show_overlay(dialog, super::overlays::Placement::Top, window, cx);
     }
 
-    fn sort_by(&mut self, key: SortKey, cx: &mut Context<Self>) {
+    pub(crate) fn sort_by(&mut self, key: SortKey, cx: &mut Context<Self>) {
         self.with_listing(cx, |l, cx| {
             let sort = l.sort().clicked(key);
             l.set_sort(sort, cx);

@@ -21,7 +21,7 @@ pub(super) struct ViewState {
     /// A new listing starts from the last size measured anywhere, so a new
     /// tab's first frame is laid out for the right width.
     pub size: Rc<Cell<Size<Pixels>>>,
-    /// Preferred widths of Kind, Date Modified and Size (List view).
+    /// Preferred widths of the columns other than Name (List view).
     pub widths: ColumnWidths,
     /// A column header edge being dragged.
     pub resize: Option<list_header::ResizeDrag>,
@@ -29,6 +29,8 @@ pub(super) struct ViewState {
     pub hscroll_drag: Option<super::hscroll::ThumbDrag>,
     pub marquee: marquee::MarqueeState,
     pub sizes: sizes::FolderSizes,
+    /// Metadata of the optional columns being read (`media.rs`).
+    pub media: super::media::MediaLoads,
     pub columns: Columns,
     /// Section runs computed for an order (kept alive so the pointer
     /// comparison is reliable).
@@ -63,6 +65,7 @@ impl Default for ViewState {
             hscroll_drag: None,
             marquee: Default::default(),
             sizes: Default::default(),
+            media: Default::default(),
             columns: Default::default(),
             groups: None,
             hovered: None,
@@ -214,6 +217,7 @@ impl Listing {
     /// Call when the listing shows another folder.
     pub(super) fn on_view_navigate(&mut self) {
         self.views.sizes.cancel_all();
+        self.views.media.cancel_all();
         self.views.columns.clear();
         self.views.marquee.cancel();
         self.views.groups = None;
@@ -287,16 +291,25 @@ impl Listing {
         ))
     }
 
+    /// The List view's columns, left to right: the location's own, then
+    /// the optional ones turned on (spec 40 F30).
+    pub(super) fn visible_columns(&self, cx: &App) -> Vec<columns::Column> {
+        let optional = columns::optional_from_ids(&crate::prefs::prefs(cx).listing.columns);
+        columns::columns_for(&self.location, &optional)
+    }
+
     /// Column widths on screen for the measured width.
-    pub(super) fn fitted_columns(&self) -> Fitted {
+    pub(super) fn fitted_columns(&self, cx: &App) -> Fitted {
+        let shown = columns::shown(&self.visible_columns(cx));
         let width = f32::from(self.measured_width());
         if width > 0.0 {
-            columns::fit(self.views.widths, width)
+            columns::fit(self.views.widths, shown, width)
         } else {
             // Not measured yet: the preferred widths (Name fills anyway).
             columns::fit(
                 self.views.widths,
-                columns::unsqueezed_width(self.views.widths),
+                shown,
+                columns::unsqueezed_width(self.views.widths, shown),
             )
         }
     }

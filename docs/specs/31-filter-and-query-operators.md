@@ -216,6 +216,16 @@ ago" means 00:00 local time on the calendar day N days before today.
   folders and unsupported formats return nothing).
 * If several `content:` tokens are given, the last one wins.
 
+### Metadata operators [nice]
+
+`taken:`, `duration:` / `length:`, `pages:`, `width:` and `height:` filter
+on the values of the List view's metadata columns (spec 40 F30): `taken:`
+takes the values of `date:`; `duration:` takes lengths (`>10m`, `<30s`,
+`1m..5m`, `>=3:25`; a bare number is seconds); the others take whole
+numbers. Comparators work as for `size:`. Items without the value
+(folders, other kinds, metadata not read yet) never match. The filter
+reads every file's metadata and shows "searching…" meanwhile.
+
 ### Other keys
 
 * There are no other operators. Any other `key:value` token is plain text.
@@ -253,7 +263,7 @@ ago" means 00:00 local time on the calendar day N days before today.
 
 * The palette parses the trimmed query with the same tokeniser. If it
   contains any **valid** operator (`content:`, `kind:`, `ext:`, `size:`,
-  `date:`), it switches to operator search over the home index (or
+  `date:`, or a metadata operator), it switches to operator search over the home index (or
   Spotlight content search across home) — full rules in 30 §4.5.
 * Differences from the filter:
 
@@ -263,6 +273,7 @@ ago" means 00:00 local time on the calendar day N days before today.
 | `content:` | Spotlight scoped to the folder; "searching…" until done | Spotlight scoped to home, first 4,000 hits |
 | Free text | Name score §2, ranks unless a sort is active | Name score §2; ranks; alphabetical when no free text |
 | size/date metadata | From the listing | `stat` of the top 400 candidates only |
+| `taken:`, `duration:`, `pages:`, `width:`, `height:` | Every file's metadata read (spec 40 F30) | Metadata of the top 400 candidates only |
 | Result cap | none | 40 |
 | fzf syntax (`!x`, `^x`, `x$`, `'x`) | not supported (plain text) | not supported in operator mode |
 

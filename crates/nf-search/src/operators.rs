@@ -1,12 +1,14 @@
 //! The palette's operator search (spec 30 §4.5): `kind:`, `ext:`, `size:`,
-//! `date:` and `content:` over the home index or Spotlight hits.
+//! `date:`, `content:` and the metadata operators (`duration:`, …, spec 40
+//! F30) over the home index or Spotlight hits.
 //!
 //! Cheap predicates first (no disk I/O), then the free-text name score,
 //! then a bounded `stat` for size and date. Blocks: run it off the main
 //! thread.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
+use nf_core::media::MediaMeta;
 use rayon::prelude::*;
 
 use crate::fold::fold;
@@ -44,14 +46,20 @@ struct Candidate {
     score: i64,
 }
 
+/// Reads the metadata columns' values of a file for the metadata operators
+/// (`path`, name, is a folder, is a package); `None` when it has none.
+pub type MediaReader = dyn Fn(&Path, &str, bool, bool) -> Option<MediaMeta> + Sync;
+
 /// Run the search: at most `limit` hits; at most `stat_limit` candidates
-/// are stat'ed when the query has `size:` or `date:`.
+/// are stat'ed (and their metadata read with `read_media`) when the query
+/// has `size:`, `date:` or a metadata operator.
 pub fn operator_search(
     candidates: Candidates,
     matcher: &QueryMatcher,
     needs_metadata: bool,
     limit: usize,
     stat_limit: usize,
+    read_media: &MediaReader,
 ) -> Vec<OperatorHit> {
     let mut found: Vec<Candidate> = match candidates {
         Candidates::Index(index) => (0..index.len())
@@ -65,6 +73,7 @@ pub fn operator_search(
                     is_package: is_package(name, is_dir),
                     size: None,
                     modified: None,
+                    media: None,
                 };
                 if !matcher.matches_cheap(&facts) {
                     return None;
@@ -89,6 +98,7 @@ pub fn operator_search(
                     is_package: is_package(&name, is_dir),
                     size: None,
                     modified: None,
+                    media: None,
                 };
                 if !matcher.matches_cheap(&facts) {
                     return None;
@@ -123,12 +133,18 @@ pub fn operator_search(
                 let Ok(meta) = std::fs::metadata(&c.path) else {
                     return false;
                 };
+                let is_package = is_package(&c.name, meta.is_dir());
+                let media = matcher
+                    .needs_media()
+                    .then(|| read_media(&c.path, &c.name, meta.is_dir(), is_package))
+                    .flatten();
                 let facts = Facts {
                     name: &c.name,
                     is_dir: meta.is_dir(),
-                    is_package: is_package(&c.name, meta.is_dir()),
+                    is_package,
                     size: (!meta.is_dir()).then_some(meta.len()),
                     modified: meta.modified().ok(),
+                    media: media.as_ref(),
                 };
                 matcher.matches_meta(&facts)
             })
@@ -157,6 +173,10 @@ mod tests {
         (parsed.matcher(&Local), parsed.needs_metadata())
     }
 
+    fn no_media(_: &Path, _: &str, _: bool, _: bool) -> Option<MediaMeta> {
+        None
+    }
+
     fn names(hits: &[OperatorHit]) -> Vec<&str> {
         hits.iter().map(|h| h.name.as_str()).collect()
     }
@@ -175,16 +195,16 @@ mod tests {
             ],
         );
         let (m, meta) = matcher("kind:pdf");
-        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 400);
+        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 400, &no_media);
         assert_eq!(
             names(&hits),
             vec!["alpha.PDF", "Report-old.pdf", "report.pdf", "Zeta.pdf"]
         );
         let (m, meta) = matcher("report kind:pdf");
-        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 400);
+        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 400, &no_media);
         assert_eq!(names(&hits), vec!["report.pdf", "Report-old.pdf"]);
         let (m, meta) = matcher("kind:folder");
-        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 400);
+        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 400, &no_media);
         assert_eq!(names(&hits), vec!["Docs"]);
         assert_eq!(hits[0].path, PathBuf::from("/Users/me/Docs"));
     }
@@ -206,13 +226,13 @@ mod tests {
         );
         let (m, meta) = matcher("size:>1k");
         assert!(meta);
-        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 400);
+        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 400, &no_media);
         assert_eq!(names(&hits), vec!["big.bin"]);
         // Only the first `stat_limit` candidates are considered.
-        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 1);
+        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 1, &no_media);
         assert_eq!(names(&hits), vec!["big.bin"]);
         let (m, meta) = matcher("ext:bin size:<1k");
-        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 1);
+        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 1, &no_media);
         assert!(hits.is_empty());
     }
 
@@ -222,7 +242,7 @@ mod tests {
         std::fs::write(dir.path().join("a.txt"), b"x").unwrap();
         let paths = vec![dir.path().join("a.txt"), dir.path().join("b.md")];
         let (m, meta) = matcher("content:x ext:txt");
-        let hits = operator_search(Candidates::Paths(paths), &m, meta, 40, 400);
+        let hits = operator_search(Candidates::Paths(paths), &m, meta, 40, 400, &no_media);
         assert_eq!(names(&hits), vec!["a.txt"]);
     }
 }
