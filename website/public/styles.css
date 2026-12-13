@@ -141,7 +141,7 @@ kbd {
 .brand:hover { text-decoration: none; color: var(--text); }
 .brand img { border-radius: 6px; }
 .nav-links { display: flex; gap: 22px; margin-left: 8px; }
-.nav-links a { color: var(--muted); font-size: 14px; }
+.nav-links a { color: var(--muted); font-size: 14px; white-space: nowrap; }
 .nav-links a:hover { color: var(--text); text-decoration: none; }
 .nav-cta { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 .nav-github { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--muted); }
@@ -371,6 +371,58 @@ h3 { font-size: 19px; line-height: 1.3; letter-spacing: -0.018em; font-weight: 6
 .mock-status { margin-top: auto; display: flex; justify-content: space-between; padding: 8px 14px; border-top: 1px solid var(--m-border); background: var(--m-side); color: var(--m-dim); font-size: 11.5px; }
 .mock-status .accent { color: var(--m-accent); }
 
+/* Terminal bar demo: the same window in the app's default themes, GitHub
+   Light on a light Mac and NotFinder Dark on a dark one, with the terminal
+   bar under everything as in the app (spec 16). */
+.term {
+  --m-bg: #ffffff; --m-side: #f2f2f2; --m-surface: #e5e5e5; --m-hover: #ededed;
+  --m-selected: #d6d6d6; --m-border: #e0e0e0; --m-strong: #cccccc;
+  --m-text: #24292f; --m-muted: #5a5e63; --m-dim: #86898c; --m-accent: #0969da;
+  --m-row: #cce8ff; --m-row-text: #24292f;
+}
+@media (prefers-color-scheme: dark) {
+  .term {
+    --m-bg: #1e1e22; --m-side: #17171a; --m-surface: #2f2f3a; --m-hover: #2a2a30;
+    --m-selected: #33334a; --m-border: #303036; --m-strong: #3a3a44;
+    --m-text: #f0f0f4; --m-muted: #8a8a92; --m-dim: #6b6b73; --m-accent: #7aa2f7;
+    --m-row: #33334a; --m-row-text: #f0f0f4;
+  }
+}
+/* Long scrollback lines scroll inside the bar instead of widening the column. */
+.split-term > * { min-width: 0; }
+.term .mock-body { grid-template-columns: 148px 1fr; min-height: 0; }
+.term .mock-side button {
+  font: inherit; text-align: left; color: var(--m-text); background: none; border: 0; cursor: pointer;
+  padding: 5px 8px; border-radius: 6px;
+}
+.term .mock-side button::before { content: ""; display: inline-block; width: 12px; height: 9px; margin-right: 8px; border-radius: 2px; background: var(--m-accent); opacity: 0.85; vertical-align: -1px; }
+.term .mock-side button:hover { background: var(--m-hover); }
+.term .mock-side button.on { background: var(--m-selected); }
+.term .mock-head, .term .mock-row { grid-template-columns: 1.6fr 1fr; }
+.term-list { list-style: none; margin: 0; padding: 2px 0 0; height: 200px; overflow-y: auto; }
+.term-list .mock-row { cursor: default; user-select: none; -webkit-user-select: none; }
+.term-list .mock-row.fresh { animation: term-fresh 1.8s ease-out; }
+@keyframes term-fresh { from, 40% { background: var(--m-row); } }
+.term-bar { background: var(--m-side); border-top: 1px solid var(--m-border); font: 12px/1.5 Menlo, var(--mono); letter-spacing: 0; transition: border-color 0.15s ease; }
+.term-bar:focus-within, .term-bar.active { border-top-color: var(--m-accent); }
+.term-scroll { height: 124px; overflow: auto; padding: 4px 12px; color: var(--m-muted); scrollbar-width: thin; }
+.term-scroll div { min-height: 1.5em; white-space: pre; tab-size: 4; }
+.term-prompt { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--m-border); cursor: text; }
+.term-prompt > span:first-child { flex: none; color: var(--m-accent); white-space: nowrap; }
+.term-input { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--m-text); font: inherit; outline: none; caret-color: var(--m-accent); }
+.term-input::placeholder { color: var(--m-dim); opacity: 1; }
+.term-input:focus-visible { outline: none; }
+.term-run { flex: none; color: var(--m-dim); }
+.term-run[hidden] { display: none; }
+.term-hint { margin-top: 16px; text-align: center; font-size: 14.5px; color: var(--muted); }
+.term-hint[hidden] { display: none; }
+.term-copy code, .term-hint code { padding: 0.08em 0.36em; border-radius: 5px; background: var(--chip); color: var(--text); font-size: 0.86em; letter-spacing: 0; }
+.term-copy .ticks { margin-top: 32px; }
+.term-how { margin-top: 28px; font-size: 15px; color: var(--muted); }
+.term-how b { color: var(--text); }
+/* iOS zooms into inputs under 16px. */
+@media (pointer: coarse) { .term-prompt { font-size: 16px; } }
+
 /* Shortcuts: a segmented control like the one in Settings */
 .seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--chip); }
 .seg button {
@@ -441,6 +493,11 @@ h3 { font-size: 19px; line-height: 1.3; letter-spacing: -0.018em; font-weight: 6
 .legal { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); }
 
 /* Responsive */
+/* Seven nav links only just fit above 1000px: tighten them there. */
+@media (max-width: 1100px) {
+  .nav-inner { gap: 20px; }
+  .nav-links { gap: 16px; }
+}
 @media (max-width: 1000px) {
   .nav-links { display: none; }
   .split, .split-flip, .split-themes, .split-community { grid-template-columns: 1fr; gap: 48px; }
@@ -502,6 +559,8 @@ h3 { font-size: 19px; line-height: 1.3; letter-spacing: -0.018em; font-weight: 6
   .mock-side { display: none; }
   .mock-head, .mock-row { grid-template-columns: 1.5fr 0.7fr; }
   .mock-head span:nth-child(2), .mock-row span:nth-child(2) { display: none; }
+  .term .mock-body { grid-template-columns: 1fr; }
+  .term-list { height: 168px; }
   .section-head-row { align-items: flex-start; }
   .seg { width: 100%; }
   .seg button { flex: 1; }

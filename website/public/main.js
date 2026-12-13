@@ -208,6 +208,338 @@
     }
   }
 
+  /* Terminal bar demo: a pretend shell over a pretend home folder that
+     behaves like the app's bar (spec 16): the prompt names the open folder,
+     cd moves the list, opening a folder moves the prompt, Tab completes,
+     ↑ / ↓ recall. It plays a short session once, then hands over. */
+  const term = $("[data-term]");
+  if (term) {
+    const HOME = "/Users/you";
+    const REPO = `${HOME}/Code/notfinder`;
+    // Folders are objects, files are their kind.
+    const tree = { Users: { you: {
+      Code: {
+        notfinder: {
+          crates: { "nf-core": {}, "nf-theme": {}, notfinder: {} },
+          docs: { "ARCHITECTURE.md": "Markdown", specs: {} },
+          website: { public: { "index.html": "HTML", "main.js": "JavaScript", "styles.css": "CSS" }, "README.md": "Markdown", "wrangler.jsonc": "JSON" },
+          "Cargo.toml": "TOML",
+          "README.md": "Markdown",
+        },
+        playground: { "main.rs": "Rust" },
+      },
+      Documents: { "Roadmap.md": "Markdown", "budget-2026.csv": "CSV" },
+      Downloads: { "NotFinder.dmg": "Disk Image", "screenshot.png": "PNG Image" },
+    } } };
+    const KINDS = { md: "Markdown", rs: "Rust", js: "JavaScript", ts: "TypeScript", json: "JSON", toml: "TOML", txt: "Text", html: "HTML", css: "CSS", py: "Python", sh: "Shell Script" };
+    // The names the app's Tab completion offers for the first word.
+    const COMMANDS = ["cd", "ls", "clear", "mkdir", "rm", "cp", "mv", "open", "cat", "grep", "git"];
+
+    const pathEl = $("[data-term-path]", term);
+    const nameEl = $("[data-term-name]", term);
+    const listEl = $("[data-term-list]", term);
+    const countEl = $("[data-term-count]", term);
+    const selEl = $("[data-term-sel]", term);
+    const bar = $("[data-term-bar]", term);
+    const scrollEl = $("[data-term-scroll]", term);
+    const input = $("[data-term-input]", term);
+    const runEl = $("[data-term-run]", term);
+    const hint = $("[data-term-hint]");
+    const sideButtons = $$("[data-go]", term);
+
+    const isDir = (n) => typeof n === "object";
+    const has = (dir, name) => Object.prototype.hasOwnProperty.call(dir, name);
+    const lookup = (path) => {
+      let n = tree;
+      for (const part of path.split("/").filter(Boolean)) {
+        if (!isDir(n) || !has(n, part)) return undefined;
+        n = n[part];
+      }
+      return n;
+    };
+    // Like the app's cd: ~ and ~/x, absolute or relative, . and .. textually.
+    const resolve = (base, arg) => {
+      const p = arg === "~" ? HOME : arg.startsWith("~/") ? HOME + arg.slice(1) : arg.startsWith("/") ? arg : `${base}/${arg}`;
+      const out = [];
+      for (const part of p.split("/")) {
+        if (!part || part === ".") continue;
+        if (part === "..") out.pop(); else out.push(part);
+      }
+      return `/${out.join("/")}`;
+    };
+    const parentOf = (path) => path.slice(0, path.lastIndexOf("/")) || "/";
+    const baseOf = (path) => path.slice(path.lastIndexOf("/") + 1);
+    const titleOf = (path) => (path === "/" ? "Macintosh HD" : baseOf(path));
+    const relative = (from, to) => {
+      const a = from.split("/").filter(Boolean), b = to.split("/").filter(Boolean);
+      let i = 0;
+      while (i < a.length && i < b.length && a[i] === b[i]) i++;
+      return [...a.slice(i).map(() => ".."), ...b.slice(i)].join("/");
+    };
+
+    let cwd = `${REPO}/website`;
+    let lines = $$("div", scrollEl).map((d) => d.textContent);
+    let selected = null;
+    let fresh = null;
+    let running = null;
+    const history = [];
+    let historyPos = null;
+    const untracked = [];
+
+    const render = () => {
+      pathEl.textContent = cwd;
+      nameEl.textContent = `${titleOf(cwd)} ❯`;
+      for (const b of sideButtons) b.classList.toggle("on", b.dataset.go === cwd);
+      const dir = lookup(cwd);
+      const names = Object.keys(dir).sort((a, b) =>
+        isDir(dir[b]) - isDir(dir[a]) || a.localeCompare(b, "en", { sensitivity: "base" }));
+      listEl.replaceChildren(...names.map((name) => {
+        const li = document.createElement("li");
+        li.className = "mock-row";
+        li.classList.toggle("sel", name === selected);
+        li.classList.toggle("fresh", name === fresh);
+        li.dataset.name = name;
+        const label = document.createElement("span");
+        const icon = document.createElement("i");
+        if (isDir(dir[name])) icon.className = "d";
+        label.append(icon, name);
+        const kind = document.createElement("span");
+        kind.textContent = isDir(dir[name]) ? "Folder" : dir[name];
+        li.append(label, kind);
+        return li;
+      }));
+      countEl.textContent = `${names.length} ${names.length === 1 ? "item" : "items"}`;
+      selEl.textContent = selected ? `1 of ${names.length} selected` : "";
+      fresh = null;
+    };
+    const drawLines = () => {
+      scrollEl.replaceChildren(...lines.map((text) => {
+        const d = document.createElement("div");
+        d.textContent = text;
+        return d;
+      }));
+      scrollEl.scrollTop = scrollEl.scrollHeight;
+    };
+    const print = (...more) => {
+      lines.push(...more);
+      if (lines.length > 400) lines = lines.slice(-400);
+      drawLines();
+    };
+    const go = (path) => {
+      cwd = path;
+      selected = null;
+      listEl.scrollTop = 0;
+      render();
+    };
+
+    // Everything but cd and clear: what a real shell would print here.
+    const exec = (text) => {
+      const [cmd, ...args] = text.split(/\s+/);
+      const operands = args.filter((a) => !a.startsWith("-"));
+      switch (cmd) {
+        case "pwd": return [cwd];
+        case "echo": return [args.join(" ")];
+        case "ls": {
+          const arg = operands[0];
+          const n = lookup(arg ? resolve(cwd, arg) : cwd);
+          if (n === undefined) return [`ls: ${arg}: No such file or directory`];
+          return isDir(n) ? Object.keys(n).sort() : [arg];
+        }
+        case "mkdir":
+        case "touch": {
+          if (!operands.length) return [`usage: ${cmd} ${cmd === "mkdir" ? "directory" : "file"} ...`];
+          const out = [];
+          for (const arg of operands) {
+            const path = resolve(cwd, arg);
+            const parent = lookup(parentOf(path));
+            const name = baseOf(path);
+            if (!name || !isDir(parent)) { out.push(`${cmd}: ${arg}: No such file or directory`); continue; }
+            if (has(parent, name)) { if (cmd === "mkdir") out.push(`mkdir: ${arg}: File exists`); continue; }
+            const ext = name.includes(".") ? name.split(".").pop().toLowerCase() : "";
+            parent[name] = cmd === "mkdir" ? {} : (has(KINDS, ext) && KINDS[ext]) || "Document";
+            if (cmd === "touch" && path.startsWith(`${REPO}/`)) untracked.push(path);
+            if (parentOf(path) === cwd) fresh = name;
+          }
+          return out;
+        }
+        case "git":
+          if (args[0] === "status") {
+            if (cwd !== REPO && !cwd.startsWith(`${REPO}/`)) return ["fatal: not a git repository (or any of the parent directories): .git"];
+            if (!untracked.length) return ["On branch main", "nothing to commit, working tree clean"];
+            return ["On branch main", "Untracked files:", ...untracked.map((p) => `\t${relative(cwd, p)}`), "",
+              "nothing added to commit but untracked files present"];
+          }
+          break;
+        default:
+      }
+      return ["The demo knows cd, ls, pwd, mkdir, touch, echo, git status and clear.",
+        `In NotFinder, “${text}” runs in your login shell.`];
+    };
+
+    const finish = () => {
+      runEl.hidden = true;
+      running = null;
+    };
+    const submit = () => {
+      if (running) return;
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      const i = history.indexOf(text);
+      if (i >= 0) history.splice(i, 1);
+      history.push(text);
+      historyPos = null;
+      print(`${titleOf(cwd)} ❯ ${text}`);
+      if (text === "clear") { lines = []; drawLines(); return; }
+      const cd = text.match(/^cd(?:\s+(.*))?$/);
+      if (cd) {
+        const arg = (cd[1] || "").trim();
+        if (!arg) return;
+        const path = resolve(cwd, arg);
+        if (isDir(lookup(path))) go(path);
+        else print(`cd: no such directory: ${arg}`);
+        return;
+      }
+      // Commands run in the background; the list re-reads when they finish.
+      runEl.hidden = false;
+      running = setTimeout(() => {
+        finish();
+        const out = exec(text);
+        if (out.length) print(...out);
+        render();
+      }, 380);
+    };
+    const cancel = () => {
+      clearTimeout(running);
+      finish();
+    };
+
+    // Tab: complete the last word against the folder it names, and the
+    // command names for the first word; several hits are listed.
+    const complete = () => {
+      const value = input.value;
+      const cut = value.lastIndexOf(" ") + 1;
+      const word = value.slice(cut);
+      const slash = word.lastIndexOf("/");
+      const folderPart = word.slice(0, slash + 1);
+      const partial = word.slice(slash + 1).toLowerCase();
+      const dir = lookup(folderPart ? resolve(cwd, folderPart) : cwd);
+      if (!isDir(dir)) return;
+      const hits = Object.keys(dir).filter((n) => n.toLowerCase().startsWith(partial))
+        .map((n) => ({ name: n, dir: isDir(dir[n]) }));
+      if (!value.slice(0, cut).trim() && slash < 0) {
+        for (const c of COMMANDS) if (c.startsWith(partial) && !hits.some((h) => h.name === c)) hits.push({ name: c, dir: false });
+      }
+      if (!hits.length) return;
+      const head = value.slice(0, cut) + folderPart;
+      if (hits.length === 1) {
+        input.value = head + hits[0].name + (hits[0].dir ? "/" : "");
+        return;
+      }
+      let prefix = hits[0].name;
+      for (const { name } of hits) {
+        let n = 0;
+        while (n < prefix.length && n < name.length && prefix[n].toLowerCase() === name[n].toLowerCase()) n++;
+        prefix = prefix.slice(0, n);
+      }
+      if (prefix.length > partial.length) input.value = head + prefix;
+      print(hits.slice(0, 40).map((h) => h.name).join("    "));
+    };
+    const recall = (older) => {
+      if (!history.length) return;
+      const last = history.length - 1;
+      if (historyPos === null) historyPos = older ? last : null;
+      else if (older) historyPos = Math.max(0, historyPos - 1);
+      else historyPos = historyPos >= last ? null : historyPos + 1;
+      input.value = historyPos === null ? "" : history[historyPos];
+    };
+
+    // The demo plays by itself once; anything the visitor does stops it.
+    let auto = !reducedMotion && "IntersectionObserver" in window;
+    let visible = false;
+    const takeOver = () => {
+      if (auto) {
+        auto = false;
+        if (!running) input.value = "";
+        bar.classList.remove("active");
+      }
+      scrollEl.setAttribute("aria-live", "polite");
+    };
+
+    input.addEventListener("keydown", (e) => {
+      const plain = !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey;
+      if (e.key === "Enter") submit();
+      // Tab on an empty prompt moves on, so the keyboard can leave the demo.
+      else if (e.key === "Tab" && plain && input.value) complete();
+      else if (e.key === "ArrowUp" && plain) recall(true);
+      else if (e.key === "ArrowDown" && plain) recall(false);
+      else if (e.key === "c" && e.ctrlKey && !e.metaKey && running) cancel();
+      else if (e.key === "Escape") { if (running) cancel(); else input.blur(); }
+      else return;
+      e.preventDefault();
+    });
+    input.addEventListener("input", () => { historyPos = null; });
+    input.addEventListener("focus", takeOver);
+    term.addEventListener("pointerdown", takeOver);
+    // Clicking anywhere on the bar gives it the keyboard, as in the app.
+    bar.addEventListener("click", () => { if (!getSelection().toString()) input.focus(); });
+    for (const b of sideButtons) b.addEventListener("click", () => go(b.dataset.go));
+    listEl.addEventListener("click", (e) => {
+      const row = e.target.closest("li");
+      selected = row ? row.dataset.name : null;
+      for (const li of listEl.children) li.classList.toggle("sel", li === row);
+      selEl.textContent = row ? `1 of ${listEl.children.length} selected` : "";
+    });
+    listEl.addEventListener("dblclick", (e) => {
+      const row = e.target.closest("li");
+      const path = row && resolve(cwd, row.dataset.name);
+      if (path && isDir(lookup(path))) go(path);
+    });
+
+    const typeOut = async (text) => {
+      for (let n = 1; n <= text.length; n++) {
+        if (!auto) return false;
+        input.value = text.slice(0, n);
+        await sleep(70 + Math.random() * 55);
+      }
+      return auto;
+    };
+    // Wait, and keep waiting while the demo is scrolled out of view.
+    const pause = async (ms) => {
+      await sleep(ms);
+      while (auto && !visible) await sleep(300);
+      return auto;
+    };
+    const play = async () => {
+      if (!(await pause(700))) return;
+      bar.classList.add("active");
+      if (!(await typeOut("git status")) || !(await pause(420))) return;
+      submit();
+      if (!(await pause(1700)) || !(await typeOut("cd web")) || !(await pause(650))) return;
+      complete();
+      if (!(await pause(800))) return;
+      submit();
+      if (!(await pause(1500)) || !(await typeOut("mkdir drafts")) || !(await pause(420))) return;
+      submit();
+      await sleep(900);
+      if (auto) {
+        auto = false;
+        bar.classList.remove("active");
+        scrollEl.setAttribute("aria-live", "polite");
+      }
+    };
+
+    hint.hidden = false;
+    if (auto) {
+      cwd = REPO;
+      lines = [];
+      drawLines();
+      new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0.5 }).observe(term);
+      play();
+    }
+    render();
+  }
+
   /* Keymap preset toggle: mark the rows that differ between the presets. */
   const keys = $("[data-keys]");
   const presets = $$("[data-preset]");

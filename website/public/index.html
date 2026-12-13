@@ -66,6 +66,7 @@
       </a>
       <nav class="nav-links" aria-label="Main">
         <a href="#windows">Windows switchers</a>
+        <a href="#terminal">Terminal</a>
         <a href="#disk-usage">Disk Usage</a>
         <a href="#features">Features</a>
         <a href="#themes">Themes</a>
@@ -169,7 +170,61 @@
       </div>
     </section>
 
-    <section class="section section-flush" id="disk-usage" aria-labelledby="disk-title">
+    <section class="section tint" id="terminal" aria-labelledby="terminal-title">
+      <div class="wrap split split-term">
+        <div class="split-copy term-copy">
+          <h2 id="terminal-title">A terminal that's already in the right folder.</h2>
+          <p class="sub">For everyone who thinks in <code>cd</code>. Show the terminal bar at the bottom of the window and type: every command runs in the folder you're looking at.</p>
+          <ul class="ticks">
+            <li>It works both ways: <code>cd</code> moves the file list, and opening a folder or switching panes moves the prompt</li>
+            <li>Runs through your login shell in the background, so the window stays responsive and <kbd>⌃C</kbd> cancels</li>
+            <li>The list refreshes when a command finishes: what <code>mkdir</code>, <code>git checkout</code> or a build leaves behind shows up at once</li>
+            <li><kbd>Tab</kbd> completes names, <kbd>↑</kbd> <kbd>↓</kbd> bring back earlier commands</li>
+            <li>Need vim or a REPL? Right-click › Services › <b>Open in Terminal</b>, iTerm, Ghostty, kitty, WezTerm, Warp or Alacritty</li>
+          </ul>
+          <p class="term-how">Turn it on under <b>View › Show/Hide Terminal Bar</b>. <b>Terminal history</b> in Settings › General keeps the output above the prompt.</p>
+        </div>
+        <div class="term-stage">
+          <div class="mock term" data-term role="group" aria-label="Try the terminal bar">
+            <div class="mock-title"><i></i><i></i><i></i><span data-term-path>/Users/you/Code/notfinder/website</span></div>
+            <div class="mock-body">
+              <div class="mock-side">
+                <p>Favorites</p>
+                <button type="button" data-go="/Users/you">you</button>
+                <button type="button" data-go="/Users/you/Code">Code</button>
+                <button type="button" data-go="/Users/you/Documents">Documents</button>
+                <button type="button" data-go="/Users/you/Downloads">Downloads</button>
+              </div>
+              <div class="mock-main">
+                <div class="mock-head"><span>Name</span><span>Kind</span></div>
+                <ul class="term-list" data-term-list>
+                  <li class="mock-row"><span><i class="d"></i>public</span><span>Folder</span></li>
+                  <li class="mock-row"><span><i></i>README.md</span><span>Markdown</span></li>
+                  <li class="mock-row"><span><i></i>wrangler.jsonc</span><span>JSON</span></li>
+                </ul>
+                <div class="mock-status"><span data-term-count>3 items</span><span class="accent" data-term-sel></span></div>
+              </div>
+            </div>
+            <div class="term-bar" data-term-bar>
+              <div class="term-scroll" data-term-scroll>
+                <div>notfinder ❯ git status</div>
+                <div>On branch main</div>
+                <div>nothing to commit, working tree clean</div>
+                <div>notfinder ❯ cd website</div>
+              </div>
+              <label class="term-prompt">
+                <span data-term-name>website ❯</span>
+                <input class="term-input" type="text" data-term-input aria-label="Type a command in the demo" placeholder="Type a command · cd changes the folder · Tab completes" autocomplete="off" autocapitalize="off" spellcheck="false">
+                <span class="term-run" data-term-run hidden>running… ⌃C stops</span>
+              </label>
+            </div>
+          </div>
+          <p class="term-hint" data-term-hint hidden>Try it yourself: <code>cd ..</code>, <code>ls</code>, <kbd>Tab</kbd>, or double-click a folder.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="disk-usage" aria-labelledby="disk-title">
       <div class="wrap">
         <div class="section-head">
           <h2 id="disk-title">See what fills your disk.</h2>
@@ -263,7 +318,7 @@
             <p>A preview pane and inspector for images, PDFs, code, Markdown, CSV, archives, audio and video, plus Get Info and Quick Look.</p>
           </article>
         </div>
-        <p class="more">Also built in: list, icon, column and gallery views, script actions, Quick Actions, a terminal bar, saved searches and two-finger swipes. <a href="https://github.com/PendelinP/NotFinder#-features">Every feature in the README</a></p>
+        <p class="more">Also built in: list, icon, column and gallery views, script actions, Quick Actions, saved searches and two-finger swipes. <a href="https://github.com/PendelinP/NotFinder#-features">Every feature in the README</a></p>
       </div>
     </section>
 
