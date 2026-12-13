@@ -86,6 +86,9 @@ fn operator_hits(
     limit: usize,
     stat_limit: usize,
 ) -> Vec<nf_search::operators::OperatorHit> {
+    // Next to operators, fzf-style terms match names (spec 30 §4.5).
+    let mut parsed = parsed.clone();
+    parsed.take_name_syntax();
     let matcher = parsed.matcher(&Local);
     let candidates = if parsed.content.is_some() {
         // An empty term after trimming returns no hits.
@@ -187,6 +190,64 @@ mod tests {
         assert_eq!(rows[0].subtitle, "/Users/me/Docs/Report.pdf");
         assert_eq!(rows[0].title_highlights, vec![0..3]);
         assert_eq!(rows[0].subtitle_highlights, vec![10..14]);
+    }
+
+    #[test]
+    fn fzf_syntax_works_next_to_operators() {
+        let index = Index::from_entries(
+            Path::new("/Users/me"),
+            &[
+                ("Pics/IMG_1.jpg", false),
+                ("Pics/my IMG_2.jpg", false),
+                ("Pics/IMG_3 draft.jpg", false),
+                ("Pics/IMG_4.png", false),
+            ],
+        );
+        let inputs = inputs(index);
+        let names = |query: &str| -> Vec<String> {
+            all_hits(query, &inputs)
+                .iter()
+                .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+                .collect()
+        };
+        assert_eq!(names("^img ext:jpg !draft"), vec!["IMG_1.jpg"]);
+        assert_eq!(names("\"my img\" ext:jpg"), vec!["my IMG_2.jpg"]);
+    }
+
+    #[test]
+    fn in_limits_hits_to_folders() {
+        let index = Index::from_entries(
+            Path::new("/Users/me"),
+            &[
+                ("Work/Projects/report.pdf", false),
+                ("Desktop/report.pdf", false),
+                ("Work/report.pdf", false),
+            ],
+        );
+        let inputs = inputs(index);
+        let hits = |query: &str| -> Vec<String> {
+            let mut hits: Vec<String> = all_hits(query, &inputs)
+                .iter()
+                .map(|p| p.display().to_string())
+                .collect();
+            hits.sort();
+            hits
+        };
+        assert_eq!(
+            hits("in:/Users/me/Work report"),
+            vec![
+                "/Users/me/Work/Projects/report.pdf",
+                "/Users/me/Work/report.pdf"
+            ]
+        );
+        assert_eq!(
+            hits("in:projects ext:pdf"),
+            vec!["/Users/me/Work/Projects/report.pdf"]
+        );
+        assert_eq!(
+            hits("in:/Users/me/Work !in:projects report"),
+            vec!["/Users/me/Work/report.pdf"]
+        );
     }
 
     #[test]

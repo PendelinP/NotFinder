@@ -217,8 +217,10 @@ Finally subtract (name length ÷ 8). Integer arithmetic.
 
 ### 4.3 Operator search (query contains a recognised operator)
 
-* If the query contains any valid `content:`, `kind:`, `ext:`, `size:` or
-  `date:` operator (grammar in 31), the palette runs a global operator search
+* If the query contains any valid `content:`, `kind:`, `ext:`, `size:`,
+  `date:`, `in:` or `name:` operator, a metadata operator (`taken:`,
+  `duration:`, `pages:`, `width:`, `height:`), or an exclusion such as
+  `!ext:tmp` (grammar in 31), the palette runs a global operator search
   instead of fuzzy file search. Details in section 4.5.
 
 ### 4.4 Fuzzy file search (everything else)
@@ -242,19 +244,25 @@ Finally subtract (name length ÷ 8). Integer arithmetic.
     here even though the index skips them);
   * otherwise: every index entry (if the index is not built yet, there are no
     results).
-* Cheap predicates first (no disk I/O): `kind:` and `ext:`; then, if free
-  text remains, the in-place-filter name score of 31 §2 against the basename
-  (non-matches dropped).
+* Cheap predicates first (no disk I/O): `kind:`, `ext:`, `name:`, the
+  name terms below and the exclusions; then, if free text remains, the
+  in-place-filter name score of 31 §2 against the basename (non-matches
+  dropped); then `in:` and `!in:`, so the paths these need are built only
+  for the items left.
 * Order: with free text, best score first, ties → shorter name; without free
   text, case-insensitive alphabetical by name.
-* Only the top **400** survivors are `stat`ed for `size:` and `date:`
-  (bounded metadata I/O); entries failing those are dropped.
+* Only the top **400** survivors are `stat`ed for `size:` and `date:`,
+  and read for the metadata operators (bounded metadata I/O); entries
+  failing those are dropped.
   Edge case to keep: matches beyond the first 400 cheap candidates are not
   considered for size/date queries.
 * At most **40** results; title = name, subtitle = path with the home prefix
   shown as `~`; no match highlighting.
-* fzf syntax (section 5) is **not** interpreted in operator mode — the free
-  text is a plain name query.
+* fzf syntax (section 5) works next to operators too: `'abc`, `^abc`,
+  `abc$`, `!abc` and `"a phrase"` are matched against the **name** (not the
+  path); all must pass, and `!` drops names that contain the term. The
+  remaining plain words are the free text, scored as above
+  (`^img ext:jpg !draft holiday`).
 
 ---
 
@@ -263,7 +271,8 @@ Finally subtract (name length ÷ 8). Integer arithmetic.
 ### Query syntax (fzf extended syntax)
 
 * The folded query is split on whitespace into **terms** that may appear in
-  any order.
+  any order; a double-quoted part stays one term (an unclosed quote runs to
+  the end).
 * Term forms:
 
   | Form | Meaning |
@@ -273,6 +282,7 @@ Finally subtract (name length ÷ 8). Integer arithmetic.
   | `^abc` | must start with |
   | `abc$` | must end with |
   | `!abc` | exclusion: drop any entry whose home-relative path matches `abc` |
+  | `"a b"` | exact substring with spaces (also `!"a b"`) |
 
 * Matching is case-insensitive. Diacritics: a query without accents matches
   accented names ("cafe" finds "café"); a query with accents matches both NFC

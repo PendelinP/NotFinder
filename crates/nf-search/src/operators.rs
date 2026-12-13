@@ -74,13 +74,23 @@ pub fn operator_search(
                     size: None,
                     modified: None,
                     media: None,
+                    path: None,
                 };
-                if !matcher.matches_cheap(&facts) {
+                if !matcher.matches_name(&facts) {
                     return None;
                 }
                 let score = matcher.name_score(&facts)?;
+                // Paths cost an allocation each: built only for the items
+                // the name lets through, then `in:` / `!in:` tested.
+                let path = index.abs_path(ix);
+                if !matcher.matches_folders(&Facts {
+                    path: Some(&path),
+                    ..facts
+                }) {
+                    return None;
+                }
                 Some(Candidate {
-                    path: index.abs_path(ix),
+                    path,
                     name: name.to_string(),
                     is_dir,
                     score,
@@ -99,6 +109,7 @@ pub fn operator_search(
                     size: None,
                     modified: None,
                     media: None,
+                    path: Some(&path),
                 };
                 if !matcher.matches_cheap(&facts) {
                     return None;
@@ -145,6 +156,7 @@ pub fn operator_search(
                     size: (!meta.is_dir()).then_some(meta.len()),
                     modified: meta.modified().ok(),
                     media: media.as_ref(),
+                    path: Some(&c.path),
                 };
                 matcher.matches_meta(&facts)
             })

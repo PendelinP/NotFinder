@@ -4,6 +4,8 @@
 use nucleo_matcher::pattern::{Atom, AtomKind, CaseMatching, Normalization};
 use nucleo_matcher::{Matcher, Utf32Str};
 
+use crate::query::syntax::Syntax;
+
 /// One whitespace-separated part of a fuzzy query.
 #[derive(Debug)]
 pub(crate) struct Term {
@@ -122,39 +124,20 @@ pub(crate) fn min_window(haystack: &str, needle: &[char]) -> Option<usize> {
 
 /// Split a folded query into terms.
 pub(crate) fn parse_terms(query: &str) -> Vec<Term> {
-    let mut terms = Vec::new();
-    for raw in query.split_whitespace() {
-        let (negative, rest) = match raw.strip_prefix('!') {
-            Some(rest) => (true, rest),
-            None => (false, raw),
-        };
-        let (kind, needle) = if let Some(rest) = rest.strip_prefix('\'') {
-            (AtomKind::Substring, rest)
-        } else {
-            let (prefix, rest) = match rest.strip_prefix('^') {
-                Some(r) => (true, r),
-                None => (false, rest),
+    crate::query::syntax::tokens(query)
+        .into_iter()
+        .filter_map(crate::query::syntax::split)
+        .map(|(negative, how, needle)| {
+            let kind = match how {
+                Syntax::Fuzzy => AtomKind::Fuzzy,
+                Syntax::Contains => AtomKind::Substring,
+                Syntax::Prefix => AtomKind::Prefix,
+                Syntax::Suffix => AtomKind::Postfix,
+                Syntax::Exact => AtomKind::Exact,
             };
-            let (suffix, rest) = match rest.strip_suffix('$') {
-                Some(r) if !r.is_empty() => (true, r),
-                _ => (false, rest),
-            };
-            let kind = match (prefix, suffix) {
-                (true, true) => AtomKind::Exact,
-                (true, false) => AtomKind::Prefix,
-                (false, true) => AtomKind::Postfix,
-                // fzf: `!abc` is an inverse exact (substring) match.
-                (false, false) if negative => AtomKind::Substring,
-                (false, false) => AtomKind::Fuzzy,
-            };
-            (kind, rest)
-        };
-        if needle.is_empty() {
-            continue;
-        }
-        terms.push(Term::new(needle, kind, negative));
-    }
-    terms
+            Term::new(needle, kind, negative)
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -164,7 +147,7 @@ mod tests {
 
     #[test]
     fn syntax() {
-        let terms = parse_terms("abc 'd-no ^notes md$ !old ^x$ ! '");
+        let terms = parse_terms("abc 'd-no ^notes md$ !old ^x$ ! ' \"a b\"");
         let kinds: Vec<_> = terms
             .iter()
             .map(|t| (t.needle.as_str(), t.kind, t.negative))
@@ -178,6 +161,7 @@ mod tests {
                 ("md", AtomKind::Postfix, false),
                 ("old", AtomKind::Substring, true),
                 ("x", AtomKind::Exact, false),
+                ("a b", AtomKind::Substring, false),
             ]
         );
     }

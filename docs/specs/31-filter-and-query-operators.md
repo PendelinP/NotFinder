@@ -127,7 +127,9 @@ Shared by the in-place filter and the palette's operator search.
 
 ### Tokenising
 
-* The query is split on whitespace into tokens.
+* The query is split on whitespace into tokens; a double-quoted part
+  (quotes included) stays inside one token, so a phrase keeps its
+  spaces. An unclosed quote runs to the end.
 * A token of the form `key:value` with a **non-empty value** is an operator
   candidate. Keys are case-insensitive. The value is everything after the
   **first** colon (so values cannot contain spaces).
@@ -225,6 +227,41 @@ takes the values of `date:`; `duration:` takes lengths (`>10m`, `<30s`,
 numbers. Comparators work as for `size:`. Items without the value
 (folders, other kinds, metadata not read yet) never match. The filter
 reads every file's metadata and shows "searching…" meanwhile.
+
+### `in:` [important]
+
+* Value: a folder. With a leading `/` or `~` it is a **path**: items
+  anywhere below that folder match (`in:~/Documents`, `in:/Volumes/Backup`).
+  Otherwise it is a **folder name**, or several names joined with `/`, that
+  must appear as whole folders, in that order, somewhere in the item's path
+  (`in:Projects`, `in:work/app`). Case-insensitive; quotes allow spaces
+  (`in:"My Files"`); a trailing `/` is ignored.
+* The folder itself is not "in" itself; only what lies below it matches.
+* Several `in:` tokens OR together.
+* Items whose path is unknown never match. The palette searches the home
+  index, so a path outside home finds nothing there.
+
+### `name:` [important]
+
+* Value: a wildcard pattern for the **whole** name: `*` is any run of
+  characters (also none), `?` exactly one (`name:IMG_????.jpg`,
+  `name:*backup*`). Case-insensitive; quotes allow spaces
+  (`name:"my *.txt"`). No other characters are special.
+* Several `name:` tokens must all match.
+
+### Exclusions: `!kind:`, `!ext:`, `!in:`, `!name:` [important]
+
+* A `!` before one of these operators drops the items it would match
+  (`!ext:tmp`, `!kind:folder`, `!in:node_modules`, `!name:*backup*`); the
+  value is read as for the operator itself.
+* `!in:` drops the folder itself as well as everything below it
+  (`!in:node_modules` leaves out the `node_modules` folders too).
+* Exclusions combine with AND with everything else: an item is kept only
+  if no exclusion matches it. An item whose path is unknown is not ruled
+  out by `!in:`.
+* `!` before any other key (`!size:`, `!date:`, `!content:`, the metadata
+  operators), or before a value that doesn't parse, leaves the token plain
+  text.
 
 ### Other keys
 
