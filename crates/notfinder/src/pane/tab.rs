@@ -206,10 +206,44 @@ impl Tab {
         super::trail::came_up_from(previous, &self.location)
     }
 
-    /// Swipe right: back down into the folder the tab came up from.
+    /// Swipe left: up to the parent folder; at the top of Disk Usage, back
+    /// to where it was opened from.
+    pub fn swipe_up(&mut self, cx: &mut Context<Self>) {
+        if super::trail::swipes_through_history(&self.location) {
+            self.go_back_out_of_disk_usage(cx);
+        } else {
+            self.go_to_parent(cx);
+        }
+    }
+
+    /// Back past every visit inside the Disk Usage scan shown, in one step.
+    fn go_back_out_of_disk_usage(&mut self, cx: &mut Context<Self>) {
+        let back: Vec<TabLocation> = self
+            .history
+            .back_entries()
+            .iter()
+            .map(|visit| visit.location.clone())
+            .collect();
+        let Some(steps) = super::trail::steps_back_out_of(&self.location, &back) else {
+            return;
+        };
+        let mut visit = self.current_visit(cx);
+        for _ in 0..steps {
+            match self.history.back(visit) {
+                Ok(previous) => visit = previous,
+                Err(_) => return,
+            }
+        }
+        self.show(visit.location, visit.focused, cx);
+    }
+
+    /// Swipe right: back down into the folder the tab came up from;
+    /// Forward at the top of Disk Usage.
     pub fn go_back_down(&mut self, cx: &mut Context<Self>) {
         if self.came_up_from().is_some() {
             self.go_back(cx);
+        } else if super::trail::swipes_through_history(&self.location) {
+            self.go_forward(cx);
         }
     }
 
