@@ -1753,6 +1753,9 @@ That is only in Get Info, one file at a time.
   created): images read their header (ImageIO: size and EXIF date),
   audio and video their length (AVFoundation), PDFs their page count.
   Video dimensions come only from Spotlight.
+* A cloud-only file (iCloud or a File Provider, its contents not on this
+  Mac) is never read: it shows what Spotlight knows, else `--`. Reading it
+  would download it.
 * Read in the background, only for Mac files of a kind that has them
   (images, videos, audio, PDF and office documents), only while one of
   these columns shows, and only once a row is drawn; the newest rows

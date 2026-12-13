@@ -146,7 +146,9 @@ impl MediaLoads {
     }
 }
 
-/// Read the metadata of one file (blocking).
+/// Read the metadata of one file (blocking). A cloud-only file (its
+/// contents in iCloud or a File Provider's cloud) gets only what Spotlight
+/// knows: reading the file itself would download it.
 pub fn read_meta(path: &Path, class: MediaClass) -> MediaMeta {
     let spot = nf_macos::file_meta::spotlight_meta(path);
     let mut raw = RawMeta {
@@ -157,6 +159,9 @@ pub fn read_meta(path: &Path, class: MediaClass) -> MediaMeta {
         duration_secs: spot.duration_secs,
         pages: spot.pages,
     };
+    if nf_core::cloud::is_dataless(path).unwrap_or(false) {
+        return MediaMeta::assemble(class, raw);
+    }
     match class {
         MediaClass::Image => {
             if let Some(header) = nf_macos::image_props::image_header(path) {
