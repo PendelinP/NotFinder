@@ -218,7 +218,7 @@ Finally subtract (name length ÷ 8). Integer arithmetic.
 ### 4.3 Operator search (query contains a recognised operator)
 
 * If the query contains any valid `content:`, `kind:`, `ext:`, `size:`,
-  `date:` or `in:` operator (grammar in 31), the palette runs a global operator search
+  `date:`, `in:` or `name:` operator (grammar in 31), the palette runs a global operator search
   instead of fuzzy file search. Details in section 4.5.
 
 ### 4.4 Fuzzy file search (everything else)
@@ -242,8 +242,8 @@ Finally subtract (name length ÷ 8). Integer arithmetic.
     here even though the index skips them);
   * otherwise: every index entry (if the index is not built yet, there are no
     results).
-* Cheap predicates first (no disk I/O): `kind:`, `ext:`, `in:` and the
-  name terms below; then, if free
+* Cheap predicates first (no disk I/O): `kind:`, `ext:`, `in:`, `name:`
+  and the name terms below; then, if free
   text remains, the in-place-filter name score of 31 §2 against the basename
   (non-matches dropped).
 * Order: with free text, best score first, ties → shorter name; without free

@@ -6,6 +6,7 @@
 //! [`QueryMatcher`] that tests items. `content:` needs Spotlight and is
 //! answered by the caller.
 
+mod glob;
 mod kind;
 mod media;
 mod scope;
@@ -17,6 +18,7 @@ use std::time::SystemTime;
 
 use chrono::{NaiveDate, TimeZone};
 
+pub use glob::NameGlob;
 pub use kind::KindClass;
 pub use media::{IntRange, MediaMatcher, MediaQuery};
 pub use scope::FolderScope;
@@ -49,6 +51,8 @@ pub struct ParsedQuery {
     pub name_terms: Vec<NameTerm>,
     /// `in:` folders (OR).
     pub folders: Vec<FolderScope>,
+    /// `name:` patterns (all must match).
+    pub names: Vec<NameGlob>,
 }
 
 impl ParsedQuery {
@@ -125,6 +129,13 @@ impl ParsedQuery {
                 }
                 None => false,
             },
+            "name" => match NameGlob::parse(value) {
+                Some(glob) => {
+                    self.names.push(glob);
+                    true
+                }
+                None => false,
+            },
             "content" | "text" | "contains" => {
                 self.content = Some(value.to_string());
                 true
@@ -159,6 +170,7 @@ impl ParsedQuery {
             || self.content.is_some()
             || !self.media.is_empty()
             || !self.folders.is_empty()
+            || !self.names.is_empty()
     }
 
     /// True when the query has operators other than `content:` that need
@@ -203,6 +215,7 @@ impl ParsedQuery {
             media: self.media.matcher(midnight),
             name_terms: self.name_terms.clone(),
             folders: self.folders.clone(),
+            names: self.names.clone(),
         }
     }
 }
@@ -253,6 +266,7 @@ pub struct QueryMatcher {
     media: MediaMatcher,
     name_terms: Vec<NameTerm>,
     folders: Vec<FolderScope>,
+    names: Vec<NameGlob>,
 }
 
 impl QueryMatcher {
@@ -271,8 +285,8 @@ impl QueryMatcher {
         self.media.is_active()
     }
 
-    /// Cheap predicates (no disk I/O): `kind:`, `ext:`, `in:` and name
-    /// terms. Without a path, `in:` never matches.
+    /// Cheap predicates (no disk I/O): `kind:`, `ext:`, `in:`, `name:` and
+    /// name terms. Without a path, `in:` never matches.
     pub fn matches_cheap(&self, facts: &Facts) -> bool {
         if !self.folders.is_empty()
             && !facts
@@ -281,9 +295,11 @@ impl QueryMatcher {
         {
             return false;
         }
-        if !self.name_terms.is_empty() {
+        if !self.name_terms.is_empty() || !self.names.is_empty() {
             let name = fold(facts.basename());
-            if !self.name_terms.iter().all(|term| term.accepts(&name)) {
+            if !self.name_terms.iter().all(|term| term.accepts(&name))
+                || !self.names.iter().all(|glob| glob.matches(&name))
+            {
                 return false;
             }
         }
@@ -494,6 +510,13 @@ mod tests {
         };
         assert!(matcher.score(&pathless).is_none());
         assert_eq!(ParsedQuery::parse("in:\"\"", today()).free_text, "in:\"\"");
+    }
+
+    #[test]
+    fn name_patterns_all_match() {
+        assert_eq!(run("name:*.pdf name:r*"), ("".into(), vec!["report.pdf"]));
+        assert_eq!(run("name:????s.*"), ("".into(), vec!["notes.txt"]));
+        assert_eq!(run("name:\"\"").0, "name:\"\"");
     }
 
     #[test]

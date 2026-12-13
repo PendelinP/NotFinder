@@ -241,6 +241,14 @@ reads every file's metadata and shows "searching…" meanwhile.
 * Items whose path is unknown never match. The palette searches the home
   index, so a path outside home finds nothing there.
 
+### `name:` [important]
+
+* Value: a wildcard pattern for the **whole** name: `*` is any run of
+  characters (also none), `?` exactly one (`name:IMG_????.jpg`,
+  `name:*backup*`). Case-insensitive; quotes allow spaces
+  (`name:"my *.txt"`). No other characters are special.
+* Several `name:` tokens must all match.
+
 ### Other keys
 
 * There are no other operators. Any other `key:value` token is plain text.
