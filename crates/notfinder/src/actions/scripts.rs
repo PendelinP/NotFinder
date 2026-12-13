@@ -13,7 +13,7 @@ actions!(
     scripts,
     [
         /// Create the Scripts folder if needed (seeded with a README and two
-        /// examples) and reveal it in Finder.
+        /// examples) and open it in a new tab.
         OpenScriptsFolder,
         /// Look at the Scripts folder again (new, changed or removed
         /// scripts).

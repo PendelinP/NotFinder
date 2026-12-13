@@ -216,28 +216,63 @@ pub fn reload(cx: &mut App) {
     rescan(cx);
 }
 
-/// Open Scripts Folder: create (and seed) it if needed, then reveal it in
-/// Finder with the README selected.
+/// Open Scripts Folder: create (and seed) it if needed, then show it in a
+/// new tab of the main window with the README selected (spec 26).
 pub fn open_folder(cx: &mut App) {
     let dir = folder();
-    let task = cx.background_executor().spawn(async move {
-        seed::ensure_folder(&dir)?;
-        let readme = dir.join(seed::README_NAME);
-        let target = if readme.is_file() { readme } else { dir };
-        nf_macos::reveal_in_finder(&[target]);
-        Ok::<(), std::io::Error>(())
-    });
+    let seeding = {
+        let dir = dir.clone();
+        cx.background_executor()
+            .spawn(async move { seed::ensure_folder(&dir) })
+    };
     cx.spawn(async move |cx| {
-        let result = task.await;
+        let result = seeding.await;
         cx.update(|cx| {
-            if let Err(e) = result {
-                crate::notices::show_error(cx, format!("Couldn't create the Scripts folder: {e}"));
+            match result {
+                Ok(_) => show_in_tab(dir, cx),
+                Err(e) => crate::notices::show_error(
+                    cx,
+                    format!("Couldn't create the Scripts folder: {e}"),
+                ),
             }
             reload(cx);
         })
         .ok();
     })
     .detach();
+}
+
+/// Open `dir` in a new tab of the active main window (else any), bringing
+/// it to the front; without a main window, reveal it in Finder.
+fn show_in_tab(dir: PathBuf, cx: &mut App) {
+    let readme = dir
+        .join(seed::README_NAME)
+        .is_file()
+        .then(|| seed::README_NAME.to_string());
+    let main = cx
+        .active_window()
+        .and_then(|w| w.downcast::<Workspace>())
+        .or_else(|| {
+            cx.windows()
+                .into_iter()
+                .find_map(|w| w.downcast::<Workspace>())
+        });
+    let location = crate::pane::TabLocation::Local(dir.clone());
+    let opened = main.is_some_and(|handle| {
+        handle
+            .update(cx, |ws, window, cx| {
+                window.activate_window();
+                ws.open_in_new_tab(location, readme, window, cx);
+            })
+            .is_ok()
+    });
+    if opened {
+        cx.activate(true);
+    } else {
+        cx.background_executor()
+            .spawn(async move { nf_macos::reveal_in_finder(&[dir]) })
+            .detach();
+    }
 }
 
 /// The Settings row's description: how many scripts were found.
