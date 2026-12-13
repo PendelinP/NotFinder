@@ -43,12 +43,12 @@
     ["Teal", "g", "0e201e 0b1918 15302d 122927 1a3c39 132c2a 1c403c d6f5f0 95aba8 6b7a78 2dd4bf"],
     ["Sunset", "g", "241712 1c120e 36221b 2e1d17 442b22 322019 482e24 fae5d8 afa097 7d726c fb7185"],
     ["Finder Light", "f:0064e1", "ffffff f0f0f0 e6e6e6 e8e8e8 dcdcdc e5e5e5 d1d1d1 1d1d1f 6e6e73 98989d 1f8ff0"],
-    ["Solarized Light", "g", "fdf6e3 f0e9d7 e3ddcc ebe4d3 d4cebe ded8c7 cac4b5 586e75 728f98 8cb0bb 268bd2"],
-    ["GitHub Light", "g", "ffffff f2f2f2 e5e5e5 ededed d6d6d6 e0e0e0 cccccc 24292f 2e353d 39414b 0969da"],
-    ["Rosé Pine Dawn", "g", "faf4ed ede7e1 e1dbd5 e8e2dc d2ccc7 dcd6d0 c8c3bd 575279 716a9d 8b83c1 d7827e"],
-    ["Mint", "g", "f0faf4 e4ede7 d8e1db dfe8e2 c9d2cc d3dcd6 c0c8c3 14532d 1a6b3a 208448 16a34a"],
-    ["Sky", "g", "eff6ff e3e9f2 d7dde5 dee4ed c8ced6 d2d8e0 bfc4cc 1e3a5f 274b7b 305c98 2563eb"],
-    ["Lavender", "g", "f6f2fe e9e5f1 ddd9e4 e4e1ec cecbd5 d8d4df c4c1cb 4c3a66 624b84 795ca3 8b5cf6"],
+    ["Solarized Light", "g", "fdf6e3 f0e9d7 e3ddcc ebe4d3 d4cebe ded8c7 cac4b5 586e75 819297 a3afb3 268bd2"],
+    ["GitHub Light", "g", "ffffff f2f2f2 e5e5e5 ededed d6d6d6 e0e0e0 cccccc 24292f 5a5e63 86898c 0969da"],
+    ["Rosé Pine Dawn", "g", "faf4ed ede7e1 e1dbd5 e8e2dc d2ccc7 dcd6d0 c8c3bd 575279 817d9a a29fb5 d7827e"],
+    ["Mint", "g", "f0faf4 e4ede7 d8e1db dfe8e2 c9d2cc d3dcd6 c0c8c3 14532d 4e7e61 7da08b 16a34a"],
+    ["Sky", "g", "eff6ff e3e9f2 d7dde5 dee4ed c8ced6 d2d8e0 bfc4cc 1e3a5f 566b87 8392a7 2563eb"],
+    ["Lavender", "g", "f6f2fe e9e5f1 ddd9e4 e4e1ec cecbd5 d8d4df c4c1cb 4c3a66 786b8c 9c92aa 8b5cf6"],
   ];
   const VARS = ["bg", "side", "surface", "hover", "selected", "border", "strong", "text", "muted", "dim", "accent"];
 

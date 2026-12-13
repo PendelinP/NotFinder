@@ -78,7 +78,8 @@ bridge in `theme.rs`; Dock icon call in `nf-macos`.
 
 Presets 1–5 are hand-tuned. Presets 6–28 are generated from three colours
 (background, text, accent). "Scale by k" multiplies each of R, G, B by k,
-rounds down, and clamps to 255.
+rounds down, and clamps to 255. "Lighten by p %" moves each of R, G, B p %
+of the way to 255 (adds p % of 255 − value), rounding down.
 
 | Role | Dark presets | Light presets |
 |---|---|---|
@@ -88,8 +89,15 @@ rounds down, and clamps to 255.
 | Selected | background × 1.90 | background × 0.84 |
 | Border | background × 1.40 | background × 0.88 |
 | Strong border | background × 2.00 | background × 0.80 |
-| Muted text | text × 0.70 | text × 1.30 |
-| Dim text | text × 0.50 | text × 1.60 |
+| Muted text | text × 0.70 | text lightened by 25 % |
+| Dim text | text × 0.50 | text lightened by 45 % |
+
+Light presets lighten their text instead of scaling it: scaling barely
+changes near-black text, so GitHub Light's muted and dim text used to look
+like plain text (the breadcrumb's forward tail, spec 14, read as "here").
+With 25 % / 45 % the light presets keep their three text levels about as far
+apart as the dark ones do. A theme saved with the old scaled values (text ×
+1.30 / × 1.60) of a light preset loads with the new ones.
 
 The table below lists the resulting values; implement them as literal data.
 
@@ -119,12 +127,12 @@ The table below lists the resulting values; implement them as literal data.
 | 20 | Rose | dark | `#241620` | `#1c1119` | `#362130` | `#2e1c29` | `#44293c` | `#321e2c` | `#482c40` | `#f8dcee` | `#ad9aa6` | `#7c6e77` | `#f472b6` |
 | 21 | Teal | dark | `#0e201e` | `#0b1918` | `#15302d` | `#122927` | `#1a3c39` | `#132c2a` | `#1c403c` | `#d6f5f0` | `#95aba8` | `#6b7a78` | `#2dd4bf` |
 | 22 | Sunset | dark | `#241712` | `#1c120e` | `#36221b` | `#2e1d17` | `#442b22` | `#322019` | `#482e24` | `#fae5d8` | `#afa097` | `#7d726c` | `#fb7185` |
-| 23 | Solarized Light | light | `#fdf6e3` | `#f0e9d7` | `#e3ddcc` | `#ebe4d3` | `#d4cebe` | `#ded8c7` | `#cac4b5` | `#586e75` | `#728f98` | `#8cb0bb` | `#268bd2` |
-| 24 | GitHub Light | light | `#ffffff` | `#f2f2f2` | `#e5e5e5` | `#ededed` | `#d6d6d6` | `#e0e0e0` | `#cccccc` | `#24292f` | `#2e353d` | `#39414b` | `#0969da` |
-| 25 | Rosé Pine Dawn | light | `#faf4ed` | `#ede7e1` | `#e1dbd5` | `#e8e2dc` | `#d2ccc7` | `#dcd6d0` | `#c8c3bd` | `#575279` | `#716a9d` | `#8b83c1` | `#d7827e` |
-| 26 | Mint | light | `#f0faf4` | `#e4ede7` | `#d8e1db` | `#dfe8e2` | `#c9d2cc` | `#d3dcd6` | `#c0c8c3` | `#14532d` | `#1a6b3a` | `#208448` | `#16a34a` |
-| 27 | Sky | light | `#eff6ff` | `#e3e9f2` | `#d7dde5` | `#dee4ed` | `#c8ced6` | `#d2d8e0` | `#bfc4cc` | `#1e3a5f` | `#274b7b` | `#305c98` | `#2563eb` |
-| 28 | Lavender | light | `#f6f2fe` | `#e9e5f1` | `#ddd9e4` | `#e4e1ec` | `#cecbd5` | `#d8d4df` | `#c4c1cb` | `#4c3a66` | `#624b84` | `#795ca3` | `#8b5cf6` |
+| 23 | Solarized Light | light | `#fdf6e3` | `#f0e9d7` | `#e3ddcc` | `#ebe4d3` | `#d4cebe` | `#ded8c7` | `#cac4b5` | `#586e75` | `#819297` | `#a3afb3` | `#268bd2` |
+| 24 | GitHub Light | light | `#ffffff` | `#f2f2f2` | `#e5e5e5` | `#ededed` | `#d6d6d6` | `#e0e0e0` | `#cccccc` | `#24292f` | `#5a5e63` | `#86898c` | `#0969da` |
+| 25 | Rosé Pine Dawn | light | `#faf4ed` | `#ede7e1` | `#e1dbd5` | `#e8e2dc` | `#d2ccc7` | `#dcd6d0` | `#c8c3bd` | `#575279` | `#817d9a` | `#a29fb5` | `#d7827e` |
+| 26 | Mint | light | `#f0faf4` | `#e4ede7` | `#d8e1db` | `#dfe8e2` | `#c9d2cc` | `#d3dcd6` | `#c0c8c3` | `#14532d` | `#4e7e61` | `#7da08b` | `#16a34a` |
+| 27 | Sky | light | `#eff6ff` | `#e3e9f2` | `#d7dde5` | `#dee4ed` | `#c8ced6` | `#d2d8e0` | `#bfc4cc` | `#1e3a5f` | `#566b87` | `#8392a7` | `#2563eb` |
+| 28 | Lavender | light | `#f6f2fe` | `#e9e5f1` | `#ddd9e4` | `#e4e1ec` | `#cecbd5` | `#d8d4df` | `#c4c1cb` | `#4c3a66` | `#786b8c` | `#9c92aa` | `#8b5cf6` |
 
 Groups as shown in the grid: 1–5 signature/Catppuccin, 6–14 popular dark
 palettes, 15–22 bold single-hue darks, 23–28 light themes.

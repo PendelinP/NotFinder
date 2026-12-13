@@ -124,6 +124,23 @@ pub fn default_theme() -> Theme {
     signature::PRESETS[0].theme()
 }
 
+/// A generated light preset saved while its muted and dim text were still
+/// the text scaled by 1.30 and 1.60 gets its current colours (spec 33 §2).
+/// Any other theme is left alone.
+pub fn upgrade_light_text(theme: &mut Theme) {
+    let generated = light::PRESETS.iter().filter(|d| d.row_selected.is_none());
+    for def in generated {
+        let current = def.theme().palette;
+        let mut old = current;
+        old.muted_text = current.text.scale(130);
+        old.dim_text = current.text.scale(160);
+        if theme.palette == old {
+            theme.palette = current;
+            return;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -186,10 +203,17 @@ mod tests {
             let t = def.theme();
             let p = t.palette;
             let (bg, text) = (p.background, p.text);
-            let k: [u32; 8] = if t.is_dark() {
-                [80, 150, 130, 190, 140, 200, 70, 50]
+            let k: [u32; 6] = if t.is_dark() {
+                [80, 150, 130, 190, 140, 200]
             } else {
-                [95, 90, 93, 84, 88, 80, 130, 160]
+                [95, 90, 93, 84, 88, 80]
+            };
+            // Dark presets scale text towards black, light ones move it
+            // towards white (scaling barely lightens near-black text).
+            let (muted, dim) = if t.is_dark() {
+                (text.scale(70), text.scale(50))
+            } else {
+                (text.lighten(25), text.lighten(45))
             };
             let expected = [
                 bg.scale(k[0]),
@@ -198,8 +222,8 @@ mod tests {
                 bg.scale(k[3]),
                 bg.scale(k[4]),
                 bg.scale(k[5]),
-                text.scale(k[6]),
-                text.scale(k[7]),
+                muted,
+                dim,
             ];
             let actual = [
                 p.sidebar,
@@ -214,6 +238,41 @@ mod tests {
             assert_eq!(actual, expected, "{} doesn't follow the rule", def.name);
         }
         assert_eq!(count, 23);
+    }
+
+    /// The light presets keep their text levels apart the way the dark
+    /// ones do, so dim text (the breadcrumb's forward tail) reads as dim.
+    #[test]
+    fn light_presets_keep_their_text_levels_apart() {
+        for def in light::PRESETS {
+            let p = def.theme().palette;
+            let (text, muted, dim) = (
+                p.text.luminance(),
+                p.muted_text.luminance(),
+                p.dim_text.luminance(),
+            );
+            assert!(muted - text > 0.08, "{}: muted too close to text", def.name);
+            assert!(dim - muted > 0.08, "{}: dim too close to muted", def.name);
+        }
+    }
+
+    #[test]
+    fn saved_light_presets_get_their_new_text_colours() {
+        let current = by_name("GitHub Light").unwrap();
+        let mut saved = current.clone();
+        saved.palette.muted_text = Rgba::hex(0x2e353d);
+        saved.palette.dim_text = Rgba::hex(0x39414b);
+        upgrade_light_text(&mut saved);
+        assert_eq!(saved, current);
+
+        // A theme the user edited keeps its colours.
+        let mut custom = current.clone();
+        custom.palette.muted_text = Rgba::hex(0x2e353d);
+        upgrade_light_text(&mut custom);
+        assert_eq!(custom.palette.muted_text, Rgba::hex(0x2e353d));
+        let mut dark = by_name("Nord").unwrap();
+        upgrade_light_text(&mut dark);
+        assert_eq!(dark, by_name("Nord").unwrap());
     }
 
     #[test]

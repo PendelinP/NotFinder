@@ -60,6 +60,7 @@ impl Customization {
         let mut problem = None;
         let theme = match serde_json::from_value::<Theme>(value.clone()) {
             Ok(mut theme) => {
+                crate::presets::upgrade_light_text(&mut theme);
                 // A file from before F15 that holds an unmodified preset
                 // gets that preset's own selected-row colours.
                 if value.get("row_selected").is_none() {
@@ -157,6 +158,19 @@ mod tests {
         let (c, _) = Customization::from_json(&custom.to_string());
         assert_eq!(c.theme.row_selected, None);
         assert_eq!(c.theme.effective_row_selected(), Rgba::hex(0x264f78));
+    }
+
+    #[test]
+    fn saved_light_presets_load_with_their_new_text_colours() {
+        let github = presets::by_name("GitHub Light").unwrap();
+        let mut palette = github.palette;
+        palette.muted_text = Rgba::hex(0x2e353d);
+        palette.dim_text = Rgba::hex(0x39414b);
+        let saved = serde_json::json!({ "name": "GitHub Light", "palette": palette });
+        let (c, problem) = Customization::from_json(&saved.to_string());
+        assert_eq!(problem, None);
+        assert_eq!(c.theme, github);
+        assert_eq!(presets::matching(&c.theme), Some("GitHub Light"));
     }
 
     #[test]

@@ -93,6 +93,18 @@ impl Rgba {
         }
     }
 
+    /// Move R, G and B `percent` % of the way to 255, rounding down (the
+    /// light presets' text rule of docs/specs/33-themes.md §2).
+    pub fn lighten(self, percent: u32) -> Self {
+        let l = |c: u8| (c as u32 + (255 - c as u32) * percent.min(100) / 100) as u8;
+        Rgba {
+            r: l(self.r),
+            g: l(self.g),
+            b: l(self.b),
+            a: self.a,
+        }
+    }
+
     /// An opaque color from hue (degrees), saturation and lightness (0–1),
     /// each channel rounded.
     pub fn from_hsl(hue: f32, saturation: f32, lightness: f32) -> Self {
