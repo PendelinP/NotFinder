@@ -1,5 +1,7 @@
-//! The folder picker's layout: places left, the current folder's
-//! subfolders (and wanted files) right, Cancel / Choose below.
+//! The folder picker's layout: places left, the folder tree right,
+//! Cancel / Choose below.
+
+use std::path::PathBuf;
 
 use gpui::{
     div, img, prelude::*, px, AnyElement, ClickEvent, Context, Div, IntoElement, Render,
@@ -7,23 +9,33 @@ use gpui::{
 };
 
 use super::folders::Place;
+use super::tree::{Note, Row, RowKind};
 use super::{FolderPicker, Pick};
 use crate::dialogs::common::{button, button_row, card, note, title, ButtonKind};
 use crate::theme::{ActiveTheme, Colors};
 use crate::ui::glyphs::{glyph, Glyph};
+use crate::ui::text_input::{Cancel, Submit};
 
 const WIDTH: f32 = 680.0;
 const LIST_H: f32 = 320.0;
 const PLACES_W: f32 = 180.0;
+/// Indentation per tree level, as in the sidebar's tree (F01).
+const INDENT: f32 = 16.0;
+/// Width of the triangle slot, as in the sidebar.
+const DISCLOSURE_W: f32 = 12.0;
 
 impl Render for FolderPicker {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme().clone();
         div()
             .id("folder-picker")
-            .key_context("FolderPicker")
+            // As a text field, so the browser's keys (⌘↑, ⌘↓, Space) stay
+            // out of the dialog; ↩ and Esc arrive as Submit and Cancel.
+            .key_context("TextInput FolderPicker")
             .track_focus(&self.focus_handle)
-            .on_key_down(cx.listener(|this, event, window, cx| this.key_down(event, window, cx)))
+            .on_action(cx.listener(|this, _: &Submit, window, cx| this.activate(window, cx)))
+            .on_action(cx.listener(|_, _: &Cancel, _, cx| cx.emit(gpui::DismissEvent)))
+            .on_key_down(cx.listener(|this, event, _, cx| this.key_down(event, cx)))
             .child(
                 card(WIDTH, cx)
                     .child(title(self.title))
@@ -37,7 +49,7 @@ impl Render for FolderPicker {
                             .bg(theme.background)
                             .overflow_hidden()
                             .child(self.places(&theme, cx))
-                            .child(self.folder_list(&theme, cx)),
+                            .child(self.tree_list(&theme, cx)),
                     )
                     .child(
                         button_row()
@@ -54,7 +66,7 @@ impl Render for FolderPicker {
                                     "picker-choose",
                                     "Choose",
                                     ButtonKind::Primary,
-                                    self.choice().is_some(),
+                                    self.tree.choice(self.pick).is_some(),
                                     cx,
                                 )
                                 .on_click(
@@ -107,7 +119,7 @@ impl FolderPicker {
         theme: &Colors,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let current = place.path == self.current;
+        let current = self.tree.selected.as_ref() == Some(&place.path);
         let hover = theme.hover;
         let path = place.path.clone();
         let icon = crate::icons::path_icon(&place.path, cx);
@@ -127,14 +139,15 @@ impl FolderPicker {
             .hover(move |s| s.bg(hover))
             .when_some(icon, |d, icon| d.child(img(icon).size(px(16.)).flex_none()))
             .child(div().truncate().child(place.label.clone()))
-            .on_click(cx.listener(move |this, _, _, cx| this.open(path.clone(), cx)))
+            .on_click(cx.listener(move |this, _, _, cx| this.reveal(path.clone(), true, cx)))
             .into_any_element()
     }
 
-    fn folder_list(&self, theme: &Colors, cx: &mut Context<Self>) -> Div {
+    fn tree_list(&self, theme: &Colors, cx: &mut Context<Self>) -> Div {
         let home = nf_core::places::home_dir();
-        let shown = nf_core::places::abbreviate_home(&self.current, &home);
-        let at_root = self.current.parent().is_none();
+        let shown_path = self.tree.selected.as_ref().unwrap_or(&self.tree.root);
+        let shown = nf_core::places::abbreviate_home(shown_path, &home);
+        let at_root = self.tree.root.parent().is_none();
         let hover = theme.hover;
         let up = div()
             .id("picker-up")
@@ -147,7 +160,7 @@ impl FolderPicker {
             .when(at_root, |d| d.opacity(0.35))
             .when(!at_root, |d| d.cursor_pointer().hover(move |s| s.bg(hover)))
             .child(glyph(Glyph::ArrowUp, 14., theme.text_muted))
-            .on_click(cx.listener(|this, _, _, cx| this.open_parent(cx)));
+            .on_click(cx.listener(|this, _, _, cx| this.go_up(cx)));
         let header = div()
             .flex_none()
             .h(px(32.))
@@ -167,45 +180,21 @@ impl FolderPicker {
                     .text_color(theme.text_muted)
                     .child(shown),
             );
-        let body: AnyElement = if self.items.is_empty() {
-            let message = match (self.loading, self.pick) {
-                (true, _) => "Reading…",
-                (false, Pick::Folder) => "No folders here",
-                (false, Pick::File(_)) => "Nothing to choose here",
-            };
-            div()
-                .flex_1()
-                .flex()
-                .items_center()
-                .justify_center()
-                .text_color(theme.text_dim)
-                .child(message)
-                .into_any_element()
-        } else {
-            let folder_icon = crate::icons::folder_icon(cx);
-            let rows: Vec<_> = self
-                .items
-                .iter()
-                .enumerate()
-                .map(|(ix, item)| {
-                    let icon = if item.is_dir {
-                        folder_icon.clone()
-                    } else {
-                        crate::icons::name_icon(&item.name, cx)
-                    };
-                    self.item_row(ix, &item.name, icon, theme, cx)
-                })
-                .collect();
-            div()
-                .id("picker-folders")
-                .flex_1()
-                .min_h_0()
-                .overflow_y_scroll()
-                .track_scroll(&self.scroll)
-                .py(px(4.))
-                .children(rows)
-                .into_any_element()
-        };
+        let rows = self.tree.rows();
+        let selected = self.tree.selected_index(&rows);
+        let rows: Vec<AnyElement> = rows
+            .into_iter()
+            .enumerate()
+            .map(|(ix, row)| self.tree_row(ix, row, selected == Some(ix), theme, cx))
+            .collect();
+        let body = div()
+            .id("picker-folders")
+            .flex_1()
+            .min_h_0()
+            .overflow_y_scroll()
+            .track_scroll(&self.scroll)
+            .py(px(4.))
+            .children(rows);
         div()
             .flex_1()
             .min_w_0()
@@ -218,45 +207,123 @@ impl FolderPicker {
 
     fn hint(&self) -> &'static str {
         match self.pick {
-            Pick::Folder => "Double-click or → opens a folder, ← goes up",
-            Pick::File(_) => "Double-click opens a folder or picks a file, ← goes up",
+            Pick::Folder => "Click selects · double-click or → expands · Return chooses",
+            Pick::File(_) => "Double-click expands a folder or picks a file · ← collapses",
         }
     }
 
-    fn item_row(
+    fn tree_row(
         &self,
         ix: usize,
-        name: &str,
-        icon: Option<std::sync::Arc<gpui::RenderImage>>,
+        row: Row,
+        selected: bool,
         theme: &Colors,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let selected = self.selected == Some(ix);
-        let hover = theme.hover;
-        div()
-            .id(("picker-folder", ix))
+        let indent = px(4. + row.depth as f32 * INDENT);
+        let base = div()
+            .id(("picker-row", ix))
             .mx(px(4.))
-            .px(px(8.))
+            .pl(indent)
+            .pr(px(8.))
             .h(px(24.))
             .flex()
             .items_center()
-            .gap(px(6.))
+            .gap(px(4.))
             .rounded(px(5.))
-            .text_size(px(13.))
-            .when(selected, |d| d.bg(theme.accent).text_color(theme.on_accent))
+            .text_size(px(13.));
+        let (name, is_dir, icon, disclosure) = match row.kind {
+            RowKind::Note(note) => {
+                let text = match (note, self.pick) {
+                    (Note::Reading, _) => "Reading…",
+                    (Note::Empty, Pick::Folder) => "No folders here",
+                    (Note::Empty, Pick::File(_)) => "Nothing to choose here",
+                };
+                return base
+                    .child(div().flex_none().w(px(DISCLOSURE_W)))
+                    .text_color(theme.text_dim)
+                    .child(text)
+                    .into_any_element();
+            }
+            RowKind::Folder {
+                name,
+                expanded,
+                has_items,
+            } => {
+                let disclosure = (has_items == Some(true)).then_some(expanded);
+                let (name, icon) = if row.depth == 0 {
+                    (self.root_label(cx), crate::icons::path_icon(&row.path, cx))
+                } else {
+                    (name, crate::icons::folder_icon(cx))
+                };
+                (name, true, icon, disclosure)
+            }
+            RowKind::File { name } => {
+                let icon = crate::icons::name_icon(&name, cx);
+                (name, false, icon, None)
+            }
+        };
+        let hover = theme.hover;
+        let path = row.path;
+        base.when(selected, |d| d.bg(theme.accent).text_color(theme.on_accent))
             .when(!selected, |d| {
                 d.text_color(theme.text).hover(move |s| s.bg(hover))
             })
+            .child(self.disclosure(ix, disclosure, path.clone(), selected, theme, cx))
             .when_some(icon, |d, icon| d.child(img(icon).size(px(16.)).flex_none()))
-            .child(div().truncate().child(SharedString::from(name.to_string())))
+            .child(div().pl(px(2.)).truncate().child(SharedString::from(name)))
             .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
                 if event.click_count() >= 2 {
-                    this.selected = Some(ix);
-                    this.activate(window, cx);
+                    this.activate_row(path.clone(), is_dir, window, cx);
                 } else {
-                    this.select(ix, cx);
+                    this.select(path.clone(), cx);
                 }
             }))
             .into_any_element()
+    }
+
+    /// The triangle slot: ▾ / ▸ when the folder lists anything (a click
+    /// only expands or collapses), else an empty slot of the same width.
+    fn disclosure(
+        &self,
+        ix: usize,
+        expanded: Option<bool>,
+        path: PathBuf,
+        selected: bool,
+        theme: &Colors,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let slot = div()
+            .flex_none()
+            .w(px(DISCLOSURE_W))
+            .flex()
+            .justify_center()
+            .text_size(px(10.));
+        let Some(expanded) = expanded else {
+            return slot.into_any_element();
+        };
+        let (color, hover) = if selected {
+            (theme.on_accent, theme.on_accent)
+        } else {
+            (theme.text_dim, theme.text)
+        };
+        slot.id(("picker-disclosure", ix))
+            .text_color(color)
+            .hover(move |s| s.text_color(hover))
+            .child(if expanded { "▾" } else { "▸" })
+            .on_click(cx.listener(move |this, _, _, cx| {
+                cx.stop_propagation();
+                this.toggle(&path, cx);
+            }))
+            .into_any_element()
+    }
+
+    /// The root row's label: the startup disk's name for `/`, else the
+    /// folder's name.
+    fn root_label(&self, cx: &Context<Self>) -> String {
+        match self.tree.root.file_name() {
+            Some(name) => name.to_string_lossy().into_owned(),
+            None => crate::sidebar::boot_volume_name(cx),
+        }
     }
 }

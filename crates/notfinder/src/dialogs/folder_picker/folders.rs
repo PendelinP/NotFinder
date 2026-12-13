@@ -1,6 +1,6 @@
 //! What the folder picker lists: the visible subfolders of a folder (and
 //! in file mode its files of the wanted types), and the places on its
-//! left. Reads the disk; call `items` off the UI thread.
+//! left. Reads the disk; call `items` and `has_items` off the UI thread.
 
 use std::path::{Path, PathBuf};
 
@@ -28,19 +28,30 @@ pub fn items(dir: &Path, extensions: &[&str]) -> Vec<Item> {
     };
     let mut items: Vec<Item> = entries
         .flatten()
-        .filter_map(|entry| {
-            let name = entry.file_name().to_string_lossy().into_owned();
-            if name.starts_with('.') {
-                return None;
-            }
-            let path = entry.path();
-            let is_dir = path.is_dir() && !nf_core::package::is_package_dir(&path, &name);
-            let wanted = is_dir || (path.is_file() && has_extension(&name, extensions));
-            wanted.then_some(Item { name, is_dir })
-        })
+        .filter_map(|entry| item(&entry, extensions))
         .collect();
     items.sort_by_cached_key(|item| (!item.is_dir, item.name.to_lowercase()));
     items
+}
+
+/// Whether `items` would list anything in `dir`; stops at the first.
+pub fn has_items(dir: &Path, extensions: &[&str]) -> bool {
+    std::fs::read_dir(dir).is_ok_and(|entries| {
+        entries
+            .flatten()
+            .any(|entry| item(&entry, extensions).is_some())
+    })
+}
+
+fn item(entry: &std::fs::DirEntry, extensions: &[&str]) -> Option<Item> {
+    let name = entry.file_name().to_string_lossy().into_owned();
+    if name.starts_with('.') {
+        return None;
+    }
+    let path = entry.path();
+    let is_dir = path.is_dir() && !nf_core::package::is_package_dir(&path, &name);
+    let wanted = is_dir || (path.is_file() && has_extension(&name, extensions));
+    wanted.then_some(Item { name, is_dir })
 }
 
 fn has_extension(name: &str, extensions: &[&str]) -> bool {
@@ -84,5 +95,19 @@ mod tests {
     #[test]
     fn an_unreadable_folder_lists_nothing() {
         assert!(items(Path::new("/no/such/folder"), &["png"]).is_empty());
+        assert!(!has_items(Path::new("/no/such/folder"), &["png"]));
+    }
+
+    #[test]
+    fn has_items_counts_only_what_would_be_listed() {
+        let dir = TestDir::new("folder-picker-peek");
+        std::fs::create_dir(dir.path().join(".hidden")).unwrap();
+        std::fs::create_dir(dir.path().join("Tool.app")).unwrap();
+        std::fs::write(dir.path().join("notes.txt"), "x").unwrap();
+        assert!(!has_items(dir.path(), &[]));
+        assert!(!has_items(dir.path(), &["png"]));
+        assert!(has_items(dir.path(), &["txt"]));
+        std::fs::create_dir(dir.path().join("Sub")).unwrap();
+        assert!(has_items(dir.path(), &[]));
     }
 }

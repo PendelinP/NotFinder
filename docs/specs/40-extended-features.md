@@ -1813,17 +1813,42 @@ keys and look behind.
 * A dialog with its own title, opened at a given folder. Left: the
   sidebar's Favorites folders (those that exist and aren't hidden there,
   F25), Devices, Bookmarks that are folders, and the 5 newest Recent
-  folders. A click opens one; the open place is tinted.
-* Right: Up (dim at `/`), the folder's path (`~` for home) and its
-  subfolders, sorted by name, without hidden folders, packages and files
-  ("Reading…", "No folders here"). Click or ↑/↓ selects; double-click, →
-  or ⌘↓ opens; ← or ⌘↑ goes up with the folder left selected.
+  folders. A place is tinted while it is the selected folder.
+* Right: Up (dim at `/`), the path of the selected folder (`~` for home)
+  and a **folder tree** that moves like the sidebar's Explorer tree (F01).
+  * The tree starts at home for a folder in it, at the volume for a
+    folder on another volume, else at the disk root (`/`, labelled with
+    the startup disk's name). Its root row is expanded.
+  * Opening the dialog, or clicking a place on the left, reveals that
+    folder: the folders down to it expand, it is selected and scrolled
+    into view. A clicked place (and in file mode the start folder) also
+    expands. If the folder isn't listed (gone, hidden, a package), the
+    nearest folder above it is selected.
+  * Rows: indented 16 px per level, a triangle slot (▸ collapsed, ▾
+    expanded; empty for a folder that lists nothing or isn't read yet),
+    the icon, the name. Subfolders sorted by name, without hidden folders
+    and packages. An expanded folder still being read shows "Reading…";
+    an empty root shows "No folders here".
+  * A click selects. A click on the triangle only expands or collapses. A
+    double-click on a folder expands or collapses it.
+  * ↑/↓ move; → expands, or goes to the first row inside an expanded
+    folder; ← collapses, or goes to the folder above, and at the root
+    starts the tree one folder higher; ⌘↓ is →. **Up** and ⌘↑ start the
+    tree one folder higher with the old root expanded in it.
+  * Collapsing a folder that holds the selection selects the folder.
+  * Folder lists are read in the background; to know which rows get a
+    triangle, each visible folder is checked for anything to list (one
+    level ahead, as in F01).
+* The dialog is a text-field key context, so the browser's keys (⌘↑, ⌘↓,
+  Space) don't reach the window behind it.
 * **Folder mode:** Choose or Return picks the selected folder, else the
-  open one.
-* **File mode:** files of the wanted types follow the folders, with their
-  type icons. Double-click or Return opens a folder and picks a file;
-  Choose stays dim until a file is selected ("Nothing to choose here" when
-  a folder has neither).
+  root. The hint reads "Click selects · double-click or → expands · Return
+  chooses".
+* **File mode:** files of the wanted types follow the subfolders in each
+  folder, with their type icons. A double-click picks a file; Return
+  expands or collapses a folder and picks a file. Choose stays dim until a
+  file is selected; an empty root shows "Nothing to choose here". The hint
+  reads "Double-click expands a folder or picks a file · ← collapses".
 * Cancel, Esc or a click outside closes it without a choice.
 * Used by Settings › Customization (spec 33): **Icon Pack › Choose
   Folder…** (folder mode) and **App Icon › Upload Background…** (file mode,
@@ -1837,7 +1862,14 @@ keys and look behind.
 
 * The listing: visible subfolders sorted, without files, hidden folders
   and packages; in file mode the wanted files after them; an unreadable
-  folder lists nothing.
+  folder lists nothing; the one-level-ahead check counts only what would
+  be listed.
+* The tree (`folder_picker/tree.rs`): the root for home, a volume and the
+  disk; revealing expands down to the folder and selects it, or the
+  nearest listed folder; triangles only for folders that list something;
+  "Reading…" and the empty root; collapsing moves the selection out;
+  arrows expand, collapse and move; Up starts higher with the old root
+  expanded; Choose in folder and file mode; each folder read once.
 
 ---
 

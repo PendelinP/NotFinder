@@ -1,16 +1,18 @@
 //! NotFinder's own folder picker (spec 40 F31), used instead of
 //! the macOS panels: places on the left (Favorites, Devices, Bookmarks,
-//! Recent folders), the subfolders of the current folder on the right.
-//! Click selects, double-click or → opens, ← or ⌘↑ goes up, Esc or Cancel
-//! closes.
+//! Recent folders), a folder tree on the right (`tree.rs`) that moves like
+//! the sidebar's Explorer tree (F01). A click selects; a click on the
+//! triangle, a double-click or → / ← expands and collapses; ⌘↑ or Up
+//! starts the tree one folder higher; Esc or Cancel closes.
 //!
-//! [`Pick::Folder`]: Return or Choose picks the selected folder (the
-//! current one when none is selected). [`Pick::File`]: files of the given
-//! types are listed after the folders; Return or a double-click opens a
-//! folder and picks a file, Choose needs a file selected.
+//! [`Pick::Folder`]: Return or Choose picks the selected folder (the root
+//! when none is selected). [`Pick::File`]: files of the given types are
+//! listed in their folders; a double-click picks a file, Return expands a
+//! folder or picks a file, Choose needs a file selected.
 
 mod folders;
 mod render;
+mod tree;
 
 use std::path::{Path, PathBuf};
 
@@ -22,7 +24,8 @@ use gpui::{
 use crate::settings::SettingsView;
 use crate::workspace::overlays::Placement;
 use crate::workspace::Workspace;
-use folders::{Item, Place};
+use folders::Place;
+use tree::Tree;
 
 /// What the picker picks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -40,14 +43,11 @@ const RECENT: usize = 5;
 pub struct FolderPicker {
     title: &'static str,
     pick: Pick,
-    current: PathBuf,
-    items: Vec<Item>,
-    selected: Option<usize>,
-    loading: bool,
-    /// Counts opens, so a slow read of a folder left meanwhile is dropped.
-    generation: usize,
-    /// The folder to select once listed (the one we came up from).
-    reselect: Option<String>,
+    home: PathBuf,
+    tree: Tree,
+    /// Bring the selection into view once its row is listed (after a
+    /// reveal, Up or a key).
+    scroll_pending: bool,
     sections: Vec<(&'static str, Vec<Place>)>,
     scroll: ScrollHandle,
     focus_handle: FocusHandle,
@@ -63,8 +63,8 @@ impl Focusable for FolderPicker {
 }
 
 impl FolderPicker {
-    /// A picker titled `title` opened at `start`; `on_choose` gets the
-    /// chosen folder or file.
+    /// A picker titled `title` showing `start` (a folder pick selects it, a
+    /// file pick opens it); `on_choose` gets the chosen folder or file.
     pub fn new(
         title: &'static str,
         pick: Pick,
@@ -72,59 +72,104 @@ impl FolderPicker {
         on_choose: impl FnOnce(PathBuf, &mut Window, &mut App) + 'static,
         cx: &mut Context<Self>,
     ) -> Self {
+        let home = nf_core::places::home_dir();
+        let start = if start.is_absolute() {
+            start
+        } else {
+            home.clone()
+        };
         let mut picker = FolderPicker {
             title,
             pick,
-            current: start.clone(),
-            items: Vec::new(),
-            selected: None,
-            loading: true,
-            generation: 0,
-            reselect: None,
+            tree: Tree::new(home.clone()),
+            home,
+            scroll_pending: false,
             sections: places(cx),
             scroll: ScrollHandle::new(),
             focus_handle: cx.focus_handle(),
             on_choose: Some(Box::new(on_choose)),
         };
-        picker.open(start, cx);
+        picker.reveal(start, matches!(pick, Pick::File(_)), cx);
         picker.add_devices(cx);
         picker
     }
 
-    /// Show the subfolders (and wanted files) of `folder`.
-    fn open(&mut self, folder: PathBuf, cx: &mut Context<Self>) {
-        self.current = folder.clone();
-        self.items.clear();
-        self.selected = None;
-        self.loading = true;
-        self.reselect = None;
-        self.generation += 1;
-        let generation = self.generation;
-        let extensions = match self.pick {
-            Pick::Folder => &[][..],
+    /// Show `target` in the tree, selected, and expanded with `open`.
+    fn reveal(&mut self, target: PathBuf, open: bool, cx: &mut Context<Self>) {
+        self.tree.reveal(target, open, &self.home);
+        self.scroll_pending = true;
+        self.changed(cx);
+    }
+
+    fn extensions(&self) -> &'static [&'static str] {
+        match self.pick {
+            Pick::Folder => &[],
             Pick::File(extensions) => extensions,
-        };
-        let read = cx.background_spawn(async move { folders::items(&folder, extensions) });
-        cx.spawn(async move |this, cx| {
-            let found = read.await;
-            this.update(cx, |this, cx| {
-                if this.generation == generation {
-                    this.show(found, cx);
-                }
-            })
-            .ok();
-        })
-        .detach();
+        }
+    }
+
+    /// After any change to the tree: settle a reveal, read what the rows
+    /// now need, scroll to the selection if asked.
+    fn changed(&mut self, cx: &mut Context<Self>) {
+        self.tree.settle();
+        self.read_wanted(cx);
+        if self.scroll_pending {
+            if let Some(ix) = self.tree.selected_index(&self.tree.rows()) {
+                self.scroll.scroll_to_item(ix);
+                self.scroll_pending = false;
+            }
+        }
         cx.notify();
     }
 
-    fn show(&mut self, items: Vec<Item>, cx: &mut Context<Self>) {
-        self.items = items;
-        self.loading = false;
-        let back_from = self.reselect.take();
-        match back_from.and_then(|name| self.items.iter().position(|i| i.name == name)) {
-            Some(ix) => self.select(ix, cx),
-            None => cx.notify(),
+    /// Read in the background what the tree asks for: the lists of
+    /// expanded folders first, then whether the other rows hold anything.
+    fn read_wanted(&mut self, cx: &mut Context<Self>) {
+        let (lists, peeks) = self.tree.take_wanted();
+        let extensions = self.extensions();
+        if !lists.is_empty() {
+            let read = cx.background_spawn(async move {
+                lists
+                    .into_iter()
+                    .map(|dir| {
+                        let items = folders::items(&dir, extensions);
+                        (dir, items)
+                    })
+                    .collect::<Vec<_>>()
+            });
+            cx.spawn(async move |this, cx| {
+                let read = read.await;
+                this.update(cx, |this, cx| {
+                    for (dir, items) in read {
+                        this.tree.set_list(dir, items);
+                    }
+                    this.changed(cx);
+                })
+                .ok();
+            })
+            .detach();
+        }
+        if !peeks.is_empty() {
+            let read = cx.background_spawn(async move {
+                peeks
+                    .into_iter()
+                    .map(|dir| {
+                        let has = folders::has_items(&dir, extensions);
+                        (dir, has)
+                    })
+                    .collect::<Vec<_>>()
+            });
+            cx.spawn(async move |this, cx| {
+                let read = read.await;
+                this.update(cx, |this, cx| {
+                    for (dir, has) in read {
+                        this.tree.set_peek(dir, has);
+                    }
+                    this.changed(cx);
+                })
+                .ok();
+            })
+            .detach();
         }
     }
 
@@ -154,73 +199,60 @@ impl FolderPicker {
         .detach();
     }
 
-    fn open_selected(&mut self, cx: &mut Context<Self>) {
-        if let Some(folder) = self.selected_item().filter(|i| i.is_dir) {
-            let folder = self.current.join(&folder.name);
-            self.open(folder, cx);
+    fn select(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        self.tree.selected = Some(path);
+        self.changed(cx);
+    }
+
+    fn toggle(&mut self, dir: &Path, cx: &mut Context<Self>) {
+        self.tree.toggle(dir);
+        self.changed(cx);
+    }
+
+    /// A key moved the selection or the tree: keep the selection in view.
+    fn moved(&mut self, cx: &mut Context<Self>) {
+        self.scroll_pending = true;
+        self.changed(cx);
+    }
+
+    fn go_up(&mut self, cx: &mut Context<Self>) {
+        if self.tree.up() {
+            self.moved(cx);
         }
     }
 
-    /// Return or a double-click: in file mode a folder is opened, a file
+    /// A double-click: a folder expands or collapses, a file is picked.
+    fn activate_row(
+        &mut self,
+        path: PathBuf,
+        is_dir: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if is_dir {
+            self.toggle(&path, cx);
+        } else {
+            self.tree.selected = Some(path);
+            self.choose(window, cx);
+        }
+    }
+
+    /// Return: in file mode a folder expands or collapses and a file is
     /// picked; in folder mode the folder is picked.
     fn activate(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let is_folder = self.selected_item().is_some_and(|i| i.is_dir);
-        match self.pick {
-            Pick::File(_) if is_folder => self.open_selected(cx),
+        let folder = self
+            .tree
+            .selected
+            .clone()
+            .filter(|path| !self.tree.is_file(path));
+        match (self.pick, folder) {
+            (Pick::File(_), Some(folder)) => self.toggle(&folder, cx),
             _ => self.choose(window, cx),
         }
     }
 
-    fn open_parent(&mut self, cx: &mut Context<Self>) {
-        if let Some(parent) = self.current.parent().map(Path::to_path_buf) {
-            let child = self
-                .current
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned());
-            self.open(parent, cx);
-            // Keep the folder we came from selected once listed.
-            self.reselect = child;
-        }
-    }
-
-    fn selected_item(&self) -> Option<&Item> {
-        self.items.get(self.selected?)
-    }
-
-    /// What Choose would pick, if anything.
-    fn choice(&self) -> Option<PathBuf> {
-        let selected = self.selected_item();
-        match self.pick {
-            Pick::Folder => Some(match selected {
-                Some(item) => self.current.join(&item.name),
-                None => self.current.clone(),
-            }),
-            Pick::File(_) => selected
-                .filter(|item| !item.is_dir)
-                .map(|item| self.current.join(&item.name)),
-        }
-    }
-
-    fn select(&mut self, ix: usize, cx: &mut Context<Self>) {
-        self.selected = Some(ix);
-        self.scroll.scroll_to_item(ix);
-        cx.notify();
-    }
-
-    fn step(&mut self, by: isize, cx: &mut Context<Self>) {
-        let Some(last) = self.items.len().checked_sub(1) else {
-            return;
-        };
-        let ix = match self.selected {
-            None if by > 0 => 0,
-            None => last,
-            Some(ix) => ix.saturating_add_signed(by).min(last),
-        };
-        self.select(ix, cx);
-    }
-
     fn choose(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(chosen) = self.choice() else {
+        let Some(chosen) = self.tree.choice(self.pick) else {
             return;
         };
         cx.emit(DismissEvent);
@@ -229,17 +261,35 @@ impl FolderPicker {
         }
     }
 
-    fn key_down(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+    /// Arrows and ⌘↑ / ⌘↓ (↩ and Esc come as text-field actions, see
+    /// `render.rs`).
+    fn key_down(&mut self, event: &KeyDownEvent, cx: &mut Context<Self>) {
         let keys = &event.keystroke;
         match keys.key.as_str() {
-            "up" if keys.modifiers.platform => self.open_parent(cx),
-            "down" if keys.modifiers.platform => self.open_selected(cx),
-            "up" => self.step(-1, cx),
-            "down" => self.step(1, cx),
-            "right" => self.open_selected(cx),
-            "left" => self.open_parent(cx),
-            "enter" => self.activate(window, cx),
-            "escape" => cx.emit(DismissEvent),
+            "up" if keys.modifiers.platform => self.go_up(cx),
+            "up" => {
+                self.tree.step(-1);
+                self.moved(cx);
+            }
+            "down" if keys.modifiers.platform => {
+                self.tree.right();
+                self.moved(cx);
+            }
+            "down" => {
+                self.tree.step(1);
+                self.moved(cx);
+            }
+            "right" => {
+                self.tree.right();
+                self.moved(cx);
+            }
+            "left" => {
+                if self.tree.left() {
+                    self.moved(cx);
+                } else {
+                    self.go_up(cx);
+                }
+            }
             _ => return,
         }
         cx.stop_propagation();
