@@ -22,6 +22,7 @@ pub fn record(cx: &mut App, record: Record) {
         .flat_map(touched)
         .collect();
     crate::disk_usage::store::note_changed(&changed, cx);
+    crate::duplicates::store::note_changed(&changed, cx);
     ops(cx).update(cx, |ops, _| ops.journal.record(record));
     // The search index refreshes sooner after file operations (spec 30 §1).
     crate::palette::index_service::note_file_operation(cx);
@@ -59,6 +60,7 @@ pub fn step(direction: Direction, cx: &mut App, refresh: impl FnOnce(&mut App) +
         move |(record, reversal), cx| {
             let touched: Vec<PathBuf> = record.steps.iter().flat_map(touched).collect();
             crate::disk_usage::store::note_changed(&touched, cx);
+            crate::duplicates::store::note_changed(&touched, cx);
             let (text, is_error) = message(direction, &record.label, &reversal);
             ops.update(cx, |ops, _| match direction {
                 Direction::Undo => ops.journal.push_redo(reversal.inverse),

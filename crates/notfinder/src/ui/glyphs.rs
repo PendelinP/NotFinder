@@ -30,6 +30,8 @@ pub enum Glyph {
     Clock,
     /// Disk Usage in the sidebar (spec 40 F28): a treemap.
     DiskUsage,
+    /// Find Duplicates in the palette (spec 40 F29): two documents.
+    Duplicates,
 }
 
 macro_rules! icon {
@@ -42,7 +44,7 @@ macro_rules! icon {
 }
 
 impl Glyph {
-    pub const ALL: [Glyph; 15] = [
+    pub const ALL: [Glyph; 16] = [
         Glyph::NewFolder,
         Glyph::Share,
         Glyph::Trash,
@@ -58,6 +60,7 @@ impl Glyph {
         Glyph::ArrowUp,
         Glyph::Clock,
         Glyph::DiskUsage,
+        Glyph::Duplicates,
     ];
 
     /// The asset path and the SVG source.
@@ -78,6 +81,7 @@ impl Glyph {
             Glyph::ArrowUp => icon!("arrow-up.svg"),
             Glyph::Clock => icon!("clock.svg"),
             Glyph::DiskUsage => icon!("disk-usage.svg"),
+            Glyph::Duplicates => icon!("duplicates.svg"),
         }
     }
 

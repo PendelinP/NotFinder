@@ -43,9 +43,14 @@ pub fn came_up_from(previous: Option<&TabLocation>, current: &TabLocation) -> Op
 }
 
 /// Whether swipes at `location` go Back and Forward instead of up and down:
-/// at the top of Disk Usage, where there is no folder to go up to.
+/// at the top of Disk Usage and in Duplicates, where there is no folder to
+/// go up to.
 pub fn swipes_through_history(location: &TabLocation) -> bool {
-    matches!(location, TabLocation::DiskUsage(_)) && location.parent().is_none()
+    match location {
+        TabLocation::DiskUsage(_) => location.parent().is_none(),
+        TabLocation::Duplicates(_) => true,
+        _ => false,
+    }
 }
 
 /// How many steps Back lead out of the Disk Usage scan shown at `top`, to
@@ -99,6 +104,7 @@ mod tests {
         assert!(!swipes_through_history(&inside));
         assert!(!swipes_through_history(&local("/")));
         assert!(!swipes_through_history(&local("/p")));
+        assert!(swipes_through_history(&TabLocation::duplicates("/p")));
     }
 
     #[test]

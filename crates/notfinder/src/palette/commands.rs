@@ -22,6 +22,17 @@ const COMMANDS: &[CommandSpec] = &[
         aliases: &["disk usage", "storage", "space", "large files", "treemap"],
         subtitle: "See what takes up the space in your home folder",
     },
+    CommandSpec {
+        command: Command::Duplicates,
+        aliases: &[
+            "find duplicates",
+            "duplicates",
+            "dupes",
+            "identical files",
+            "same files",
+        ],
+        subtitle: "Find files with the same contents in your home folder",
+    },
 ];
 
 fn matches(aliases: &[&str], query: &str) -> bool {
@@ -52,6 +63,25 @@ mod tests {
         }
         for query in ["", "x", "documents", "sett x"] {
             assert!(matching(query).is_empty(), "{query}");
+        }
+    }
+
+    #[test]
+    fn duplicates_aliases() {
+        for query in [
+            "dup",
+            "Duplicates",
+            "find dup",
+            "dupes",
+            "identical",
+            "duplicats",
+        ] {
+            let rows = matching(query);
+            assert!(
+                rows.iter()
+                    .any(|r| r.kind == super::super::rows::RowKind::Command(Command::Duplicates)),
+                "{query}"
+            );
         }
     }
 }

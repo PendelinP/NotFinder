@@ -140,10 +140,12 @@ impl Workspace {
         let location = tab.read(cx).location().clone();
         let listing = tab.read(cx).listing().cloned();
         let disk_usage = tab.read(cx).disk_usage().cloned();
+        let duplicates = tab.read(cx).duplicates().cloned();
         self.sidebar
             .update(cx, |s, cx| s.set_current(Some(location.clone()), cx));
         self.inspector.update(cx, |i, cx| {
             i.set_disk_usage(disk_usage, cx);
+            i.set_duplicates(duplicates, cx);
             i.set_listing(listing.clone(), cx);
         });
         self.status_bar
@@ -168,6 +170,10 @@ impl Workspace {
         out.push_str(&format!(" at {:?}", tab.location()));
         if let Some(view) = tab.disk_usage() {
             out.push_str(&format!(" selected={:?}", view.read(cx).selected_paths()));
+        }
+        if let Some(view) = tab.duplicates() {
+            let selected = view.read(cx).selected_paths();
+            out.push_str(&format!(" duplicates selected={}", selected.len()));
         }
         if let Some(listing) = tab.listing() {
             let l = listing.read(cx);

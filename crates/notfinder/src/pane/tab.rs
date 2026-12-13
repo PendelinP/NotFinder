@@ -14,6 +14,7 @@ use super::history::History;
 use super::location::TabLocation;
 use super::path_editor::PathEditor;
 use crate::disk_usage::{DiskUsageEvent, DiskUsageView};
+use crate::duplicates::{DuplicatesEvent, DuplicatesView};
 use crate::listing::{Listing, ListingEvent, LoadState};
 use crate::ui::MenuEntry;
 use nf_core::ListError;
@@ -44,7 +45,7 @@ pub enum TabEvent {
     FolderActions {
         position: Point<Pixels>,
     },
-    /// Show a menu the content built (the disk usage view). Taken once.
+    /// Show a menu the content built (disk usage, duplicates). Taken once.
     ShowMenu {
         entries: Rc<RefCell<Option<Vec<MenuEntry>>>>,
         position: Point<Pixels>,
@@ -160,6 +161,22 @@ impl Tab {
                     }),
                 },
             )),
+            TabContent::Duplicates(view) => Some(cx.subscribe(
+                view,
+                |_, _, event: &DuplicatesEvent, cx| match event {
+                    DuplicatesEvent::Navigate { location, reveal } => {
+                        let (location, reveal) = (location.clone(), reveal.clone());
+                        cx.defer_in_tab(move |tab, cx| tab.navigate(location, reveal, cx));
+                    }
+                    DuplicatesEvent::SelectionChanged => cx.emit(TabEvent::ContentChanged),
+                    DuplicatesEvent::ShowMenu { entries, position } => {
+                        cx.emit(TabEvent::ShowMenu {
+                            entries: entries.clone(),
+                            position: *position,
+                        })
+                    }
+                },
+            )),
             TabContent::View(_) => None,
         }
     }
@@ -183,11 +200,20 @@ impl Tab {
         }
     }
 
+    /// The duplicates view, when the tab shows one (spec 40 F29).
+    pub fn duplicates(&self) -> Option<&Entity<DuplicatesView>> {
+        match &self.content {
+            TabContent::Duplicates(view) => Some(view),
+            _ => None,
+        }
+    }
+
     /// The view to focus when the tab is shown.
     pub fn focus_handle(&self, cx: &gpui::App) -> Option<gpui::FocusHandle> {
         self.listing()
             .map(|l| l.focus_handle(cx))
             .or_else(|| self.disk_usage().map(|v| v.focus_handle(cx)))
+            .or_else(|| self.duplicates().map(|v| v.focus_handle(cx)))
             .or_else(|| crate::settings::tab_focus_handle(&self.location, cx))
     }
 
@@ -316,7 +342,10 @@ impl Tab {
             if location.local_path().is_some() {
                 return crate::remote::leave_for_mac(cx.weak_entity(), location, cx);
             }
-            if matches!(location, TabLocation::Recents | TabLocation::DiskUsage(_)) {
+            if matches!(
+                location,
+                TabLocation::Recents | TabLocation::DiskUsage(_) | TabLocation::Duplicates(_)
+            ) {
                 return crate::remote::leave_for(self, location, cx);
             }
         }
@@ -401,6 +430,7 @@ impl Tab {
         match &self.content {
             TabContent::Listing(listing) => listing.clone().into(),
             TabContent::DiskUsage(view) => view.clone().into(),
+            TabContent::Duplicates(view) => view.clone().into(),
             TabContent::View(view) => view.clone(),
         }
     }
@@ -422,13 +452,16 @@ impl DeferInTab for Context<'_, Tab> {
 }
 
 impl Tab {
-    /// Folders, search results, Recents and disk usage show the path bar
-    /// (folders and results with the toolbar) under the tab strip;
-    /// Settings doesn't.
+    /// Folders, search results, Recents, disk usage and duplicates show
+    /// the path bar (folders and results with the toolbar) under the tab
+    /// strip; Settings doesn't.
     pub fn shows_path_bar(&self) -> bool {
         self.location.is_folder()
             || self.location.is_results()
-            || matches!(self.location, TabLocation::DiskUsage(_))
+            || matches!(
+                self.location,
+                TabLocation::DiskUsage(_) | TabLocation::Duplicates(_)
+            )
     }
 }
 

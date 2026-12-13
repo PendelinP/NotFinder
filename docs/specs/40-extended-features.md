@@ -94,6 +94,7 @@ design work of [marcelkb](https://github.com/marcelkb).
 | F26 | About NotFinder panel with version and build ID | P2 | app menu, AppKit |
 | F27 | Recents: the files opened lately | P1 | sidebar, tabs, list view, Spotlight, keymap |
 | F28 | Disk Usage: what takes up the space | P1 | sidebar, tabs, nf-core scan, Trash, inspector, menus |
+| F29 | Find Duplicates | P1 | tabs, nf-core search, Trash, inspector, menus, palette |
 
 ### Combined sidebar order
 
@@ -1572,6 +1573,134 @@ in memory for the session. Nothing is written to disk.
   deepest tile.
 * Locations stay inside their scan; breadcrumb labels; the item menus; the
   list's columns for a width.
+
+---
+
+## F29 · Find Duplicates
+
+**Priority:** P1
+
+**Baseline.** Finder can't find duplicate files. The same photos, PDFs and
+installers pile up in Downloads, in exported folders and in old backups,
+and users install a separate duplicate finder (Gemini, dupeGuru) to find
+them and win the space back.
+
+### Behaviour
+
+* **Find Duplicates** in the right-click menu of a single folder (listing)
+  and of a volume (Devices) shows the duplicates below that folder in the
+  active tab. **Go › Duplicates** and the rebindable **Find Duplicates**
+  (`nav.duplicates`, unbound) do the same for the home folder; so does the
+  palette command "Find Duplicates" (aliases *duplicates*, *find
+  duplicates*, *dupes*, *identical files*, *same files*).
+* The tab reads **Duplicates: <folder>** ("Duplicates: Macintosh HD" for
+  `/`), the title strip "Duplicates: <path>". The path bar shows Back,
+  Forward and one segment, "Duplicates in “<folder>”"; Up does nothing
+  and it has no toolbar. Two-finger swipes go Back and Forward, as at the
+  top of Disk Usage.
+* Two files are duplicates when their contents are the same byte for
+  byte: same size, then the same SHA-256 of the whole file. Names and
+  dates don't matter. Only the data is compared (not extended attributes
+  or resource forks).
+* **Header**: what was found ("63 sets · 142 files · 4.3 GB could be
+  freed · searched 2 min ago in 8.1 s"; "No duplicates among 9,876 files
+  · …" when there are none, "No duplicates left · …" once the last extra
+  copies went to the Trash) or, while searching, how far the search is
+  ("Looking for files… 12,345 files", then "Comparing… 1.2 GB of 8.4 GB ·
+  12 sets found"); "N folders not readable" as in F28 (click: Full Disk
+  Access); "Changed since the search" when an undo put files back;
+  **Select Duplicates** (a menu, below); **Move to Trash** with the count
+  and size while files are selected ("Move 57 to Trash · 1.2 GB");
+  **Search Again** (**Stop** while searching).
+* **The list**: one block per set of identical files, the sets that free
+  the most space first (size × (copies − 1)). A set's header row names
+  it by the shortest of its copies' names ("photo.jpg" rather than "photo
+  (1).jpg") and says "3 copies · 12.4 MB each · 24.8 MB to free";
+  below it one row per copy with its icon, Name, Where (its folder,
+  relative to the searched one) and Date Modified. Narrow lists drop
+  Date Modified, then Where. Sets join the list while the search runs,
+  the largest files first. A thin thumb shows where the list is
+  scrolled.
+* **Selection** (files only): click selects one file, ⌘-click adds or
+  removes one, ⇧-click selects the range from the last click; ↑ / ↓ move
+  it, ⇧↑ / ⇧↓ extend it; Return opens the focused file; Esc clears the
+  selection. The inspector (spec 32) shows the focused file.
+* **Select Duplicates** keeps one copy in each set and selects all the
+  others, so one Move to Trash frees the space:
+  * **Keep the Oldest**: the earliest modified copy stays (the original).
+  * **Keep the Newest**: the latest modified copy stays.
+  * **Keep the Shortest Path**: the copy nearest the searched folder
+    stays (fewest folders deep, then the shortest name: "photo.jpg"
+    rather than "Backup/photo copy.jpg").
+  Ties go to the shortest path, then to the path that sorts first.
+* File commands act on the selection: **Move to Trash** (⌘⌫), Delete
+  Immediately, Reveal in Finder, Copy Path, Share, Show Context Menu.
+* Right-click on a copy: **Open**, **Quick Look**; **Keep This One**
+  (selects the other copies of its set and nothing else); **Show in
+  Enclosing Folder**, **Reveal in Finder**, **Get Info**, **Copy Path**;
+  **Move to Trash**. A right-click on a selected copy keeps the selection,
+  and the file commands act on all of it; on any other copy it selects
+  that copy alone first.
+* **Never every copy by accident** (P0): moving to the Trash (or deleting)
+  a selection that holds *every* copy of a set always asks first, even
+  with "Ask before moving to Trash" off: "Move every copy of “IMG_1.jpg”
+  to the Trash?" (or "of 2 files") — "No copy would be left outside the
+  Trash. Undo puts them back." Delete Immediately, which always asks,
+  adds "and no copy of 2 files would be left".
+* Files moved to the Trash or deleted leave the list at once, and a set
+  with only one copy left disappears; the header's totals follow. An
+  undone Trash only marks the search "Changed since the search".
+
+### Searching
+
+* One search per folder per session, shared by all tabs; the last four
+  finished searches are kept. Nothing is written to disk.
+* A parallel walk on its own threads (cores − 2, at least 2), reading each
+  folder with `getattrlistbulk` as in F28. Then files are compared size
+  group by size group, the largest first: first the SHA-256 of the first
+  16 KB, then of the whole file for those that still match. Files that
+  are alone in their size are never read. Reads bypass the file cache, so
+  a search doesn't push out what other apps keep there.
+* What is left out, so that nothing is offered for deletion that would
+  break an app, a library or a project:
+  * files under 1 KB, symlinks, and everything that isn't a plain file;
+  * hidden files and folders (dot names, `UF_HIDDEN`);
+  * packages (apps, Photos and Music libraries, bundles): neither they
+    nor their insides are compared;
+  * developer folders (`node_modules`, `.git`, `target`, `DerivedData`,
+    … as in F28);
+  * the home folder's `Library`, and at the disk's root `System`,
+    `Library`, `private`, `usr`, `bin`, `sbin`, `cores`, `opt` and
+    `Volumes`. Searching such a folder directly does compare it;
+  * cloud placeholders (files and folders whose data isn't on this Mac:
+    reading them would download them), mount points and other volumes.
+* Hard links to one file are one file (deleting a link frees nothing).
+  APFS clones share their data but can't be told apart, so they are
+  shown as duplicates; trashing one frees less than it says.
+* A file that changed or vanished since the walk, or can't be read, is
+  left out of the result.
+
+### Details & edge cases
+
+* Duplicates are not saved in the session.
+* Choosing it in a server or phone tab turns the tab into a Mac tab, as
+  Disk Usage does (spec 41).
+* A folder that can't be searched says why ("Couldn't search: …"); a
+  stopped search shows what it found so far and offers Search Again.
+* "No duplicates in “<folder>”." when the search found none.
+
+### Tests worth writing
+
+* The walk: sizes, hidden files, packages, developer folders, system
+  folders, small files and symlinks left out; hard links once; a missing
+  folder fails.
+* The comparison: same content found across folders; same size but
+  different content (at the start or only at the end) kept apart; a set
+  of three; an empty result.
+* Sets: wasted bytes, ordering, removals (a set with one copy left goes),
+  sets whose every copy is selected.
+* Select Duplicates: oldest, newest, shortest path, ties.
+* The list's rows for sets, its columns for a width; the item menu.
 
 ---
 

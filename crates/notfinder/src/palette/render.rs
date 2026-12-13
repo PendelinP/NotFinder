@@ -75,6 +75,16 @@ impl Palette {
                     ))
                     .into_any_element();
             }
+            (RowKind::Command(super::rows::Command::Duplicates), _) => {
+                let color = cx.theme().text_muted;
+                return slot
+                    .child(crate::ui::glyphs::glyph(
+                        crate::ui::glyphs::Glyph::Duplicates,
+                        14.,
+                        color,
+                    ))
+                    .into_any_element();
+            }
             (RowKind::Command(_), _) => crate::icons::folder_icon(cx),
             (RowKind::Folder | RowKind::File, Some(path)) => {
                 // Packages are File rows (rows.rs) but keep their own icon.

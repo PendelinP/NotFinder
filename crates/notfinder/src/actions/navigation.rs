@@ -26,6 +26,8 @@ actions!(
         GoRecents,
         /// What takes up the space in the home folder (spec 40 F28).
         GoDiskUsage,
+        /// The duplicate files in the home folder (spec 40 F29).
+        GoDuplicates,
         /// Re-list the current folder.
         Refresh,
     ]
@@ -59,6 +61,7 @@ pub fn key_actions() -> Vec<KeyAction> {
         KeyAction::new::<GoComputer>("nav.computer", "Go to Computer", C).mac(&["cmd-shift-c"]),
         KeyAction::new::<GoRecents>("nav.recents", "Go to Recents", C).mac(&["cmd-shift-f"]),
         KeyAction::new::<GoDiskUsage>("nav.disk_usage", "Go to Disk Usage", C),
+        KeyAction::new::<GoDuplicates>("nav.duplicates", "Find Duplicates", C),
         KeyAction::new::<Refresh>("nav.refresh", "Refresh", C)
             .mac(&["cmd-r"])
             .windows(&["f5"]),

@@ -132,8 +132,8 @@ pub fn group_header_entries(name: &str) -> Vec<MenuEntry> {
     ]
 }
 
-/// A volume: Open, Show Disk Usage (spec 40 F28), and Eject unless it
-/// is the startup disk.
+/// A volume: Open, Show Disk Usage (spec 40 F28), Find Duplicates (F29),
+/// and Eject unless it is the startup disk.
 pub fn volume_entries(name: &str, path: &Path) -> Vec<MenuEntry> {
     let mut entries = vec![
         MenuEntry::item(
@@ -145,6 +145,12 @@ pub fn volume_entries(name: &str, path: &Path) -> Vec<MenuEntry> {
         MenuEntry::item(
             "Show Disk Usage",
             crate::actions::disk_usage::ShowDiskUsage {
+                path: path.to_path_buf(),
+            },
+        ),
+        MenuEntry::item(
+            "Find Duplicates",
+            crate::actions::duplicates::FindDuplicates {
                 path: path.to_path_buf(),
             },
         ),
@@ -258,11 +264,11 @@ mod tests {
         );
         assert_eq!(
             labels(&volume_entries("USB", Path::new("/Volumes/USB"))),
-            vec!["Open", "Show Disk Usage", "—", "Eject"]
+            vec!["Open", "Show Disk Usage", "Find Duplicates", "—", "Eject"]
         );
         assert_eq!(
             labels(&volume_entries("Macintosh HD", Path::new("/"))),
-            vec!["Open", "Show Disk Usage"]
+            vec!["Open", "Show Disk Usage", "Find Duplicates"]
         );
         assert_eq!(
             labels(&disk_usage_entries()),

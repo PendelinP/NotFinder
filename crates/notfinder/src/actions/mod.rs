@@ -13,6 +13,7 @@ pub mod app;
 pub mod chrome;
 pub mod cloud;
 pub mod disk_usage;
+pub mod duplicates;
 pub mod file_ops;
 pub mod help;
 pub mod image_tools;

@@ -91,6 +91,13 @@ installer and the bloated `node_modules` stand out at a glance.
   right away. One `⌘Z` brings it back.
 * Right-click any folder or drive and choose **Show Disk Usage**. Nothing is
   indexed in the background: the scan runs when you ask and stays in memory.
+* **Find Duplicates** (right-click a folder, **Go › Duplicates**, or the
+  palette) lists the files whose contents are the same byte for byte, the
+  ones that free the most space first. **Select Duplicates** keeps one copy
+  of each (the oldest, the newest, or the one with the shortest path) and
+  one `⌘⌫` moves the rest to the Trash. Apps, libraries, `Library` and
+  developer folders are never touched, and NotFinder asks before the last
+  copy of anything would go.
 
 ## ✨ Features
 
@@ -124,6 +131,8 @@ installer and the bloated `node_modules` stand out at a glance.
   what each folder and file takes up, with a list of the largest files
   below it. Zoom in with a double-click, move the space hogs to the Trash
   right there. Your home folder scans in seconds.
+* **Find Duplicates**: identical files below any folder, set by set, with
+  one click to keep one copy of each and select the rest.
 
 **Work with files safely**
 * Copy, move, duplicate, rename, and batch rename, with full **undo / redo**.

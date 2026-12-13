@@ -199,7 +199,7 @@ fn summary(view: &DiskUsageView) -> SharedString {
 }
 
 /// "just now", "5 min ago", "2 h ago".
-pub(super) fn ago(age: Duration) -> String {
+pub(crate) fn ago(age: Duration) -> String {
     let secs = age.as_secs();
     match secs {
         0..=59 => "just now".to_string(),
@@ -209,7 +209,7 @@ pub(super) fn ago(age: Duration) -> String {
 }
 
 /// "0.4 s", "12 s".
-pub(super) fn seconds(took: Duration) -> String {
+pub(crate) fn seconds(took: Duration) -> String {
     let s = took.as_secs_f32();
     if s < 10.0 {
         format!("{s:.1} s")

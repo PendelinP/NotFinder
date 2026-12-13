@@ -16,8 +16,8 @@
 //! * `colors.rs`: the category colours.
 
 mod colors;
-mod header;
-mod list;
+pub(crate) mod header;
+pub(crate) mod list;
 mod map;
 pub mod menu;
 pub mod store;

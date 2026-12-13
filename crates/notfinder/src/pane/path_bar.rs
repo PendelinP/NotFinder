@@ -203,6 +203,11 @@ fn segments(location: &TabLocation, boot_name: &str) -> Vec<(SharedString, TabLo
         let label = format!("Search results for “{}”", query.text);
         return vec![(label.into(), location.clone())];
     }
+    // Duplicates name the searched folder (spec 40 F29).
+    if let TabLocation::Duplicates(root) = location {
+        let name = super::location::folder_name(root, boot_name);
+        return vec![(format!("Duplicates in “{name}”").into(), location.clone())];
+    }
     let mut out = Vec::new();
     let mut current = Some(location.clone());
     while let Some(loc) = current {
@@ -257,5 +262,12 @@ mod tests {
             .collect();
         assert_eq!(labels, vec!["me", "Library"]);
         assert_eq!(current_index(&usage), 1);
+        let dups = TabLocation::duplicates("/");
+        let labels: Vec<_> = segments(&dups, "HD")
+            .into_iter()
+            .map(|(l, _)| l.to_string())
+            .collect();
+        assert_eq!(labels, vec!["Duplicates in “HD”"]);
+        assert_eq!(current_index(&dups), 0);
     }
 }

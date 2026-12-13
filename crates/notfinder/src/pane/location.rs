@@ -24,6 +24,8 @@ pub enum TabLocation {
     Settings,
     /// What takes up the space below a folder (spec 40 F28).
     DiskUsage(UsagePlace),
+    /// The duplicate files below a folder (spec 40 F29).
+    Duplicates(PathBuf),
 }
 
 /// A folder in the disk usage view: the scan of `root`, zoomed into `path`
@@ -78,6 +80,11 @@ impl TabLocation {
         TabLocation::DiskUsage(UsagePlace::of(root))
     }
 
+    /// The duplicates below `root` (spec 40 F29).
+    pub fn duplicates(root: impl Into<PathBuf>) -> Self {
+        TabLocation::Duplicates(root.into())
+    }
+
     pub fn local_path(&self) -> Option<&Path> {
         match self {
             TabLocation::Local(path) => Some(path),
@@ -118,6 +125,9 @@ impl TabLocation {
             TabLocation::Settings => "⚙ Settings".to_string(),
             TabLocation::DiskUsage(place) => {
                 format!("Disk Usage: {}", place.name(boot_volume_name))
+            }
+            TabLocation::Duplicates(root) => {
+                format!("Duplicates: {}", folder_name(root, boot_volume_name))
             }
         }
     }
@@ -189,6 +199,7 @@ impl PartialEq for TabLocation {
             (TabLocation::Recents, TabLocation::Recents) => true,
             (TabLocation::Settings, TabLocation::Settings) => true,
             (TabLocation::DiskUsage(a), TabLocation::DiskUsage(b)) => a == b,
+            (TabLocation::Duplicates(a), TabLocation::Duplicates(b)) => a == b,
             _ => false,
         }
     }
@@ -212,7 +223,17 @@ impl fmt::Debug for TabLocation {
                     place.root.display()
                 )
             }
+            TabLocation::Duplicates(root) => write!(f, "Duplicates({})", root.display()),
         }
+    }
+}
+
+/// A folder's name as tabs show it: "Macintosh HD" for `/`.
+pub fn folder_name(path: &Path, boot_volume_name: &str) -> String {
+    if path == Path::new("/") {
+        boot_volume_name.to_string()
+    } else {
+        nf_core::entry::display_name(path)
     }
 }
 
@@ -258,6 +279,19 @@ mod tests {
         assert!(!lib.is_folder() && !lib.is_results() && !lib.has_mac_items());
         assert_eq!(lib.local_path(), None);
         assert_ne!(lib, TabLocation::local("/Users/me/Library"));
+    }
+
+    #[test]
+    fn duplicates_is_a_tab_of_its_own() {
+        let dups = TabLocation::duplicates("/Users/me/Pictures");
+        assert_eq!(dups.title("HD"), "Duplicates: Pictures");
+        assert_eq!(TabLocation::duplicates("/").title("HD"), "Duplicates: HD");
+        assert_eq!(dups.parent(), None);
+        assert_eq!(dups.child("x"), None);
+        assert!(!dups.is_folder() && !dups.is_results() && !dups.has_mac_items());
+        assert_eq!(dups.local_path(), None);
+        assert_ne!(dups, TabLocation::local("/Users/me/Pictures"));
+        assert_eq!(dups, TabLocation::duplicates("/Users/me/Pictures"));
     }
 
     #[test]

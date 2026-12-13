@@ -93,6 +93,7 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
                 .active_listing(cx)
                 .and_then(|l| l.read(cx).context_focus());
             let disk_usage = ws.active_tab(cx).read(cx).disk_usage().cloned();
+            let duplicates = ws.active_tab(cx).read(cx).duplicates().cloned();
             let size = window.viewport_size();
             let at = window.mouse_position();
             let inside = at.x > gpui::px(0.)
@@ -104,9 +105,10 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
             } else {
                 gpui::point(gpui::px(260.), gpui::px(160.))
             };
-            match disk_usage {
-                Some(view) => view.update(cx, |v, cx| v.show_selection_menu(at, cx)),
-                None => ws.show_file_menu(&pane, at, item, window, cx),
+            match (disk_usage, duplicates) {
+                (Some(view), _) => view.update(cx, |v, cx| v.show_selection_menu(at, cx)),
+                (None, Some(view)) => view.update(cx, |v, cx| v.show_selection_menu(at, cx)),
+                (None, None) => ws.show_file_menu(&pane, at, item, window, cx),
             }
         }))
         .on_action(cx.listener(|ws, action: &FileCommand, window, cx| {
@@ -198,6 +200,9 @@ impl Workspace {
         if let Some(view) = self.active_tab(cx).read(cx).disk_usage() {
             return view.read(cx).selected_paths();
         }
+        if let Some(view) = self.active_tab(cx).read(cx).duplicates() {
+            return view.read(cx).selected_paths();
+        }
         let Some(listing) = self.active_listing(cx) else {
             return Vec::new();
         };
@@ -217,10 +222,27 @@ impl Workspace {
         paths
     }
 
+    /// How many duplicate sets of the active duplicates tab `targets` would
+    /// leave without a copy, and the set's name when it is one (spec 40
+    /// F29). `(0, None)` in any other tab.
+    fn whole_duplicate_sets(&self, targets: &[PathBuf], cx: &App) -> (usize, Option<String>) {
+        match self.active_tab(cx).read(cx).duplicates() {
+            Some(view) => view.read(cx).whole_sets(targets),
+            None => (0, None),
+        }
+    }
+
     /// The focused item of the active pane (single-item keyboard actions).
     pub(super) fn focused_target(&self, cx: &App) -> Option<PathBuf> {
         if let Some(view) = self.active_tab(cx).read(cx).disk_usage() {
             return view.read(cx).selected_paths().into_iter().next();
+        }
+        if let Some(view) = self.active_tab(cx).read(cx).duplicates() {
+            let view = view.read(cx);
+            return view
+                .selected_entry()
+                .map(|e| e.path)
+                .or_else(|| view.selected_paths().into_iter().next());
         }
         let listing = self.active_listing(cx)?;
         let listing = listing.read(cx);
@@ -440,7 +462,8 @@ impl Workspace {
     }
 
     /// Move to Trash, after a confirmation when "Ask before moving to
-    /// Trash" is on (00-decisions #3).
+    /// Trash" is on (00-decisions #3), or always when it would leave no
+    /// copy of a duplicate set (spec 40 F29).
     fn request_trash(
         &mut self,
         targets: Vec<PathBuf>,
@@ -450,14 +473,26 @@ impl Workspace {
         if targets.is_empty() {
             return;
         }
-        if !crate::prefs::prefs(cx).explorer.confirm_trash {
+        let (whole, name) = self.whole_duplicate_sets(&targets, cx);
+        if whole == 0 && !crate::prefs::prefs(cx).explorer.confirm_trash {
             return self.move_to_trash(targets, cx);
         }
+        let (question, hint) = if whole > 0 {
+            (
+                crate::duplicates::rows::whole_sets_question(whole, name.as_deref()),
+                crate::duplicates::rows::WHOLE_SETS_HINT.to_string(),
+            )
+        } else {
+            (
+                trash_question(&targets),
+                trash_hint(targets.len()).to_string(),
+            )
+        };
         let ws = cx.entity().downgrade();
         let dialog = cx.new(|cx| {
             ConfirmDialog::new(
-                trash_question(&targets),
-                trash_hint(targets.len()),
+                question,
+                hint,
                 "Move to Trash",
                 true,
                 move |_, cx| {
@@ -520,6 +555,7 @@ impl Workspace {
                     })
                     .collect();
                 crate::disk_usage::store::note_removed(&trashed, cx);
+                crate::duplicates::store::note_removed(&trashed, cx);
                 history::record(cx, record);
                 if !names.is_empty() {
                     crate::notices::show(cx, messages::trash_notice(&names));
@@ -559,11 +595,18 @@ impl Workspace {
             ),
             _ => format!("Delete {} immediately?", items(targets.len())),
         };
+        let message = match self.whole_duplicate_sets(&targets, cx) {
+            (0, _) => "This can't be undone. The items won't go to the Trash.".to_string(),
+            (whole, _) => format!(
+                "This can't be undone, and no copy of {} would be left.",
+                nf_core::format::format_count(whole, "file", "files")
+            ),
+        };
         let ws = cx.entity().downgrade();
         let dialog = cx.new(|cx| {
             ConfirmDialog::new(
                 title,
-                "This can't be undone. The items won't go to the Trash.",
+                message,
                 "Delete",
                 true,
                 move |_, cx| {
@@ -593,6 +636,7 @@ impl Workspace {
             },
             move |(deleted, errors), cx| {
                 crate::disk_usage::store::note_removed(&deleted, cx);
+                crate::duplicates::store::note_removed(&deleted, cx);
                 if let Some(first) = errors.first() {
                     crate::notices::show_error(
                         cx,

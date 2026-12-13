@@ -294,8 +294,8 @@ pub(super) fn render(
 }
 
 /// A thin thumb showing where the list is scrolled (drawn over the rows),
-/// as in Settings.
-fn scrollbar(scroll: &ScrollHandle, theme: &Colors) -> Option<AnyElement> {
+/// as in Settings. The duplicates list uses it too.
+pub(crate) fn scrollbar(scroll: &ScrollHandle, theme: &Colors) -> Option<AnyElement> {
     let viewport = scroll.bounds().size.height;
     let max = scroll.max_offset().height;
     if max <= px(1.) || viewport <= px(0.) {

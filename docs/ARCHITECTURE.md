@@ -35,7 +35,7 @@ crates/
   notfinder/               the app binary: GPUI views, actions, keymap, settings
   nf-core/                 files & folders: listing, entries, sorting, naming,
                            file operations + undo journal, sizes, disk usage scans
-                           and treemap layout, volumes, vfs trait
+                           and treemap layout, duplicate search, volumes, vfs trait
   nf-search/               file index, fuzzy matching, query operators, frecency
   nf-theme/                theme model (plain RGBA), presets, persistence
   nf-macos/                safe wrappers for AppKit/Foundation/LaunchServices/
@@ -131,6 +131,9 @@ search/                    saved searches (F14), the search area's menu entries
 disk_usage/                the Disk Usage tab (F28): the session's scans (store.rs),
   mod.rs  view.rs  …         the view, the treemap canvas (map.rs), header, list,
                              item menu, category colours
+duplicates/                the Duplicates tab (F29): the session's searches
+  mod.rs  view.rs  …         (store.rs), the view and its selection, header, the
+                             virtualized list of sets (list.rs, rows.rs), menus
 sidebar/                   one file per section behind the SidebarSection trait;
   mod.rs  item.rs  …         tree/ (F01), store/ (bookmarks, groups, recents),
                              width.rs (F02), eject, menus
@@ -169,7 +172,7 @@ area's own file plus at most one registration line elsewhere.
 | A view mode | The variants exist in `listing/view_mode.rs`; write `listing/<mode>_view.rs` with `render(listing, window, cx)` and switch its arm in `view_mode::render`. |
 | A list column | `listing/columns.rs`: a `Column` variant, its match arms, and `LIST_COLUMNS`. |
 | A sort key | `nf_core::sort::SortKey` plus its arm in `compare_key`. |
-| A kind of tab location | `pane/location.rs` (`Local`, `Remote`, `SearchResults`, `Recents`, `Settings` and `DiskUsage` exist) and its arm in `pane/content.rs`. Remote folders already list through `nf_core::vfs::Vfs`; a list of Mac files from many folders (results, Recents) answers `is_results()` and gets its reader in `listing/load.rs`. |
+| A kind of tab location | `pane/location.rs` (`Local`, `Remote`, `SearchResults`, `Recents`, `Settings`, `DiskUsage` and `Duplicates` exist) and its arm in `pane/content.rs`. Remote folders already list through `nf_core::vfs::Vfs`; a list of Mac files from many folders (results, Recents) answers `is_results()` and gets its reader in `listing/load.rs`. |
 | An overlay (dialog, palette, menu) | Any `ManagedView` entity: `workspace.show_overlay(entity, Placement::…, window, cx)`; emit `DismissEvent` to close it. Native views drawn over the window check `overlays::overlay_open_in(window, cx)` and hide meanwhile (the media player does). |
 | A context menu | Listings emit `ListingEvent::ContextMenu { position, item }`, which arrives as `PaneEvent::ContextMenu` in `Workspace::on_pane_event`; `workspace/file_ops_menu.rs` builds the file menus (other areas add entries through `MenuExtras`). Any other menu: build `Vec<ui::MenuEntry>` and call `workspace.show_menu(entries, position, window, cx)`. |
 | A toolbar or button icon | A 16 × 16 stroke SVG in `crates/notfinder/icons/` plus a `ui::glyphs::Glyph` variant; draw it with `ui::glyphs::glyph(Glyph::…, size, color)`. Don't use emoji or font symbols for UI icons. |
@@ -180,6 +183,7 @@ area's own file plus at most one registration line elsewhere.
 | Menu contents | Build a `Vec<ui::MenuEntry>` (see `ui/menu_model.rs`) in your own module; the shared menu widget (`ui/menu.rs`, opened with `Workspace::show_menu`) renders it with one level of flyouts and keyboard navigation, shows each action's current shortcut (or the item's `hint`), and dispatches the chosen action to the element that had focus. |
 | Folder totals | `nf_core::dir_size::dir_size(path, DEFAULT_WALK_CAP, &cancel)` (blocking, capped). |
 | Everything below a folder, by size | `nf_core::disk_usage::Scan::start(path)` (its own threads; read `scan.tree()`); in the app, `disk_usage::store::scan_for(path, cx)` shares scans between tabs. |
+| Files with the same contents below a folder | `nf_core::duplicates::Search::start(path)` (its own threads; read `search.sets()`); in the app, `duplicates::store::search_for(path, cx)` shares searches between tabs. Report deleted paths with `duplicates::store::note_removed`. |
 | Free space, local vs. network, drive roots | `nf_core::space::{space_info, is_volume_root}` (blocking statfs). |
 | Work on the disk or a timer | `cx.background_executor().spawn(…)` plus `cx.spawn(async move \|this, cx\| …)`; never block in `render` or a handler. |
 

@@ -19,6 +19,7 @@ use nf_core::vfs::Vfs;
 use nf_core::Entry;
 
 use crate::disk_usage::{DiskUsageEvent, DiskUsageView};
+use crate::duplicates::{DuplicatesEvent, DuplicatesView};
 use crate::listing::{Listing, ListingEvent, ViewMode};
 use crate::pane::TabLocation;
 use crate::preview::info::InfoPanel;
@@ -55,6 +56,9 @@ pub struct Inspector {
     /// The disk usage view, when the active tab shows one (spec 40 F28).
     disk_usage: Option<Entity<DiskUsageView>>,
     _disk_usage_events: Option<Subscription>,
+    /// The duplicates view, when the active tab shows one (spec 40 F29).
+    duplicates: Option<Entity<DuplicatesView>>,
+    _duplicates_events: Option<Subscription>,
     _globals: [Subscription; 2],
     subject: Option<Subject>,
     /// Whether the inspector is currently the workspace's right panel.
@@ -97,6 +101,8 @@ impl Inspector {
             _listing_events: None,
             disk_usage: None,
             _disk_usage_events: None,
+            duplicates: None,
+            _duplicates_events: None,
             _globals: [prefs, theme],
             subject: None,
             shown: false,
@@ -156,6 +162,22 @@ impl Inspector {
         self.refresh(cx);
     }
 
+    /// Follow the focused copy of a duplicates view instead of a listing.
+    pub fn set_duplicates(&mut self, view: Option<Entity<DuplicatesView>>, cx: &mut Context<Self>) {
+        if self.duplicates == view {
+            return;
+        }
+        self._duplicates_events = view.as_ref().map(|view| {
+            cx.subscribe(view, |this, _, event: &DuplicatesEvent, cx| {
+                if matches!(event, DuplicatesEvent::SelectionChanged) {
+                    this.refresh(cx);
+                }
+            })
+        });
+        self.duplicates = view;
+        self.refresh(cx);
+    }
+
     /// Recompute the subject and what is visible.
     fn refresh(&mut self, cx: &mut Context<Self>) {
         let prefs = crate::prefs::prefs(cx).inspector.clone();
@@ -173,16 +195,18 @@ impl Inspector {
                 });
                 (subject, listing.view_mode())
             }
-            None => match &self.disk_usage {
-                Some(view) => {
-                    let subject = view.read(cx).selected_entry().map(|entry| Subject {
-                        entry,
-                        remote: None,
-                    });
-                    (subject, ViewMode::List)
-                }
-                None => (None, ViewMode::List),
-            },
+            None => {
+                let entry = match (&self.disk_usage, &self.duplicates) {
+                    (Some(view), _) => view.read(cx).selected_entry(),
+                    (None, Some(view)) => view.read(cx).selected_entry(),
+                    (None, None) => None,
+                };
+                let subject = entry.map(|entry| Subject {
+                    entry,
+                    remote: None,
+                });
+                (subject, ViewMode::List)
+            }
         };
         let local = subject.as_ref().is_some_and(|s| s.remote.is_none());
         let parts = visible_parts(&prefs, subject.is_some(), view_mode, local);

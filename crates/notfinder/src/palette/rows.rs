@@ -12,6 +12,8 @@ pub enum Command {
     Settings,
     /// "Disk Usage": the home folder's disk usage (spec 40 F28).
     DiskUsage,
+    /// "Find Duplicates": the home folder's duplicates (spec 40 F29).
+    Duplicates,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -92,6 +94,7 @@ impl Row {
             Command::CopyCurrentDirectory => "Copy current directory",
             Command::Settings => "Settings",
             Command::DiskUsage => "Disk Usage",
+            Command::Duplicates => "Find Duplicates",
         };
         Row {
             kind: RowKind::Command(command),

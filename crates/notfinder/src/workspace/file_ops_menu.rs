@@ -156,6 +156,12 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
                 path: facts.targets[0].clone(),
             },
         ));
+        out.push(MenuEntry::item(
+            "Find Duplicates",
+            crate::actions::duplicates::FindDuplicates {
+                path: facts.targets[0].clone(),
+            },
+        ));
     }
     out.extend(extras.scripts);
     out.push(MenuEntry::Separator);

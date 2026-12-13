@@ -179,6 +179,14 @@ fn register_navigation(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
                 ws.go_to(TabLocation::disk_usage(action.path.clone()), w, cx)
             },
         ))
+        .on_action(cx.listener(|ws, _: &nav::GoDuplicates, w, cx| {
+            ws.go_to(TabLocation::duplicates(nf_core::places::home_dir()), w, cx)
+        }))
+        .on_action(cx.listener(
+            |ws, action: &crate::actions::duplicates::FindDuplicates, w, cx| {
+                ws.go_to(TabLocation::duplicates(action.path.clone()), w, cx)
+            },
+        ))
         .on_action(
             cx.listener(|ws, _: &nav::GoToFolder, window, cx| ws.show_go_to_folder(window, cx)),
         )

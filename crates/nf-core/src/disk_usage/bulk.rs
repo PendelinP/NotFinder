@@ -39,6 +39,8 @@ pub struct BulkEntry {
     pub kind: ObjKind,
     /// Bytes allocated on disk (all forks); 0 for folders.
     pub allocated: u64,
+    /// The length of a file's data (what `ls -l` shows); 0 for folders.
+    pub length: u64,
     /// Modification time, seconds since 1970.
     pub modified: i64,
     /// Last access (what Get Info calls "Last opened"), seconds since 1970.
@@ -98,7 +100,9 @@ pub fn read_dir(path: &Path, out: &mut Vec<BulkEntry>) -> io::Result<()> {
             | libc::ATTR_CMN_FILEID,
         volattr: 0,
         dirattr: libc::ATTR_DIR_MOUNTSTATUS,
-        fileattr: libc::ATTR_FILE_LINKCOUNT | libc::ATTR_FILE_ALLOCSIZE,
+        fileattr: libc::ATTR_FILE_LINKCOUNT
+            | libc::ATTR_FILE_ALLOCSIZE
+            | libc::ATTR_FILE_DATALENGTH,
         forkattr: 0,
     };
     BUFFER.with(|buffer| {
@@ -188,6 +192,7 @@ fn parse_record(record: &[u8]) -> io::Result<Option<BulkEntry>> {
         name,
         kind: ObjKind::Other,
         allocated: 0,
+        length: 0,
         modified: 0,
         accessed: 0,
         flags: 0,
@@ -236,6 +241,10 @@ fn parse_record(record: &[u8]) -> io::Result<Option<BulkEntry>> {
     }
     if file_attrs & libc::ATTR_FILE_ALLOCSIZE != 0 {
         entry.allocated = read_u64(record, at)?;
+        at += 8;
+    }
+    if file_attrs & libc::ATTR_FILE_DATALENGTH != 0 {
+        entry.length = read_u64(record, at)?;
     }
     if entry.name.is_empty() {
         return Ok(None);
@@ -272,6 +281,7 @@ mod tests {
         assert_eq!(big.kind, ObjKind::File);
         let meta = fs::metadata(root.join("big.bin")).unwrap();
         assert_eq!(big.allocated, meta.blocks() * 512);
+        assert_eq!(big.length, 100_000);
         assert!(big.allocated >= 100_000);
         assert_eq!(big.link_count, 2);
         assert_eq!(big.file_id, meta.ino());
@@ -283,6 +293,7 @@ mod tests {
         assert_eq!(out[2].kind, ObjKind::Dir);
         assert!(!out[2].is_mount);
         assert_eq!(out[4].kind, ObjKind::File);
+        assert_eq!(out[4].length, 2);
     }
 
     #[test]
