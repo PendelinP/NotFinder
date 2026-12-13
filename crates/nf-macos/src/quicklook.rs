@@ -14,7 +14,9 @@ use std::path::PathBuf;
 
 use objc2::rc::{Retained, Weak};
 use objc2::runtime::{AnyObject, NSObjectProtocol, ProtocolObject};
-use objc2::{define_class, msg_send, ClassType, DefinedClass, MainThreadMarker, MainThreadOnly};
+use objc2::{
+    define_class, msg_send, sel, ClassType, DefinedClass, MainThreadMarker, MainThreadOnly,
+};
 use objc2_app_kit::{NSEvent, NSEventType, NSResponder, NSView, NSWindow, NSWindowDelegate};
 use objc2_foundation::{NSInteger, NSString, NSURL};
 use objc2_quick_look_ui::{
@@ -25,6 +27,8 @@ use objc2_quick_look_ui::{
 struct State {
     items: Vec<Retained<NSURL>>,
     controller: Option<Retained<Controller>>,
+    /// [`show`] asked for the panel and it hasn't opened yet.
+    open_pending: bool,
 }
 
 thread_local! {
@@ -62,6 +66,12 @@ define_class!(
                     panel.reloadData();
                 }
             }
+        }
+
+        /// The second half of [`show`], from the run loop.
+        #[unsafe(method(openPanel:))]
+        fn open_panel(&self, _sender: Option<&AnyObject>) {
+            self.open();
         }
 
         #[unsafe(method(endPreviewPanelControl:))]
@@ -142,6 +152,32 @@ impl Controller {
         }
     }
 
+    /// Open the panel on the current items, unless [`close`] came first.
+    fn open(&self) {
+        let pending = STATE.with(|s| std::mem::take(&mut s.borrow_mut().open_pending));
+        if !pending {
+            return;
+        }
+        // SAFETY: plain AppKit calls on the main thread.
+        unsafe {
+            let Some(panel) = QLPreviewPanel::sharedPreviewPanel(self.mtm()) else {
+                return;
+            };
+            panel.updateController();
+            if panel.currentController().is_none() {
+                // The app window isn't key (the app is inactive): serve
+                // the panel directly instead of through the responder
+                // chain.
+                panel.setDataSource(Some(ProtocolObject::from_ref(self)));
+                let delegate: &AnyObject = self.as_ref();
+                panel.setDelegate(Some(delegate));
+            }
+            panel.reloadData();
+            panel.setCurrentPreviewItemIndex(0);
+            panel.makeKeyAndOrderFront(None);
+        }
+    }
+
     fn new(mtm: MainThreadMarker) -> Retained<Self> {
         let this = Self::alloc(mtm).set_ivars(ControllerIvars {
             window: RefCell::new(Weak::default()),
@@ -181,6 +217,15 @@ fn attach(controller: &Controller, window: &NSWindow) {
 /// `ns_view` (a pointer to the app window's content NSView). An empty list
 /// closes the panel.
 ///
+/// The panel opens right after the caller returns to the run loop, not
+/// during this call: opening loads the first preview in a nested run loop,
+/// which runs the app's other main-thread work (timers, queued tasks,
+/// events) meanwhile, so whatever the caller holds would still be held.
+/// (From an action handler, a timer then found the UI state borrowed and
+/// the app aborted.) It opens from the run loop and not from the main
+/// dispatch queue because the panel needs that queue while loading: from a
+/// block on it, the panel waits out its timeout.
+///
 /// # Safety
 ///
 /// `ns_view` must point to a live NSView. Call on the main thread.
@@ -202,29 +247,22 @@ pub unsafe fn show(ns_view: *mut c_void, paths: &[PathBuf]) {
     let controller = STATE.with(|s| {
         let mut state = s.borrow_mut();
         state.items = urls(paths);
+        state.open_pending = true;
         state
             .controller
             .get_or_insert_with(|| Controller::new(mtm))
             .clone()
     });
     attach(&controller, &window);
-    // SAFETY: plain AppKit calls on the main thread.
+    // SAFETY: NSObject's perform method, with `openPanel:`'s one object
+    // argument; the controller is kept alive in STATE.
     unsafe {
-        let panel = QLPreviewPanel::sharedPreviewPanel(mtm);
-        if let Some(panel) = panel {
-            panel.updateController();
-            if panel.currentController().is_none() {
-                // The app window isn't key (the app is inactive): serve
-                // the panel directly instead of through the responder
-                // chain.
-                panel.setDataSource(Some(ProtocolObject::from_ref(&*controller)));
-                let delegate: &AnyObject = controller.as_ref();
-                panel.setDelegate(Some(delegate));
-            }
-            panel.reloadData();
-            panel.setCurrentPreviewItemIndex(0);
-            panel.makeKeyAndOrderFront(None);
-        }
+        let _: () = msg_send![
+            &*controller,
+            performSelectorOnMainThread: sel!(openPanel:),
+            withObject: None::<&AnyObject>,
+            waitUntilDone: false
+        ];
     }
 }
 
@@ -275,8 +313,9 @@ pub fn is_visible() -> bool {
     }
 }
 
-/// Close the panel if it is open.
+/// Close the panel if it is open (or about to open).
 pub fn close() {
+    STATE.with(|s| s.borrow_mut().open_pending = false);
     if !is_visible() {
         return;
     }
