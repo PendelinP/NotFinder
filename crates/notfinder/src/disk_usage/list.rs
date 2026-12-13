@@ -5,14 +5,14 @@
 //! then Where. A divider above it sets its height.
 
 use gpui::{
-    canvas, div, img, prelude::*, px, Context, CursorStyle, IntoElement, MouseButton,
-    MouseDownEvent, SharedString, Window,
+    canvas, div, img, prelude::*, px, AnyElement, Context, CursorStyle, IntoElement, MouseButton,
+    MouseDownEvent, ScrollHandle, SharedString, Window,
 };
 use nf_core::format::{format_date, format_size};
 
 use super::colors;
 use super::view::{DiskUsageView, EmptyDragView, ListMode, SplitDrag};
-use crate::theme::ActiveTheme;
+use crate::theme::{ActiveTheme, Colors};
 
 const SIZE_W: f32 = 84.0;
 const DATE_W: f32 = 140.0;
@@ -264,27 +264,58 @@ pub(super) fn render(
         .child(columns)
         .child(
             div()
-                .id("disk-usage-rows")
+                .relative()
                 .flex_1()
                 .min_h_0()
-                .overflow_y_scroll()
-                .track_scroll(&view.list_scroll)
-                .children(rows)
-                .when(empty, |d| {
-                    d.child(
-                        div()
-                            .px(px(10.))
-                            .py(px(8.))
-                            .text_size(px(12.))
-                            .text_color(theme.text_dim)
-                            .child(if view.scan.is_running() {
-                                "The list fills in when the scan is done."
-                            } else {
-                                "Nothing here."
-                            }),
-                    )
-                }),
+                .child(
+                    div()
+                        .id("disk-usage-rows")
+                        .size_full()
+                        .overflow_y_scroll()
+                        .track_scroll(&view.list_scroll)
+                        .children(rows)
+                        .when(empty, |d| {
+                            d.child(
+                                div()
+                                    .px(px(10.))
+                                    .py(px(8.))
+                                    .text_size(px(12.))
+                                    .text_color(theme.text_dim)
+                                    .child(if view.scan.is_running() {
+                                        "The list fills in when the scan is done."
+                                    } else {
+                                        "Nothing here."
+                                    }),
+                            )
+                        }),
+                )
+                .children(scrollbar(&view.list_scroll, &theme)),
         )
+}
+
+/// A thin thumb showing where the list is scrolled (drawn over the rows),
+/// as in Settings.
+fn scrollbar(scroll: &ScrollHandle, theme: &Colors) -> Option<AnyElement> {
+    let viewport = scroll.bounds().size.height;
+    let max = scroll.max_offset().height;
+    if max <= px(1.) || viewport <= px(0.) {
+        return None;
+    }
+    let content = viewport + max;
+    let thumb = (viewport * (viewport / content)).max(px(28.));
+    let progress = (-scroll.offset().y / max).clamp(0., 1.);
+    let top = (viewport - thumb) * progress;
+    Some(
+        div()
+            .absolute()
+            .top(top)
+            .right(px(3.))
+            .w(px(6.))
+            .h(thumb)
+            .rounded_full()
+            .bg(theme.scrollbar_thumb)
+            .into_any_element(),
+    )
 }
 
 #[cfg(test)]

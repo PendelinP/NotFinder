@@ -1500,7 +1500,8 @@ in memory for the session. Nothing is written to disk.
   time, as in Get Info) and Date Modified. **Folders** switches to the
   largest folders below; a folder that is mostly (≥ 80 %) one subfolder is
   left out in favour of that subfolder, so `a/b/c/big` appears once.
-  Narrow lists drop Date Modified, then Last Opened, then Where.
+  Narrow lists drop Date Modified, then Last Opened, then Where. A thin
+  thumb on the right shows where the list is scrolled, as in Settings.
 * The selection is shared by the map and the list. ↑ / ↓ move it in the
   list, Return zooms into a folder or opens a file, Esc clears it. The
   inspector (spec 32) shows the selected item.
