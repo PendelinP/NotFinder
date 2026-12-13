@@ -96,6 +96,7 @@ design work of [marcelkb](https://github.com/marcelkb).
 | F28 | Disk Usage: what takes up the space | P1 | sidebar, tabs, nf-core scan, Trash, inspector, menus |
 | F29 | Find Duplicates | P1 | tabs, nf-core search, Trash, inspector, menus, palette |
 | F30 | Metadata columns: Date Taken, Dimensions, Duration, Pages | P2 | List view, Spotlight, ImageIO, sorting, filter, palette, prefs |
+| F31 | Folder picker | P2 | Settings (Customization), sidebar places, scripts |
 
 ### Combined sidebar order
 
@@ -1792,6 +1793,46 @@ That is only in Get Info, one file at a time.
 * Operator parsing (`10m`, `3:25`, ranges), matching, unknown values never
   match; the Sort By and column menus.
 * The cache follows the file date and drops the least recently used.
+
+---
+
+## F31 · Folder picker
+
+**Priority:** P2
+
+**Baseline.** Where NotFinder asked for a folder or a file it showed the
+macOS open panel, which looks like Finder and leaves the app's own places,
+keys and look behind.
+
+### Behaviour
+
+* A dialog with its own title, opened at a given folder. Left: the
+  sidebar's Favorites folders (those that exist and aren't hidden there,
+  F25), Devices, Bookmarks that are folders, and the 5 newest Recent
+  folders. A click opens one; the open place is tinted.
+* Right: Up (dim at `/`), the folder's path (`~` for home) and its
+  subfolders, sorted by name, without hidden folders, packages and files
+  ("Reading…", "No folders here"). Click or ↑/↓ selects; double-click, →
+  or ⌘↓ opens; ← or ⌘↑ goes up with the folder left selected.
+* **Folder mode:** Choose or Return picks the selected folder, else the
+  open one.
+* **File mode:** files of the wanted types follow the folders, with their
+  type icons. Double-click or Return opens a folder and picks a file;
+  Choose stays dim until a file is selected ("Nothing to choose here" when
+  a folder has neither).
+* Cancel, Esc or a click outside closes it without a choice.
+* Used by Settings › Customization (spec 33): **Icon Pack › Choose
+  Folder…** (folder mode) and **App Icon › Upload Background…** (file mode,
+  PNG and JPG). In the Settings window, which has no overlays of its own,
+  the dialog sits on a dimmed backdrop over Settings.
+* **Open Scripts Folder** (spec 26) no longer leaves for Finder either: it
+  opens the folder in a new NotFinder tab with the README selected.
+
+### Tests
+
+* The listing: visible subfolders sorted, without files, hidden folders
+  and packages; in file mode the wanted files after them; an unreadable
+  folder lists nothing.
 
 ---
 
