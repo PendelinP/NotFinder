@@ -249,6 +249,18 @@ reads every file's metadata and shows "searching…" meanwhile.
   (`name:"my *.txt"`). No other characters are special.
 * Several `name:` tokens must all match.
 
+### Exclusions: `!kind:`, `!ext:`, `!in:`, `!name:` [important]
+
+* A `!` before one of these operators drops the items it would match
+  (`!ext:tmp`, `!kind:folder`, `!in:node_modules`, `!name:*backup*`); the
+  value is read as for the operator itself.
+* Exclusions combine with AND with everything else: an item is kept only
+  if no exclusion matches it. An item whose path is unknown is not ruled
+  out by `!in:`.
+* `!` before any other key (`!size:`, `!date:`, `!content:`, the metadata
+  operators), or before a value that doesn't parse, leaves the token plain
+  text.
+
 ### Other keys
 
 * There are no other operators. Any other `key:value` token is plain text.

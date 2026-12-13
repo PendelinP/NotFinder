@@ -6,6 +6,7 @@
 //! [`QueryMatcher`] that tests items. `content:` needs Spotlight and is
 //! answered by the caller.
 
+mod exclude;
 mod glob;
 mod kind;
 mod media;
@@ -18,6 +19,7 @@ use std::time::SystemTime;
 
 use chrono::{NaiveDate, TimeZone};
 
+pub use exclude::Excluded;
 pub use glob::NameGlob;
 pub use kind::KindClass;
 pub use media::{IntRange, MediaMatcher, MediaQuery};
@@ -53,6 +55,8 @@ pub struct ParsedQuery {
     pub folders: Vec<FolderScope>,
     /// `name:` patterns (all must match).
     pub names: Vec<NameGlob>,
+    /// `!kind:`, `!ext:`, `!in:`, `!name:`.
+    pub excluded: Excluded,
 }
 
 impl ParsedQuery {
@@ -71,11 +75,18 @@ impl ParsedQuery {
 
     /// Try `token` as an operator; `false` keeps it as plain text.
     fn apply_operator(&mut self, token: &str, today: NaiveDate) -> bool {
+        let (negated, token) = match token.strip_prefix('!') {
+            Some(rest) => (true, rest),
+            None => (false, token),
+        };
         let Some((key, value)) = token.split_once(':') else {
             return false;
         };
         if value.is_empty() {
             return false;
+        }
+        if negated {
+            return self.excluded.apply(key, value);
         }
         match key.to_ascii_lowercase().as_str() {
             "kind" | "type" => match KindClass::parse(value) {
@@ -87,16 +98,15 @@ impl ParsedQuery {
                 }
                 None => false,
             },
-            "ext" | "extension" => {
-                let ext = value.trim_start_matches('.').to_lowercase();
-                if ext.is_empty() {
-                    return false;
+            "ext" | "extension" => match parse_ext(value) {
+                Some(ext) => {
+                    if !self.exts.contains(&ext) {
+                        self.exts.push(ext);
+                    }
+                    true
                 }
-                if !self.exts.contains(&ext) {
-                    self.exts.push(ext);
-                }
-                true
-            }
+                None => false,
+            },
             "size" => match parse_size(value) {
                 Some(range) => {
                     self.size = Some(range);
@@ -171,6 +181,7 @@ impl ParsedQuery {
             || !self.media.is_empty()
             || !self.folders.is_empty()
             || !self.names.is_empty()
+            || !self.excluded.is_empty()
     }
 
     /// True when the query has operators other than `content:` that need
@@ -216,8 +227,15 @@ impl ParsedQuery {
             name_terms: self.name_terms.clone(),
             folders: self.folders.clone(),
             names: self.names.clone(),
+            excluded: self.excluded.clone(),
         }
     }
+}
+
+/// An `ext:` value: lowercase, leading dots stripped; `None` when empty.
+fn parse_ext(value: &str) -> Option<String> {
+    let ext = value.trim_start_matches('.').to_lowercase();
+    (!ext.is_empty()).then_some(ext)
 }
 
 /// What a matcher needs to know about an item.
@@ -267,6 +285,7 @@ pub struct QueryMatcher {
     name_terms: Vec<NameTerm>,
     folders: Vec<FolderScope>,
     names: Vec<NameGlob>,
+    excluded: Excluded,
 }
 
 impl QueryMatcher {
@@ -276,7 +295,7 @@ impl QueryMatcher {
 
     /// Whether items need their full path (`Facts::path`) to be tested.
     pub fn needs_path(&self) -> bool {
-        !self.folders.is_empty()
+        !self.folders.is_empty() || !self.excluded.folders.is_empty()
     }
 
     /// Whether items need their metadata read (`Facts::media`) to be
@@ -295,10 +314,11 @@ impl QueryMatcher {
         {
             return false;
         }
-        if !self.name_terms.is_empty() || !self.names.is_empty() {
+        if !self.name_terms.is_empty() || !self.names.is_empty() || !self.excluded.is_empty() {
             let name = fold(facts.basename());
             if !self.name_terms.iter().all(|term| term.accepts(&name))
                 || !self.names.iter().all(|glob| glob.matches(&name))
+                || self.excluded.drops(facts, &name)
             {
                 return false;
             }
@@ -517,6 +537,44 @@ mod tests {
         assert_eq!(run("name:*.pdf name:r*"), ("".into(), vec!["report.pdf"]));
         assert_eq!(run("name:????s.*"), ("".into(), vec!["notes.txt"]));
         assert_eq!(run("name:\"\"").0, "name:\"\"");
+    }
+
+    #[test]
+    fn exclusions_drop_what_matches() {
+        assert_eq!(
+            run("!kind:folder !ext:zip"),
+            ("".into(), vec!["report.pdf", "photo.png", "notes.txt"])
+        );
+        assert_eq!(run("!name:*o*"), ("".into(), vec!["archive.zip"]));
+        assert_eq!(run("kind:image !ext:png"), ("".into(), vec![]));
+        assert!(ParsedQuery::parse("!ext:zip", today()).has_operator());
+        // Unknown keys and invalid values stay text.
+        assert_eq!(run("!size:>1mb").0, "!size:>1mb");
+        assert_eq!(run("!kind:spaceship").0, "!kind:spaceship");
+    }
+
+    #[test]
+    fn excluded_folders_need_a_path() {
+        let parsed = ParsedQuery::parse("!in:node_modules", today());
+        let matcher = parsed.matcher(&Local);
+        assert!(matcher.needs_path());
+        let at = |path: &'static str| Facts {
+            name: Path::new(path).file_name().unwrap().to_str().unwrap(),
+            is_dir: false,
+            is_package: false,
+            size: None,
+            modified: None,
+            media: None,
+            path: Some(Path::new(path)),
+        };
+        assert!(matcher.score(&at("/p/node_modules/x/index.js")).is_none());
+        assert!(matcher.score(&at("/p/src/index.js")).is_some());
+        // Without a path nothing can be ruled out.
+        let pathless = Facts {
+            path: None,
+            ..at("/p/node_modules/index.js")
+        };
+        assert!(matcher.score(&pathless).is_some());
     }
 
     #[test]

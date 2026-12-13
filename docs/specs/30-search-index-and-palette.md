@@ -218,7 +218,8 @@ Finally subtract (name length ÷ 8). Integer arithmetic.
 ### 4.3 Operator search (query contains a recognised operator)
 
 * If the query contains any valid `content:`, `kind:`, `ext:`, `size:`,
-  `date:`, `in:` or `name:` operator (grammar in 31), the palette runs a global operator search
+  `date:`, `in:` or `name:` operator, or an exclusion such as `!ext:tmp`
+  (grammar in 31), the palette runs a global operator search
   instead of fuzzy file search. Details in section 4.5.
 
 ### 4.4 Fuzzy file search (everything else)

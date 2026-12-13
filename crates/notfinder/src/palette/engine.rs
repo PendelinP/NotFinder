@@ -244,6 +244,10 @@ mod tests {
             hits("in:projects ext:pdf"),
             vec!["/Users/me/Work/Projects/report.pdf"]
         );
+        assert_eq!(
+            hits("in:/Users/me/Work !in:projects report"),
+            vec!["/Users/me/Work/report.pdf"]
+        );
     }
 
     #[test]
