@@ -1898,6 +1898,9 @@ and a table of hits.
 * The hits are a results listing (F19): columns Name, Found in, Date
   Modified, Size; all file operations, Quick Look and drag work, nothing can
   be pasted or created there.
+* Opening a found folder (double-click, ⌘↓) opens it in a new tab
+  right of the Find Files tab, which stays as it is; files open in their
+  app as anywhere else.
 * Symbolic links are listed but not followed. Hidden files are searched.
 * Going Back to the tab brings the form and its hits back; a search still
   running goes on.

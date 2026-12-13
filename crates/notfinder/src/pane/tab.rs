@@ -124,6 +124,13 @@ impl Tab {
             TabContent::Listing(listing) | TabContent::Find { listing, .. } => Some(cx.subscribe(
                 listing,
                 |tab, listing, event: &ListingEvent, cx| match event {
+                    // Find Files keeps its tab: a folder opened from its
+                    // hits gets a new one (spec 40 F32).
+                    ListingEvent::Navigate { location, .. }
+                        if matches!(tab.content, TabContent::Find { .. }) =>
+                    {
+                        cx.emit(TabEvent::OpenInNewTab(location.clone()))
+                    }
                     ListingEvent::Navigate { location, reveal } => {
                         let (location, reveal) = (location.clone(), reveal.clone());
                         cx.defer_in_tab(move |tab, cx| tab.navigate(location, reveal, cx));
