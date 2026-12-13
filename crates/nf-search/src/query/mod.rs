@@ -8,15 +8,18 @@
 
 mod kind;
 mod media;
+mod scope;
 pub mod syntax;
 mod values;
 
+use std::path::Path;
 use std::time::SystemTime;
 
 use chrono::{NaiveDate, TimeZone};
 
 pub use kind::KindClass;
 pub use media::{IntRange, MediaMatcher, MediaQuery};
+pub use scope::FolderScope;
 pub use syntax::NameTerm;
 pub use values::{parse_date, parse_size, DateSetting, SizeRange};
 
@@ -44,6 +47,8 @@ pub struct ParsedQuery {
     /// fzf-style terms taken out of the free text by
     /// [`ParsedQuery::take_name_syntax`] (all must pass).
     pub name_terms: Vec<NameTerm>,
+    /// `in:` folders (OR).
+    pub folders: Vec<FolderScope>,
 }
 
 impl ParsedQuery {
@@ -111,6 +116,15 @@ impl ParsedQuery {
                 }
                 None => false,
             },
+            "in" => match FolderScope::parse(value, &nf_core::places::home_dir()) {
+                Some(scope) => {
+                    if !self.folders.contains(&scope) {
+                        self.folders.push(scope);
+                    }
+                    true
+                }
+                None => false,
+            },
             "content" | "text" | "contains" => {
                 self.content = Some(value.to_string());
                 true
@@ -144,6 +158,7 @@ impl ParsedQuery {
             || self.date_before.is_some()
             || self.content.is_some()
             || !self.media.is_empty()
+            || !self.folders.is_empty()
     }
 
     /// True when the query has operators other than `content:` that need
@@ -187,6 +202,7 @@ impl ParsedQuery {
             has_dates: self.date_from.is_some() || self.date_before.is_some(),
             media: self.media.matcher(midnight),
             name_terms: self.name_terms.clone(),
+            folders: self.folders.clone(),
         }
     }
 }
@@ -205,6 +221,8 @@ pub struct Facts<'a> {
     /// The metadata columns' values, when read (only needed for the
     /// metadata operators).
     pub media: Option<&'a nf_core::media::MediaMeta>,
+    /// The item's full path, when known (needed for `in:`).
+    pub path: Option<&'a Path>,
 }
 
 impl Facts<'_> {
@@ -234,11 +252,17 @@ pub struct QueryMatcher {
     has_dates: bool,
     media: MediaMatcher,
     name_terms: Vec<NameTerm>,
+    folders: Vec<FolderScope>,
 }
 
 impl QueryMatcher {
     pub fn has_free_text(&self) -> bool {
         !self.free_text.is_empty()
+    }
+
+    /// Whether items need their full path (`Facts::path`) to be tested.
+    pub fn needs_path(&self) -> bool {
+        !self.folders.is_empty()
     }
 
     /// Whether items need their metadata read (`Facts::media`) to be
@@ -247,8 +271,16 @@ impl QueryMatcher {
         self.media.is_active()
     }
 
-    /// Cheap predicates (no disk I/O): `kind:`, `ext:` and name terms.
+    /// Cheap predicates (no disk I/O): `kind:`, `ext:`, `in:` and name
+    /// terms. Without a path, `in:` never matches.
     pub fn matches_cheap(&self, facts: &Facts) -> bool {
+        if !self.folders.is_empty()
+            && !facts
+                .path
+                .is_some_and(|path| self.folders.iter().any(|scope| scope.contains(path)))
+        {
+            return false;
+        }
         if !self.name_terms.is_empty() {
             let name = fold(facts.basename());
             if !self.name_terms.iter().all(|term| term.accepts(&name)) {
@@ -360,6 +392,7 @@ mod tests {
                     size: item.size,
                     modified: item.modified,
                     media: None,
+                    path: None,
                 };
                 matcher.score(&facts).is_some()
             })
@@ -417,6 +450,7 @@ mod tests {
             size: None,
             modified: None,
             media: None,
+            path: None,
         };
         assert!(matcher.score(&facts("IMG holiday final cut.jpg")).is_some());
         assert!(matcher
@@ -431,6 +465,35 @@ mod tests {
         let parsed = ParsedQuery::parse("^img notes$", today());
         assert_eq!(parsed.free_text, "^img notes$");
         assert!(parsed.name_terms.is_empty());
+    }
+
+    #[test]
+    fn in_limits_to_folders() {
+        let parsed = ParsedQuery::parse("in:/Users/me/Work in:Archive report", today());
+        assert!(parsed.has_operator());
+        assert_eq!(parsed.folders.len(), 2);
+        let matcher = parsed.matcher(&Local);
+        assert!(matcher.needs_path());
+        let at = |path: &'static str| Facts {
+            name: Path::new(path).file_name().unwrap().to_str().unwrap(),
+            is_dir: false,
+            is_package: false,
+            size: None,
+            modified: None,
+            media: None,
+            path: Some(Path::new(path)),
+        };
+        assert!(matcher.score(&at("/Users/me/Work/x/report.pdf")).is_some());
+        assert!(matcher
+            .score(&at("/Volumes/B/Archive/report.pdf"))
+            .is_some());
+        assert!(matcher.score(&at("/Users/me/Desktop/report.pdf")).is_none());
+        let pathless = Facts {
+            path: None,
+            ..at("/Users/me/Work/report.pdf")
+        };
+        assert!(matcher.score(&pathless).is_none());
+        assert_eq!(ParsedQuery::parse("in:\"\"", today()).free_text, "in:\"\"");
     }
 
     #[test]
@@ -474,6 +537,7 @@ mod tests {
             size: Some(1),
             modified,
             media: None,
+            path: None,
         };
         assert!(matcher.matches_meta(&facts(Some(at(2024, 1, 15)))));
         assert!(matcher.matches_meta(&facts(Some(at(2024, 1, 1)))));
@@ -493,6 +557,7 @@ mod tests {
             size: Some(1),
             modified: Some(modified),
             media: None,
+            path: None,
         };
         assert!(!matcher.matches_meta(&facts(SystemTime::now())));
         let start_of_today = Local
@@ -514,6 +579,7 @@ mod tests {
             size: None,
             modified: None,
             media: None,
+            path: None,
         };
         assert!(matcher.matches_cheap(&app));
         let parsed = ParsedQuery::parse("kind:folder", today());
@@ -533,6 +599,7 @@ mod tests {
             size: Some(1),
             modified: None,
             media: None,
+            path: None,
         };
         assert!(matcher.score(&facts).is_some());
     }

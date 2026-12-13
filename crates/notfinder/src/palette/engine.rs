@@ -215,6 +215,38 @@ mod tests {
     }
 
     #[test]
+    fn in_limits_hits_to_folders() {
+        let index = Index::from_entries(
+            Path::new("/Users/me"),
+            &[
+                ("Work/Projects/report.pdf", false),
+                ("Desktop/report.pdf", false),
+                ("Work/report.pdf", false),
+            ],
+        );
+        let inputs = inputs(index);
+        let hits = |query: &str| -> Vec<String> {
+            let mut hits: Vec<String> = all_hits(query, &inputs)
+                .iter()
+                .map(|p| p.display().to_string())
+                .collect();
+            hits.sort();
+            hits
+        };
+        assert_eq!(
+            hits("in:/Users/me/Work report"),
+            vec![
+                "/Users/me/Work/Projects/report.pdf",
+                "/Users/me/Work/report.pdf"
+            ]
+        );
+        assert_eq!(
+            hits("in:projects ext:pdf"),
+            vec!["/Users/me/Work/Projects/report.pdf"]
+        );
+    }
+
+    #[test]
     fn all_hits_are_not_limited_to_the_palette() {
         let names: Vec<String> = (0..100).map(|i| format!("d/note{i}.txt")).collect();
         let entries: Vec<(&str, bool)> = names.iter().map(|n| (n.as_str(), false)).collect();

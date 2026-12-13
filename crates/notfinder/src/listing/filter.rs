@@ -90,6 +90,7 @@ impl FilterSpec {
                     size: entry.size,
                     modified: entry.modified,
                     media: entry.media.as_deref(),
+                    path: Some(&entry.path),
                 };
                 self.matcher.score(&facts).map(|score| (i, score))
             })

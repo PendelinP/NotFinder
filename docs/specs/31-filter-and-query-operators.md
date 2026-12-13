@@ -228,6 +228,19 @@ numbers. Comparators work as for `size:`. Items without the value
 (folders, other kinds, metadata not read yet) never match. The filter
 reads every file's metadata and shows "searching…" meanwhile.
 
+### `in:` [important]
+
+* Value: a folder. With a leading `/` or `~` it is a **path**: items
+  anywhere below that folder match (`in:~/Documents`, `in:/Volumes/Backup`).
+  Otherwise it is a **folder name**, or several names joined with `/`, that
+  must appear as whole folders, in that order, somewhere in the item's path
+  (`in:Projects`, `in:work/app`). Case-insensitive; quotes allow spaces
+  (`in:"My Files"`); a trailing `/` is ignored.
+* The folder itself is not "in" itself; only what lies below it matches.
+* Several `in:` tokens OR together.
+* Items whose path is unknown never match. The palette searches the home
+  index, so a path outside home finds nothing there.
+
 ### Other keys
 
 * There are no other operators. Any other `key:value` token is plain text.
