@@ -21,12 +21,14 @@ use crate::workspace::Workspace;
 /// How often the results listing re-reads the hits while searching.
 const POLL: Duration = Duration::from_millis(400);
 
-/// The form's two pages.
+/// The form's pages.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Page {
     #[default]
     Location,
     DateSize,
+    /// Dimensions, duration and pages (the metadata columns, spec 40 F30).
+    Media,
 }
 
 /// Which of the two date fields.
@@ -47,6 +49,14 @@ pub struct Fields {
     pub date_to: Entity<TextInput>,
     pub size_min: Entity<TextInput>,
     pub size_max: Entity<TextInput>,
+    pub width_min: Entity<TextInput>,
+    pub height_min: Entity<TextInput>,
+    pub width_max: Entity<TextInput>,
+    pub height_max: Entity<TextInput>,
+    pub duration_min: Entity<TextInput>,
+    pub duration_max: Entity<TextInput>,
+    pub pages_min: Entity<TextInput>,
+    pub pages_max: Entity<TextInput>,
 }
 
 pub struct FindView {
@@ -56,6 +66,7 @@ pub struct FindView {
     pub(super) subfolders: bool,
     pub(super) date_field: Option<DateField>,
     pub(super) size_unit: SizeUnit,
+    pub(super) read_cloud: bool,
     pub(super) page: Page,
     pub(super) error: Option<String>,
     poll: Option<Task<()>>,
@@ -91,6 +102,14 @@ impl FindView {
             date_to: input(&form.date_to, "31.12.2026", cx),
             size_min: input(&form.size_min, "min", cx),
             size_max: input(&form.size_max, "max", cx),
+            width_min: input(&form.width_min, "width", cx),
+            height_min: input(&form.height_min, "height", cx),
+            width_max: input(&form.width_max, "width", cx),
+            height_max: input(&form.height_max, "height", cx),
+            duration_min: input(&form.duration_min, "0:30", cx),
+            duration_max: input(&form.duration_max, "10m", cx),
+            pages_min: input(&form.pages_min, "min", cx),
+            pages_max: input(&form.pages_max, "max", cx),
         };
         let mut view = FindView {
             handle,
@@ -99,6 +118,7 @@ impl FindView {
             subfolders: form.subfolders,
             date_field: form.date_field,
             size_unit: form.size_unit,
+            read_cloud: form.read_cloud,
             page: Page::default(),
             error: None,
             poll: None,
@@ -120,7 +140,7 @@ impl FindView {
     }
 
     /// The form as the fields hold it.
-    fn form(&self, cx: &App) -> Form {
+    pub(super) fn form(&self, cx: &App) -> Form {
         let text = |input: &Entity<TextInput>| input.read(cx).text().to_string();
         let f = &self.fields;
         Form {
@@ -136,6 +156,15 @@ impl FindView {
             size_min: text(&f.size_min),
             size_max: text(&f.size_max),
             size_unit: self.size_unit,
+            read_cloud: self.read_cloud,
+            width_min: text(&f.width_min),
+            height_min: text(&f.height_min),
+            width_max: text(&f.width_max),
+            height_max: text(&f.height_max),
+            duration_min: text(&f.duration_min),
+            duration_max: text(&f.duration_max),
+            pages_min: text(&f.pages_min),
+            pages_max: text(&f.pages_max),
         }
     }
 
@@ -143,7 +172,7 @@ impl FindView {
     pub(super) fn start(&mut self, cx: &mut Context<Self>) {
         let form = self.form(cx);
         self.handle.set_form(form.clone());
-        let spec = match form.to_spec(&nf_core::places::home_dir(), &Local) {
+        let mut spec = match form.to_spec(&nf_core::places::home_dir(), &Local) {
             Ok(spec) => spec,
             Err(message) => {
                 self.error = Some(message);
@@ -151,12 +180,18 @@ impl FindView {
                 return;
             }
         };
+        // Hidden items as the listings show them.
+        spec.include_hidden = crate::prefs::prefs(cx).listing.show_hidden_files;
         self.error = None;
         let job = Arc::new(FindJob::default());
         self.handle.set_job(job.clone());
         // The walk blocks for as long as it takes: its own thread, so the
-        // executor's threads stay free.
-        std::thread::spawn(move || nf_search::find::run(&spec, &job));
+        // executor's threads stay free. Metadata comes from the reader of
+        // the List view's metadata columns, which never downloads a
+        // cloud-only file.
+        std::thread::spawn(move || {
+            nf_search::find::run(&spec, &job, &crate::listing::media::read_meta_of)
+        });
         self.listing.update(cx, |l, cx| l.reload(cx));
         self.follow(cx);
         cx.notify();
@@ -258,6 +293,11 @@ impl FindView {
 
     pub(super) fn toggle_subfolders(&mut self, cx: &mut Context<Self>) {
         self.subfolders = !self.subfolders;
+        cx.notify();
+    }
+
+    pub(super) fn toggle_read_cloud(&mut self, cx: &mut Context<Self>) {
+        self.read_cloud = !self.read_cloud;
         cx.notify();
     }
 

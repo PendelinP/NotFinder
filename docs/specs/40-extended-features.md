@@ -1859,15 +1859,22 @@ and a table of hits.
 * The tab reads **Find Files**, the title strip "Find Files in <folder>".
   The path bar shows Back, Forward and one segment, "Find Files in
   “<folder>”".
-* The form has two pages, switched above it:
-  * **Location:** *File name*, *Contained text*, *Search in* with
+* The form has three pages, switched above it; a page with a criterion
+  set shows a dot after its name, as its criteria count while another page
+  shows:
+  * **Location:** *File name*, *Contained text*, the switch *Download
+    cloud-only files to search their text* (off), *Search in* with
     **Choose…** (the folder picker, F31), the switch *Search subfolders
     down to level* with a level field (empty or 0 = all levels; off = only
     the folder itself), and *Exclude*.
-  * **Date & Size:** *Date* = Any / Modified / Created / Last Opened, and
-    for a date "between" two days (`2026-12-31`, `31.12.2026` or
-    `31.12.26`; either may stay empty, the second day counts whole); *Size*
-    from / to in bytes, KB, MB or GB (decimals with `.` or `,`).
+  * **Date & Size:** *Date* = Any / Modified / Created / Last Opened /
+    Taken, and for a date "between" two days (`2026-12-31`, `31.12.2026`
+    or `31.12.26`; either may stay empty, the second day counts whole);
+    *Size* from / to in bytes, KB, MB or GB (decimals with `.` or `,`).
+  * **Media:** *Dimensions* from width × height to width × height in
+    pixels, *Duration* from / to (`3:25`, `1:02:03`, `90` or `90s`, `10m`,
+    `1.5h`), *Pages* from / to. Every field may stay empty; a bound is
+    inclusive.
 * **Calendar:** the calendar button in each date field opens a month at
   the click (the field's day, else today's month): weeks from Monday,
   days of the next and last month dimmed, the field's day filled, today
@@ -1885,13 +1892,27 @@ and a table of hits.
 * Contained text: files are read, case ignored; files over 100 MB and
   binary files (a NUL byte in the first 8 KB) are skipped. Folders never
   match a contained text or a size.
+* **Cloud-only files** (iCloud or a File Provider such as Dropbox or
+  OneDrive, the contents not on this Mac) are found by name, date, size
+  and what Spotlight knows of their metadata like any file. Their contained
+  text is searched only with the switch on, which downloads each one read;
+  with it off they are not hits, and the status adds "N cloud-only files
+  not searched". Cloud folders are entered (that lists their names, it
+  downloads nothing).
+* **Taken** and the **Media** criteria are the values of the metadata
+  columns (F30), read the same way (Spotlight first, a cloud-only file
+  never read), only for files that pass every other criterion but the
+  contained text. A file without the value (another kind, a photo without
+  a date) never matches; folders never do.
 * An unknown date (a file system without creation or access dates) never
   matches a date filter.
 * **Search** (or Return in any field) starts the search; a running search
   is replaced. While it runs the button reads **Stop**, the status beside
   it "Searching… N items found · M items looked at", and the hits appear
-  below as they are found (re-read every 400 ms). Afterwards it reads "N
-  items found", or "Stopped · N items found".
+  below as they are found (every 400 ms; only the new hits are read).
+  Afterwards it reads "N items found", or "Stopped · N items found", and
+  every hit is read once more (what was moved or deleted meanwhile goes).
+* Closing the tab stops its search.
 * A form that can't be searched (no or no such folder, a level, date or
   size that is not one, a first date after the second, a minimum above the
   maximum) shows what is wrong below the form and doesn't search.
@@ -1901,7 +1922,12 @@ and a table of hits.
 * Opening a found folder (double-click, ⌘↓) opens it in a new tab
   right of the Find Files tab, which stays as it is; files open in their
   app as anywhere else.
-* Symbolic links are listed but not followed. Hidden files are searched.
+* Symbolic links are listed but not followed. Hidden items (names
+  starting with `.`, `chflags hidden`) are searched only while hidden
+  files are shown (⇧⌘.). Packages (apps, libraries, bundles) can be hits
+  but are not entered. Another volume mounted below the folder is not
+  entered (so a search of `/` doesn't go through `/Volumes` or list the
+  data volume twice); firmlinks such as `/Users` are.
 * Going Back to the tab brings the form and its hits back; a search still
   running goes on.
 
@@ -1909,11 +1935,16 @@ and a table of hits.
 
 * Patterns, `;` lists and contained-text matching across read chunks, the
   binary and size skips (`nf_search::find`).
-* The walk: depth limit, excluded folders not entered, Stop.
+* The walk: depth limit, excluded folders not entered, Stop; hidden items
+  (dot names, the hidden flag) and packages not entered; metadata read
+  only for files that pass the rest; hits handed out from a start.
+* Taken and the media criteria tested after reading; closing the tab (the
+  last handle) stops the search, a new search stops the one before.
 * The calendar's six-week grid from Monday and month steps that clamp the
   day (31 January + 1 month = 28 February).
 * The form: levels, both date spellings and the whole end day, sizes with
-  units and decimal commas, folder errors (`find/form.rs`).
+  units and decimal commas, folder errors, media ranges and their errors,
+  the cloud switch (`find/form.rs`).
 
 ---
 

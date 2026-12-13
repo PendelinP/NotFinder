@@ -1,6 +1,6 @@
-//! The Find Files form above the results (spec 40 F32): the Location and
-//! Date & Size pages, Search / Stop, what the search has found so far, and
-//! what is wrong with the form.
+//! The Find Files form above the results (spec 40 F32): the Location,
+//! Date & Size and Media pages, Search / Stop, what the search has found
+//! so far, and what is wrong with the form.
 
 use gpui::{
     div, prelude::*, px, AnyElement, Context, Div, Entity, IntoElement, SharedString, Window,
@@ -27,6 +27,7 @@ pub(super) fn render(
     let page = match view.page {
         Page::Location => location_page(view, &theme, cx),
         Page::DateSize => date_size_page(view, &theme, cx),
+        Page::Media => media_page(view, &theme),
     };
     div()
         .size_full()
@@ -51,10 +52,27 @@ pub(super) fn render(
         .child(div().flex_1().min_h_0().child(view.listing.clone()))
 }
 
-/// The page switch, the status and Search / Stop.
+/// The page switch, the status and Search / Stop. A page with criteria
+/// set carries a dot, as they count while another page shows.
 fn top_row(view: &FindView, theme: &Colors, cx: &mut Context<FindView>) -> Div {
+    let form = view.form(cx);
+    let marked = |page: Page| match page {
+        Page::Location => false,
+        Page::DateSize => form.has_date_or_size(),
+        Page::Media => form.has_media(),
+    };
     let tab = |page: Page, label: &'static str, cx: &mut Context<FindView>| {
-        segment(label, view.page == page, theme)
+        let current = view.page == page;
+        let dot = if current {
+            theme.accent
+        } else {
+            theme.text_muted
+        };
+        segment(label, current, theme)
+            .when(marked(page), |d| {
+                d.gap(px(5.))
+                    .child(div().size(px(5.)).rounded_full().bg(dot))
+            })
             .on_click(cx.listener(move |this, _, _, cx| this.set_page(page, cx)))
     };
     let action = if view.is_running() {
@@ -69,6 +87,7 @@ fn top_row(view: &FindView, theme: &Colors, cx: &mut Context<FindView>) -> Div {
         .gap(px(4.))
         .child(tab(Page::Location, "Location", cx))
         .child(tab(Page::DateSize, "Date & Size", cx))
+        .child(tab(Page::Media, "Media", cx))
         .child(div().flex_1())
         .child(
             div()
@@ -79,20 +98,32 @@ fn top_row(view: &FindView, theme: &Colors, cx: &mut Context<FindView>) -> Div {
         .child(action)
 }
 
-/// "Searching… 12 found · 3,456 looked at", then "12 found".
+/// "Searching… 12 found · 3,456 looked at", then "12 found"; both with
+/// " · 5 cloud-only files not searched" when the text skipped some.
 fn status(view: &FindView) -> SharedString {
     let Some(job) = view.job() else {
         return SharedString::default();
     };
     let found = format_count(job.hit_count(), "item found", "items found");
+    let skipped = job.cloud_skipped();
+    let cloud = if skipped > 0 {
+        let files = format_count(
+            skipped,
+            "cloud-only file not searched",
+            "cloud-only files not searched",
+        );
+        format!(" · {files}")
+    } else {
+        String::new()
+    };
     if !job.is_done() {
         let looked = format_count(job.scanned(), "item looked at", "items looked at");
-        return format!("Searching… {found} · {looked}").into();
+        return format!("Searching… {found} · {looked}{cloud}").into();
     }
     if job.is_stopped() {
-        return format!("Stopped · {found}").into();
+        return format!("Stopped · {found}{cloud}").into();
     }
-    found.into()
+    format!("{found}{cloud}").into()
 }
 
 fn location_page(view: &FindView, theme: &Colors, cx: &mut Context<FindView>) -> AnyElement {
@@ -101,12 +132,19 @@ fn location_page(view: &FindView, theme: &Colors, cx: &mut Context<FindView>) ->
         .on_click(cx.listener(|this, _, _, cx| this.toggle_subfolders(cx)));
     let choose = button("find-choose", "Choose…", theme)
         .on_click(cx.listener(|this, _, window, cx| this.choose_folder(window, cx)));
+    let read_cloud = switch("find-read-cloud", view.read_cloud, theme)
+        .on_click(cx.listener(|this, _, _, cx| this.toggle_read_cloud(cx)));
     div()
         .flex()
         .flex_col()
         .gap(px(6.))
         .child(line("File name", theme).child(field(&f.name, None, theme)))
         .child(line("Contained text", theme).child(field(&f.text, None, theme)))
+        .child(
+            line("", theme)
+                .child(read_cloud)
+                .child("Download cloud-only files to search their text"),
+        )
         .child(
             line("Search in", theme)
                 .child(field(&f.folder, None, theme))
@@ -145,7 +183,8 @@ fn date_size_page(view: &FindView, theme: &Colors, cx: &mut Context<FindView>) -
                 .child(date(None, "Any", cx))
                 .child(date(Some(DateField::Modified), "Modified", cx))
                 .child(date(Some(DateField::Created), "Created", cx))
-                .child(date(Some(DateField::Opened), "Last Opened", cx)),
+                .child(date(Some(DateField::Opened), "Last Opened", cx))
+                .child(date(Some(DateField::Taken), "Taken", cx)),
         )
         .when(dated, |d| {
             d.child(
@@ -172,6 +211,50 @@ fn date_size_page(view: &FindView, theme: &Colors, cx: &mut Context<FindView>) -
                 .child(unit(SizeUnit::Mb, cx))
                 .child(unit(SizeUnit::Gb, cx)),
         )
+        .into_any_element()
+}
+
+/// Dimensions, duration and pages: the values of the List view's metadata
+/// columns (spec 40 F30).
+fn media_page(view: &FindView, theme: &Colors) -> AnyElement {
+    let f = &view.fields;
+    let small = |input| field(input, Some(64.), theme);
+    let dim = |text: &'static str| div().text_color(theme.text_dim).child(text);
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(6.))
+        .child(
+            line("Dimensions", theme)
+                .child("from")
+                .child(small(&f.width_min))
+                .child("×")
+                .child(small(&f.height_min))
+                .child("to")
+                .child(small(&f.width_max))
+                .child("×")
+                .child(small(&f.height_max))
+                .child("pixels"),
+        )
+        .child(
+            line("Duration", theme)
+                .child("from")
+                .child(field(&f.duration_min, Some(80.), theme))
+                .child("to")
+                .child(field(&f.duration_max, Some(80.), theme))
+                .child(dim("3:25, 90s, 10m or 1.5h")),
+        )
+        .child(
+            line("Pages", theme)
+                .child("from")
+                .child(small(&f.pages_min))
+                .child("to")
+                .child(small(&f.pages_max)),
+        )
+        .child(line("", theme).child(dim(
+            "Any field may stay empty. Only images and videos have dimensions, \
+             audio and video a duration, PDFs and documents pages.",
+        )))
         .into_any_element()
 }
 
