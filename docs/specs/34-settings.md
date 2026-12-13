@@ -225,7 +225,7 @@ Header: "General" — how the explorer behaves and what the side panels show.
 * **Scripts folder** — button row. Description: "N script(s) loaded" (count
   of discovered scripts, singular/plural) and a pointer to the README.
   Button **Open Scripts Folder**: creates the folder if needed and opens it in
-  Finder.
+  a new NotFinder tab with the README selected (spec 26).
 
 ### 4.7 Software Update
 
