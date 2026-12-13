@@ -55,7 +55,9 @@ small Services submenu.
   the selected paths; only scripts you put there run — treat it like your
   `~/bin`), and a row "Scripts folder" with the number of scripts found
   ("N scripts loaded — the README there explains the format") and a button
-  **Open Scripts Folder** that reveals it in Finder.
+  **Open Scripts Folder** that opens it in a new NotFinder tab of the main
+  window (brought to the front) with the README selected; without a main
+  window it reveals the folder in Finder.
 - Turning the toggle on, or pressing Open Scripts Folder, creates the folder
   if needed. When the folder is created for the first time it is seeded with:
   - a README explaining: drop an executable script here; arguments and the two

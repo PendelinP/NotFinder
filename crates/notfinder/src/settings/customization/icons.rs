@@ -1,28 +1,43 @@
 //! Customization › App Icon (docs/specs/33-themes.md §5) and Icon Pack
 //! (§6).
 
-use gpui::{div, img, prelude::*, px, AnyElement, App, Context, PathPromptOptions, Window};
+use std::path::PathBuf;
+
+use gpui::{div, img, prelude::*, px, AnyElement, App, Context, Window};
+use nf_core::places::StandardPlace;
 use nf_theme::{AppIcon, AppIconMode};
 
 use super::super::widgets::{self, card};
 use super::super::SettingsView;
+use crate::dialogs::folder_picker::{self, FolderPicker, Pick};
 use crate::theme::{self as app_theme, ActiveTheme};
 
-/// Ask for a background image, copy it into the support folder and use it.
-fn upload_background(cx: &mut App) {
-    let paths = cx.prompt_for_paths(PathPromptOptions {
-        files: true,
-        directories: false,
-        multiple: false,
-        prompt: Some("Choose Background Image".into()),
+/// The background images the App Icon accepts.
+const BACKGROUND_TYPES: &[&str] = &["png", "jpg", "jpeg"];
+
+/// Ask for a background image with NotFinder's picker (from Pictures, or
+/// home without it), copy it into the support folder and use it.
+fn choose_background(window: &mut Window, cx: &mut App) {
+    let pictures = StandardPlace::Pictures.path();
+    let start = if pictures.is_dir() {
+        pictures
+    } else {
+        nf_core::places::home_dir()
+    };
+    let picker = cx.new(|cx| {
+        FolderPicker::new(
+            "Choose Background Image",
+            Pick::File(BACKGROUND_TYPES),
+            start,
+            |source, _, cx| use_background(source, cx),
+            cx,
+        )
     });
+    folder_picker::show(picker, window, cx);
+}
+
+fn use_background(source: PathBuf, cx: &mut App) {
     cx.spawn(async move |cx| {
-        let Ok(Ok(Some(paths))) = paths.await else {
-            return;
-        };
-        let Some(source) = paths.into_iter().next() else {
-            return;
-        };
         let Ok(stored) = cx
             .background_executor()
             .spawn(async move {
@@ -89,7 +104,7 @@ pub fn render_app_icon(
                         .gap(px(8.))
                         .child(
                             widgets::button("app-icon-upload", "Upload Background…", &theme)
-                                .on_click(|_, _, cx| upload_background(cx)),
+                                .on_click(|_, window, cx| choose_background(window, cx)),
                         )
                         .child(
                             widgets::destructive_button("app-icon-reset", "Reset", &theme)
@@ -124,27 +139,25 @@ pub fn icon_pack_changed(cx: &mut App) {
     crate::icons::clear_cache(cx);
 }
 
-fn choose_pack(cx: &mut App) {
-    let paths = cx.prompt_for_paths(PathPromptOptions {
-        files: false,
-        directories: true,
-        multiple: false,
-        prompt: Some("Choose Icon Pack".into()),
+/// Ask for the icon pack folder with NotFinder's picker, opened at the
+/// current pack (home when there is none).
+fn choose_pack(window: &mut Window, cx: &mut App) {
+    let start = app_theme::icon_pack::current(cx)
+        .filter(|path| path.is_dir())
+        .unwrap_or_else(nf_core::places::home_dir);
+    let picker = cx.new(|cx| {
+        FolderPicker::new(
+            "Choose Icon Pack",
+            Pick::Folder,
+            start,
+            |folder, _, cx| {
+                app_theme::update(cx, |c| c.icon_pack = Some(folder));
+                icon_pack_changed(cx);
+            },
+            cx,
+        )
     });
-    cx.spawn(async move |cx| {
-        let Ok(Ok(Some(paths))) = paths.await else {
-            return;
-        };
-        let Some(folder) = paths.into_iter().next() else {
-            return;
-        };
-        cx.update(|cx| {
-            app_theme::update(cx, |c| c.icon_pack = Some(folder));
-            icon_pack_changed(cx);
-        })
-        .ok();
-    })
-    .detach();
+    folder_picker::show(picker, window, cx);
 }
 
 pub fn render_icon_pack(_view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyElement {
@@ -172,7 +185,7 @@ pub fn render_icon_pack(_view: &mut SettingsView, cx: &mut Context<SettingsView>
                 .gap(px(8.))
                 .child(
                     widgets::button("icon-pack-choose", "Choose Folder…", &theme)
-                        .on_click(|_, _, cx| choose_pack(cx)),
+                        .on_click(|_, window, cx| choose_pack(window, cx)),
                 )
                 .child(
                     widgets::button("icon-pack-clear", "Use macOS icons", &theme).on_click(

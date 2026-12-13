@@ -247,8 +247,9 @@ palettes, 15–22 bold single-hue darks, 23–28 light themes.
   launch. (It affects the running app; when NotFinder is not running, macOS
   shows the bundle icon.)
 * Swatch click → Colour mode with that colour (its swatch outlined in
-  accent). **Upload Background…** opens a file picker ("Choose Background
-  Image", single file); the chosen image is **copied** into the app support
+  accent). **Upload Background…** opens NotFinder's picker (spec 40 F31) in
+  file mode ("Choose Background Image", from Pictures, or home without it;
+  folders and PNG/JPG files); the chosen image is **copied** into the app support
   folder (keeping its extension) so it survives the original being moved, and
   Image mode is applied. **Reset** → Default.
 
@@ -264,7 +265,8 @@ palettes, 15–22 bold single-hue darks, 23–28 light themes.
 ### Behaviour
 
 * Section **Icon Pack**: status line "Current pack: <folder name>" or "Using
-  macOS icons"; buttons **Choose Folder…** (folder picker "Choose Icon Pack")
+  macOS icons"; buttons **Choose Folder…** (NotFinder's folder picker, spec 40
+  F31, "Choose Icon Pack", opened at the current pack or home)
   and **Use macOS icons**; a dim note explaining the naming scheme.
 * A pack is a folder of images that override the macOS icons:
   * `folder.<img>` — every folder;

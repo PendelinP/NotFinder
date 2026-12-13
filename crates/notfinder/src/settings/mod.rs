@@ -15,6 +15,7 @@ mod customization;
 mod devtools;
 mod general;
 mod keybinds;
+mod modal;
 mod search;
 pub mod shortcuts;
 pub(crate) mod widgets;
@@ -114,6 +115,8 @@ pub struct SettingsView {
     query: String,
     _search_events: Subscription,
     _interceptor: Subscription,
+    /// A dialog over the Settings window (modal.rs).
+    modal: Option<modal::Modal>,
 }
 
 impl Focusable for SettingsView {
@@ -153,6 +156,7 @@ impl SettingsView {
             query: String::new(),
             _search_events: search_events,
             _interceptor: interceptor,
+            modal: None,
         };
         view.open_requested_page();
         view
@@ -467,7 +471,8 @@ impl Render for SettingsView {
                             .children(blocks),
                     )
                     .children(scrollbar),
-            );
-        swallow_file_commands(root)
+            )
+            .children(self.render_modal(cx));
+        swallow_file_commands(root.relative())
     }
 }
