@@ -97,6 +97,7 @@ design work of [marcelkb](https://github.com/marcelkb).
 | F29 | Find Duplicates | P1 | tabs, nf-core search, Trash, inspector, menus, palette |
 | F30 | Metadata columns: Date Taken, Dimensions, Duration, Pages | P2 | List view, Spotlight, ImageIO, sorting, filter, palette, prefs |
 | F31 | Folder picker | P2 | Settings (Customization), sidebar places, scripts |
+| F32 | Find Files | P1 | tabs, results listing (F19), folder picker (F31), menus, palette, keymap |
 
 ### Combined sidebar order
 
@@ -1823,7 +1824,8 @@ keys and look behind.
 * Cancel, Esc or a click outside closes it without a choice.
 * Used by Settings › Customization (spec 33): **Icon Pack › Choose
   Folder…** (folder mode) and **App Icon › Upload Background…** (file mode,
-  PNG and JPG). In the Settings window, which has no overlays of its own,
+  PNG and JPG), and **Choose…** of Find Files (F32, folder mode). In the
+  Settings window, which has no overlays of its own,
   the dialog sits on a dimmed backdrop over Settings.
 * **Open Scripts Folder** (spec 26) no longer leaves for Finder either: it
   opens the folder in a new NotFinder tab with the README selected.
@@ -1833,6 +1835,73 @@ keys and look behind.
 * The listing: visible subfolders sorted, without files, hidden folders
   and packages; in file mode the wanted files after them; an unreadable
   folder lists nothing.
+
+---
+
+## F32 · Find Files
+
+**Priority:** P1
+
+**Baseline.** Finder's search (⌘F) searches the Spotlight index: it can't
+search a folder Spotlight skips, doesn't limit how deep it looks, and
+can't leave out folders like `node_modules`. File managers such as
+FreeCommander have a search form for this: name patterns, contained text,
+a folder and its subfolders down to a level, a date range, a size range,
+and a table of hits.
+
+### Behaviour
+
+* **Find Files…** (`find.files`, ⌥⌘F), **Go › Find Files…** and the
+  palette command "Find Files…" (aliases *find files*, *search files*,
+  *file search*, *search folder*, *find in folder*) open a new tab with the
+  form, "Search in" set to the active tab's folder (home when the active
+  tab is not a local folder). The file name field has the focus.
+* The tab reads **Find Files**, the title strip "Find Files in <folder>".
+  The path bar shows Back, Forward and one segment, "Find Files in
+  “<folder>”".
+* The form has two pages, switched above it:
+  * **Location:** *File name*, *Contained text*, *Search in* with
+    **Choose…** (the folder picker, F31), the switch *Search subfolders
+    down to level* with a level field (empty or 0 = all levels; off = only
+    the folder itself), and *Exclude*.
+  * **Date & Size:** *Date* = Any / Modified / Created / Last Opened, and
+    for a date "between" two days (`2026-12-31`, `31.12.2026` or
+    `31.12.26`; either may stay empty, the second day counts whole); *Size*
+    from / to in bytes, KB, MB or GB (decimals with `.` or `,`).
+* **Choose…** opens the folder picker (F31) titled "Search in" at the
+  folder typed so far (home if there is none); the chosen folder goes into
+  Search in.
+* File name and Exclude take patterns separated by `;`, case ignored:
+  `*` any run of characters, `?` one character; a pattern without either
+  matches names containing it (`report` = `*report*`). A name matches if
+  any pattern matches. Excluded folders are not searched.
+* Contained text: files are read, case ignored; files over 100 MB and
+  binary files (a NUL byte in the first 8 KB) are skipped. Folders never
+  match a contained text or a size.
+* An unknown date (a file system without creation or access dates) never
+  matches a date filter.
+* **Search** (or Return in any field) starts the search; a running search
+  is replaced. While it runs the button reads **Stop**, the status beside
+  it "Searching… N items found · M items looked at", and the hits appear
+  below as they are found (re-read every 400 ms). Afterwards it reads "N
+  items found", or "Stopped · N items found".
+* A form that can't be searched (no or no such folder, a level, date or
+  size that is not one, a first date after the second, a minimum above the
+  maximum) shows what is wrong below the form and doesn't search.
+* The hits are a results listing (F19): columns Name, Found in, Date
+  Modified, Size; all file operations, Quick Look and drag work, nothing can
+  be pasted or created there.
+* Symbolic links are listed but not followed. Hidden files are searched.
+* Going Back to the tab brings the form and its hits back; a search still
+  running goes on.
+
+### Tests
+
+* Patterns, `;` lists and contained-text matching across read chunks, the
+  binary and size skips (`nf_search::find`).
+* The walk: depth limit, excluded folders not entered, Stop.
+* The form: levels, both date spellings and the whole end day, sizes with
+  units and decimal commas, folder errors (`find/form.rs`).
 
 ---
 

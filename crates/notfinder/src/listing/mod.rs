@@ -434,6 +434,7 @@ mod tests {
         let results = TabLocation::SearchResults(SearchQuery {
             text: "proj".into(),
             scope: None,
+            find: None,
         });
         let zip = Entry::synthetic("proj.zip", false);
         let tarball = Entry::synthetic("proj.tar.gz", false);

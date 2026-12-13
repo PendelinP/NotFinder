@@ -121,7 +121,7 @@ impl Tab {
 
     fn subscribe(content: &TabContent, cx: &mut Context<Self>) -> Option<Subscription> {
         match content {
-            TabContent::Listing(listing) => Some(cx.subscribe(
+            TabContent::Listing(listing) | TabContent::Find { listing, .. } => Some(cx.subscribe(
                 listing,
                 |tab, listing, event: &ListingEvent, cx| match event {
                     ListingEvent::Navigate { location, reveal } => {
@@ -187,7 +187,7 @@ impl Tab {
 
     pub fn listing(&self) -> Option<&Entity<Listing>> {
         match &self.content {
-            TabContent::Listing(listing) => Some(listing),
+            TabContent::Listing(listing) | TabContent::Find { listing, .. } => Some(listing),
             _ => None,
         }
     }
@@ -210,6 +210,10 @@ impl Tab {
 
     /// The view to focus when the tab is shown.
     pub fn focus_handle(&self, cx: &gpui::App) -> Option<gpui::FocusHandle> {
+        // Find Files: the file name field (spec 40 F32).
+        if let TabContent::Find { view, .. } = &self.content {
+            return Some(view.focus_handle(cx));
+        }
         self.listing()
             .map(|l| l.focus_handle(cx))
             .or_else(|| self.disk_usage().map(|v| v.focus_handle(cx)))
@@ -431,6 +435,7 @@ impl Tab {
             TabContent::Listing(listing) => listing.clone().into(),
             TabContent::DiskUsage(view) => view.clone().into(),
             TabContent::Duplicates(view) => view.clone().into(),
+            TabContent::Find { view, .. } => view.clone().into(),
             TabContent::View(view) => view.clone(),
         }
     }

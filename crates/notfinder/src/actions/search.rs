@@ -41,6 +41,15 @@ actions!(
 );
 
 actions!(
+    find,
+    [
+        /// Find Files: a new tab searching the current folder by name,
+        /// contained text, date and size (⌥⌘F, spec 40 F32).
+        FindFiles,
+    ]
+);
+
+actions!(
     filter,
     [
         /// Open the in-place filter of the active tab ("/").
@@ -72,6 +81,7 @@ pub fn key_actions() -> Vec<KeyAction> {
             .mac(&["cmd-f"])
             .windows(&["cmd-f", "f3"])
             .also_in("TerminalBar"),
+        KeyAction::new::<FindFiles>("find.files", "Find Files…", C).mac(&["cmd-alt-f"]),
         KeyAction::new::<OpenFilter>("filter.open", "Filter current folder", C).mac(&["/"]),
         KeyAction::new::<ToggleFlatView>("filter.flat", "Flat view on / off", C),
         KeyAction::new::<CursorStart>("palette.cursor_start", "Palette: cursor to start", E)

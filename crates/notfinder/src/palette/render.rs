@@ -65,6 +65,9 @@ impl Palette {
             (RowKind::Command(super::rows::Command::Settings), _) => {
                 return slot.child("⚙").into_any_element();
             }
+            (RowKind::Command(super::rows::Command::FindFiles), _) => {
+                return slot.child("⌕").into_any_element();
+            }
             (RowKind::Command(super::rows::Command::DiskUsage), _) => {
                 let color = cx.theme().text_muted;
                 return slot

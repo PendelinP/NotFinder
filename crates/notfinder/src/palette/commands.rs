@@ -33,6 +33,17 @@ const COMMANDS: &[CommandSpec] = &[
         ],
         subtitle: "Find files with the same contents in your home folder",
     },
+    CommandSpec {
+        command: Command::FindFiles,
+        aliases: &[
+            "find files",
+            "search files",
+            "file search",
+            "search folder",
+            "find in folder",
+        ],
+        subtitle: "Search a folder by name, contained text, date and size",
+    },
 ];
 
 fn matches(aliases: &[&str], query: &str) -> bool {

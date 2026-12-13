@@ -34,6 +34,24 @@ fn open_palette(id: EntityId, ws: &Workspace, cx: &App) -> Option<gpui::Entity<P
         .filter(|_| ws.has_overlay())
 }
 
+/// A new Find Files tab searching the active folder, or home (spec 40 F32).
+fn open_find_files(ws: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {
+    let folder = ws
+        .active_tab(cx)
+        .read(cx)
+        .location()
+        .local_path()
+        .map(|p| p.to_path_buf())
+        .unwrap_or_else(nf_core::places::home_dir);
+    let form = crate::find::form::Form::in_folder(folder.display().to_string());
+    let location = TabLocation::SearchResults(crate::pane::location::SearchQuery {
+        text: String::new(),
+        scope: Some(folder),
+        find: Some(crate::find::FindHandle::new(form)),
+    });
+    ws.open_in_new_tab(location, None, window, cx);
+}
+
 pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful<Div> {
     element
         .on_action(
@@ -45,6 +63,7 @@ pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful
                 open_palette_for_folder(ws, action.path.clone(), window, cx)
             }),
         )
+        .on_action(cx.listener(|ws, _: &FindFiles, window, cx| open_find_files(ws, window, cx)))
         .on_action(cx.listener(|ws, _: &OpenFilter, window, cx| {
             if let Some(listing) = ws.active_listing(cx) {
                 listing.update(cx, |l, cx| l.open_filter("", window, cx));
