@@ -47,6 +47,20 @@ fn name_tier_beats_depth() {
 }
 
 #[test]
+fn quoted_phrases_match_exactly() {
+    let idx = files(&[
+        "Docs/annual report 2026.pdf",
+        "Docs/report annual.pdf",
+        "Docs/annual-report.pdf",
+    ]);
+    assert_eq!(
+        run(&idx, "\"annual report\""),
+        vec!["Docs/annual report 2026.pdf"]
+    );
+    assert_eq!(run(&idx, "annual !\"annual report\"").len(), 2);
+}
+
+#[test]
 fn fzf_syntax() {
     let idx = files(&["w/notes.md", "w/notes.txt", "w/old-notes.md", "old/todo.md"]);
     let sorted = |mut v: Vec<String>| {

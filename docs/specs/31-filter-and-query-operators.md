@@ -127,7 +127,9 @@ Shared by the in-place filter and the palette's operator search.
 
 ### Tokenising
 
-* The query is split on whitespace into tokens.
+* The query is split on whitespace into tokens; a double-quoted part
+  (quotes included) stays inside one token, so a phrase keeps its
+  spaces. An unclosed quote runs to the end.
 * A token of the form `key:value` with a **non-empty value** is an operator
   candidate. Keys are case-insensitive. The value is everything after the
   **first** colon (so values cannot contain spaces).

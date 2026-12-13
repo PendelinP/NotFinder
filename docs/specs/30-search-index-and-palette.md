@@ -253,8 +253,11 @@ Finally subtract (name length ÷ 8). Integer arithmetic.
   considered for size/date queries.
 * At most **40** results; title = name, subtitle = path with the home prefix
   shown as `~`; no match highlighting.
-* fzf syntax (section 5) is **not** interpreted in operator mode — the free
-  text is a plain name query.
+* fzf syntax (section 5) works next to operators too: `'abc`, `^abc`,
+  `abc$`, `!abc` and `"a phrase"` are matched against the **name** (not the
+  path); all must pass, and `!` drops names that contain the term. The
+  remaining plain words are the free text, scored as above
+  (`^img ext:jpg !draft holiday`).
 
 ---
 
@@ -263,7 +266,8 @@ Finally subtract (name length ÷ 8). Integer arithmetic.
 ### Query syntax (fzf extended syntax)
 
 * The folded query is split on whitespace into **terms** that may appear in
-  any order.
+  any order; a double-quoted part stays one term (an unclosed quote runs to
+  the end).
 * Term forms:
 
   | Form | Meaning |
@@ -273,6 +277,7 @@ Finally subtract (name length ÷ 8). Integer arithmetic.
   | `^abc` | must start with |
   | `abc$` | must end with |
   | `!abc` | exclusion: drop any entry whose home-relative path matches `abc` |
+  | `"a b"` | exact substring with spaces (also `!"a b"`) |
 
 * Matching is case-insensitive. Diacritics: a query without accents matches
   accented names ("cafe" finds "café"); a query with accents matches both NFC

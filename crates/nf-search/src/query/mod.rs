@@ -8,6 +8,7 @@
 
 mod kind;
 mod media;
+pub mod syntax;
 mod values;
 
 use std::time::SystemTime;
@@ -16,6 +17,7 @@ use chrono::{NaiveDate, TimeZone};
 
 pub use kind::KindClass;
 pub use media::{IntRange, MediaMatcher, MediaQuery};
+pub use syntax::NameTerm;
 pub use values::{parse_date, parse_size, DateSetting, SizeRange};
 
 use crate::fold::fold;
@@ -39,6 +41,9 @@ pub struct ParsedQuery {
     pub content: Option<String>,
     /// `taken:`, `duration:`, `pages:`, `width:`, `height:` (spec 40 F30).
     pub media: MediaQuery,
+    /// fzf-style terms taken out of the free text by
+    /// [`ParsedQuery::take_name_syntax`] (all must pass).
+    pub name_terms: Vec<NameTerm>,
 }
 
 impl ParsedQuery {
@@ -46,7 +51,7 @@ impl ParsedQuery {
     pub fn parse(query: &str, today: NaiveDate) -> Self {
         let mut parsed = ParsedQuery::default();
         let mut text: Vec<&str> = Vec::new();
-        for token in query.split_whitespace() {
+        for token in syntax::tokens(query) {
             if !parsed.apply_operator(token, today) {
                 text.push(token);
             }
@@ -114,6 +119,22 @@ impl ParsedQuery {
         }
     }
 
+    /// Move the free text's fzf-style terms (`'exact`, `^prefix`, `suffix$`,
+    /// `!exclude`, `"a phrase"`) into [`ParsedQuery::name_terms`], matched
+    /// against names; plain words stay free text. The palette's operator
+    /// search does this (spec 30 §4.5); the in-place filter doesn't.
+    pub fn take_name_syntax(&mut self) {
+        let mut plain = Vec::new();
+        for token in syntax::tokens(&self.free_text) {
+            match NameTerm::parse(token) {
+                Some(term) => self.name_terms.push(term),
+                None => plain.push(token),
+            }
+        }
+        let plain = plain.join(" ");
+        self.free_text = plain;
+    }
+
     /// True when any valid operator is present.
     pub fn has_operator(&self) -> bool {
         !self.kinds.is_empty()
@@ -165,6 +186,7 @@ impl ParsedQuery {
             before: self.date_before.and_then(midnight),
             has_dates: self.date_from.is_some() || self.date_before.is_some(),
             media: self.media.matcher(midnight),
+            name_terms: self.name_terms.clone(),
         }
     }
 }
@@ -211,6 +233,7 @@ pub struct QueryMatcher {
     before: Option<SystemTime>,
     has_dates: bool,
     media: MediaMatcher,
+    name_terms: Vec<NameTerm>,
 }
 
 impl QueryMatcher {
@@ -224,8 +247,14 @@ impl QueryMatcher {
         self.media.is_active()
     }
 
-    /// Cheap predicates (no disk I/O): `kind:` and `ext:`.
+    /// Cheap predicates (no disk I/O): `kind:`, `ext:` and name terms.
     pub fn matches_cheap(&self, facts: &Facts) -> bool {
+        if !self.name_terms.is_empty() {
+            let name = fold(facts.basename());
+            if !self.name_terms.iter().all(|term| term.accepts(&name)) {
+                return false;
+            }
+        }
         if self.kinds.is_empty() && self.exts.is_empty() {
             return true;
         }
@@ -372,6 +401,36 @@ mod tests {
         assert_eq!(run("date:2024-05-01").0, "date:2024-05-01");
         assert_eq!(run("re:invent").0, "re:invent");
         assert!(!ParsedQuery::parse("re:invent", today()).has_operator());
+    }
+
+    #[test]
+    fn name_syntax_is_taken_from_the_free_text() {
+        let mut parsed = ParsedQuery::parse(r#"^img !draft "final cut" holiday ext:jpg"#, today());
+        parsed.take_name_syntax();
+        assert_eq!(parsed.free_text, "holiday");
+        assert_eq!(parsed.name_terms.len(), 3);
+        let matcher = parsed.matcher(&Local);
+        let facts = |name| Facts {
+            name,
+            is_dir: false,
+            is_package: false,
+            size: None,
+            modified: None,
+            media: None,
+        };
+        assert!(matcher.score(&facts("IMG holiday final cut.jpg")).is_some());
+        assert!(matcher
+            .score(&facts("IMG holiday final cut draft.jpg"))
+            .is_none());
+        assert!(matcher.score(&facts("holiday img final cut.jpg")).is_none());
+        assert!(matcher.score(&facts("IMG holiday final.jpg")).is_none());
+    }
+
+    #[test]
+    fn the_filter_keeps_name_syntax_as_text() {
+        let parsed = ParsedQuery::parse("^img notes$", today());
+        assert_eq!(parsed.free_text, "^img notes$");
+        assert!(parsed.name_terms.is_empty());
     }
 
     #[test]
