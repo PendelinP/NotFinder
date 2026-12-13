@@ -212,6 +212,9 @@ h3 { font-size: 19px; line-height: 1.3; letter-spacing: -0.018em; font-weight: 6
 .split-sticky { align-items: start; }
 .split-sticky .split-copy { position: sticky; top: 112px; }
 .split-community { grid-template-columns: 1fr 1fr; align-items: start; }
+.maker { margin: 32px 0 0; padding-top: 22px; border-top: 1px solid var(--line); max-width: 640px; }
+.maker p { font-size: 17px; line-height: 1.5; }
+.maker footer { margin-top: 10px; font-size: 14px; color: var(--muted); }
 .side-shot { margin: 36px 0 0; }
 .side-shot picture {
   display: block; width: 228px; border-radius: 12px; overflow: hidden;

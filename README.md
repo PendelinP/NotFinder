@@ -49,6 +49,14 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to get going.
 
 ## 🪟 Coming from Windows? Welcome home.
 
+> I've been a software developer for over 20 years, almost all of it on
+> Windows. I love Apple's hardware, especially Apple Silicon and the
+> performance it brings, so I work on a Mac more and more. But as a die-hard
+> Windows user I never got along with Finder, so I built an alternative. Ideas
+> and contributions are very welcome!
+>
+> — [Philipp Pendelin](https://github.com/PendelinP), creator of NotFinder
+
 Switching to a Mac is great right up until you open Finder. No cut and paste,
 no folder tree, no "This PC", no way to plug in your Android phone and just
 copy your photos. NotFinder is built to pick up Windows switchers (welcome,
