@@ -10,12 +10,14 @@
 //! * [`text_score`] — small name-scoring rules (filter, browsing, Spotlight)
 //! * [`frecency`] — folder visit history and its bias
 //! * [`browse`] — the palette's path browsing (`/…`, `~/…`)
+//! * [`find`] — Find Files: one folder searched by name, text, date, size
 //! * [`spotlight`] — `mdfind` name and content searches
 //! * [`recents`] — the files Finder calls Recents, through Spotlight
 //! * [`history`] — palette query history
 //! * [`hits`] — turning search hits into listing entries (results tab)
 
 pub mod browse;
+pub mod find;
 pub mod fold;
 pub mod frecency;
 pub mod fuzzy;
