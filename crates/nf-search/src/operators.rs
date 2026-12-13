@@ -67,8 +67,6 @@ pub fn operator_search(
             .filter_map(|ix| {
                 let name = index.name(ix);
                 let is_dir = index.is_dir(ix);
-                // Paths cost an allocation each: only for `in:`.
-                let path = matcher.needs_path().then(|| index.abs_path(ix));
                 let facts = Facts {
                     name,
                     is_dir,
@@ -76,14 +74,23 @@ pub fn operator_search(
                     size: None,
                     modified: None,
                     media: None,
-                    path: path.as_deref(),
+                    path: None,
                 };
-                if !matcher.matches_cheap(&facts) {
+                if !matcher.matches_name(&facts) {
                     return None;
                 }
                 let score = matcher.name_score(&facts)?;
+                // Paths cost an allocation each: built only for the items
+                // the name lets through, then `in:` / `!in:` tested.
+                let path = index.abs_path(ix);
+                if !matcher.matches_folders(&Facts {
+                    path: Some(&path),
+                    ..facts
+                }) {
+                    return None;
+                }
                 Some(Candidate {
-                    path: path.unwrap_or_else(|| index.abs_path(ix)),
+                    path,
                     name: name.to_string(),
                     is_dir,
                     score,

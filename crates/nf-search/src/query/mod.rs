@@ -23,7 +23,7 @@ pub use exclude::Excluded;
 pub use glob::NameGlob;
 pub use kind::KindClass;
 pub use media::{IntRange, MediaMatcher, MediaQuery};
-pub use scope::FolderScope;
+pub use scope::{FoldedPath, FolderScope};
 pub use syntax::NameTerm;
 pub use values::{parse_date, parse_size, DateSetting, SizeRange};
 
@@ -304,16 +304,16 @@ impl QueryMatcher {
         self.media.is_active()
     }
 
-    /// Cheap predicates (no disk I/O): `kind:`, `ext:`, `in:`, `name:` and
-    /// name terms. Without a path, `in:` never matches.
+    /// Cheap predicates (no disk I/O): `kind:`, `ext:`, `name:`, name
+    /// terms, `in:` and the exclusions. Without a path, `in:` never
+    /// matches and `!in:` rules nothing out.
     pub fn matches_cheap(&self, facts: &Facts) -> bool {
-        if !self.folders.is_empty()
-            && !facts
-                .path
-                .is_some_and(|path| self.folders.iter().any(|scope| scope.contains(path)))
-        {
-            return false;
-        }
+        self.matches_name(facts) && self.matches_folders(facts)
+    }
+
+    /// The cheap predicates that need only the name: `kind:`, `ext:`,
+    /// `name:`, name terms and every exclusion but `!in:`.
+    pub fn matches_name(&self, facts: &Facts) -> bool {
         if !self.name_terms.is_empty() || !self.names.is_empty() || !self.excluded.is_empty() {
             let name = fold(facts.basename());
             if !self.name_terms.iter().all(|term| term.accepts(&name))
@@ -334,6 +334,23 @@ impl QueryMatcher {
                 .any(|k| k.matches(facts.is_folder(), ext.as_deref()));
         let ext_ok = self.exts.is_empty() || ext.as_ref().is_some_and(|e| self.exts.contains(e));
         kind_ok && ext_ok
+    }
+
+    /// `in:` and `!in:`: where the item lies (`Facts::path`). Without a
+    /// path, `in:` never matches and `!in:` rules nothing out.
+    pub fn matches_folders(&self, facts: &Facts) -> bool {
+        if !self.needs_path() {
+            return true;
+        }
+        let Some(path) = facts.path.and_then(FoldedPath::new) else {
+            return self.folders.is_empty();
+        };
+        (self.folders.is_empty() || self.folders.iter().any(|scope| scope.holds(&path)))
+            && !self
+                .excluded
+                .folders
+                .iter()
+                .any(|scope| scope.covers(&path))
     }
 
     /// `size:` and `date:` (needs metadata). Folders never match `size:`;
@@ -568,6 +585,8 @@ mod tests {
             path: Some(Path::new(path)),
         };
         assert!(matcher.score(&at("/p/node_modules/x/index.js")).is_none());
+        // The excluded folder itself goes too.
+        assert!(matcher.score(&at("/p/node_modules")).is_none());
         assert!(matcher.score(&at("/p/src/index.js")).is_some());
         // Without a path nothing can be ruled out.
         let pathless = Facts {

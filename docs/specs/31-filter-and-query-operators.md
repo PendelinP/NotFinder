@@ -254,6 +254,8 @@ reads every file's metadata and shows "searching…" meanwhile.
 * A `!` before one of these operators drops the items it would match
   (`!ext:tmp`, `!kind:folder`, `!in:node_modules`, `!name:*backup*`); the
   value is read as for the operator itself.
+* `!in:` drops the folder itself as well as everything below it
+  (`!in:node_modules` leaves out the `node_modules` folders too).
 * Exclusions combine with AND with everything else: an item is kept only
   if no exclusion matches it. An item whose path is unknown is not ruled
   out by `!in:`.

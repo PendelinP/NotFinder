@@ -34,17 +34,15 @@ impl Excluded {
             && self.names.is_empty()
     }
 
-    /// Whether an item is excluded; `name` is its folded basename. An
-    /// unknown path rules out no folder.
+    /// Whether an item is excluded by `!kind:`, `!ext:` or `!name:`;
+    /// `name` is its folded basename. `!in:` needs the path and is tested
+    /// by the matcher (`QueryMatcher::matches_folders`).
     pub fn drops(&self, facts: &Facts, name: &str) -> bool {
         let ext = facts.extension();
         self.kinds
             .iter()
             .any(|k| k.matches(facts.is_folder(), ext.as_deref()))
             || ext.is_some_and(|e| self.exts.contains(&e))
-            || facts
-                .path
-                .is_some_and(|p| self.folders.iter().any(|scope| scope.contains(p)))
             || self.names.iter().any(|glob| glob.matches(name))
     }
 }
