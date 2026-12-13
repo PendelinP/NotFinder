@@ -1,5 +1,7 @@
 //! Tabs & panes (spec 35 §2, spec 11).
 
+use std::path::PathBuf;
+
 use gpui::{actions, Action, EntityId};
 
 use crate::keymap::{Category, KeyAction};
@@ -17,6 +19,10 @@ actions!(
         PreviousTab,
         /// Open the focused folder in a new tab.
         OpenFolderInNewTab,
+        /// Open Recents in a new tab (the sidebar row's menu).
+        OpenRecentsInNewTab,
+        /// Open Disk Usage of the home folder in a new tab (the sidebar row's menu).
+        OpenDiskUsageInNewTab,
     ]
 );
 
@@ -51,6 +57,15 @@ pub struct CloseTabAt {
 pub struct CloseOtherTabs {
     pub pane: EntityId,
     pub index: usize,
+}
+
+/// Open a folder on this Mac in a new tab of the active pane (the item
+/// menu's "Open in New Tab"); `reveal` selects an item of it once listed.
+#[derive(Clone, Debug, PartialEq, Action)]
+#[action(namespace = tab, no_json)]
+pub struct OpenInNewTab {
+    pub path: PathBuf,
+    pub reveal: Option<String>,
 }
 
 /// New tab at the end of a pane, on the folder it shows.

@@ -124,6 +124,21 @@ fn register_tabs(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Statefu
         .on_action(cx.listener(|ws, _: &tabs::OpenFolderInNewTab, _, cx| {
             ws.with_listing(cx, |l, cx| l.open_focused_in_new_tab(cx));
         }))
+        .on_action(cx.listener(|ws, action: &tabs::OpenInNewTab, window, cx| {
+            let location = TabLocation::Local(action.path.clone());
+            ws.open_in_new_tab(location, action.reveal.clone(), window, cx);
+        }))
+        .on_action(
+            cx.listener(|ws, _: &tabs::OpenRecentsInNewTab, window, cx| {
+                ws.open_in_new_tab(TabLocation::Recents, None, window, cx);
+            }),
+        )
+        .on_action(
+            cx.listener(|ws, _: &tabs::OpenDiskUsageInNewTab, window, cx| {
+                let location = TabLocation::disk_usage(nf_core::places::home_dir());
+                ws.open_in_new_tab(location, None, window, cx);
+            }),
+        )
         .on_action(cx.listener(|ws, _: &tabs::SwitchPane, window, cx| {
             if ws.panes.len() > 1 {
                 let next = (ws.active_pane + 1) % ws.panes.len();

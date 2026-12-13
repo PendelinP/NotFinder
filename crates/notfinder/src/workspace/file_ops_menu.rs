@@ -100,6 +100,31 @@ fn folder_label(path: &std::path::Path) -> String {
     nf_core::entry::display_name(path)
 }
 
+/// "Open in New Tab" for a single folder; for a single file listed away
+/// from its folder (search results, Recents, flat view), "Open Enclosing
+/// Folder in New Tab", which selects the file there.
+fn open_in_new_tab(facts: &MenuFacts) -> Option<MenuEntry> {
+    let [target] = facts.targets.as_slice() else {
+        return None;
+    };
+    if facts.single_folder {
+        let action = crate::actions::tabs::OpenInNewTab {
+            path: target.clone(),
+            reveal: None,
+        };
+        return Some(MenuEntry::item("Open in New Tab", action));
+    }
+    let parent = target.parent()?;
+    if facts.folder.as_deref() == Some(parent) {
+        return None;
+    }
+    let action = crate::actions::tabs::OpenInNewTab {
+        path: parent.to_path_buf(),
+        reveal: target.file_name().map(|n| n.to_string_lossy().into_owned()),
+    };
+    Some(MenuEntry::item("Open Enclosing Folder in New Tab", action))
+}
+
 /// The item menu (spec 21 "Item menu on a local tab").
 pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
     let n = facts.targets.len();
@@ -112,6 +137,9 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
         facts,
         Command::Open,
     ));
+    if let Some(entry) = open_in_new_tab(facts) {
+        out.push(entry);
+    }
     if single {
         let apps: Vec<MenuEntry> = if facts.open_with.is_empty() {
             vec![MenuEntry::Item(
@@ -543,6 +571,48 @@ mod tests {
                 "New File"
             ]
         );
+    }
+
+    fn new_tab_action(
+        entries: &[MenuEntry],
+    ) -> Option<(String, crate::actions::tabs::OpenInNewTab)> {
+        entries.iter().find_map(|e| match e {
+            MenuEntry::Item(i) => i
+                .action
+                .as_any()
+                .downcast_ref::<crate::actions::tabs::OpenInNewTab>()
+                .map(|a| (i.label.to_string(), a.clone())),
+            _ => None,
+        })
+    }
+
+    #[test]
+    fn folder_opens_in_new_tab() {
+        let mut f = facts(&["/d/Projects"]);
+        f.single_folder = true;
+        let menu = item_menu(&f, MenuExtras::default());
+        assert_eq!(labels(&menu)[..2], ["Open", "Open in New Tab"]);
+        let (_, action) = new_tab_action(&menu).unwrap();
+        assert_eq!(action.path, PathBuf::from("/d/Projects"));
+        assert_eq!(action.reveal, None);
+    }
+
+    #[test]
+    fn file_away_from_its_folder_opens_the_folder_in_new_tab() {
+        let mut f = facts(&["/e/notes/a.txt"]);
+        f.folder = None; // a search-results tab
+        let (label, action) = new_tab_action(&item_menu(&f, MenuExtras::default())).unwrap();
+        assert_eq!(label, "Open Enclosing Folder in New Tab");
+        assert_eq!(action.path, PathBuf::from("/e/notes"));
+        assert_eq!(action.reveal.as_deref(), Some("a.txt"));
+    }
+
+    #[test]
+    fn no_new_tab_entry_for_a_file_in_its_own_folder_or_many_items() {
+        assert!(new_tab_action(&item_menu(&facts(&["/d/a.txt"]), MenuExtras::default())).is_none());
+        let mut f = facts(&["/d/a", "/d/b"]);
+        f.single_folder = true;
+        assert!(new_tab_action(&item_menu(&f, MenuExtras::default())).is_none());
     }
 
     #[test]

@@ -64,6 +64,10 @@ Groups are separated by separators.
 
 **Group 1 – open / look**
 - **Open** (single) / **Open N Items** — spec 22.
+- **Open in New Tab** (single folder) — opens the folder in a new tab at the
+  end of the active pane. For a single file listed away from its folder
+  (search results, Recents, flat view) it reads **Open Enclosing Folder in New
+  Tab** and selects the file there. Absent otherwise.
 - **Open With ›** (single only) — apps that can open the item, alphabetical;
   "No applications" when none (spec 22).
 - **Quick Look** / **Quick Look N Items** — the system Quick Look panel for the
@@ -174,19 +178,23 @@ about 180 px). Any click outside closes them. They use the same menu
 appearance settings as the file-area menu. When a target has no actions, a
 single disabled "No actions" row is shown.
 
-- **Bookmark row**: **Move Up** (unless first), **Move Down** (unless last),
-  a separator (when there is more than one bookmark), **Remove Bookmark**.
+- **Bookmark row**: **Open in New Tab** and a separator (folders only),
+  **Move Up** (unless first), **Move Down** (unless last), a separator (when
+  there is more than one bookmark), **Remove Bookmark**.
 - **Group header** (groups enabled): **New Group**, separator, **Delete
   Group**.
-- **Group member row**: **Remove from Group**.
+- **Group member row**: **Open in New Tab** and a separator (folders only),
+  **Remove from Group**.
 - **Empty sidebar space** (only when groups are enabled): **New Group**.
-- **Mounted volume / network share row**: **Open**, separator, **Eject**
-  (spec 25).
+- **Mounted volume / network share row**: **Open**, **Open in New Tab**,
+  **Show Disk Usage**, **Find Duplicates**, separator, **Eject** (not on the
+  startup disk) (spec 25).
 - **Saved SFTP server row**: **Connect**, **Edit…** (opens the Connect to
   Server dialog pre-filled), **Remove** (also deletes its Keychain password)
   (spec 24).
-- Favorites, Recent Folders and Cloud rows have no menu of their own (spec 40
-  F25 and F27 later gave Favorites and the Recents row a small menu).
+- **Favorites row** (including Recents and Disk Usage): **Open**, **Open in
+  New Tab**, separator, **Remove from Favorites** (spec 40 F25, F27, F28).
+- Recent Folders and Cloud rows have no menu of their own.
 
 ---
 

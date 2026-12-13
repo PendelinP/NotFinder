@@ -14,6 +14,7 @@ use gpui::App;
 use super::store::{self, Groups};
 use super::SidebarTarget;
 use crate::actions::sidebar as act;
+use crate::actions::tabs;
 use crate::ui::{MenuEntry, MenuItem};
 
 /// The right-click menu for `target`.
@@ -28,18 +29,14 @@ pub fn entries(target: &SidebarTarget, cx: &App) -> Vec<MenuEntry> {
         SidebarTarget::Bookmark(path) => {
             let marks = &store::store(cx).bookmarks;
             match marks.position(path) {
-                Some(index) => bookmark_entries(path, index, marks.paths.len()),
+                Some(index) => bookmark_entries(path, index, marks.paths.len(), path.is_dir()),
                 None => Vec::new(),
             }
         }
         SidebarTarget::GroupHeader(name) => group_header_entries(name),
-        SidebarTarget::GroupMember { group, path } => vec![MenuEntry::item(
-            "Remove from Group",
-            act::RemoveFromGroup {
-                group: group.clone(),
-                path: path.clone(),
-            },
-        )],
+        SidebarTarget::GroupMember { group, path } => {
+            group_member_entries(group, path, path.is_dir())
+        }
         SidebarTarget::Volume { name, path } => volume_entries(name, path),
         SidebarTarget::Extra(id) => super::extra::extra_menu(cx, id),
     }
@@ -53,6 +50,17 @@ pub fn empty_space_entries(groups_enabled: bool) -> Vec<MenuEntry> {
     }
 }
 
+/// "Open in New Tab" for a folder row.
+fn open_in_new_tab(path: &Path) -> MenuEntry {
+    MenuEntry::item(
+        "Open in New Tab",
+        tabs::OpenInNewTab {
+            path: path.to_path_buf(),
+            reveal: None,
+        },
+    )
+}
+
 pub fn favorite_entries(id: &str, path: &Path) -> Vec<MenuEntry> {
     vec![
         MenuEntry::item(
@@ -61,14 +69,35 @@ pub fn favorite_entries(id: &str, path: &Path) -> Vec<MenuEntry> {
                 path: path.to_path_buf(),
             },
         ),
+        open_in_new_tab(path),
+        MenuEntry::Separator,
         MenuEntry::item("Remove from Favorites", act::HideFavorite { id: id.into() }),
     ]
 }
 
-/// The Disk Usage row (F28): Open, Remove from Favorites.
+/// A member of a group: Open in New Tab (folders), Remove from Group.
+pub fn group_member_entries(group: &str, path: &Path, is_dir: bool) -> Vec<MenuEntry> {
+    let mut out = Vec::new();
+    if is_dir {
+        out.push(open_in_new_tab(path));
+        out.push(MenuEntry::Separator);
+    }
+    out.push(MenuEntry::item(
+        "Remove from Group",
+        act::RemoveFromGroup {
+            group: group.into(),
+            path: path.to_path_buf(),
+        },
+    ));
+    out
+}
+
+/// The Disk Usage row (F28): Open, Open in New Tab, Remove from Favorites.
 pub fn disk_usage_entries() -> Vec<MenuEntry> {
     vec![
         MenuEntry::item("Open", crate::actions::navigation::GoDiskUsage),
+        MenuEntry::item("Open in New Tab", tabs::OpenDiskUsageInNewTab),
+        MenuEntry::Separator,
         MenuEntry::item(
             "Remove from Favorites",
             act::HideFavorite {
@@ -78,10 +107,12 @@ pub fn disk_usage_entries() -> Vec<MenuEntry> {
     ]
 }
 
-/// The Recents row (F27): Open, Remove from Favorites.
+/// The Recents row (F27): Open, Open in New Tab, Remove from Favorites.
 pub fn recents_entries() -> Vec<MenuEntry> {
     vec![
         MenuEntry::item("Open", crate::actions::navigation::GoRecents),
+        MenuEntry::item("Open in New Tab", tabs::OpenRecentsInNewTab),
+        MenuEntry::Separator,
         MenuEntry::item(
             "Remove from Favorites",
             act::HideFavorite {
@@ -91,11 +122,16 @@ pub fn recents_entries() -> Vec<MenuEntry> {
     ]
 }
 
-/// Move Up (unless first), Move Down (unless last), a separator when
-/// there is more than one bookmark, Remove Bookmark.
-pub fn bookmark_entries(path: &Path, index: usize, len: usize) -> Vec<MenuEntry> {
-    let path = path.to_path_buf();
+/// Open in New Tab and a separator (folders), Move Up (unless first),
+/// Move Down (unless last), a separator when there is more than one
+/// bookmark, Remove Bookmark.
+pub fn bookmark_entries(path: &Path, index: usize, len: usize, is_dir: bool) -> Vec<MenuEntry> {
     let mut out = Vec::new();
+    if is_dir {
+        out.push(open_in_new_tab(path));
+        out.push(MenuEntry::Separator);
+    }
+    let path = path.to_path_buf();
     if index > 0 {
         out.push(MenuEntry::item(
             "Move Up",
@@ -132,8 +168,8 @@ pub fn group_header_entries(name: &str) -> Vec<MenuEntry> {
     ]
 }
 
-/// A volume: Open, Show Disk Usage (spec 40 F28), Find Duplicates (F29),
-/// and Eject unless it is the startup disk.
+/// A volume: Open, Open in New Tab, Show Disk Usage (spec 40 F28), Find
+/// Duplicates (F29), and Eject unless it is the startup disk.
 pub fn volume_entries(name: &str, path: &Path) -> Vec<MenuEntry> {
     let mut entries = vec![
         MenuEntry::item(
@@ -142,6 +178,7 @@ pub fn volume_entries(name: &str, path: &Path) -> Vec<MenuEntry> {
                 path: path.to_path_buf(),
             },
         ),
+        open_in_new_tab(path),
         MenuEntry::item(
             "Show Disk Usage",
             crate::actions::disk_usage::ShowDiskUsage {
@@ -239,17 +276,24 @@ mod tests {
     #[test]
     fn bookmark_menus() {
         let p = Path::new("/a");
-        assert_eq!(labels(&bookmark_entries(p, 0, 1)), vec!["Remove Bookmark"]);
         assert_eq!(
-            labels(&bookmark_entries(p, 0, 3)),
+            labels(&bookmark_entries(p, 0, 1, false)),
+            vec!["Remove Bookmark"]
+        );
+        assert_eq!(
+            labels(&bookmark_entries(p, 0, 1, true)),
+            vec!["Open in New Tab", "—", "Remove Bookmark"]
+        );
+        assert_eq!(
+            labels(&bookmark_entries(p, 0, 3, false)),
             vec!["Move Down", "—", "Remove Bookmark"]
         );
         assert_eq!(
-            labels(&bookmark_entries(p, 1, 3)),
+            labels(&bookmark_entries(p, 1, 3, false)),
             vec!["Move Up", "Move Down", "—", "Remove Bookmark"]
         );
         assert_eq!(
-            labels(&bookmark_entries(p, 2, 3)),
+            labels(&bookmark_entries(p, 2, 3, false)),
             vec!["Move Up", "—", "Remove Bookmark"]
         );
     }
@@ -264,23 +308,48 @@ mod tests {
         );
         assert_eq!(
             labels(&volume_entries("USB", Path::new("/Volumes/USB"))),
-            vec!["Open", "Show Disk Usage", "Find Duplicates", "—", "Eject"]
+            vec![
+                "Open",
+                "Open in New Tab",
+                "Show Disk Usage",
+                "Find Duplicates",
+                "—",
+                "Eject"
+            ]
         );
         assert_eq!(
             labels(&volume_entries("Macintosh HD", Path::new("/"))),
-            vec!["Open", "Show Disk Usage", "Find Duplicates"]
+            vec![
+                "Open",
+                "Open in New Tab",
+                "Show Disk Usage",
+                "Find Duplicates"
+            ]
         );
         assert_eq!(
             labels(&disk_usage_entries()),
-            vec!["Open", "Remove from Favorites"]
+            vec!["Open", "Open in New Tab", "—", "Remove from Favorites"]
         );
         assert_eq!(
             labels(&recents_entries()),
-            vec!["Open", "Remove from Favorites"]
+            vec!["Open", "Open in New Tab", "—", "Remove from Favorites"]
         );
         assert_eq!(
             labels(&favorite_entries("music", Path::new("/Users/me/Music"))),
-            vec!["Open", "Remove from Favorites"]
+            vec!["Open", "Open in New Tab", "—", "Remove from Favorites"]
+        );
+    }
+
+    #[test]
+    fn group_member_menus() {
+        let p = Path::new("/a");
+        assert_eq!(
+            labels(&group_member_entries("Work", p, true)),
+            vec!["Open in New Tab", "—", "Remove from Group"]
+        );
+        assert_eq!(
+            labels(&group_member_entries("Work", p, false)),
+            vec!["Remove from Group"]
         );
     }
 
