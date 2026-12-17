@@ -9,7 +9,7 @@ use chrono::Local;
 use gpui::{prelude::*, App, Context, Entity, FocusHandle, Focusable, Subscription, Task, Window};
 use nf_search::find::{DateField, FindJob};
 
-use super::form::{Form, SizeUnit};
+use super::form::{Form, ItemKind, SizeUnit};
 use super::state::FindHandle;
 use crate::dialogs::date_picker::DatePicker;
 use crate::dialogs::folder_picker::{self, FolderPicker, Pick};
@@ -63,6 +63,7 @@ pub struct FindView {
     pub(super) handle: FindHandle,
     pub(super) listing: Entity<Listing>,
     pub(super) fields: Fields,
+    pub(super) kind: ItemKind,
     pub(super) subfolders: bool,
     pub(super) date_field: Option<DateField>,
     pub(super) size_unit: SizeUnit,
@@ -111,10 +112,13 @@ impl FindView {
             pages_min: input(&form.pages_min, "min", cx),
             pages_max: input(&form.pages_max, "max", cx),
         };
+        // The status counts what the list shows, read in the background.
+        subscriptions.push(cx.observe(&listing, |_, _, cx| cx.notify()));
         let mut view = FindView {
             handle,
             listing,
             fields,
+            kind: form.kind,
             subfolders: form.subfolders,
             date_field: form.date_field,
             size_unit: form.size_unit,
@@ -145,6 +149,7 @@ impl FindView {
         let f = &self.fields;
         Form {
             name: text(&f.name),
+            kind: self.kind,
             text: text(&f.text),
             folder: text(&f.folder),
             subfolders: self.subfolders,
@@ -288,6 +293,13 @@ impl FindView {
 
     pub(super) fn set_page(&mut self, page: Page, cx: &mut Context<Self>) {
         self.page = page;
+        cx.notify();
+    }
+
+    pub(super) fn set_kind(&mut self, kind: ItemKind, cx: &mut Context<Self>) {
+        self.kind = kind;
+        self.handle.set_kind(kind);
+        self.listing.update(cx, |l, cx| l.reload(cx));
         cx.notify();
     }
 

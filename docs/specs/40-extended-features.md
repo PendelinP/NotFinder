@@ -1897,7 +1897,8 @@ and a table of hits.
 * The form has three pages, switched above it; a page with a criterion
   set shows a dot after its name, as its criteria count while another page
   shows:
-  * **Location:** *File name*, *Contained text*, the switch *Download
+  * **Location:** *File name*, *Look for* = Files and folders / Files /
+    Folders, *Contained text*, the switch *Download
     cloud-only files to search their text* (off), *Search in* with
     **Choose…** (the folder picker, F31), the switch *Search subfolders
     down to level* with a level field (empty or 0 = all levels; off = only
@@ -1941,6 +1942,11 @@ and a table of hits.
   a date) never matches; folders never do.
 * An unknown date (a file system without creation or access dates) never
   matches a date filter.
+* **Look for** filters the list, not the search: the search finds files
+  and folders, and a switch shows only files, only folders or both again
+  at once, while it runs too, without searching again. Packages such as
+  apps count as files and a symbolic link as what it points to, as the
+  list shows them. The status counts what the list shows.
 * **Search** (or Return in any field) starts the search; a running search
   is replaced. While it runs the button reads **Stop**, the status beside
   it "Searching… N items found · M items looked at", and the hits appear
@@ -1973,6 +1979,8 @@ and a table of hits.
 * The walk: depth limit, excluded folders not entered, Stop; hidden items
   (dot names, the hidden flag) and packages not entered; metadata read
   only for files that pass the rest; hits handed out from a start.
+* Look for: files only shows packages, folders only hides them
+  (`find/form.rs`).
 * Taken and the media criteria tested after reading; closing the tab (the
   last handle) stops the search, a new search stops the one before.
 * The calendar's six-week grid from Monday and month steps that clamp the

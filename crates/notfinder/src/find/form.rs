@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use std::time::SystemTime;
 
 use chrono::{Days, NaiveDate, TimeZone};
+use nf_core::entry::Entry;
 use nf_search::find::{pattern_list, DateField, DateFilter, FindSpec};
 use nf_search::query::media::{parse_count, parse_millis};
 use nf_search::query::{IntRange, MediaQuery, SizeRange};
@@ -39,10 +40,35 @@ impl SizeUnit {
     }
 }
 
+/// Which hits the list shows (Look for). The search finds both, so a
+/// switch filters the list at once, in either direction.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ItemKind {
+    #[default]
+    Any,
+    Files,
+    Folders,
+}
+
+impl ItemKind {
+    /// Whether the list shows `entry`. A package (an app, a library) counts
+    /// as a file and a link as what it points to: as the list shows them.
+    pub fn shows(self, entry: &Entry) -> bool {
+        let folder = entry.is_dir && !entry.is_package;
+        match self {
+            ItemKind::Any => true,
+            ItemKind::Files => !folder,
+            ItemKind::Folders => folder,
+        }
+    }
+}
+
 /// What the form's fields hold.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Form {
     pub name: String,
+    /// Which hits the list shows; not part of the search.
+    pub kind: ItemKind,
     pub text: String,
     pub folder: String,
     pub subfolders: bool,
@@ -74,6 +100,7 @@ impl Form {
     pub fn in_folder(folder: String) -> Form {
         Form {
             name: String::new(),
+            kind: ItemKind::Any,
             text: String::new(),
             folder,
             subfolders: true,
@@ -420,6 +447,23 @@ mod tests {
         f.read_cloud = true;
         assert!(spec(&f).unwrap().read_cloud);
         assert!(!spec(&f).unwrap().include_hidden);
+    }
+
+    #[test]
+    fn look_for_shows_files_or_folders_and_packages_as_files() {
+        let dir = crate::scripts::testdir::TestDir::new("find-kind");
+        std::fs::create_dir(dir.path().join("Projects")).unwrap();
+        std::fs::create_dir(dir.path().join("Tool.app")).unwrap();
+        std::fs::write(dir.path().join("a.txt"), "x").unwrap();
+        let entry = |name| nf_core::listing::stat_entry(&dir.path().join(name)).unwrap();
+        let (folder, app, file) = (entry("Projects"), entry("Tool.app"), entry("a.txt"));
+        assert!([&folder, &app, &file]
+            .iter()
+            .all(|e| ItemKind::Any.shows(e)));
+        assert!(ItemKind::Files.shows(&file) && ItemKind::Files.shows(&app));
+        assert!(!ItemKind::Files.shows(&folder));
+        assert!(ItemKind::Folders.shows(&folder));
+        assert!(!ItemKind::Folders.shows(&file) && !ItemKind::Folders.shows(&app));
     }
 
     #[test]
