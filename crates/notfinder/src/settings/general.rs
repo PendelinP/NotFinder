@@ -489,8 +489,8 @@ fn sidebar_card(cx: &App) -> AnyElement {
 }
 
 /// "Show <Name> in Favorites", one switch per default Favorite (spec 40
-/// F25), described by the folder's friendly path; Disk Usage (F28) and
-/// Recents (F27) first.
+/// F25), described by the folder's friendly path; Disk Usage (F28),
+/// Recents (F27) and the Trash (F33) first.
 fn favorite_rows(cx: &App) -> Vec<AnyElement> {
     let theme = cx.theme();
     let sidebar = &prefs::prefs(cx).sidebar;
@@ -518,6 +518,19 @@ fn favorite_rows(cx: &App) -> Vec<AnyElement> {
         theme,
     )
     .into_any_element();
+    let trash_id = crate::sidebar::TRASH_ID;
+    let trash_shown = !sidebar.is_favorite_hidden(trash_id);
+    let control =
+        switch("settings-favorite-trash", trash_shown, theme).on_click(move |_, _, cx| {
+            prefs::update(cx, |p| p.sidebar.set_favorite_hidden(trash_id, trash_shown))
+        });
+    let trash = row(
+        "Show Trash in Favorites",
+        "Deleted files of every drive. Drop files on it to move them there.",
+        control,
+        theme,
+    )
+    .into_any_element();
     let folders = crate::sidebar::default_favorites()
         .into_iter()
         .map(|(id, label, path)| {
@@ -538,7 +551,10 @@ fn favorite_rows(cx: &App) -> Vec<AnyElement> {
             )
             .into_any_element()
         });
-    [disk_usage, recents].into_iter().chain(folders).collect()
+    [disk_usage, recents, trash]
+        .into_iter()
+        .chain(folders)
+        .collect()
 }
 
 fn connections_card(cx: &App) -> AnyElement {

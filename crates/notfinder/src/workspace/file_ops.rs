@@ -1,23 +1,21 @@
 //! File-operation commands (spec 20, 21, 22): the keyboard and menu-bar
 //! actions act on the active pane's selection (else its focused item);
 //! context-menu commands carry their targets. Copies and moves are in
-//! `file_ops_transfer.rs`, the context menus in `file_ops_menu.rs`.
+//! `file_ops_transfer.rs`, the Trash and deleting in `file_ops_trash.rs`,
+//! the context menus in `file_ops_menu.rs`.
 
 use std::path::{Path, PathBuf};
 
 use gpui::{prelude::*, App, AppContext, Context, Div, Stateful, Window};
 use nf_core::ops::create::{self, NewKind};
-use nf_core::ops::journal::{
-    items, new_label, rename_label, trash_hint, trash_label, trash_question,
-};
+use nf_core::ops::journal::{items, new_label, rename_label};
 use nf_core::ops::undo::Direction;
 use nf_core::ops::{sys, Mode, Record, Step};
 
 use super::overlays::Placement;
 use super::Workspace;
-use crate::actions::file_ops::{self as fa, Command, DropFiles, FileCommand};
+use crate::actions::file_ops::{self as fa, Command, DropFiles, FileCommand, TrashFiles};
 use crate::dialogs::batch_rename::BatchRenameDialog;
-use crate::dialogs::confirm::ConfirmDialog;
 use crate::ops::{history, messages, run_job};
 use crate::pane::TabLocation;
 
@@ -75,6 +73,10 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
             let targets = ws.targets(cx);
             ws.confirm_delete(targets, window, cx)
         }))
+        .on_action(cx.listener(|ws, _: &fa::EmptyTrash, window, cx| ws.empty_trash(window, cx)))
+        .on_action(cx.listener(|ws, action: &TrashFiles, window, cx| {
+            ws.trash_dropped(action.paths.clone(), window, cx)
+        }))
         .on_action(cx.listener(|ws, _: &fa::Undo, _, cx| ws.undo_redo(Direction::Undo, cx)))
         .on_action(cx.listener(|ws, _: &fa::Redo, _, cx| ws.undo_redo(Direction::Redo, cx)))
         .on_action(cx.listener(|ws, _: &fa::RevealInFinder, _, cx| {
@@ -127,7 +129,7 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
 }
 
 /// Locations whose items are files on this Mac: local folders (flat view
-/// included), search results and Recents.
+/// included), search results, Recents and the Trash.
 fn shows_local_items(location: &TabLocation) -> bool {
     location.has_mac_items()
 }
@@ -194,8 +196,8 @@ impl Workspace {
     }
 
     /// Keyboard targets: the selection of the active pane, else its
-    /// focused item, sorted by path (local folders, search results and
-    /// Recents, whose items are files on this Mac).
+    /// focused item, sorted by path (local folders, search results, Recents
+    /// and the Trash, whose items are files on this Mac).
     pub(super) fn targets(&self, cx: &App) -> Vec<PathBuf> {
         if let Some(view) = self.active_tab(cx).read(cx).disk_usage() {
             return view.read(cx).selected_paths();
@@ -225,7 +227,11 @@ impl Workspace {
     /// How many duplicate sets of the active duplicates tab `targets` would
     /// leave without a copy, and the set's name when it is one (spec 40
     /// F29). `(0, None)` in any other tab.
-    fn whole_duplicate_sets(&self, targets: &[PathBuf], cx: &App) -> (usize, Option<String>) {
+    pub(super) fn whole_duplicate_sets(
+        &self,
+        targets: &[PathBuf],
+        cx: &App,
+    ) -> (usize, Option<String>) {
         match self.active_tab(cx).read(cx).duplicates() {
             Some(view) => view.read(cx).whole_sets(targets),
             None => (0, None),
@@ -461,193 +467,6 @@ impl Workspace {
         );
     }
 
-    /// Move to Trash, after a confirmation when "Ask before moving to
-    /// Trash" is on (00-decisions #3), or always when it would leave no
-    /// copy of a duplicate set (spec 40 F29).
-    fn request_trash(
-        &mut self,
-        targets: Vec<PathBuf>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if targets.is_empty() {
-            return;
-        }
-        let (whole, name) = self.whole_duplicate_sets(&targets, cx);
-        if whole == 0 && !crate::prefs::prefs(cx).explorer.confirm_trash {
-            return self.move_to_trash(targets, cx);
-        }
-        let (question, hint) = if whole > 0 {
-            (
-                crate::duplicates::rows::whole_sets_question(whole, name.as_deref()),
-                crate::duplicates::rows::WHOLE_SETS_HINT.to_string(),
-            )
-        } else {
-            (
-                trash_question(&targets),
-                trash_hint(targets.len()).to_string(),
-            )
-        };
-        let ws = cx.entity().downgrade();
-        let dialog = cx.new(|cx| {
-            ConfirmDialog::new(
-                question,
-                hint,
-                "Move to Trash",
-                true,
-                move |_, cx| {
-                    ws.update(cx, |ws, cx| ws.move_to_trash(targets, cx)).ok();
-                },
-                cx,
-            )
-        });
-        self.show_overlay(dialog, Placement::Modal, window, cx);
-    }
-
-    /// Move to Trash at once; undoable; a notice says what happened.
-    fn move_to_trash(&mut self, targets: Vec<PathBuf>, cx: &mut Context<Self>) {
-        if targets.is_empty() {
-            return;
-        }
-        let listing = self.active_listing(cx);
-        let ws = cx.entity().downgrade();
-        run_job(
-            cx,
-            format!("Moving {} to the Trash", items(targets.len())),
-            move |_, cancel| {
-                let mut results = Vec::new();
-                for path in targets {
-                    if cancel.is_cancelled() {
-                        break;
-                    }
-                    let result = nf_macos::files::trash_item(&path);
-                    results.push((path, result));
-                }
-                results
-            },
-            move |results, cx| {
-                let mut record = Record::new(String::new());
-                let mut names = Vec::new();
-                let mut failures: Vec<String> = Vec::new();
-                for (path, result) in results {
-                    let name = nf_core::entry::display_name(&path);
-                    match result {
-                        Ok(in_trash) => {
-                            names.push(name);
-                            record.steps.push(Step::Trashed {
-                                original: path,
-                                in_trash,
-                            });
-                        }
-                        Err(e) if e.kind() == std::io::ErrorKind::Unsupported => failures.push(format!(
-                            "“{name}” can't be moved to the Trash on this volume; use Delete Immediately instead"
-                        )),
-                        Err(e) => failures.push(format!("“{name}”: {}", sys::reason(&e))),
-                    }
-                }
-                record.label = trash_label(names.len());
-                let trashed: Vec<PathBuf> = record
-                    .steps
-                    .iter()
-                    .filter_map(|step| match step {
-                        Step::Trashed { original, .. } => Some(original.clone()),
-                        _ => None,
-                    })
-                    .collect();
-                crate::disk_usage::store::note_removed(&trashed, cx);
-                crate::duplicates::store::note_removed(&trashed, cx);
-                history::record(cx, record);
-                if !names.is_empty() {
-                    crate::notices::show(cx, messages::trash_notice(&names));
-                }
-                if !failures.is_empty() {
-                    let first = failures[0].clone();
-                    crate::notices::show_error(
-                        cx,
-                        format!(
-                            "Couldn't move {} to the Trash: {}",
-                            items(failures.len()),
-                            nf_core::ops::undo::with_more(first, failures.len())
-                        ),
-                    );
-                }
-                if let Some(listing) = listing {
-                    listing.update(cx, |l, cx| l.clear_selection_for_ops(cx));
-                }
-                ws.update(cx, |ws, cx| ws.refresh_panes(cx)).ok();
-            },
-        );
-    }
-
-    fn confirm_delete(
-        &mut self,
-        targets: Vec<PathBuf>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if targets.is_empty() {
-            return;
-        }
-        let title = match targets.as_slice() {
-            [one] => format!(
-                "Delete “{}” immediately?",
-                nf_core::entry::display_name(one)
-            ),
-            _ => format!("Delete {} immediately?", items(targets.len())),
-        };
-        let message = match self.whole_duplicate_sets(&targets, cx) {
-            (0, _) => "This can't be undone. The items won't go to the Trash.".to_string(),
-            (whole, _) => format!(
-                "This can't be undone, and no copy of {} would be left.",
-                nf_core::format::format_count(whole, "file", "files")
-            ),
-        };
-        let ws = cx.entity().downgrade();
-        let dialog = cx.new(|cx| {
-            ConfirmDialog::new(
-                title,
-                message,
-                "Delete",
-                true,
-                move |_, cx| {
-                    ws.update(cx, |ws, cx| ws.delete_now(targets, cx)).ok();
-                },
-                cx,
-            )
-        });
-        self.show_overlay(dialog, Placement::Modal, window, cx);
-    }
-
-    fn delete_now(&mut self, targets: Vec<PathBuf>, cx: &mut Context<Self>) {
-        let ws = cx.entity().downgrade();
-        run_job(
-            cx,
-            format!("Deleting {}", items(targets.len())),
-            move |_, _| {
-                let mut deleted = Vec::new();
-                let mut errors = Vec::new();
-                for path in targets {
-                    match create::delete_permanently(&path) {
-                        Ok(()) => deleted.push(path),
-                        Err(e) => errors.push(sys::reason(&e)),
-                    }
-                }
-                (deleted, errors)
-            },
-            move |(deleted, errors), cx| {
-                crate::disk_usage::store::note_removed(&deleted, cx);
-                crate::duplicates::store::note_removed(&deleted, cx);
-                if let Some(first) = errors.first() {
-                    crate::notices::show_error(
-                        cx,
-                        format!("Couldn't delete {}: {first}", items(errors.len())),
-                    );
-                }
-                ws.update(cx, |ws, cx| ws.refresh_panes(cx)).ok();
-            },
-        );
-    }
-
     /// A context-menu command with its own targets.
     fn run_command(&mut self, action: FileCommand, window: &mut Window, cx: &mut Context<Self>) {
         let targets = action.targets;
@@ -659,6 +478,7 @@ impl Workspace {
                     .detach();
             }
             Command::Copy => self.put_on_pasteboard(targets, false, cx),
+            Command::Cut => self.put_on_pasteboard(targets, true, cx),
             Command::CopyPath => self.copy_paths(targets, cx),
             Command::PasteInto(folder) => self.paste(Some(folder), false, window, cx),
             Command::Rename => {
@@ -728,6 +548,7 @@ impl Workspace {
                 .detach();
             }
             Command::MoveToTrash => self.request_trash(targets, window, cx),
+            Command::DeleteImmediately => self.confirm_delete(targets, window, cx),
             Command::NewFolder | Command::NewFile => {
                 let kind = if action.command == Command::NewFolder {
                     NewKind::Folder

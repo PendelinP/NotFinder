@@ -21,6 +21,8 @@ actions!(
         OpenFolderInNewTab,
         /// Open Recents in a new tab (the sidebar row's menu).
         OpenRecentsInNewTab,
+        /// Open the Trash in a new tab (the sidebar row's menu).
+        OpenTrashInNewTab,
         /// Open Disk Usage of the home folder in a new tab (the sidebar row's menu).
         OpenDiskUsageInNewTab,
     ]

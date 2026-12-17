@@ -64,6 +64,7 @@ fn file_menu() -> Menu {
             MenuItem::action("Close Tab", tabs::CloseTab),
             MenuItem::action("Move to Trash", file_ops::MoveToTrash),
             MenuItem::action("Delete Immediately…", file_ops::DeleteImmediately),
+            MenuItem::action("Empty Trash…", file_ops::EmptyTrash),
         ],
     }
 }
@@ -149,6 +150,7 @@ fn go_menu() -> Menu {
             MenuItem::action("Downloads", nav::GoDownloads),
             MenuItem::action("Applications", nav::GoApplications),
             MenuItem::action("Computer", nav::GoComputer),
+            MenuItem::action("Trash", nav::GoTrash),
             MenuItem::separator(),
             MenuItem::action("Go to Folder…", nav::GoToFolder),
         ],

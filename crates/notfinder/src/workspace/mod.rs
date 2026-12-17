@@ -19,6 +19,7 @@ mod file_ops;
 mod file_ops_create;
 mod file_ops_menu;
 mod file_ops_transfer;
+mod file_ops_trash;
 mod fps;
 mod go_to_folder;
 mod layout;
@@ -26,6 +27,7 @@ pub mod overlays;
 mod panes;
 pub mod session;
 mod settings_tab;
+mod trash_menu;
 
 use gpui::{AnyView, AppContext, Context, Entity, FocusHandle, Focusable, Subscription, Window};
 

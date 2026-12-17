@@ -336,7 +336,7 @@ pub(super) fn render(
     let theme = cx.theme().clone();
     if let LoadState::Failed(error) = &this.state {
         let folder = this.location.title(&crate::sidebar::boot_volume_name(cx));
-        return states::error_view(error, &folder, this.location.local_path(), &theme);
+        return states::error_view(error, &folder, this.protected_folder().as_deref(), &theme);
     }
     let preview = this.render_gallery_preview(cx);
     // Inline rename of the focused item: a field under the preview.
@@ -389,7 +389,7 @@ pub(super) fn render(
                 div()
                     .text_color(theme.text_dim)
                     .font_weight(FontWeight::NORMAL)
-                    .child("Folder is empty"),
+                    .child(this.empty_hint()),
             )
         })
         .children(this.rename_pill(cx));

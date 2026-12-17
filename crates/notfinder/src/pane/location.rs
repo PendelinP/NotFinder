@@ -20,6 +20,8 @@ pub enum TabLocation {
     SearchResults(SearchQuery),
     /// The files opened lately, as Finder's Recents (spec 40 F27).
     Recents,
+    /// Everything in the Trash, of every drive (spec 40 F33).
+    Trash,
     /// Settings shown as a tab (spec 34 §2).
     Settings,
     /// What takes up the space below a folder (spec 40 F28).
@@ -77,6 +79,30 @@ impl TabLocation {
         TabLocation::Local(path.into())
     }
 
+    /// This place as tabs show it: the Trash folder itself (`~/.Trash`, a
+    /// drive's `.Trashes/501`) is the Trash (spec 40 F33).
+    pub fn canonical(self) -> Self {
+        match self {
+            TabLocation::Local(path)
+                if nf_core::trash::is_trash_folder(&path, &nf_core::places::home_dir()) =>
+            {
+                TabLocation::Trash
+            }
+            other => other,
+        }
+    }
+
+    /// The Trash, or a folder in it (spec 40 F33).
+    pub fn is_in_trash(&self) -> bool {
+        match self {
+            TabLocation::Trash => true,
+            TabLocation::Local(path) => {
+                nf_core::trash::is_in_trash(path, &nf_core::places::home_dir())
+            }
+            _ => false,
+        }
+    }
+
     /// The disk usage of `root` (spec 40 F28).
     pub fn disk_usage(root: impl Into<PathBuf>) -> Self {
         TabLocation::DiskUsage(UsagePlace::of(root))
@@ -100,14 +126,17 @@ impl TabLocation {
     }
 
     /// True for lists of Mac files from many folders that are not a folder
-    /// themselves: search results (F19) and Recents (F27). Nothing can be
-    /// pasted or created in them.
+    /// themselves: search results (F19), Recents (F27) and the Trash (F33).
+    /// Nothing can be pasted or created in them.
     pub fn is_results(&self) -> bool {
-        matches!(self, TabLocation::SearchResults(_) | TabLocation::Recents)
+        matches!(
+            self,
+            TabLocation::SearchResults(_) | TabLocation::Recents | TabLocation::Trash
+        )
     }
 
     /// True when the listed items are files on this Mac with their real
-    /// paths: local folders, search results and Recents.
+    /// paths: local folders, search results, Recents and the Trash.
     pub fn has_mac_items(&self) -> bool {
         matches!(self, TabLocation::Local(_)) || self.is_results()
     }
@@ -125,6 +154,7 @@ impl TabLocation {
             TabLocation::SearchResults(query) if query.find.is_some() => "Find Files".to_string(),
             TabLocation::SearchResults(query) => format!("Search: {}", query.text),
             TabLocation::Recents => "Recents".to_string(),
+            TabLocation::Trash => nf_core::trash::TRASH_LABEL.to_string(),
             TabLocation::Settings => "⚙ Settings".to_string(),
             TabLocation::DiskUsage(place) => {
                 format!("Disk Usage: {}", place.name(boot_volume_name))
@@ -135,10 +165,13 @@ impl TabLocation {
         }
     }
 
-    /// The enclosing folder, if there is one.
+    /// The enclosing folder, if there is one (the Trash for a folder that
+    /// was put there).
     pub fn parent(&self) -> Option<TabLocation> {
         match self {
-            TabLocation::Local(path) => path.parent().map(|p| TabLocation::Local(p.to_path_buf())),
+            TabLocation::Local(path) => path
+                .parent()
+                .map(|p| TabLocation::Local(p.to_path_buf()).canonical()),
             TabLocation::Remote(remote) if remote.path != "/" && !remote.path.is_empty() => {
                 Some(TabLocation::Remote(RemoteLocation {
                     vfs: remote.vfs.clone(),
@@ -200,6 +233,7 @@ impl PartialEq for TabLocation {
             }
             (TabLocation::SearchResults(a), TabLocation::SearchResults(b)) => a == b,
             (TabLocation::Recents, TabLocation::Recents) => true,
+            (TabLocation::Trash, TabLocation::Trash) => true,
             (TabLocation::Settings, TabLocation::Settings) => true,
             (TabLocation::DiskUsage(a), TabLocation::DiskUsage(b)) => a == b,
             (TabLocation::Duplicates(a), TabLocation::Duplicates(b)) => a == b,
@@ -217,6 +251,7 @@ impl fmt::Debug for TabLocation {
             }
             TabLocation::SearchResults(query) => write!(f, "SearchResults({:?})", query.text),
             TabLocation::Recents => write!(f, "Recents"),
+            TabLocation::Trash => write!(f, "Trash"),
             TabLocation::Settings => write!(f, "Settings"),
             TabLocation::DiskUsage(place) => {
                 write!(
@@ -256,6 +291,32 @@ mod tests {
         );
         assert_eq!(TabLocation::Settings.title("HD"), "⚙ Settings");
         assert_eq!(TabLocation::Recents.title("HD"), "Recents");
+    }
+
+    #[test]
+    fn the_trash_is_one_place_and_the_parent_of_what_is_in_it() {
+        let trash = nf_core::places::home_dir().join(".Trash");
+        assert_eq!(
+            TabLocation::local(trash.clone()).canonical(),
+            TabLocation::Trash
+        );
+        assert_eq!(
+            TabLocation::local("/Volumes/USB/.Trashes/501").canonical(),
+            TabLocation::Trash
+        );
+        assert_eq!(
+            TabLocation::local("/Volumes/USB").canonical(),
+            TabLocation::local("/Volumes/USB")
+        );
+        let old = TabLocation::local(trash.join("Old Website"));
+        assert_eq!(old.parent(), Some(TabLocation::Trash));
+        assert_eq!(old.child("img").unwrap().parent(), Some(old.clone()));
+        assert!(old.is_in_trash() && TabLocation::Trash.is_in_trash());
+        assert!(!TabLocation::local("/Users").is_in_trash());
+        assert!(TabLocation::Trash.is_results() && TabLocation::Trash.has_mac_items());
+        assert!(!TabLocation::Trash.is_folder());
+        assert_eq!(TabLocation::Trash.parent(), None);
+        assert_eq!(TabLocation::Trash.title("HD"), "Trash");
     }
 
     #[test]

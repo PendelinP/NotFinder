@@ -332,11 +332,9 @@ impl Listing {
     /// Column view column).
     pub(super) fn location_of(&self, entry: &Entry) -> Option<TabLocation> {
         match &self.location {
-            // Search results and Recents hold items from anywhere on this
-            // Mac.
-            TabLocation::Local(_) | TabLocation::SearchResults(_) | TabLocation::Recents => {
-                Some(TabLocation::Local(entry.path.clone()))
-            }
+            // Search results, Recents and the Trash hold items from many
+            // folders of this Mac.
+            location if location.has_mac_items() => Some(TabLocation::Local(entry.path.clone())),
             other => other.child(&entry.name),
         }
     }

@@ -56,6 +56,11 @@ impl Palette {
                     window.dispatch_action(Box::new(crate::actions::navigation::GoDiskUsage), cx)
                 })
             }
+            (RowKind::Command(Command::Trash), _) => {
+                self.close_then(window, cx, |_, window, cx| {
+                    window.dispatch_action(Box::new(crate::actions::navigation::GoTrash), cx)
+                })
+            }
             (RowKind::Command(Command::FindFiles), _) => {
                 self.close_then(window, cx, |_, window, cx| {
                     window.dispatch_action(Box::new(crate::actions::search::FindFiles), cx)

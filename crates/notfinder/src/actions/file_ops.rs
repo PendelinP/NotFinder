@@ -36,6 +36,8 @@ actions!(
         MoveToTrash,
         /// Asks, then deletes permanently.
         DeleteImmediately,
+        /// Asks, then deletes everything in the Trash (spec 40 F33).
+        EmptyTrash,
         /// Undo the last file operation.
         Undo,
         /// Redo the last undone file operation.
@@ -65,6 +67,8 @@ pub enum Command {
     Open,
     OpenWith(PathBuf),
     Copy,
+    /// Like Copy; the next paste moves the items (out of the Trash).
+    Cut,
     CopyPath,
     /// Paste the pasteboard files into this folder.
     PasteInto(PathBuf),
@@ -81,7 +85,10 @@ pub enum Command {
     RevealInFinder,
     /// Finder colour label 0–7 (0 = none).
     Tag(u8),
+    /// Items that are in the Trash already are deleted, after asking.
     MoveToTrash,
+    /// Asks, then deletes permanently.
+    DeleteImmediately,
     NewFolder,
     NewFile,
     /// The system Quick Look panel for the targets.
@@ -100,6 +107,13 @@ pub struct DropFiles {
     pub force_copy: bool,
     /// ⌘ was held: always move.
     pub force_move: bool,
+}
+
+/// Files dropped onto the Trash (its sidebar row or its listing).
+#[derive(Clone, Debug, PartialEq, Action)]
+#[action(namespace = file, no_json)]
+pub struct TrashFiles {
+    pub paths: Vec<PathBuf>,
 }
 
 pub fn key_actions() -> Vec<KeyAction> {
@@ -131,6 +145,8 @@ pub fn key_actions() -> Vec<KeyAction> {
             .hint("Also ⌦ (forward delete, fn⌫)"),
         KeyAction::new::<DeleteImmediately>("file.delete_now", "Delete immediately…", c)
             .mac(&["alt-cmd-backspace"]),
+        KeyAction::new::<EmptyTrash>("file.empty_trash", "Empty Trash…", c)
+            .mac(&["cmd-shift-backspace"]),
         KeyAction::new::<Undo>("file.undo", "Undo last file operation", c).mac(&["cmd-z"]),
         KeyAction::new::<Redo>("file.redo", "Redo", c).mac(&["cmd-shift-z"]),
         KeyAction::new::<RevealInFinder>("file.reveal", "Reveal in Finder", c),

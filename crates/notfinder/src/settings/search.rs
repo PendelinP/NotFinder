@@ -93,6 +93,11 @@ pub const ENTRIES: &[Entry] = &[
         "Show Recents in Favorites",
         "recent files opened spotlight",
     ),
+    general(
+        3,
+        "Show Trash in Favorites",
+        "deleted files bin empty recycle",
+    ),
     // One switch per default Favorite. Their titles are built at run time
     // ("Show <Name> in Favorites"), so they are listed by the folder's
     // standard name; a test checks them against `DEFAULT_FAVORITES`.
@@ -329,9 +334,10 @@ mod tests {
     fn finds_the_favorites_switches() {
         assert!(titles("desktop").contains(&"Show Desktop in Favorites"));
         assert_eq!(titles("recents")[0], "Show Recents in Favorites");
-        // Recents and one per default Favorite.
+        assert!(titles("trash").contains(&"Show Trash in Favorites"));
+        // Recents, the Trash and one per default Favorite.
         let favorites = titles("favorites");
-        assert_eq!(favorites.len(), 1 + crate::sidebar::DEFAULT_FAVORITES.len());
+        assert_eq!(favorites.len(), 2 + crate::sidebar::DEFAULT_FAVORITES.len());
     }
 
     #[test]

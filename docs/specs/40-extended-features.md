@@ -98,6 +98,7 @@ design work of [marcelkb](https://github.com/marcelkb).
 | F30 | Metadata columns: Date Taken, Dimensions, Duration, Pages | P2 | List view, Spotlight, ImageIO, sorting, filter, palette, prefs |
 | F31 | Folder picker | P2 | Settings (Customization), sidebar places, scripts |
 | F32 | Find Files | P1 | tabs, results listing (F19), folder picker (F31), menus, palette, keymap |
+| F33 | Trash: see it, delete from it, empty it | P1 | sidebar, tabs, file operations, menus, toolbar, keymap, palette |
 
 ### Combined sidebar order
 
@@ -105,8 +106,8 @@ With F01, F11, F14, F25 and the phone feature in place, the expanded sidebar
 reads top to bottom:
 
 1. collapse / expand toggle
-2. **Favorites**: Disk Usage (F28), Recents (F27), then the default folders
-   the user hasn't removed (F25)
+2. **Favorites**: Disk Usage (F28), Recents (F27), Trash (F33), then the
+   default folders the user hasn't removed (F25)
 3. **Devices**: boot disk, local drives, then plugged-in phones (F11, doc 41)
 4. **Bookmarks**
 5. **Groups** (when that feature is on)
@@ -1993,6 +1994,111 @@ and a table of hits.
 
 ---
 
+## F33 · Trash: see it, delete from it, empty it
+
+**Priority:** P1
+
+**Baseline.** Items could be moved to the Trash, but there was no way to see
+it: `~/.Trash` is a hidden folder. Someone who went there by hand couldn't
+delete anything either, because Move to Trash moved a file that was already
+in the Trash into the Trash again.
+
+### What the Trash is
+
+macOS keeps one Trash per place, and Finder shows them as one:
+
+* `~/.Trash` for the startup disk,
+* iCloud Drive's own (`~/Library/Mobile Documents/.Trash`, or `.Trash` in
+  the iCloud Drive folder, depending on the macOS version),
+* `/Volumes/<drive>/.Trashes/<user id>` on every other local drive. Network
+  shares have none.
+
+NotFinder joins them too. Which folders count, and whether an item lies in
+one, is decided from the path alone (`nf_core::trash`).
+
+### Behaviour
+
+* **Trash** is a row of **Favorites**, below Recents, shown by default: the
+  toolbar's Trash icon in the accent colour. Clicking it shows the Trash in
+  the active tab. **Go › Trash**, the rebindable **Go to Trash**
+  (`nav.trash`, unbound) and the palette command "Trash" (aliases *trash*,
+  *empty trash*, *deleted files*, *recycle bin*) do the same.
+* The tab, the title strip and the breadcrumb read **Trash**. It is a list
+  of Mac files, not a folder: like Recents (F27) it refuses paste, New Folder
+  and New File with a notice. The columns are those of a folder, folder sizes
+  included.
+* Going to one of the Trash folders by path (⇧⌘G `~/.Trash`, the terminal
+  bar) shows the Trash. A folder in it opens like any folder; its breadcrumb
+  is **Trash / <folder>**, and Enclosing Folder leads back to the Trash.
+* A bar above the list says how much there is ("6 items · 1.2 GB"; the size
+  follows once it is measured) and has a red **Empty Trash…** button. An
+  empty Trash has no bar and reads "The Trash is empty".
+* **Everything in the Trash is listed**, names that start with a dot
+  included, whatever "Show hidden files" says: what you see is what Empty
+  Trash deletes. Only Finder's `.DS_Store` is left out, and stays.
+* **Deleting from it.** For items in the Trash, every Move to Trash (⌘⌫, ⌦,
+  the toolbar button, the File menu) asks "Delete “name” immediately?" and
+  deletes them for good. This goes for items in the Trash wherever they are
+  listed (a folder in the Trash, search results, Disk Usage). When only some
+  of the targets are in the Trash, the others go to the Trash and a notice
+  says "2 items are already in the Trash".
+  The toolbar button's tooltip reads "Delete Immediately…" there.
+* **Empty Trash…** (`file.empty_trash`, **⇧⌘⌫** as in Finder; the bar, the
+  File menu, right-click in the Trash and on its row) reads the Trash of every
+  drive and always asks: "Empty the Trash?", "6 items (1.2 GB) will be
+  deleted. This can't be undone." The size is left out when measuring takes
+  more than 0.6 s. It deletes exactly the items it counted: what arrives
+  while the question is open stays. It runs as a job that can be cancelled,
+  and works from any tab.
+* **Right-click on an item** in the Trash: Open, Open in New Tab (folders),
+  Open With ›, Quick Look, Get Info; Copy, Cut, Copy Path, Move to “<other
+  pane>” (split view), Reveal in Finder; **Delete Immediately…** and **Empty
+  Trash…** in red. Right-click on the empty space: Empty Trash….
+* **Taking items out:** cut and paste, drag them to a folder, or Move to the
+  other pane. ⌘Z still undoes a Move to Trash of this session. Finder's
+  **Put Back** is not part of this feature yet.
+* **Dropping files** on the row or anywhere on the list moves them to the
+  Trash (undoable; with a question when "Ask before moving to Trash" is on).
+  Items that are in the Trash already stay: a drop never deletes.
+* The open Trash follows changes by itself.
+
+### Permission
+
+macOS lets only apps with **Full Disk Access** read `~/.Trash`. Without it the
+tab shows the usual "macOS Blocked Access" state with **Open Privacy
+Settings** and **Try Again**; Empty Trash… opens that tab instead of asking.
+Moving items to the Trash, and undoing that, needs no permission.
+
+### Details & edge cases
+
+* No Trash folder yet counts as an empty Trash. The Trash of another drive
+  that can't be read is left out and logged.
+* Reading the list of drives doesn't wait for a share that stopped answering.
+* An item that can't be deleted is reported like in Delete Immediately; the
+  rest is deleted.
+* Folders in the Trash aren't added to Recent Folders.
+* Right-click on the row: **Open**, **Open in New Tab**, **Empty Trash…**,
+  **Remove from Favorites**. Settings › General › Sidebar lists **Show Trash
+  in Favorites** below Recents; it is stored with the hidden Favorites (F25)
+  under the id `trash`.
+* Choosing the Trash in a server or phone tab turns it into a Mac tab at once
+  (spec 41). Items of a server or phone can't be dropped on it.
+* The Trash is not saved in the session (like Recents).
+
+### Tests
+
+* Which paths are Trash folders and which items lie in one, at any depth;
+  look-alikes (`~/.Trash copy`, another user's, `.Trashes` itself) don't
+  count (`nf_core::trash`).
+* The joined list: several folders, missing ones, dot names shown,
+  `.DS_Store` left out; only the startup disk's Trash decides about errors.
+* `~/.Trash` becomes the Trash, and is the parent of the folders in it
+  (`pane/location.rs`, `pane/trail.rs`).
+* The menu for items in the Trash offers no Move to Trash
+  (`workspace/trash_menu.rs`); the texts (`ops/messages.rs`).
+
+---
+
 ## Cross-feature interactions (summary)
 
 * **Paste pipeline:** F08 (naming beside the original) → F10 (questions for
@@ -2000,8 +2106,8 @@ and a table of hits.
   status flash). Search-results tabs refuse pastes (F19); phone and SFTP tabs
   route pastes to upload/download (doc 41).
 * **Status bar text** with nothing selected, in priority order: Settings tab →
-  search-results tab (Searching… / N items found, F19) → Recents and remote
-  tabs (count only, F27) → drive root (F13) → local folder (F12).
+  search-results tab (Searching… / N items found, F19) → Recents, the Trash
+  and remote tabs (count only, F27, F33) → drive root (F13) → local folder (F12).
 * **Selection colours:** F06 (unselected names in normal text) + F15
   (selected-row background and optional text colour) + F16 (blue fallback);
   F24 picks among presets using the same brightness rule as F16.

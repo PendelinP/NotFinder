@@ -38,8 +38,9 @@ pub fn content_for(location: &TabLocation, cx: &mut App) -> TabContent {
             TabContent::Find { view, listing }
         }
         // A listing whose reader runs the search (listing/results.rs) or
-        // the Recents query (listing/recents.rs).
-        TabLocation::SearchResults(_) | TabLocation::Recents => {
+        // the Recents query (listing/recents.rs), or joins the Trash of
+        // every drive (listing/trash.rs).
+        TabLocation::SearchResults(_) | TabLocation::Recents | TabLocation::Trash => {
             let location = location.clone();
             TabContent::Listing(cx.new(|cx| Listing::new(location, cx)))
         }

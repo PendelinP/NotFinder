@@ -92,6 +92,7 @@ Keybinds page groups rows under the category headings in this order.
 | `nav.documents` | Go to Documents | ⇧⌘O | |
 | `nav.applications` | Go to Applications | ⇧⌘A | `/Applications` |
 | `nav.recents` | Go to Recents | ⇧⌘F | The files opened lately (spec 40 F27) |
+| `nav.trash` | Go to Trash | — (unbound) | What is in the Trash (spec 40 F33) |
 | `nav.refresh` | Refresh (syncs cloud folders) | ⌘R | Re-lists the folder; inside a cloud-provider folder, also asks the provider to sync |
 
 ### Selection & clipboard
@@ -117,8 +118,9 @@ Keybinds page groups rows under the category headings in this order.
 | `file.alias` | Make alias | — | |
 | `file.symlink` | Make symlink (in the other pane when split) | — | Links for the selection |
 | `file.compress` | Compress | — | Zip of the focused item |
-| `file.trash` | Move to Trash | ⌘⌫ | Hint: "Also ⌦ (forward delete, fn⌫)" |
+| `file.trash` | Move to Trash | ⌘⌫ | Hint: "Also ⌦ (forward delete, fn⌫)"; in the Trash: delete immediately, after asking |
 | `file.delete_now` | Delete immediately… | ⌥⌘⌫ | Asks for confirmation, then deletes permanently |
+| `file.empty_trash` | Empty Trash… | ⇧⌘⌫ | Asks for confirmation, then deletes everything in the Trash (spec 40 F33) |
 | `file.undo` | Undo last file operation | ⌘Z | |
 | `file.redo` | Redo | ⇧⌘Z | |
 | `file.reveal` | Reveal in Finder | — | |
@@ -355,6 +357,7 @@ shortcuts and act on the focused main window's active pane.
 | | — separator — | | |
 | | Close Tab | `tab.close` | ⌘W |
 | | Move to Trash | `file.trash` | ⌘⌫ |
+| | Empty Trash… | `file.empty_trash` | ⇧⌘⌫ |
 | **View** | as List | `view.list` | ⌘1 |
 | | as Icons | `view.icons` | ⌘2 |
 | | as Columns | `view.columns` | ⌘3 |
@@ -369,6 +372,7 @@ shortcuts and act on the focused main window's active pane.
 | | Home | `nav.home` | ⇧⌘H |
 | | Applications | `nav.applications` | ⇧⌘A |
 | | Computer | go to `/` (shown as "Macintosh HD") | — |
+| | Trash | `nav.trash` | — |
 
 ### Details & edge cases
 

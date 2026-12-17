@@ -78,6 +78,7 @@ impl EventEmitter<TabEvent> for Tab {}
 
 impl Tab {
     pub fn new(location: TabLocation, cx: &mut Context<Self>) -> Self {
+        let location = location.canonical();
         let content = content_for(&location, cx);
         let subscription = Self::subscribe(&content, cx);
         let tab = Tab {
@@ -343,6 +344,7 @@ impl Tab {
         reveal: Option<String>,
         cx: &mut Context<Self>,
     ) {
+        let location = location.canonical();
         if location == self.location {
             if let (Some(name), Some(listing)) = (reveal, self.listing()) {
                 listing.update(cx, |l, cx| l.reveal(name, cx));
@@ -355,7 +357,10 @@ impl Tab {
             }
             if matches!(
                 location,
-                TabLocation::Recents | TabLocation::DiskUsage(_) | TabLocation::Duplicates(_)
+                TabLocation::Recents
+                    | TabLocation::Trash
+                    | TabLocation::DiskUsage(_)
+                    | TabLocation::Duplicates(_)
             ) {
                 return crate::remote::leave_for(self, location, cx);
             }
@@ -464,9 +469,9 @@ impl DeferInTab for Context<'_, Tab> {
 }
 
 impl Tab {
-    /// Folders, search results, Recents, disk usage and duplicates show
-    /// the path bar (folders and results with the toolbar) under the tab
-    /// strip; Settings doesn't.
+    /// Folders, search results, Recents, the Trash, disk usage and
+    /// duplicates show the path bar (folders and results with the toolbar)
+    /// under the tab strip; Settings doesn't.
     pub fn shows_path_bar(&self) -> bool {
         self.location.is_folder()
             || self.location.is_results()
@@ -487,6 +492,7 @@ impl Render for Tab {
             .when(show_path_bar, |d| {
                 d.child(super::path_bar::render(self, window, cx))
             })
+            .children(super::trash_header::render(self, cx))
             .child(div().flex_1().min_h_0().w_full().child(self.content_view()))
     }
 }

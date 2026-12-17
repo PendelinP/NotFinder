@@ -60,7 +60,8 @@ the referenced specs; this file defines *which* entries appear, *when*, in what
 ## Item menu on a local tab [core]
 
 Order and conditions (n = number of targets; "single" means n = 1).
-Groups are separated by separators.
+Groups are separated by separators. Items in the Trash have a shorter menu
+(spec 40 F33).
 
 **Group 1 – open / look**
 - **Open** (single) / **Open N Items** — spec 22.
@@ -194,6 +195,7 @@ single disabled "No actions" row is shown.
   (spec 24).
 - **Favorites row** (including Recents and Disk Usage): **Open**, **Open in
   New Tab**, separator, **Remove from Favorites** (spec 40 F25, F27, F28).
+  The Trash row adds **Empty Trash…** (F33).
 - Recent Folders and Cloud rows have no menu of their own.
 
 ---

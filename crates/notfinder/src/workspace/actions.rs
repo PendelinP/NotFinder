@@ -48,7 +48,12 @@ impl Workspace {
         }
     }
 
-    fn go_to(&mut self, location: TabLocation, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn go_to(
+        &mut self,
+        location: TabLocation,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.with_tab(cx, |tab, cx| tab.navigate(location, None, cx));
         self.active_pane().read(cx).focus_active(window, cx);
     }
@@ -133,6 +138,9 @@ fn register_tabs(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Statefu
                 ws.open_in_new_tab(TabLocation::Recents, None, window, cx);
             }),
         )
+        .on_action(cx.listener(|ws, _: &tabs::OpenTrashInNewTab, window, cx| {
+            ws.open_in_new_tab(TabLocation::Trash, None, window, cx);
+        }))
         .on_action(
             cx.listener(|ws, _: &tabs::OpenDiskUsageInNewTab, window, cx| {
                 let location = TabLocation::disk_usage(nf_core::places::home_dir());
@@ -186,6 +194,7 @@ fn register_navigation(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
         .on_action(
             cx.listener(|ws, _: &nav::GoRecents, w, cx| ws.go_to(TabLocation::Recents, w, cx)),
         )
+        .on_action(cx.listener(|ws, _: &nav::GoTrash, w, cx| ws.go_to(TabLocation::Trash, w, cx)))
         .on_action(cx.listener(|ws, _: &nav::GoDiskUsage, w, cx| {
             ws.go_to(TabLocation::disk_usage(nf_core::places::home_dir()), w, cx)
         }))

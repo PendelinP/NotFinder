@@ -4,8 +4,9 @@
 //! Files: `tab.rs` (one tab), `location.rs` (what a tab shows),
 //! `history.rs` (back/forward), `trail.rs` (breadcrumb tail, "came up
 //! from"), `content.rs` (view per location kind), `tab_bar.rs`,
-//! `path_bar.rs`, `path_editor.rs`, `toolbar.rs` (chrome), `menus.rs` (tab
-//! and path bar menus as data), `split.rs` (split canvas rules, drags).
+//! `path_bar.rs`, `path_editor.rs`, `toolbar.rs`, `trash_header.rs`
+//! (chrome), `menus.rs` (tab and path bar menus as data), `split.rs` (split
+//! canvas rules, drags).
 
 mod content;
 pub mod history;
@@ -18,6 +19,7 @@ pub mod tab;
 mod tab_bar;
 mod toolbar;
 pub mod trail;
+mod trash_header;
 
 use gpui::{
     div, prelude::*, Context, Entity, EventEmitter, IntoElement, Pixels, Point, Render,

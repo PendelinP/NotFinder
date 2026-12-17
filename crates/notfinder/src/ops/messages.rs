@@ -68,6 +68,19 @@ pub fn trash_notice(names: &[String]) -> String {
     }
 }
 
+/// "1 item is already in the Trash" / "3 items are already in the Trash".
+pub fn already_in_trash(n: usize) -> String {
+    let verb = if n == 1 { "is" } else { "are" };
+    format!("{} {verb} already in the Trash", items(n))
+}
+
+/// What Empty Trash says under its question; without the size when the
+/// Trash was too big to measure quickly.
+pub fn empty_trash_hint(n: usize, bytes: Option<u64>) -> String {
+    let size = bytes.map_or(String::new(), |b| format!(" ({})", format_size(b)));
+    format!("{}{size} will be deleted. This can't be undone.", items(n))
+}
+
 /// "Copied path" / "Copied 3 paths".
 pub fn copy_path_notice(n: usize) -> String {
     if n == 1 {
@@ -96,6 +109,16 @@ mod tests {
             "Moved 2 items to the Trash"
         );
         assert_eq!(copy_path_notice(1), "Copied path");
+        assert_eq!(already_in_trash(1), "1 item is already in the Trash");
+        assert_eq!(already_in_trash(3), "3 items are already in the Trash");
+        assert_eq!(
+            empty_trash_hint(6, Some(1_200_000)),
+            "6 items (1.2 MB) will be deleted. This can't be undone."
+        );
+        assert_eq!(
+            empty_trash_hint(1, None),
+            "1 item will be deleted. This can't be undone."
+        );
     }
 
     #[test]

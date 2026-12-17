@@ -6,7 +6,8 @@
 //! dispatch [`DropFiles`](crate::actions::file_ops::DropFiles) for the
 //! workspace to run (same volume moves, another volume copies, ⌥ copies,
 //! ⌘ moves). Search results take drops on their folder rows only and
-//! refuse the rest with a notice (spec 40 F19).
+//! refuse the rest with a notice (spec 40 F19). Files dropped anywhere on
+//! the Trash go to the Trash (F33).
 //!
 //! Views call [`Listing::file_drag_name_cell`] on each item's name cell
 //! (or [`Listing::file_drag_column_cell`] on a Column view row),
@@ -24,7 +25,7 @@ use gpui::{
 use nf_macos::drag::DropBadge;
 
 use super::Listing;
-use crate::actions::file_ops::DropFiles;
+use crate::actions::file_ops::{DropFiles, TrashFiles};
 use crate::pane::TabLocation;
 use crate::theme::ActiveTheme;
 
@@ -86,10 +87,16 @@ impl Listing {
             .is_some_and(|t| t.elapsed() < CLICK_GUARD)
     }
 
-    /// Local folders take drops anywhere; search results and Recents on
-    /// folder rows.
+    /// Local folders and the Trash take drops anywhere; search results and
+    /// Recents on folder rows.
     fn takes_drops(&self) -> bool {
         self.location.has_mac_items()
+    }
+
+    /// Folder rows take drops of their own; not in the Trash, where every
+    /// drop means "to the Trash".
+    fn rows_take_drops(&self) -> bool {
+        self.takes_drops() && !self.is_trash()
     }
 
     /// Where a drop on `row` (`None`: the body) lands.
@@ -165,7 +172,9 @@ impl Listing {
         let was = (self.file_ops.drag.over_body, self.file_ops.drag.over_row);
         self.file_ops.drag.over_body = inside;
         self.file_ops.drag.over_row = None;
-        if inside && self.takes_drops() {
+        if inside && self.is_trash() {
+            nf_macos::drag::set_drop_badge(DropBadge::Move);
+        } else if inside && self.takes_drops() {
             let paths = event.drag(cx).paths().to_vec();
             let dest = self.drop_target_path(None);
             self.update_badge(&paths, dest);
@@ -207,6 +216,11 @@ impl Listing {
         if let TabLocation::Remote(_) = &self.location {
             let target = Some(self.location.clone());
             crate::remote::drag::drop_mac_files(target, paths.paths().to_vec(), window, cx);
+            return;
+        }
+        if self.is_trash() {
+            let paths = paths.paths().to_vec();
+            window.dispatch_action(Box::new(TrashFiles { paths }), cx);
             return;
         }
         // Results aren't a folder: only their folder rows take drops.
@@ -340,7 +354,7 @@ impl Listing {
         let is_folder = self
             .column_entry(item.col, item.ix)
             .is_some_and(|e| e.is_navigable_dir());
-        if !is_folder || !self.takes_drops() {
+        if !is_folder || !self.rows_take_drops() {
             return cell;
         }
         let row = DropRow::Item(item);
@@ -406,7 +420,7 @@ impl Listing {
         let tinted = cx.has_active_drag()
             && self.file_ops.drag.over_body
             && self.file_ops.drag.over_row.is_none()
-            && self.location.local_path().is_some();
+            && (self.location.local_path().is_some() || self.is_trash());
         let tint = cx.theme().accent.opacity(0.13);
         body.when(tinted, |d| d.bg(tint))
             .on_mouse_move(cx.listener(Self::body_mouse_move))

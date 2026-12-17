@@ -52,6 +52,36 @@ pub fn space_info(path: &Path) -> io::Result<SpaceInfo> {
     })
 }
 
+/// The mount points of the local drives under `/Volumes` (external disks,
+/// USB sticks, disk images) that can be written to and that Finder shows.
+/// Answers from what the system already knows (`MNT_NOWAIT`), so a drive
+/// or share that stopped answering doesn't hold it up.
+pub fn local_drives() -> Vec<PathBuf> {
+    // SAFETY: a null buffer asks for the number of mounts only.
+    let count = unsafe { libc::getfsstat(std::ptr::null_mut(), 0, libc::MNT_NOWAIT) };
+    let Ok(count) = usize::try_from(count) else {
+        return Vec::new();
+    };
+    // A few spare slots for drives mounted meanwhile.
+    // SAFETY: all-zero bytes are a valid `statfs`.
+    let mut mounts: Vec<libc::statfs> = vec![unsafe { std::mem::zeroed() }; count + 8];
+    let bytes = std::mem::size_of_val(mounts.as_slice()) as libc::c_int;
+    // SAFETY: the buffer is `bytes` long.
+    let filled = unsafe { libc::getfsstat(mounts.as_mut_ptr(), bytes, libc::MNT_NOWAIT) };
+    mounts.truncate(usize::try_from(filled).unwrap_or(0));
+    let skip = (libc::MNT_RDONLY | libc::MNT_DONTBROWSE) as u32;
+    mounts
+        .iter()
+        .filter(|m| m.f_flags & libc::MNT_LOCAL as u32 != 0 && m.f_flags & skip == 0)
+        .map(|m| {
+            // SAFETY: getfsstat fills the array with a NUL-terminated string.
+            let path = unsafe { CStr::from_ptr(m.f_mntonname.as_ptr()) };
+            PathBuf::from(std::ffi::OsStr::from_bytes(path.to_bytes()))
+        })
+        .filter(|path| path.parent() == Some(Path::new("/Volumes")))
+        .collect()
+}
+
 /// Whether `path` is the root of a drive as the user sees it: `/` (the boot
 /// volume, even though the data volume is mounted elsewhere) or a mount
 /// point under `/Volumes`.
@@ -71,6 +101,15 @@ pub fn is_volume_root(path: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn local_drives_are_mounts_below_volumes() {
+        // Which ones depends on the Mac; the boot disk is never one.
+        for drive in local_drives() {
+            assert_eq!(drive.parent(), Some(Path::new("/Volumes")));
+            assert!(space_info(&drive).unwrap().is_local);
+        }
+    }
 
     #[test]
     fn root_is_a_local_volume_with_space() {

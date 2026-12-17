@@ -27,6 +27,7 @@ pub mod sort;
 pub mod space;
 pub mod subfolders;
 pub mod text_sniff;
+pub mod trash;
 pub mod vfs;
 pub mod volumes;
 pub mod watch;

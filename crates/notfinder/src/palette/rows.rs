@@ -14,6 +14,8 @@ pub enum Command {
     DiskUsage,
     /// "Find Duplicates": the home folder's duplicates (spec 40 F29).
     Duplicates,
+    /// "Trash": what is in the Trash (spec 40 F33).
+    Trash,
     /// "Find Files": a Find Files tab on the current folder (spec 40 F32).
     FindFiles,
 }
@@ -97,6 +99,7 @@ impl Row {
             Command::Settings => "Settings",
             Command::DiskUsage => "Disk Usage",
             Command::Duplicates => "Find Duplicates",
+            Command::Trash => nf_core::trash::TRASH_LABEL,
             Command::FindFiles => "Find Files…",
         };
         Row {

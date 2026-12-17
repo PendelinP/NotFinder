@@ -174,6 +174,12 @@ impl FolderSizes {
 }
 
 impl Listing {
+    /// Folder sizes are worked out for the folders of a local folder and of
+    /// the Trash (spec 40 F33).
+    fn shows_folder_totals(&self) -> bool {
+        matches!(self.location, TabLocation::Local(_) | TabLocation::Trash)
+    }
+
     /// The Size cell of a folder or package row in List view: the known
     /// total, or `None` (`--`) while it is computed. Starts the walk when
     /// needed. `ix` is the display index.
@@ -183,7 +189,7 @@ impl Listing {
         if let Some(size) = entry.size {
             return Some(size);
         }
-        if !matches!(self.location, TabLocation::Local(_)) {
+        if !self.shows_folder_totals() {
             return None;
         }
         // Without a date (cheap first pass, or a failed stat) the total
@@ -315,7 +321,7 @@ impl Listing {
         mut entries: Arc<Vec<Entry>>,
         cx: &mut App,
     ) -> Arc<Vec<Entry>> {
-        if !matches!(self.location, TabLocation::Local(_)) {
+        if !self.shows_folder_totals() {
             return entries;
         }
         let now = Instant::now();

@@ -19,7 +19,7 @@ impl Listing {
     }
 
     /// Items are files on this Mac (real icons): local folders, search
-    /// results and Recents.
+    /// results, Recents and the Trash.
     pub(super) fn shows_local_items(&self) -> bool {
         self.location.has_mac_items()
     }
@@ -82,12 +82,14 @@ impl Listing {
 }
 
 /// Paste, dropping onto the background, New Folder and New File are
-/// refused in a results tab or Recents with a notice (spec 40 F19, F27).
+/// refused in a results tab, Recents or the Trash with a notice (spec 40
+/// F19, F27, F33; files dropped on the Trash go to it before this).
 /// Returns `true` when refused. The file-operations area calls this first.
 pub fn refuse_in_results(location: &TabLocation, cx: &mut App) -> bool {
     let what = match location {
         TabLocation::SearchResults(_) => "Search results aren't",
         TabLocation::Recents => "Recents isn't",
+        TabLocation::Trash => "The Trash isn't",
         _ => return false,
     };
     crate::notices::show(

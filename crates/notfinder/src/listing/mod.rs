@@ -47,6 +47,7 @@ mod sizes;
 mod states;
 pub mod swipe;
 mod toast_room;
+mod trash;
 pub mod view_actions;
 mod view_keys;
 pub mod view_mode;
@@ -134,6 +135,8 @@ pub struct Listing {
     filter: filter::FilterState,
     /// Flat view (spec 40 F22).
     flat: flat::FlatState,
+    /// How much the Trash holds (spec 40 F33).
+    trash: trash::TrashState,
 }
 
 impl EventEmitter<ListingEvent> for Listing {}
@@ -179,6 +182,7 @@ impl Listing {
             file_ops: Default::default(),
             filter: Default::default(),
             flat: Default::default(),
+            trash: Default::default(),
         };
         listing.navigate(location, None, cx);
         listing
@@ -340,7 +344,7 @@ impl Listing {
             location if opens_as_archive(location, &entry) => {
                 cx.emit(ListingEvent::OpenArchive(entry.path.clone()));
             }
-            TabLocation::Local(_) | TabLocation::SearchResults(_) | TabLocation::Recents => {
+            location if location.has_mac_items() => {
                 let path = entry.path.clone();
                 let open = cx
                     .background_executor()
@@ -390,10 +394,8 @@ impl Listing {
 /// Opening `entry` at `location` goes through the archive handling (spec
 /// 12): a file on this Mac with a suffix Extract Here understands.
 fn opens_as_archive(location: &TabLocation, entry: &Entry) -> bool {
-    matches!(
-        location,
-        TabLocation::Local(_) | TabLocation::SearchResults(_) | TabLocation::Recents
-    ) && !entry.is_dir
+    location.has_mac_items()
+        && !entry.is_dir
         && nf_core::ops::archive::archive_kind(&entry.name).is_some()
 }
 

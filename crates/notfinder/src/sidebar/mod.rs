@@ -50,7 +50,7 @@ use gpui::{
 
 pub use devices::boot_volume_name;
 #[allow(unused_imports)] // Settings › General › Sidebar lists them
-pub use favorites::{default_favorites, DEFAULT_FAVORITES, DISK_USAGE_ID, RECENTS_ID};
+pub use favorites::{default_favorites, DEFAULT_FAVORITES, DISK_USAGE_ID, RECENTS_ID, TRASH_ID};
 pub use header::{empty_hint, HeaderAccessory};
 #[allow(unused_imports)] // the simple row for new sections (saved searches)
 pub use item::render_item;
@@ -107,7 +107,9 @@ pub enum SidebarTarget {
     },
     /// The Recents row at the top of Favorites (F27).
     Recents,
-    /// The Disk Usage row above it (F28).
+    /// The Trash row below it (F33).
+    Trash,
+    /// The Disk Usage row above Recents (F28).
     DiskUsage,
     Bookmark(PathBuf),
     GroupHeader(String),
@@ -336,7 +338,10 @@ impl Sidebar {
     pub fn set_current(&mut self, current: Option<TabLocation>, cx: &mut Context<Self>) {
         if self.context.current != current {
             if let Some(TabLocation::Local(path)) = &current {
-                store::update_recents(cx, |r| r.visit(path));
+                // A folder in the Trash isn't one to come back to.
+                if !nf_core::trash::is_in_trash(path, &nf_core::places::home_dir()) {
+                    store::update_recents(cx, |r| r.visit(path));
+                }
                 if self.context.explorer_tree {
                     self.reveal(path, cx);
                 }

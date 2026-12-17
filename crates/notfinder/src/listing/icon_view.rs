@@ -43,14 +43,14 @@ pub(super) fn render(
     let theme = cx.theme().clone();
     if let LoadState::Failed(error) = &this.state {
         let folder = this.location.title(&crate::sidebar::boot_volume_name(cx));
-        return states::error_view(error, &folder, this.location.local_path(), &theme);
+        return states::error_view(error, &folder, this.protected_folder().as_deref(), &theme);
     }
     let columns = this.icon_columns();
     let rows = rows_for(this.order.len(), columns);
     let hint = match &this.state {
         LoadState::Loading { since } if since.elapsed().as_millis() >= 300 => Some("Loading…"),
         LoadState::Ready if this.order.is_empty() => Some(if this.entries.is_empty() {
-            "Folder is empty"
+            this.empty_hint()
         } else {
             "No visible items"
         }),

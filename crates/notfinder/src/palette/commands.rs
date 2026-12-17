@@ -34,6 +34,11 @@ const COMMANDS: &[CommandSpec] = &[
         subtitle: "Find files with the same contents in your home folder",
     },
     CommandSpec {
+        command: Command::Trash,
+        aliases: &["trash", "empty trash", "deleted files", "recycle bin"],
+        subtitle: "See, take out or delete what is in the Trash",
+    },
+    CommandSpec {
         command: Command::FindFiles,
         aliases: &[
             "find files",
@@ -74,6 +79,15 @@ mod tests {
         }
         for query in ["", "x", "documents", "sett x"] {
             assert!(matching(query).is_empty(), "{query}");
+        }
+    }
+
+    #[test]
+    fn trash_aliases() {
+        for query in ["tra", "Trash", "empty", "deleted", "recycle"] {
+            let rows = matching(query);
+            assert_eq!(rows.len(), 1, "{query}");
+            assert_eq!(rows[0].title, "Trash");
         }
     }
 

@@ -1,25 +1,30 @@
-//! Favorites (spec 13, spec 40 F25): Disk Usage (F28), Recents (F27), then Home and the
-//! standard folders, each shown only if it exists and the user hasn't
-//! removed it. Right-click: Open, Remove from Favorites. The order is
-//! fixed; a re-shown row returns to its place.
+//! Favorites (spec 13, spec 40 F25): Disk Usage (F28), Recents (F27), the
+//! Trash (F33), then Home and the standard folders, each shown only if it
+//! exists and the user hasn't removed it. Right-click: Open, Remove from
+//! Favorites. The order is fixed; a re-shown row returns to its place.
 //!
 //! Home is listed first, as on main before this section was extended (the
 //! specs disagree on it; it can be removed like the others).
 
+use std::cell::Cell;
 use std::path::PathBuf;
+use std::rc::Rc;
 
 use gpui::{
-    div, prelude::*, AnyElement, App, Context, EventEmitter, IntoElement, MouseButton,
-    ParentElement, Render, SharedString, Styled, Window,
+    div, prelude::*, AnyElement, App, Context, DragMoveEvent, EventEmitter, ExternalPaths,
+    IntoElement, MouseButton, ParentElement, Render, SharedString, Styled, Window,
 };
 use nf_core::places::StandardPlace;
+use nf_macos::drag::{set_drop_badge, DropBadge};
 
 use super::item::{render_row, Disclosure, RowStyle};
 use super::tree::{rows, RowSpec};
 use super::{
     emitter, Emit, SectionContext, SidebarEvent, SidebarItem, SidebarSection, SidebarTarget,
 };
+use crate::actions::file_ops::TrashFiles;
 use crate::pane::TabLocation;
+use crate::theme::ActiveTheme;
 use crate::ui::glyphs::Glyph;
 
 /// The Recents row's id in `sidebar.hidden_favorites` (spec 40 F27). It
@@ -29,6 +34,10 @@ pub const RECENTS_ID: &str = "recents";
 /// The Disk Usage row's id in `sidebar.hidden_favorites` (spec 40 F28).
 /// It comes first, above Recents.
 pub const DISK_USAGE_ID: &str = "disk-usage";
+
+/// The Trash row's id in `sidebar.hidden_favorites` (spec 40 F33). It
+/// comes below Recents.
+pub const TRASH_ID: &str = "trash";
 
 /// The default Favorites in their fixed order, with the stable ids stored
 /// in `prefs.json` (`sidebar.hidden_favorites`). Settings › General ›
@@ -75,6 +84,8 @@ pub struct Favorites {
     /// Defaults whose folders exist, in the fixed order.
     existing: Vec<(&'static str, PathBuf)>,
     context: SectionContext,
+    /// A file drag is over the Trash row (it shows the move badge).
+    over_trash: Rc<Cell<bool>>,
 }
 
 impl EventEmitter<SidebarEvent> for Favorites {}
@@ -102,6 +113,7 @@ impl Favorites {
         Favorites {
             existing: all,
             context: SectionContext::default(),
+            over_trash: Rc::default(),
         }
     }
 
@@ -132,6 +144,7 @@ impl SidebarSection for Favorites {
         let hidden = &crate::prefs::prefs(cx).sidebar.hidden_favorites;
         !hidden.iter().any(|h| h == RECENTS_ID)
             || !hidden.iter().any(|h| h == DISK_USAGE_ID)
+            || !hidden.iter().any(|h| h == TRASH_ID)
             || !visible_favorites(&self.existing, hidden).is_empty()
     }
 }
@@ -212,6 +225,66 @@ impl Favorites {
     }
 }
 
+impl Favorites {
+    /// The Trash row: opens the Trash on click; files dropped on it go to
+    /// the Trash.
+    fn trash_row(&self, emit: &Emit, cx: &mut App) -> AnyElement {
+        let item = SidebarItem {
+            id: "fav-trash".into(),
+            label: nf_core::trash::TRASH_LABEL.into(),
+            path: None,
+            glyph: None,
+            location: TabLocation::Trash,
+        };
+        let style = RowStyle {
+            disclosure: if self.context.explorer_tree {
+                Disclosure::Spacer
+            } else {
+                Disclosure::None
+            },
+            tooltip: Some("Deleted files, until you empty the Trash".into()),
+            icon: Some(Glyph::Trash),
+            ..RowStyle::default()
+        };
+        let tint = cx.theme().accent.opacity(0.2);
+        let over = self.over_trash.clone();
+        let (click, menu) = (emit.clone(), emit.clone());
+        render_row(&item, &self.context, style, cx, move |_, _, cx| {
+            click(SidebarEvent::Navigate(TabLocation::Trash), cx)
+        })
+        .on_mouse_down(MouseButton::Right, move |event, _, cx| {
+            cx.stop_propagation();
+            menu(
+                SidebarEvent::ContextMenu {
+                    position: event.position,
+                    target: SidebarTarget::Trash,
+                },
+                cx,
+            );
+        })
+        .drag_over::<ExternalPaths>(move |style, _, _, _| style.bg(tint))
+        .on_drag_move::<ExternalPaths>(move |event: &DragMoveEvent<ExternalPaths>, window, _| {
+            let inside = event.bounds.contains(&event.event.position);
+            if inside {
+                if let Some(view) = crate::ops::ns_view(window) {
+                    // SAFETY: the window's own content view, on the main
+                    // thread.
+                    unsafe { nf_macos::drag::install_drop_badge_hook(view) };
+                }
+                set_drop_badge(DropBadge::Move);
+            } else if over.get() {
+                set_drop_badge(DropBadge::Copy);
+            }
+            over.set(inside);
+        })
+        .on_drop::<ExternalPaths>(|paths, window, cx| {
+            let paths = paths.paths().to_vec();
+            window.dispatch_action(Box::new(TrashFiles { paths }), cx);
+        })
+        .into_any_element()
+    }
+}
+
 impl Render for Favorites {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let emit = emitter(cx);
@@ -226,6 +299,9 @@ impl Render for Favorites {
         }
         if !hidden.iter().any(|h| h == RECENTS_ID) {
             children.push(self.recents_row(&emit, cx));
+        }
+        if !hidden.iter().any(|h| h == TRASH_ID) {
+            children.push(self.trash_row(&emit, cx));
         }
         for (id, path) in shown {
             let item = SidebarItem {

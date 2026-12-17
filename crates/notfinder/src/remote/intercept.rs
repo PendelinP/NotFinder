@@ -8,7 +8,7 @@ use gpui::{prelude::*, Action, Context, Div, Stateful, Window};
 
 use super::guard::{self, FileAction, Route};
 use super::{clipboard, ops, paste};
-use crate::actions::file_ops::{self as fa, Command, DropFiles, FileCommand};
+use crate::actions::file_ops::{self as fa, Command, DropFiles, FileCommand, TrashFiles};
 use crate::actions::{cloud, image_tools, listing, preview, scripts};
 use crate::workspace::Workspace;
 
@@ -71,6 +71,13 @@ pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful
                 super::transfer::refuse_remote_to_remote(cx);
             }
         }))
+        .capture_action(cx.listener(|_, action: &TrashFiles, _, cx| {
+            // Nor do they go to the Mac's Trash.
+            if action.paths.iter().any(|p| guard::is_remote_entry(p)) {
+                cx.stop_propagation();
+                crate::notices::show(cx, "Only files on this Mac can go to the Trash");
+            }
+        }))
 }
 
 fn catch<A: Action>(
@@ -118,6 +125,7 @@ pub fn command_kind(command: &Command) -> FileAction {
         Command::Open => FileAction::Open,
         Command::OpenWith(_) => FileAction::OpenWith,
         Command::Copy => FileAction::Copy,
+        Command::Cut => FileAction::Cut,
         Command::CopyPath => FileAction::CopyPath,
         Command::PasteInto(_) => FileAction::Paste,
         Command::Rename => FileAction::Rename,
@@ -133,6 +141,7 @@ pub fn command_kind(command: &Command) -> FileAction {
         Command::RevealInFinder => FileAction::RevealInFinder,
         Command::Tag(_) => FileAction::Tag,
         Command::MoveToTrash => FileAction::MoveToTrash,
+        Command::DeleteImmediately => FileAction::DeleteImmediately,
         Command::NewFolder => FileAction::NewFolder,
         Command::NewFile => FileAction::NewFile,
         Command::QuickLook => FileAction::QuickLook,
@@ -183,6 +192,7 @@ mod tests {
             Command::Open,
             Command::OpenWith("/Applications/TextEdit.app".into()),
             Command::Copy,
+            Command::Cut,
             Command::CopyPath,
             Command::PasteInto("/tmp".into()),
             Command::Rename,
@@ -198,6 +208,7 @@ mod tests {
             Command::RevealInFinder,
             Command::Tag(2),
             Command::MoveToTrash,
+            Command::DeleteImmediately,
             Command::NewFolder,
             Command::NewFile,
         ];

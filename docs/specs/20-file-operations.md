@@ -519,6 +519,8 @@ item).
   Immediately" — NotFinder never silently falls back to permanent deletion.
 - The keyboard's plain Backspace does **not** trash; it goes to the enclosing
   folder.
+- Items that are in the Trash already aren't moved there again: for them this
+  asks to delete them immediately (spec 40 F33, also Empty Trash).
 
 **Shortcuts**: Move to Trash ⌘⌫ (rebindable); forward delete also asks to
 trash (fixed).
@@ -531,6 +533,7 @@ trash (fixed).
 - ⌥⌘⌫ asks "Delete “name” immediately?" / "Delete N items immediately?" with the
   warning that this can't be undone and the items won't go to the Trash;
   buttons **Cancel** and a red **Delete**. Return confirms, Escape cancels.
+  For items in the Trash the warning is only that this can't be undone.
 - Deletes files, and folders recursively, permanently. Not undoable.
 - Failures are counted and reported ("Couldn't delete N items"). The pane
   refreshes afterwards.

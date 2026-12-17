@@ -78,6 +78,16 @@ impl Palette {
                     ))
                     .into_any_element();
             }
+            (RowKind::Command(super::rows::Command::Trash), _) => {
+                let color = cx.theme().text_muted;
+                return slot
+                    .child(crate::ui::glyphs::glyph(
+                        crate::ui::glyphs::Glyph::Trash,
+                        14.,
+                        color,
+                    ))
+                    .into_any_element();
+            }
             (RowKind::Command(super::rows::Command::Duplicates), _) => {
                 let color = cx.theme().text_muted;
                 return slot

@@ -5,7 +5,8 @@
 //!
 //! Other areas add their entries through [`MenuExtras`] (cloud, bookmarks,
 //! groups, Show Package Contents, script actions, Quick Actions and
-//! Services). Remote tabs have their own menus (`remote::show_menu`).
+//! Services). Remote tabs have their own menus (`remote::show_menu`), as
+//! have items in the Trash (`trash_menu.rs`).
 
 use std::path::PathBuf;
 
@@ -65,7 +66,7 @@ pub struct MenuExtras {
     pub actions: Vec<MenuEntry>,
 }
 
-fn n_items(n: usize, one: &str, many: &str) -> String {
+pub(super) fn n_items(n: usize, one: &str, many: &str) -> String {
     if n == 1 {
         one.to_string()
     } else {
@@ -73,7 +74,7 @@ fn n_items(n: usize, one: &str, many: &str) -> String {
     }
 }
 
-fn command(facts: &MenuFacts, command: Command) -> FileCommand {
+pub(super) fn command(facts: &MenuFacts, command: Command) -> FileCommand {
     FileCommand {
         command,
         targets: facts.targets.clone(),
@@ -81,7 +82,11 @@ fn command(facts: &MenuFacts, command: Command) -> FileCommand {
     }
 }
 
-fn item(label: impl Into<gpui::SharedString>, facts: &MenuFacts, cmd: Command) -> MenuEntry {
+pub(super) fn item(
+    label: impl Into<gpui::SharedString>,
+    facts: &MenuFacts,
+    cmd: Command,
+) -> MenuEntry {
     MenuEntry::Item(MenuItem::new(label, command(facts, cmd)))
 }
 
@@ -96,14 +101,14 @@ const TAGS: [(&str, u8, u32); 7] = [
     ("Gray", 1, 0x8E8E93),
 ];
 
-fn folder_label(path: &std::path::Path) -> String {
+pub(super) fn folder_label(path: &std::path::Path) -> String {
     nf_core::entry::display_name(path)
 }
 
 /// "Open in New Tab" for a single folder; for a single file listed away
 /// from its folder (search results, Recents, flat view), "Open Enclosing
 /// Folder in New Tab", which selects the file there.
-fn open_in_new_tab(facts: &MenuFacts) -> Option<MenuEntry> {
+pub(super) fn open_in_new_tab(facts: &MenuFacts) -> Option<MenuEntry> {
     let [target] = facts.targets.as_slice() else {
         return None;
     };
@@ -125,22 +130,17 @@ fn open_in_new_tab(facts: &MenuFacts) -> Option<MenuEntry> {
     Some(MenuEntry::item("Open Enclosing Folder in New Tab", action))
 }
 
-/// The item menu (spec 21 "Item menu on a local tab").
-pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
+/// The first group of the item menus: Open, `new_tab` (Open in New Tab),
+/// Open With ›, Quick Look.
+pub(super) fn open_entries(facts: &MenuFacts, new_tab: Option<MenuEntry>) -> Vec<MenuEntry> {
     let n = facts.targets.len();
-    let single = n == 1;
-    let mut out = Vec::new();
-
-    // Group 1: open / look.
-    out.push(item(
+    let mut out = vec![item(
         n_items(n, "Open", "Open {n} Items"),
         facts,
         Command::Open,
-    ));
-    if let Some(entry) = open_in_new_tab(facts) {
-        out.push(entry);
-    }
-    if single {
+    )];
+    out.extend(new_tab);
+    if n == 1 {
         let apps: Vec<MenuEntry> = if facts.open_with.is_empty() {
             vec![MenuEntry::Item(
                 MenuItem::new("No applications", gpui::NoAction).enabled(false),
@@ -169,6 +169,16 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
         quick_look = quick_look.hint(key.clone());
     }
     out.push(MenuEntry::Item(quick_look));
+    out
+}
+
+/// The item menu (spec 21 "Item menu on a local tab").
+pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
+    let n = facts.targets.len();
+    let single = n == 1;
+
+    // Group 1: open / look.
+    let mut out = open_entries(facts, open_in_new_tab(facts));
     out.push(MenuEntry::Separator);
 
     // Group 2: cloud, type-specific, scripts.
@@ -370,9 +380,9 @@ impl Workspace {
             // Column view: new items and pastes go to the focused column.
             let folder = match l.location() {
                 TabLocation::Local(path) => Some(l.target_folder().unwrap_or(path.clone())),
-                // Results and Recents aren't a folder: paste and new items
-                // are refused.
-                TabLocation::SearchResults(_) | TabLocation::Recents => None,
+                // Results, Recents and the Trash aren't a folder: paste and
+                // new items are refused.
+                TabLocation::SearchResults(_) | TabLocation::Recents | TabLocation::Trash => None,
                 _ => return, // Remote tabs have their own menu (above).
             };
             match item.and_then(|ix| l.context_item(ix).map(|i| (ix, i))) {
@@ -431,7 +441,13 @@ impl Workspace {
                     pasteboard_files,
                     ..facts_base
                 };
-                let entries = if facts.targets.is_empty() {
+                // The Trash has menus of its own (trash_menu.rs, F33).
+                let entries = if facts.targets.is_empty() && listing.read(cx).is_trash() {
+                    let has_items = listing.read(cx).trash_summary().is_some();
+                    super::trash_menu::background_menu(has_items, cx)
+                } else if super::trash_menu::is_for(&facts.targets) {
+                    super::trash_menu::item_menu(&facts, cx)
+                } else if facts.targets.is_empty() {
                     let extras = MenuExtras {
                         cloud: facts
                             .folder
@@ -489,10 +505,10 @@ impl Workspace {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
 
-    fn facts(targets: &[&str]) -> MenuFacts {
+    pub fn facts(targets: &[&str]) -> MenuFacts {
         MenuFacts {
             targets: targets.iter().map(PathBuf::from).collect(),
             single_folder: false,
@@ -519,7 +535,7 @@ mod tests {
         })
     }
 
-    fn labels(entries: &[MenuEntry]) -> Vec<String> {
+    pub fn labels(entries: &[MenuEntry]) -> Vec<String> {
         crate::ui::menu_model::tidy(
             entries
                 .iter()

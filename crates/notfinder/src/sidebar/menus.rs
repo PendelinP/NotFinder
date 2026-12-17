@@ -25,6 +25,7 @@ pub fn entries(target: &SidebarTarget, cx: &App) -> Vec<MenuEntry> {
         }
         SidebarTarget::Favorite { id, path } => favorite_entries(id, path),
         SidebarTarget::Recents => recents_entries(),
+        SidebarTarget::Trash => trash_entries(),
         SidebarTarget::DiskUsage => disk_usage_entries(),
         SidebarTarget::Bookmark(path) => {
             let marks = &store::store(cx).bookmarks;
@@ -117,6 +118,26 @@ pub fn recents_entries() -> Vec<MenuEntry> {
             "Remove from Favorites",
             act::HideFavorite {
                 id: super::RECENTS_ID.into(),
+            },
+        ),
+    ]
+}
+
+/// The Trash row (F33): Open, Open in New Tab, Empty Trash…, Remove from
+/// Favorites.
+pub fn trash_entries() -> Vec<MenuEntry> {
+    vec![
+        MenuEntry::item("Open", crate::actions::navigation::GoTrash),
+        MenuEntry::item("Open in New Tab", tabs::OpenTrashInNewTab),
+        MenuEntry::Separator,
+        MenuItem::new("Empty Trash…", crate::actions::file_ops::EmptyTrash)
+            .destructive()
+            .into(),
+        MenuEntry::Separator,
+        MenuEntry::item(
+            "Remove from Favorites",
+            act::HideFavorite {
+                id: super::TRASH_ID.into(),
             },
         ),
     ]
@@ -333,6 +354,17 @@ mod tests {
         assert_eq!(
             labels(&recents_entries()),
             vec!["Open", "Open in New Tab", "—", "Remove from Favorites"]
+        );
+        assert_eq!(
+            labels(&trash_entries()),
+            vec![
+                "Open",
+                "Open in New Tab",
+                "—",
+                "Empty Trash…",
+                "—",
+                "Remove from Favorites"
+            ]
         );
         assert_eq!(
             labels(&favorite_entries("music", Path::new("/Users/me/Music"))),

@@ -80,6 +80,9 @@ fn reader(location: &TabLocation, cheap: bool) -> Option<Box<dyn FnOnce() -> Lis
         // One Spotlight query per load (spec 40 F27).
         TabLocation::Recents if cheap => None,
         TabLocation::Recents => Some(Box::new(super::recents::read)),
+        // The Trash of every drive, joined (spec 40 F33).
+        TabLocation::Trash if cheap => None,
+        TabLocation::Trash => Some(Box::new(super::trash::read)),
         TabLocation::SearchResults(_)
         | TabLocation::Settings
         | TabLocation::DiskUsage(_)
@@ -136,6 +139,7 @@ impl Listing {
         self.selection.reset();
         self.on_navigate_search(cx);
         self.pending_reveal = reveal;
+        self.trash = Default::default();
         self.on_view_navigate();
         self.entries = Arc::default();
         self.order = Arc::default();
@@ -272,7 +276,9 @@ impl Listing {
             Ok(entries) => {
                 self.state = LoadState::Ready;
                 let snapshot = (kind != LoadKind::Navigate).then(|| self.snapshot());
-                self.arrange_and_install(Arc::new(entries), snapshot, cx);
+                let entries = Arc::new(entries);
+                self.measure_trash(&entries, cx);
+                self.arrange_and_install(entries, snapshot, cx);
             }
             Err(error) => {
                 log::debug!("can't list {:?}: {error:?}", self.location);
@@ -379,23 +385,27 @@ impl Listing {
     pub(super) fn restart_watch(&mut self, cx: &mut Context<Self>) {
         self.restart_column_watches(cx);
         self.loader.watch_task = self.recents_poll(cx);
-        let Some(path) = self
-            .location
-            .local_path()
-            .filter(|_| self.active)
-            .map(|p| p.to_path_buf())
-        else {
+        let path = self.location.local_path().map(|p| p.to_path_buf());
+        if !self.active || (path.is_none() && !self.is_trash()) {
             return;
-        };
+        }
         let (tx, mut rx) = futures::channel::mpsc::unbounded::<()>();
         // FSEvents, or 1 s polling for network and cloud folders (spec 17).
         let create = cx.background_executor().spawn(async move {
-            nf_core::watch::FolderWatch::new(&path, move || {
-                let _ = tx.unbounded_send(());
-            })
+            let folders = match path {
+                Some(path) => vec![path],
+                None => super::trash::watched_folders(),
+            };
+            let watch = |folder: &std::path::PathBuf| {
+                let tx = tx.clone();
+                nf_core::watch::FolderWatch::new(folder, move || {
+                    let _ = tx.unbounded_send(());
+                })
+            };
+            folders.iter().map(watch).collect::<Vec<_>>()
         });
         self.loader.watch_task = Some(cx.spawn(async move |this, cx| {
-            let _watcher = create.await;
+            let _watchers = create.await;
             while rx.next().await.is_some() {
                 // One batch per window, however many events arrive.
                 cx.background_executor().timer(EVENT_BATCH).await;

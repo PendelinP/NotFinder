@@ -148,6 +148,8 @@ installer and the bloated `node_modules` stand out at a glance.
 **Work with files safely**
 * Copy, move, duplicate, rename, and batch rename, with full **undo / redo**.
 * Replace goes to the Trash first, so nothing is ever silently overwritten.
+* **Trash** in the sidebar: see what's in it on every drive, take things
+  out, delete single items, or empty it (`⇧⌘⌫`).
 * Pasting a copy into the same folder names it "name copy", the way it should.
 * Native drag and drop to and from other apps.
 * Preview pane and inspector: images, PDFs, code with syntax highlighting,

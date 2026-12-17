@@ -394,11 +394,13 @@ fn swallow_file_commands(element: Stateful<Div>) -> Stateful<Div> {
     let element = eat::<nav::GoApplications>(element);
     let element = eat::<nav::GoComputer>(element);
     let element = eat::<nav::GoRecents>(element);
+    let element = eat::<nav::GoTrash>(element);
     let element = eat::<nav::GoDiskUsage>(element);
     let element = eat::<nav::GoDuplicates>(element);
     let element = eat::<nav::Refresh>(element);
     let element = eat::<sel::SelectAll>(element);
     let element = eat::<file_ops::Rename>(element);
+    let element = eat::<file_ops::EmptyTrash>(element);
     let element = eat::<view::ViewAsList>(element);
     let element = eat::<view::ViewAsIcons>(element);
     let element = eat::<view::ViewAsColumns>(element);

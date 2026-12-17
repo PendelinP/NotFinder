@@ -52,6 +52,8 @@ struct State {
     width: f32,
     has_target: bool,
     remote: bool,
+    /// Items here are in the Trash already: its button deletes them.
+    in_trash: bool,
 }
 
 pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> impl IntoElement {
@@ -61,12 +63,14 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
             width: f32::from(l.measured_width()),
             has_target: !l.selection().is_empty() || l.focused_entry().is_some(),
             remote: matches!(tab.location(), TabLocation::Remote(_)),
+            in_trash: tab.location().is_in_trash(),
         },
         None => State {
             mode: None,
             width: 0.0,
             has_target: false,
             remote: false,
+            in_trash: false,
         },
     };
     let theme = cx.theme().clone();
@@ -97,14 +101,19 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
             cx,
         )
     });
+    let (trash_label, trash_hint) = if state.in_trash {
+        ("Delete Immediately…", "Select items to delete them")
+    } else {
+        ("Move to Trash", "Select items to move them to the Trash")
+    };
     let trash = local.then(|| {
         command_button(
             "toolbar-trash",
             Glyph::Trash,
-            "Move to Trash",
+            trash_label,
             "file.trash",
             state.has_target,
-            Some("Select items to move them to the Trash"),
+            Some(trash_hint),
             &theme,
             cx,
         )

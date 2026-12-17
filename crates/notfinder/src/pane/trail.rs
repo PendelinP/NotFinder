@@ -17,6 +17,7 @@ pub fn is_ancestor_or_self(ancestor: &TabLocation, location: &TabLocation) -> bo
         (TabLocation::DiskUsage(a), TabLocation::DiskUsage(b)) => {
             a.root == b.root && b.path.starts_with(&a.path)
         }
+        (TabLocation::Trash, _) => location.is_in_trash(),
         _ => ancestor == location,
     }
 }
@@ -86,6 +87,18 @@ mod tests {
             deepest_after(Some(&deep), &local("/p/q/r/s")),
             local("/p/q/r/s")
         );
+    }
+
+    #[test]
+    fn the_trash_holds_the_folders_in_it() {
+        let old = TabLocation::local(nf_core::places::home_dir().join(".Trash/Old"));
+        assert!(is_ancestor_or_self(&TabLocation::Trash, &old));
+        assert!(!is_ancestor_or_self(&TabLocation::Trash, &local("/p")));
+        assert_eq!(
+            came_up_from(Some(&old), &TabLocation::Trash),
+            Some(old.clone())
+        );
+        assert_eq!(deepest_after(Some(&old), &TabLocation::Trash), old);
     }
 
     #[test]
