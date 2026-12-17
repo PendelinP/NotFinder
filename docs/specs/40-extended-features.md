@@ -1946,7 +1946,9 @@ and a table of hits.
   and folders, and a switch shows only files, only folders or both again
   at once, while it runs too, without searching again. Packages such as
   apps count as files and a symbolic link as what it points to, as the
-  list shows them. The status counts what the list shows.
+  list shows them. The status counts what the list shows. A switch clears
+  the selection, as a new filter query does, so no command acts on an item
+  that was never picked.
 * **Search** (or Return in any field) starts the search; a running search
   is replaced. While it runs the button reads **Stop**, the status beside
   it "Searching… N items found · M items looked at", and the hits appear

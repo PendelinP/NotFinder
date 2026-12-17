@@ -296,10 +296,19 @@ impl FindView {
         cx.notify();
     }
 
+    /// Show only files, only folders or both. As with a new filter query,
+    /// nothing stays selected: the reload would otherwise select the
+    /// neighbour of a hidden item, and the next command act on it.
     pub(super) fn set_kind(&mut self, kind: ItemKind, cx: &mut Context<Self>) {
+        if self.kind == kind {
+            return;
+        }
         self.kind = kind;
         self.handle.set_kind(kind);
-        self.listing.update(cx, |l, cx| l.reload(cx));
+        self.listing.update(cx, |l, cx| {
+            l.clear_selection_for_ops(cx);
+            l.reload(cx)
+        });
         cx.notify();
     }
 
