@@ -8,7 +8,7 @@ use gpui::{
 use nf_core::format::format_count;
 use nf_search::find::DateField;
 
-use super::form::SizeUnit;
+use super::form::{ItemKind, SizeUnit};
 use super::view::{DateEnd, FindView, Page};
 use crate::settings::widgets::{accent_button, button, switch};
 use crate::theme::{ActiveTheme, Colors};
@@ -104,7 +104,12 @@ fn status(view: &FindView) -> SharedString {
     let Some(job) = view.job() else {
         return SharedString::default();
     };
-    let found = format_count(job.hit_count(), "item found", "items found");
+    // With Look for set, what the list shows.
+    let count = match view.kind {
+        ItemKind::Any => job.hit_count(),
+        _ => view.handle.shown(),
+    };
+    let found = format_count(count, "item found", "items found");
     let skipped = job.cloud_skipped();
     let cloud = if skipped > 0 {
         let files = format_count(
@@ -134,11 +139,21 @@ fn location_page(view: &FindView, theme: &Colors, cx: &mut Context<FindView>) ->
         .on_click(cx.listener(|this, _, window, cx| this.choose_folder(window, cx)));
     let read_cloud = switch("find-read-cloud", view.read_cloud, theme)
         .on_click(cx.listener(|this, _, _, cx| this.toggle_read_cloud(cx)));
+    let kind = |kind: ItemKind, label: &'static str, cx: &mut Context<FindView>| {
+        segment(label, view.kind == kind, theme)
+            .on_click(cx.listener(move |this, _, _, cx| this.set_kind(kind, cx)))
+    };
     div()
         .flex()
         .flex_col()
         .gap(px(6.))
         .child(line("File name", theme).child(field(&f.name, None, theme)))
+        .child(
+            line("Look for", theme)
+                .child(kind(ItemKind::Any, "Files and folders", cx))
+                .child(kind(ItemKind::Files, "Files", cx))
+                .child(kind(ItemKind::Folders, "Folders", cx)),
+        )
         .child(line("Contained text", theme).child(field(&f.text, None, theme)))
         .child(
             line("", theme)

@@ -143,7 +143,8 @@ impl Listing {
         self.file_ops.menu_target == Some(ix)
     }
 
-    /// Clear the selection (after Move to Trash).
+    /// Clear the selection (after Move to Trash, or when Find Files' Look for
+    /// changes).
     pub fn clear_selection_for_ops(&mut self, cx: &mut Context<Self>) {
         self.selection.reset();
         self.selection_changed(cx);

@@ -3,18 +3,21 @@
 //! both back. When the tab is closed (the last handle goes), its search
 //! stops.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use nf_core::entry::Entry;
 use nf_search::find::FindJob;
 
-use super::form::Form;
+use super::form::{Form, ItemKind};
 
 #[derive(Default)]
 struct Shared {
     form: Mutex<Option<Form>>,
     job: Mutex<Option<Arc<FindJob>>>,
     loaded: Mutex<Loaded>,
+    /// How many entries the list got last (Look for filters them).
+    shown: AtomicUsize,
 }
 
 impl Drop for Shared {
@@ -57,6 +60,25 @@ impl FindHandle {
         }
     }
 
+    /// Which hits the list shows: the form's Look for.
+    fn kind(&self) -> ItemKind {
+        self.form().map(|f| f.kind).unwrap_or_default()
+    }
+
+    /// Change which hits the list shows, without searching again.
+    pub fn set_kind(&self, kind: ItemKind) {
+        if let Ok(mut slot) = self.0.form.lock() {
+            if let Some(form) = slot.as_mut() {
+                form.kind = kind;
+            }
+        }
+    }
+
+    /// How many hits the list showed at its last read.
+    pub fn shown(&self) -> usize {
+        self.0.shown.load(Ordering::Relaxed)
+    }
+
     pub fn job(&self) -> Option<Arc<FindJob>> {
         self.0.job.lock().ok()?.clone()
     }
@@ -70,11 +92,20 @@ impl FindHandle {
         }
     }
 
+    /// The listing entries of the hits so far that Look for keeps.
+    pub fn entries(&self) -> Vec<Entry> {
+        let kind = self.kind();
+        let mut entries = self.all_entries();
+        entries.retain(|entry| kind.shows(entry));
+        self.0.shown.store(entries.len(), Ordering::Relaxed);
+        entries
+    }
+
     /// The listing entries of the hits so far (none before the first
     /// search). While the search runs only new hits are read; once it is
     /// done every hit is read again, so what was moved or deleted since
     /// goes.
-    pub fn entries(&self) -> Vec<Entry> {
+    fn all_entries(&self) -> Vec<Entry> {
         let Some(job) = self.job() else {
             return Vec::new();
         };
