@@ -315,7 +315,7 @@ impl Listing {
         let task = cx.background_executor().spawn(async move {
             match rules::rename(&path, &new_name) {
                 Ok(to) => Ok((path, to, new_name)),
-                Err(e) => Err(nf_core::ops::sys::reason(&e)),
+                Err(e) => Err(nf_core::ops::sys::reason_at(&e, &path)),
             }
         });
         cx.spawn(async move |this, cx| match task.await {

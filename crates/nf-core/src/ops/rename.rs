@@ -222,7 +222,7 @@ fn failure(path: &Path, err: &io::Error) -> String {
     format!(
         "Couldn't rename “{}”: {}",
         crate::entry::display_name(path),
-        sys::reason(err)
+        sys::reason_at(err, path)
     )
 }
 

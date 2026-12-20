@@ -375,7 +375,9 @@ duplicate, other-pane copy/move, and undo/redo of those).
   - The selection and focus follow the item to its new name. Undoable as
     "Rename of “new name”".
   - If the rename fails (permissions, the name was taken meanwhile), the field
-    closes and the error toast explains why.
+    closes and the error toast explains why. A locked item (`uchg`) can't be
+    renamed; the toast says "it is locked" (also for batch renames, moves
+    and tags).
 - **Cancel**: Escape, or any click that changes selection elsewhere, starting a
   marquee, navigating, or opening a context menu. Cancelling discards the edit.
 
@@ -527,6 +529,14 @@ item).
   folder.
 - Items that are in the Trash already aren't moved there again: for them this
   asks to delete them immediately (spec 40 F33, also Empty Trash).
+- **Locked items** (Finder's Get Info → Locked, the `uchg` flag) can't be
+  moved by the system. When the selection holds any, this always asks, also
+  with "Ask before moving to Trash" off: "“name” is locked. Move it to the
+  Trash anyway?" (or "N items are locked. Move them to the Trash anyway?"),
+  with the hint ending "Locked items are unlocked first." Only the items
+  that were locked when asked are unlocked, right before they are moved;
+  they stay unlocked (also after undo). Locked items inside a selected
+  folder don't stop the folder from moving.
 
 **Shortcuts**: Move to Trash ⌘⌫ (rebindable); forward delete also asks to
 trash (fixed).
@@ -543,6 +553,14 @@ trash (fixed).
 - Deletes files, and folders recursively, permanently. Not undoable.
 - Failures are counted and reported ("Couldn't delete N items"). The pane
   refreshes afterwards.
+- **Locked items** (the `uchg` flag), also inside selected folders, are not
+  deleted by the first pass: everything else goes, and the locked items
+  and the folders holding them stay. Then a second question asks "“name”
+  is locked. Delete it anyway?" (or "N items are locked. Delete them
+  anyway?"), "This can't be undone.", **Cancel** / red **Delete**. Delete
+  unlocks and deletes what is left of those targets. The same applies to
+  deleting from the Trash and to Empty Trash (spec 40 F33); the closing
+  notice ("Emptied the Trash") comes after the second pass.
 - Local tabs only (SFTP deletion is described in spec 24).
 
 **Shortcuts**: Delete immediately ⌥⌘⌫ (rebindable).
