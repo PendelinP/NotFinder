@@ -101,6 +101,29 @@ pub fn validate<'a>(
     Ok(())
 }
 
+/// Something worth knowing about a usable name before it is committed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NameHint {
+    /// The new name begins with a dot, so the item will be hidden.
+    Hidden,
+}
+
+impl NameHint {
+    pub fn message(self) -> &'static str {
+        match self {
+            NameHint::Hidden => "Names that begin with a dot are hidden",
+        }
+    }
+}
+
+/// A hint for renaming `old` to `new` (trimmed first), if any. Only a name
+/// that becomes hidden gets one; an item that is hidden already doesn't.
+pub fn hint(new: &str, old: &str) -> Option<NameHint> {
+    let new = new.trim();
+    let becomes_hidden = new.starts_with('.') && !old.starts_with('.');
+    (becomes_hidden && new != "." && new != "..").then_some(NameHint::Hidden)
+}
+
 /// What Return does with the typed text.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Commit {
@@ -240,6 +263,17 @@ mod tests {
         assert_eq!(v("b.txt", "B.txt"), Ok(()));
         assert_eq!(v("A.txt", "a.txt"), Ok(()));
         assert_eq!(v("B.txt", "b.txt"), Err(NameProblem::Taken));
+    }
+
+    #[test]
+    fn a_leading_dot_hides_the_item() {
+        assert_eq!(hint(".env", "env"), Some(NameHint::Hidden));
+        assert_eq!(hint("  .env ", "env"), Some(NameHint::Hidden));
+        assert_eq!(hint(".env2", ".env"), None);
+        assert_eq!(hint("env", ".env"), None);
+        assert_eq!(hint("a.txt", "b.txt"), None);
+        assert_eq!(hint("..", "a"), None);
+        assert_eq!(hint("", "a"), None);
     }
 
     #[test]

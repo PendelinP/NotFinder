@@ -362,6 +362,10 @@ duplicate, other-pane copy/move, and undo/redo of those).
     where the item's own name and case-only variations of it are allowed;
     exactly on a case-sensitive volume, asked from the volume in the
     background when the field opens) → another item already has this name
+- **Hint** (doesn't block Return): when a visible item's new name begins with
+  a dot, the same pill, in the accent colour instead of the error colour,
+  says "Names that begin with a dot are hidden" (the item then shows only
+  while hidden files are shown).
 - **Commit (Return)**:
   - empty name → cancels, the old name stays (Finder behaviour);
   - unchanged name → nothing happens;
