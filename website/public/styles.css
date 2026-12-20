@@ -448,6 +448,7 @@ h3 { font-size: 19px; line-height: 1.3; letter-spacing: -0.018em; font-weight: 6
 .footer-links a { color: var(--muted); font-size: 14px; }
 .footer-links a:hover { color: var(--text); }
 .legal { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); }
+.legal + .legal { margin-top: -8px; }
 
 /* Responsive */
 /* Seven nav links only just fit above 1000px: tighten them there. */
