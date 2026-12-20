@@ -287,6 +287,16 @@ pub fn remove_tree(path: &Path) -> io::Result<()> {
     }
 }
 
+/// True if the volume of `folder` tells names apart by case
+/// (`pathconf(_PC_CASE_SENSITIVE)`). False when it can't be asked.
+pub fn case_sensitive(folder: &Path) -> bool {
+    let Ok(path) = c_path(folder) else {
+        return false;
+    };
+    // SAFETY: `path` is a valid NUL-terminated path.
+    unsafe { libc::pathconf(path.as_ptr(), libc::_PC_CASE_SENSITIVE) == 1 }
+}
+
 /// The identity of an item: device and inode.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Identity {
@@ -367,6 +377,15 @@ pub fn reason(err: &io::Error) -> String {
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn case_sensitivity_matches_the_volume() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("a"), "").unwrap();
+        let finds_other_case = dir.path().join("A").exists();
+        assert_eq!(case_sensitive(dir.path()), !finds_other_case);
+        assert!(!case_sensitive(&dir.path().join("missing")));
+    }
 
     #[test]
     fn exclusive_rename_never_replaces() {

@@ -357,9 +357,11 @@ duplicate, other-pane copy/move, and undo/redo of those).
   - contains ":" → names can't contain ":"
   - "." or ".." → the name is reserved
   - longer than 255 bytes → the name is too long
-  - another item in the folder already has the name (compared
-    case-insensitively, except that the item's own name and case-only
-    variations of it are allowed) → another item already has this name
+  - another item in the folder already has the name (compared the way the
+    folder's volume compares names: case-insensitively on default APFS/HFS+,
+    where the item's own name and case-only variations of it are allowed;
+    exactly on a case-sensitive volume, asked from the volume in the
+    background when the field opens) → another item already has this name
 - **Commit (Return)**:
   - empty name → cancels, the old name stays (Finder behaviour);
   - unchanged name → nothing happens;

@@ -20,7 +20,7 @@ use gpui::{
     div, prelude::*, px, AnyElement, AppContext, Context, Entity, Focusable, IntoElement,
     MouseButton, Subscription, Window,
 };
-use nf_core::ops::rename::{self as rules, Commit, NameProblem};
+use nf_core::ops::rename::{self as rules, Commit, NameCase, NameProblem};
 use nf_core::ops::{Record, Step};
 
 use super::drag_drop::ItemRef;
@@ -35,6 +35,8 @@ pub struct RenameState {
     path: PathBuf,
     input: Entity<TextInput>,
     problem: Option<NameProblem>,
+    /// How the folder's volume compares names; insensitive until known.
+    case: NameCase,
     /// Focus and event wiring happen at the next render (they need the
     /// window).
     wired: bool,
@@ -137,10 +139,36 @@ impl Listing {
             path: path.to_path_buf(),
             input,
             problem: None,
+            case: NameCase::Insensitive,
             wired: false,
             _subscriptions: Vec::new(),
         });
+        self.learn_name_case(path.to_path_buf(), cx);
         self.selection_changed(cx);
+    }
+
+    /// Ask the volume off the UI thread whether names differ by case, for
+    /// the rename of `path` (a network volume can be slow to answer).
+    fn learn_name_case(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        let Some(folder) = path.parent().map(Path::to_path_buf) else {
+            return;
+        };
+        let task = cx
+            .background_executor()
+            .spawn(async move { NameCase::of_folder(&folder) });
+        cx.spawn(async move |this, cx| {
+            let case = task.await;
+            this.update(cx, |this, cx| {
+                if let Some(state) = this.file_ops.rename.as_mut() {
+                    if state.path == path {
+                        state.case = case;
+                        this.rename_changed(cx);
+                    }
+                }
+            })
+            .ok();
+        })
+        .detach();
     }
 
     /// Close the field without renaming.
@@ -212,8 +240,13 @@ impl Listing {
         let state = self.file_ops.rename.as_ref()?;
         let text = state.input.read(cx).text().to_string();
         let siblings = self.sibling_names(&state.path);
-        let problem =
-            rules::validate(&text, &state.name, siblings.iter().map(String::as_str)).err();
+        let problem = rules::validate(
+            &text,
+            &state.name,
+            siblings.iter().map(String::as_str),
+            state.case,
+        )
+        .err();
         Some((text, problem))
     }
 

@@ -37,13 +37,44 @@ fn same_ignoring_case(a: &str, b: &str) -> bool {
     a.to_lowercase() == b.to_lowercase()
 }
 
+/// Whether a folder's volume tells names apart by case. APFS and HFS+
+/// don't by default; a volume formatted case-sensitive does.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum NameCase {
+    #[default]
+    Insensitive,
+    Sensitive,
+}
+
+impl NameCase {
+    /// How the volume of `folder` compares names. Blocking (one system
+    /// call); unknown counts as insensitive, the stricter check.
+    pub fn of_folder(folder: &Path) -> NameCase {
+        if sys::case_sensitive(folder) {
+            NameCase::Sensitive
+        } else {
+            NameCase::Insensitive
+        }
+    }
+
+    /// True if `a` and `b` name the same item in such a folder.
+    pub fn same(self, a: &str, b: &str) -> bool {
+        match self {
+            NameCase::Insensitive => same_ignoring_case(a, b),
+            NameCase::Sensitive => a == b,
+        }
+    }
+}
+
 /// Check a new name for an item called `old` among `siblings` (the other
-/// names in the folder; `old` may be among them). The name is trimmed of
-/// surrounding whitespace first. An empty name is fine here (it cancels).
+/// names in the folder; `old` may be among them), compared as the folder's
+/// volume compares names. The name is trimmed of surrounding whitespace
+/// first. An empty name is fine here (it cancels).
 pub fn validate<'a>(
     new: &str,
     old: &str,
     siblings: impl IntoIterator<Item = &'a str>,
+    case: NameCase,
 ) -> Result<(), NameProblem> {
     let new = new.trim();
     if new.is_empty() {
@@ -61,13 +92,10 @@ pub fn validate<'a>(
     if new.len() > MAX_NAME_BYTES {
         return Err(NameProblem::TooLong);
     }
-    if same_ignoring_case(new, old) {
-        return Ok(()); // Its own name, or a case-only change of it.
+    if case.same(new, old) {
+        return Ok(()); // Its own name (or, ignoring case, a case-only change).
     }
-    if siblings
-        .into_iter()
-        .any(|s| s != old && same_ignoring_case(s, new))
-    {
+    if siblings.into_iter().any(|s| s != old && case.same(s, new)) {
         return Err(NameProblem::Taken);
     }
     Ok(())
@@ -183,7 +211,9 @@ mod tests {
     #[test]
     fn validation() {
         let siblings = ["a.txt", "B.txt", "readme"];
-        let v = |new: &str, old: &str| validate(new, old, siblings.iter().copied());
+        let v = |new: &str, old: &str| {
+            validate(new, old, siblings.iter().copied(), NameCase::Insensitive)
+        };
         assert_eq!(v("x/y", "a.txt"), Err(NameProblem::Slash));
         assert_eq!(v("x:y", "a.txt"), Err(NameProblem::Colon));
         assert_eq!(v("..", "a.txt"), Err(NameProblem::Reserved));
@@ -197,6 +227,19 @@ mod tests {
             v("é".repeat(128).as_str(), "a.txt"),
             Err(NameProblem::TooLong)
         );
+    }
+
+    #[test]
+    fn case_sensitive_folders_compare_names_exactly() {
+        let siblings = ["a.txt", "B.txt"];
+        let v = |new: &str, old: &str| {
+            validate(new, old, siblings.iter().copied(), NameCase::Sensitive)
+        };
+        assert_eq!(v("A.txt", "c.txt"), Ok(()));
+        assert_eq!(v("a.txt", "c.txt"), Err(NameProblem::Taken));
+        assert_eq!(v("b.txt", "B.txt"), Ok(()));
+        assert_eq!(v("A.txt", "a.txt"), Ok(()));
+        assert_eq!(v("B.txt", "b.txt"), Err(NameProblem::Taken));
     }
 
     #[test]
