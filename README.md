@@ -19,7 +19,7 @@ file manager, especially those who just moved over from Windows.
 </div>
 
 <p align="center">
-  <img src="assets/screenshot.png" alt="NotFinder showing a folder in List view with folder sizes, the sidebar with Favorites, Devices, Recents and Cloud, and a Markdown preview in the inspector" width="900" />
+  <img src="assets/screenshot.png" alt="NotFinder showing a folder in List view with folder sizes, the sidebar with Disk Usage, Recents and Trash under Favorites, Devices, Recent Folders and Cloud, and a Markdown preview in the inspector" width="900" />
 </p>
 
 ---
