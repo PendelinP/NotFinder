@@ -151,8 +151,12 @@ impl Listing {
     }
 
     /// Ask the volume off the UI thread whether names differ by case, for
-    /// the rename of `path` (a network volume can be slow to answer).
+    /// the rename of `path` (a network volume can be slow to answer). A
+    /// remote path isn't on a local volume: it keeps the stricter check.
     fn learn_name_case(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        if !self.shows_local_items() {
+            return;
+        }
         let Some(folder) = path.parent().map(Path::to_path_buf) else {
             return;
         };
