@@ -1,0 +1,13 @@
+[package]
+name = "nf-discovery"
+description = "Computers on the local network: Bonjour (dns_sd) for Macs, NAS drives and SSH hosts, WS-Discovery for Windows PCs. No UI code."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+log.workspace = true
+libc.workspace = true

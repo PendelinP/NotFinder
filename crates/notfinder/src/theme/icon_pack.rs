@@ -57,6 +57,7 @@ pub fn stems(key: &IconKey, home: &Path) -> Vec<String> {
         IconKey::Folder => vec!["folder".into()],
         IconKey::Document | IconKey::Executable => vec!["file".into()],
         IconKey::Extension(ext) => vec![ext.to_lowercase()],
+        IconKey::Computer(_) => Vec::new(),
         IconKey::Path(path) => place_slug(path, home)
             .map(|slug| vec![slug.to_string()])
             .unwrap_or_default(),

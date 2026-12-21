@@ -3441,6 +3441,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "nf-discovery"
+version = "0.1.15"
+dependencies = [
+ "libc",
+ "log",
+]
+
+[[package]]
 name = "nf-macos"
 version = "0.1.15"
 dependencies = [
@@ -3586,6 +3594,7 @@ dependencies = [
  "libc",
  "log",
  "nf-core",
+ "nf-discovery",
  "nf-macos",
  "nf-mtp",
  "nf-remote",

@@ -8,6 +8,7 @@ members = [
     "crates/nf-macos",
     "crates/nf-remote",
     "crates/nf-mtp",
+    "crates/nf-discovery",
 ]
 default-members = ["crates/notfinder"]
 # Vendored third-party crates are patched in below, not workspace members.
@@ -30,6 +31,7 @@ nf-theme = { path = "crates/nf-theme" }
 nf-macos = { path = "crates/nf-macos" }
 nf-remote = { path = "crates/nf-remote" }
 nf-mtp = { path = "crates/nf-mtp" }
+nf-discovery = { path = "crates/nf-discovery" }
 
 # UI
 gpui = "0.2.2"

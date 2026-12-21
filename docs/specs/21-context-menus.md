@@ -193,6 +193,10 @@ single disabled "No actions" row is shown.
 - **Saved SFTP server row**: **Connect**, **Edit…** (opens the Connect to
   Server dialog pre-filled), **Remove** (also deletes its Keychain password)
   (spec 24).
+- **Computer row in Network** (spec 40 F34): **Open**, **Connect As…**
+  (computers that share files), **Open over SFTP** (computers that share
+  files and offer SSH), separator, **Copy Address**, **Add to Servers**
+  (SSH computers that aren't saved yet).
 - **Favorites row** (including Recents and Disk Usage): **Open**, **Open in
   New Tab**, separator, **Remove from Favorites** (spec 40 F25, F27, F28).
   The Trash row adds **Empty Trash…** (F33).

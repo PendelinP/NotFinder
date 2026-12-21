@@ -19,6 +19,7 @@ pub mod help;
 pub mod image_tools;
 pub mod listing;
 pub mod navigation;
+pub mod network;
 pub mod preview;
 pub mod remote;
 pub mod scripts;

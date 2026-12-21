@@ -39,9 +39,12 @@ crates/
   nf-search/               file index, fuzzy matching, query operators, frecency
   nf-theme/                theme model (plain RGBA), presets, persistence
   nf-macos/                safe wrappers for AppKit/Foundation/LaunchServices/
-                           QuickLook/statfs/pasteboard/trash/appearance
+                           QuickLook/statfs/pasteboard/trash/appearance, NetFS mounts
   nf-remote/               SFTP via the system `ssh`/`sftp`, implements nf_core::vfs::Vfs
   nf-mtp/                  Android phones over USB (MTP), implements nf_core::vfs::Vfs
+  nf-discovery/            computers on the local network (F34): Bonjour (dns_sd)
+                           and WS-Discovery (Windows PCs) on background threads,
+                           merged into one list of hosts
 vendor/                    published third-party crates patched in via [patch.crates-io]
                            (nusb, for a gpui/core-foundation version clash; see vendor/README.md)
 helpers/                   small Swift command-line helpers bundled into the app
@@ -52,7 +55,8 @@ docs/specs/                behavioural feature specs (what to build, not how)
 ```
 
 Dependency direction: `notfinder` → (`nf-*`). Library crates never depend on
-`notfinder` or on `gpui`. `nf-remote` and `nf-mtp` depend on `nf-core` only.
+`notfinder` or on `gpui`. `nf-remote` and `nf-mtp` depend on `nf-core` only;
+`nf-discovery` on none of ours.
 
 ## The app crate (`crates/notfinder/src`)
 
@@ -67,7 +71,7 @@ app/                       startup (globals, keymap, menus, window, assets), app
 actions/                   every GPUI action, one file per area, each with its
   mod.rs  app.rs  tabs.rs    `key_actions()` list for the keymap registry
   navigation.rs  selection.rs  file_ops.rs  view.rs  listing.rs  preview.rs
-  search.rs  sidebar.rs  chrome.rs  cloud.rs  help.rs
+  search.rs  sidebar.rs  chrome.rs  cloud.rs  help.rs  network.rs
 keymap/                    KeyAction registry, presets, keymap.json overrides, fixed
   mod.rs  registry.rs        keys, keystroke normalize/display, conflict detection
   fixed.rs  keystroke.rs     (pure, tested), GPUI binding registration
@@ -126,6 +130,9 @@ remote/                    servers (SFTP) and phones (MTP) in tabs: guard.rs and
                              to a remote operation or a refusal; transfer, paste,
                              drag (Mac ⇄ remote), menu, connect, servers, phones,
                              settings, dev (debug builds only)
+network/                   computers on the network (F34): the Network model over
+  mod.rs  open.rs  menu.rs   nf-discovery, opening them (NetFS mounts with macOS's
+                             dialogs, or SFTP), Connect to Server's mounts, menus
 scripts/                   script actions from the Scripts folder (spec 26)
 image_tools/               Quick Actions and Services (spec 26), nf-cutout helper
 ops/                       job runner and progress panel, file clipboard, undo history
@@ -238,6 +245,10 @@ Environment variables (grep the code for `env::var("NF_` to find them):
   `NF_DEV_CONNECT=1|quick|credentials` opens Connect to Server at launch.
 * `NF_EJECT_TEST=/Volumes/X` (and `NF_EJECT_BUSY`) drive the ignored
   `nf-macos` eject test with a throwaway disk image.
+* `cargo run -p nf-discovery --example browse [seconds]` prints what network
+  discovery finds (events, then the merged computers). The Network section
+  only searches once Find Computers… was clicked: put
+  `{"sidebar":{"find_computers":true}}` in a test `prefs.json` to skip that.
 
 Screenshots of your own window: find it by the app's PID with
 `CGWindowListCopyWindowInfo` (the window with the app's size; layer 0, or

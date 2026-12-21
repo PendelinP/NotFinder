@@ -116,7 +116,8 @@ reads top to bottom:
 8. **Cloud** (only when a provider is present)
 9. **This Mac** (only while the Explorer folder tree is on, F01)
 10. **Servers**: mounted network shares, saved SFTP servers, Connect to Server…
-11. the optional bottom-of-sidebar folder tree, if that preference is on
+11. **Network**: the computers on the local network (F34; on by default)
+12. the optional bottom-of-sidebar folder tree, if that preference is on
 
 ---
 
@@ -2099,6 +2100,156 @@ Moving items to the Trash, and undoing that, needs no permission.
 
 ---
 
+## F34 · Network: computers on the local network
+
+**Priority:** P1
+
+**Baseline.** A network share could only be reached by typing its address
+into Connect to Server…, which handed it to macOS, so the share then opened
+in Finder. The Macs, NAS drives and Windows PCs on the network were not
+listed anywhere. (Asked for in Shuffle's discussion
+[#5](https://github.com/WizenPainter/shuffle/discussions/5).)
+
+### Behaviour
+
+* A **Network** section sits below Servers (see "Combined sidebar order").
+* **Nothing is searched until the user asks.** On macOS 15 and later,
+  looking at the local network makes macOS ask for Local Network access.
+  That question should come when the user wants to find computers, not at
+  launch. So the section first holds a single row, **Find Computers…**,
+  with a radar glyph and the tooltip "Find Macs, file servers, NAS drives and
+  Windows PCs on your network". A click starts the search and remembers the
+  choice: from then on NotFinder looks at every launch.
+* While nothing is found yet, the section shows the dim hint
+  "Searching…". If nothing turns up within 4 s, it shows "No computers
+  found". Computers appear and disappear by themselves as they come and go.
+* **Each computer is a row** with its icon and name:
+  * The icon is macOS's icon for its model, for Macs and devices that tell
+    their model (a Synology NAS reports itself as an Xserve). Other
+    computers get the generic PC icon.
+  * The tooltip shows the name, then the address, "Windows" for PCs found
+    over WS-Discovery, and what the computer offers: "SMB", "SFTP" or
+    "SMB, SFTP".
+  * Rows are sorted by name, ignoring case. They are never highlighted as
+    the current folder.
+* **What is found:**
+  * **Bonjour:** file sharing (`_smb._tcp`) and Remote Login
+    (`_sftp-ssh._tcp`, `_ssh._tcp`). `_device-info._tcp` adds the model for
+    the icon. All services of one host make one computer. Its name is the
+    file-sharing service's name, else the SFTP or SSH service's name.
+  * **Windows PCs, over WS-Discovery:**
+    * NotFinder sends a probe to the multicast group
+      239.255.255.250:3702. Windows PCs answer it, and so do Samba servers
+      that run wsdd.
+    * Only answers that call themselves a computer (`pub:Computer`) count.
+      Printers, scanners and other devices are left out.
+    * The name comes from the device's metadata: the `pub:Computer` value
+      without its "/Workgroup:…" part, else the friendly name. NotFinder
+      fetches the metadata from the address that answered.
+    * The probe repeats every 30 s. A computer that misses two rounds is
+      removed. Such PCs are taken to share files (SMB).
+    * A computer that Bonjour also found under the same name is listed once,
+      as the Bonjour one.
+  * This Mac itself is not listed. Nor are devices that offer neither file
+    sharing nor SSH (printers, TVs, phones).
+
+### Opening a computer
+
+* **Click** (or **Open** in the menu) on a computer that shares files:
+  * NotFinder asks macOS to mount `smb://<address>`, and macOS shows its own
+    dialogs. First comes the sign-in (Guest or Registered User, with the
+    password from the keychain). Then, because the address names no share,
+    the list of shares to choose from.
+  * While that runs, a sticky notice reads "Connecting to “NAS”…".
+  * The first mounted share opens in the active tab. All mounted shares
+    appear under Servers, like any network share (spec 25).
+  * Cancelling does nothing. An error shows the error toast "Couldn’t
+    connect to “NAS”: <reason>".
+* If a share of that computer is mounted already, it opens directly without
+  any dialog (the first one by name).
+* **A computer that only offers SSH** opens as a server tab (spec 24) with
+  the user's SSH configuration and keys, without being saved. If that fails,
+  the Connect to Server dialog opens for it, as for any server.
+* If the computer has left the network in the meantime, a notice reads
+  "That computer isn’t on the network any more."
+
+### Right-click on a computer
+
+* **Open**.
+* **Connect As…** (computers that share files): macOS's sign-in dialog in a
+  new session, even when a share is mounted, to sign in as someone else.
+* **Open over SFTP** (computers that offer both file sharing and SSH).
+* A separator.
+* **Copy Address**: copies `smb://NAS.local`, or `sftp://host[:port]` for
+  SSH-only computers. A notice reads "Address copied".
+* **Add to Servers** (SSH computers that aren't saved yet): saves the
+  computer as an SFTP server (spec 24), named after it. A notice reads
+  "Added “Mac mini” to Servers".
+
+### Local Network access
+
+* On macOS 15 and later, macOS asks once whether NotFinder may find devices
+  on the local network. The app gives the reason
+  (`NSLocalNetworkUsageDescription`) and declares the Bonjour services it
+  looks for (`NSBonjourServices`).
+* If access is refused, the section shows the hint "Network access is off"
+  and a row **Open System Settings…** (Privacy & Security › Local Network).
+  While access is refused, NotFinder tries again every 15 s, so allowing it
+  takes effect without a relaunch.
+
+### Connect to Server
+
+Addresses other than `sftp://` and `ssh://` (smb, afp, ftp, …) are now
+mounted the same way, with macOS's dialogs, and open in NotFinder instead
+of Finder (spec 24).
+
+### Settings
+
+* Settings › General › Sidebar has **Show computers on the network**, on by
+  default. Its description: "A Network section lists the Macs, file servers,
+  NAS drives and Windows PCs on your local network. Click one to open its
+  shared folders." Off: no Network section and no searching.
+* Stored as `sidebar.network`. Whether Find Computers… was clicked is stored
+  as `sidebar.find_computers`, with no control of its own.
+
+### Details & edge cases
+
+* Discovery runs on background threads. Mounting runs on a thread of its
+  own, because macOS's call blocks while its dialogs are open.
+* A computer that leaves the network while one of its shares is mounted
+  keeps that share under Servers until it is ejected.
+* Mounted shares are matched to a computer by their mount source
+  (`//anna@NAS._smb._tcp.local/Photos`, `//192.168.0.20/Share`): the name,
+  the `.local` name or the address must match.
+* IPv6 addresses are written in brackets.
+* In the icon rail the computers show only their icons, and the hints are
+  hidden. Find Computers… shows its glyph.
+* Not part of this feature yet:
+  * listing a computer's shares without mounting them (Finder's
+    "Shared"),
+  * finding WebDAV or NFS servers,
+  * searching network shares in the index.
+
+### Tests
+
+* Bonjour services merge into computers: name priority, ports, this Mac and
+  model-only hosts left out, services that go away, Windows PCs that Bonjour
+  also found listed once, sorting, and the refused state
+  (`nf_discovery::hosts`).
+* WS-Discovery: the Probe and Get messages, reading ProbeMatches, computers
+  vs printers, names from the metadata, metadata fetched from the address
+  that answered, HTTP bodies (chunked too), and rounds that forget silent
+  computers (`nf_discovery::wsd`, `xml`).
+* Addresses: smb and sftp URLs with ports and IPv6, mount sources read as
+  servers, and shares matched to computers (`nf_discovery::address`).
+* Bonjour TXT records (`nf_discovery::bonjour`), NetFS outcomes and error
+  texts (`nf_macos::netfs`), model icons (`nf_macos::icons`), and the boot
+  volume's mount source (`nf_core::volumes`).
+* The menu for each kind of computer (`network/menu.rs`), and the server
+  entry an SSH computer becomes (`network/open.rs`).
+
+---
+
 ## Cross-feature interactions (summary)
 
 * **Paste pipeline:** F08 (naming beside the original) → F10 (questions for
@@ -2113,6 +2264,7 @@ Moving items to the Trash, and undoing that, needs no permission.
   F24 picks among presets using the same brightness rule as F16.
 * **Sidebar:** F01 tree slots appear on F11 drives, F25 favorites, bookmarks,
   groups, recent folders, cloud, shares; F02 lets the tree grow; F14 adds a section;
+  F34 adds Network below Servers, and its shares mount into Servers;
   phones (doc 41) sit in F11's Devices section.
 * **Title strip (F20)** shows SFTP and phone URLs (doc 41) and the results
   tab's title (F19).

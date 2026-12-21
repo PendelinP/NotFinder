@@ -36,7 +36,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 
 > **Extended by spec 40.** F11 adds a Devices section (boot disk, local
 > drives, phones), F14 Saved Searches, F01 an Explorer-style tree with a
-> This Mac section, F25 removable Favorites, F02 a resizable sidebar. The
+> This Mac section, F25 removable Favorites, F02 a resizable sidebar, F34 a
+> Network section below Servers. The
 > combined order is listed in spec 40 ("Combined sidebar order") and wins over
 > the baseline order below.
 
@@ -333,7 +334,9 @@ The section contains, in order:
   - group header: New Group / Delete Group;
   - group member: Remove from Group;
   - volume: Open / Eject;
-  - SFTP server: Connect / Edit… / Remove.
+  - SFTP server: Connect / Edit… / Remove;
+  - computer in Network (spec 40 F34): Open / Connect As… / Open over SFTP /
+    Copy Address / Add to Servers (spec 21).
 - If a menu would be empty it shows a single disabled "No actions" row.
 - A left or right click anywhere outside the menu closes it.
 - Favorites, Recent Folders, Cloud rows and the waterfall have no right-click menu in the

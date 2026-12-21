@@ -47,6 +47,17 @@
 	<string>NotFinder shows and manages the files on USB sticks and external drives.</string>
 	<key>NSNetworkVolumesUsageDescription</key>
 	<string>NotFinder shows and manages the files on network shares.</string>
+	<!-- Asked (macOS 15 and later) when Network in the sidebar first looks
+	     for computers (spec 40 F34). WS-Discovery finds Windows PCs. -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>NotFinder finds the Macs, file servers, NAS drives and Windows PCs on your network, so you can open them from the sidebar.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_smb._tcp</string>
+		<string>_sftp-ssh._tcp</string>
+		<string>_ssh._tcp</string>
+		<string>_device-info._tcp</string>
+	</array>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

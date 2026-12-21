@@ -240,7 +240,9 @@ impl ConnectServerDialog {
         match parse_address(address) {
             None => {}
             Some(Address::System(url)) => {
-                cx.open_url(&url);
+                // Mounted with macOS's dialogs, then opened here (F34).
+                let mount = crate::actions::network::MountAddress { url: url.clone() };
+                window.dispatch_action(Box::new(mount), cx);
                 remote::remember_address(cx, &url);
                 self.close(window, cx);
             }

@@ -12,6 +12,7 @@ mod image_tools;
 mod inspector;
 mod keymap;
 mod listing;
+mod network;
 mod notices;
 mod ops;
 mod palette;

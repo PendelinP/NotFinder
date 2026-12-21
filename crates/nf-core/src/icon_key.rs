@@ -23,6 +23,9 @@ pub enum IconKey {
     Executable,
     /// A file without an extension.
     Document,
+    /// A computer on the network (spec 40 F34), by the model code it
+    /// announces over Bonjour; empty for an unknown model.
+    Computer(String),
 }
 
 /// The cache key for `entry`'s icon. `home` is the user's home folder.

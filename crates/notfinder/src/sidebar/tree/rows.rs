@@ -55,6 +55,10 @@ pub struct RowSpec {
     /// Draw as a tree row even when F01 is off (the waterfall).
     pub always_tree: bool,
     pub indent: f32,
+    /// A monochrome icon in the accent colour (Find Computers…).
+    pub glyph_icon: Option<crate::ui::glyphs::Glyph>,
+    /// A ready-made icon (computers in Network).
+    pub image: Option<std::sync::Arc<gpui::RenderImage>>,
 }
 
 impl RowSpec {
@@ -71,6 +75,8 @@ impl RowSpec {
             tooltip: None,
             always_tree: false,
             indent: TREE_INDENT,
+            glyph_icon: None,
+            image: None,
         }
     }
 
@@ -104,6 +110,16 @@ impl RowSpec {
 
     pub fn with_tooltip(mut self, tooltip: impl Into<SharedString>) -> Self {
         self.tooltip = Some(tooltip.into());
+        self
+    }
+
+    pub fn with_glyph_icon(mut self, glyph: crate::ui::glyphs::Glyph) -> Self {
+        self.glyph_icon = Some(glyph);
+        self
+    }
+
+    pub fn with_image(mut self, image: Option<std::sync::Arc<gpui::RenderImage>>) -> Self {
+        self.image = image;
         self
     }
 
@@ -223,7 +239,8 @@ fn push_rows(
         trailing: spec.trailing.take(),
         tooltip: spec.tooltip.clone(),
         never_current: spec.never_current,
-        icon: None,
+        icon: spec.glyph_icon,
+        image: spec.image.clone(),
     };
     let mut row = render_row(&spec.item, context, style, cx, on_click);
     if let Some(target) = spec.menu.clone() {

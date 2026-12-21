@@ -100,6 +100,29 @@ pub fn volumes_from_items(volumes_dir: &Path, items: Vec<VolumesDirItem>) -> Vec
     all
 }
 
+/// Where the file system mounted at `path` comes from (`statfs`'s
+/// `f_mntfromname`): `//user@server/share` for SMB shares, `/dev/disk3s1`
+/// for disks. Blocks: call it off the UI thread.
+#[cfg(target_os = "macos")]
+pub fn mount_source(path: &Path) -> Option<String> {
+    use std::ffi::{CStr, CString};
+    use std::os::unix::ffi::OsStrExt;
+    let cpath = CString::new(path.as_os_str().as_bytes()).ok()?;
+    // SAFETY: `cpath` is NUL-terminated and `buf` is a valid out-parameter.
+    let mut buf: libc::statfs = unsafe { std::mem::zeroed() };
+    if unsafe { libc::statfs(cpath.as_ptr(), &mut buf) } != 0 {
+        return None;
+    }
+    // SAFETY: statfs NUL-terminates f_mntfromname.
+    let source = unsafe { CStr::from_ptr(buf.f_mntfromname.as_ptr()) };
+    Some(source.to_string_lossy().into_owned())
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn mount_source(_path: &Path) -> Option<String> {
+    None
+}
+
 /// Whether the file system at `path` is local (internal or external disk,
 /// disk image) rather than a network share, per `statfs`'s `MNT_LOCAL`.
 /// A mount point that can't be stat'd counts as not local (spec 40 F11).
@@ -185,5 +208,13 @@ mod tests {
         let vols = volumes_from_items(Path::new("/Volumes"), vec![]);
         assert_eq!(vols.len(), 1);
         assert_eq!(vols[0].name, DEFAULT_BOOT_NAME);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_boot_volume_has_a_mount_source() {
+        let source = mount_source(Path::new("/")).expect("statfs /");
+        assert!(source.starts_with("/dev/"), "{source}");
+        assert_eq!(mount_source(Path::new("/no/such/path")), None);
     }
 }

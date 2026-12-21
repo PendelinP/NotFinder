@@ -12,6 +12,7 @@ pub mod files;
 pub mod icons;
 pub mod image_props;
 pub mod media;
+pub mod netfs;
 pub mod open_with;
 pub mod pasteboard;
 pub mod pdf;

@@ -27,6 +27,7 @@ nf-theme.workspace = true
 nf-macos.workspace = true
 nf-remote.workspace = true
 nf-mtp.workspace = true
+nf-discovery.workspace = true
 
 gpui.workspace = true
 anyhow.workspace = true

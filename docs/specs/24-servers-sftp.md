@@ -63,12 +63,18 @@ in `nf-remote` behind the `nf_core::vfs::Vfs` trait.
   saved SFTP server (display name = host) using key/agent authentication, or
   updates the "reconnect on launch" flag of an existing server with the same
   identity, saves the list, closes the dialog and connects.
-- Any other address is handed to macOS (opened as a URL through
-  LaunchServices). An address without a scheme gets `smb://` prepended. macOS
-  shows its own authentication prompt and mounts the share under `/Volumes`,
-  where it then appears in the sidebar like any volume (spec 25). The address
-  is added to the Recent history (most recent first, no duplicates, at most 10
-  kept). The dialog closes.
+- Any other address is mounted by macOS (NetFS). An address without a
+  scheme gets `smb://` prepended. macOS shows its own sign-in dialog (and,
+  when the address names no share, its list of shares) and mounts the share
+  under `/Volumes`, where it then appears in the sidebar like any volume
+  (spec 25). The first mounted share opens in the active tab of NotFinder,
+  not in Finder. A share the address names that is mounted already opens
+  the same way (the notice "“<name>” is connected already." only when it
+  can't be found among the mounted volumes). An error shows the error toast
+  "Couldn’t connect to “<name>”: <reason>"; cancelling does nothing. While it runs, a sticky
+  notice reads "Connecting to “<name>”…" (spec 40 F34). The address is added
+  to the Recent history (most recent first, no duplicates, at most 10 kept).
+  The dialog closes right away.
 
 **Submitting Credentials**
 - Host is required (empty → nothing happens). Name defaults to the host.

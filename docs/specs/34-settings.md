@@ -197,6 +197,7 @@ Header: "General" — how the explorer behaves and what the side panels show.
 | Control | Type | Default | Effect |
 |---|---|---|---|
 | **Sidebar groups** | toggle | off | Enables custom groups of files/folders in the sidebar (create via the sidebar's right-click menu, add items via their context menu) |
+| **Show computers on the network** | toggle | on | Shows the Network section below Servers: the Macs, file servers, NAS drives and Windows PCs on the local network (spec 40 F34). Off: no section and no searching |
 | **Waterfall folder tree** | toggle | off | Shows an expandable tree of the current folder's subfolders at the bottom of the sidebar |
 | **Recent folders** | stepper | 3 | Number of recently visited folders listed in the sidebar's Recent Folders section, 0–12; 0 shows "Off" and hides the section |
 
@@ -318,6 +319,8 @@ Sections and their behaviour are in `33-themes.md`:
 | Command palette history | off | General › Command Palette |
 | Search window (palette) opacity | 92 % (20–100) | General › Command Palette |
 | Sidebar groups | off | General › Sidebar |
+| Show computers on the network | on | General › Sidebar |
+| Find Computers… clicked | no | set by the Network section's first row (no own control, spec 40 F34) |
 | Waterfall folder tree | off | General › Sidebar |
 | Recent folders shown | 3 (0–12) | General › Sidebar |
 | Use my ~/.ssh configuration | on | General › Connections |

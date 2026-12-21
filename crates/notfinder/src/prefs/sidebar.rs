@@ -28,6 +28,11 @@ pub struct SidebarPrefs {
     /// Default Favorites the user removed (F25), by stable id
     /// (`sidebar::favorites::DEFAULT_FAVORITES`).
     pub hidden_favorites: Vec<String>,
+    /// "Show computers on the network" (F34): the Network section.
+    pub network: bool,
+    /// The user clicked Find Computers… once (F34): look for computers at
+    /// every launch from then on.
+    pub find_computers: bool,
 }
 
 impl Default for SidebarPrefs {
@@ -41,6 +46,8 @@ impl Default for SidebarPrefs {
             waterfall_tree: false,
             explorer_tree: false,
             hidden_favorites: Vec::new(),
+            network: true,
+            find_computers: false,
         }
     }
 }

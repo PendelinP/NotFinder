@@ -14,7 +14,8 @@
 //! cloud locations, polled), `store/` (bookmarks, groups, recents),
 //! `menus.rs` (right-click menus as data), `actions.rs` (their handlers),
 //! `eject.rs`, `extra.rs` (rows added by other areas: phones, SFTP
-//! servers), `width.rs` (F02 width rules), `group_dialog.rs`.
+//! servers), `width.rs` (F02 width rules), `group_dialog.rs`, `network.rs`
+//! (F34, computers on the local network).
 
 pub mod actions;
 mod bookmarks;
@@ -28,6 +29,7 @@ mod groups;
 mod header;
 mod item;
 pub mod menus;
+mod network;
 mod places;
 mod recents;
 mod saved_searches;
@@ -124,6 +126,8 @@ pub enum SidebarTarget {
     },
     /// A row another area added (`extra.rs`), by its id.
     Extra(SharedString),
+    /// A computer in Network (spec 40 F34), by its `nf_discovery::Host` id.
+    Computer(String),
 }
 
 /// Emits a [`SidebarEvent`] from a section (rows hold one).
@@ -281,6 +285,7 @@ impl Sidebar {
         sidebar.add(cx.new(|cx| cloud::Cloud::new(places.clone(), cx)), cx);
         sidebar.add(cx.new(this_mac::ThisMac::new), cx);
         sidebar.add(cx.new(|cx| servers::Servers::new(places.clone(), cx)), cx);
+        sidebar.add(cx.new(network::NetworkSection::new), cx);
         sidebar.add(cx.new(waterfall::Waterfall::new), cx);
         sidebar
     }

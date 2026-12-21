@@ -467,6 +467,15 @@ fn sidebar_card(cx: &App) -> AnyElement {
             cx,
         ),
         toggle_row(
+            "settings-network",
+            "Show computers on the network",
+            "A Network section lists the Macs, file servers, NAS drives and Windows PCs on \
+             your local network. Click one to open its shared folders.",
+            sidebar.network,
+            |p, v| p.sidebar.network = v,
+            cx,
+        ),
+        toggle_row(
             "settings-waterfall-tree",
             "Waterfall folder tree",
             "An expandable tree of the current folder's subfolders at the bottom of the \

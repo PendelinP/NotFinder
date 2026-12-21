@@ -70,6 +70,8 @@ pub struct RowStyle {
     pub never_current: bool,
     /// A monochrome icon instead of a file icon (Recents, spec 40 F27).
     pub icon: Option<crate::ui::glyphs::Glyph>,
+    /// A ready-made icon (computers in Network, spec 40 F34).
+    pub image: Option<std::sync::Arc<gpui::RenderImage>>,
 }
 
 /// Draw `item`. `on_click` runs when the row is clicked. With the Explorer
@@ -129,7 +131,9 @@ pub fn render_row(
 ) -> Stateful<Div> {
     let theme = cx.theme().clone();
     let current = !style.never_current && is_current(item, context);
-    let icon = if style.generic_folder_icon {
+    let icon = if style.image.is_some() {
+        style.image.clone()
+    } else if style.generic_folder_icon {
         crate::icons::folder_icon(cx)
     } else {
         item.path

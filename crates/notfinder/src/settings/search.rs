@@ -86,6 +86,11 @@ pub const ENTRIES: &[Entry] = &[
         "windows navigation tree this mac",
     ),
     general(3, "Sidebar groups", "custom groups collections"),
+    general(
+        3,
+        "Show computers on the network",
+        "network nas windows pc smb bonjour shares discover servers",
+    ),
     general(3, "Waterfall folder tree", "subfolders tree"),
     general(3, "Recent folders", "recents history"),
     general(

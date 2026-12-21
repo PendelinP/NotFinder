@@ -194,6 +194,39 @@ pub fn name_icon(name: &str, cx: &mut App) -> Option<Arc<RenderImage>> {
     generic(&IconKey::Document, cx)
 }
 
+/// The 16 pt icon of a computer on the network (spec 40 F34): its
+/// model's as macOS draws it in Finder (`model` from Bonjour), or the
+/// generic PC. Nothing until it is rendered.
+pub fn computer_icon(model: Option<&str>, cx: &mut App) -> Option<Arc<RenderImage>> {
+    let model = model.unwrap_or_default().to_string();
+    let slot_key = (IconKey::Computer(model.clone()), SMALL);
+    match cx.global::<IconCache>().slots.get(&slot_key) {
+        Some(Slot::Ready(image)) => return Some(image.clone()),
+        Some(Slot::Loading | Slot::Failed) => return None,
+        None => {}
+    }
+    cx.global_mut::<IconCache>()
+        .slots
+        .insert(slot_key.clone(), Slot::Loading);
+    let task = cx.background_executor().spawn(async move {
+        use nf_macos::icons::{device_model_type, icon_for_type, GENERIC_COMPUTER_TYPE};
+        let type_id =
+            device_model_type(&model).unwrap_or_else(|| GENERIC_COMPUTER_TYPE.to_string());
+        icon_for_type(&type_id, SMALL * SCALE).and_then(to_render_image)
+    });
+    cx.spawn(async move |cx| {
+        let image = task.await;
+        cx.update(|cx| {
+            let slot = image.map(Slot::Ready).unwrap_or(Slot::Failed);
+            cx.global_mut::<IconCache>().slots.insert(slot_key, slot);
+            cx.refresh_windows();
+        })
+        .ok();
+    })
+    .detach();
+    None
+}
+
 /// The icon of a listing entry at `points` pt (Icon view, inspector header,
 /// Gallery, "No preview"). Shows the 16 pt icon until the larger one is ready.
 pub fn entry_icon_at(

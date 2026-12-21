@@ -7,7 +7,7 @@
 use std::path::Path;
 use std::ptr;
 
-use objc2::rc::autoreleasepool;
+use objc2::rc::{autoreleasepool, Retained};
 use objc2::AllocAnyThread;
 use objc2_app_kit::{
     NSBitmapFormat, NSBitmapImageRep, NSCompositingOperation, NSDeviceRGBColorSpace,
@@ -45,6 +45,52 @@ pub fn icon_for_extension(ext: &str, size_px: u32) -> Option<IconPixels> {
         let image = NSWorkspace::sharedWorkspace().iconForFileType(&NSString::from_str(ext));
         render(&image, size_px)
     })
+}
+
+/// The type macOS gives computers it has no model for (and Windows
+/// PCs): the generic PC icon.
+pub const GENERIC_COMPUTER_TYPE: &str = "public.generic-pc";
+
+/// The content type (UTI) of a computer model, from the model code a
+/// Bonjour `_device-info._tcp` record carries ("MacBookAir10,1" →
+/// `com.apple.macbookair-late-2020`, "Xserve" → `com.apple.xserve`).
+/// `None` when macOS doesn't know the model.
+pub fn device_model_type(model: &str) -> Option<String> {
+    #[link(name = "CoreServices", kind = "framework")]
+    extern "C" {
+        fn UTTypeCreatePreferredIdentifierForTag(
+            tag_class: *const std::ffi::c_void,
+            tag: *const std::ffi::c_void,
+            conforming_to: *const std::ffi::c_void,
+        ) -> *mut NSString;
+    }
+    if model.trim().is_empty() {
+        return None;
+    }
+    autoreleasepool(|_| {
+        let class = NSString::from_str("com.apple.device-model-code");
+        let tag = NSString::from_str(model);
+        // SAFETY: both strings are valid CFStrings (toll-free bridged);
+        // the result is a +1 CFString or NULL.
+        let raw = unsafe {
+            UTTypeCreatePreferredIdentifierForTag(
+                Retained::as_ptr(&class).cast(),
+                Retained::as_ptr(&tag).cast(),
+                ptr::null(),
+            )
+        };
+        // SAFETY: a +1 reference (or NULL) from a Create function.
+        let uti = unsafe { Retained::from_raw(raw) }?.to_string();
+        // Unknown tags get a dynamic type with a generic document icon.
+        (!uti.starts_with("dyn.")).then_some(uti)
+    })
+}
+
+/// The icon of a content type (UTI) that no file stands for, such as a
+/// computer model's.
+pub fn icon_for_type(type_id: &str, size_px: u32) -> Option<IconPixels> {
+    // iconForFileType takes UTIs as well as extensions.
+    icon_for_extension(type_id, size_px)
 }
 
 fn render(image: &NSImage, size: u32) -> Option<IconPixels> {
@@ -143,6 +189,19 @@ mod tests {
             icon.rgba.as_chunks::<4>().0.iter().any(|p| p[3] > 0),
             "icon is fully transparent"
         );
+    }
+
+    #[test]
+    fn computer_models_have_types_and_icons() {
+        assert_eq!(
+            device_model_type("Xserve").as_deref(),
+            Some("com.apple.xserve")
+        );
+        assert!(device_model_type("MacBookAir10,1").is_some_and(|t| t.starts_with("com.apple.")));
+        assert_eq!(device_model_type("NoSuchModel1,2"), None);
+        assert_eq!(device_model_type(" "), None);
+        let icon = icon_for_type(GENERIC_COMPUTER_TYPE, 32).expect("icon");
+        assert_eq!(icon.width, 32);
     }
 
     #[test]
