@@ -178,6 +178,15 @@ fn explorer_card(cx: &App) -> AnyElement {
         ),
         text_size_row(cx),
         toggle_row(
+            "settings-fit-columns",
+            "Resize columns to fit filenames",
+            "In Column view, each column gets as wide as its longest name (140–460 px). \
+             Dragging a column's edge still works.",
+            prefs::prefs(cx).listing.fit_column_widths,
+            |p, v| p.listing.fit_column_widths = v,
+            cx,
+        ),
+        toggle_row(
             "settings-double-click",
             "Double-click to open folders",
             "A single click only selects a folder; a double-click opens it, as in Finder. \

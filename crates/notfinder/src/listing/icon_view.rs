@@ -128,8 +128,9 @@ impl Listing {
                     .flex()
                     .flex_row()
                     .children(
-                        (start..end)
-                            .map(|ix| self.render_icon_cell(ix, is_local, focused, &theme, cx)),
+                        (start..end).map(|ix| {
+                            self.render_icon_cell(ix, is_local, focused, &theme, window, cx)
+                        }),
                     )
                     .into_any_element()
             })
@@ -142,6 +143,7 @@ impl Listing {
         is_local: bool,
         listing_focused: bool,
         theme: &Colors,
+        window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let Some(entry) = self.entry(ix) else {
@@ -155,11 +157,11 @@ impl Listing {
             return div().into_any_element();
         };
         let name_color = super::views::name_color(entry, selected, theme);
-        let name: SharedString = super::views::fit_text(
+        let name: SharedString = super::name_fit::fit_name(
             entry.name.clone(),
             CELL_WIDTH - 2.0 * CELL_PADDING,
             12.0,
-            cx,
+            window,
         );
         let hover = theme.row_hover;
         let pressed = theme.pressed;

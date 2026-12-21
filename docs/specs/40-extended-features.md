@@ -99,6 +99,8 @@ design work of [marcelkb](https://github.com/marcelkb).
 | F31 | Folder picker | P2 | Settings (Customization), sidebar places, scripts |
 | F32 | Find Files | P1 | tabs, results listing (F19), folder picker (F31), menus, palette, keymap |
 | F33 | Trash: see it, delete from it, empty it | P1 | sidebar, tabs, file operations, menus, toolbar, keymap, palette |
+| F34 | Network: computers on the local network | P1 | sidebar, servers, mounting, Settings › General |
+| F35 | Column widths and names shortened in the middle | P1 | Column view, List and Icon view names, Settings › General |
 
 ### Combined sidebar order
 
@@ -2247,6 +2249,76 @@ of Finder (spec 24).
   volume's mount source (`nf_core::volumes`).
 * The menu for each kind of computer (`network/menu.rs`), and the server
   entry an SSH computer becomes (`network/open.rs`).
+
+## F35 · Column widths and names shortened in the middle
+
+**Priority:** P1
+
+**Baseline.** Every Column view column was 230 px wide, and a name too long
+for its row was cut at the end. Names that differ only near the end (a
+version, a date, the extension) looked the same:
+"Riverside_Library_Floor_Pl…" three times. (Asked for in
+[#20](https://github.com/PendelinP/NotFinder/issues/20).)
+
+### Behaviour
+
+* **Dragging a column's right edge** sets that column's width; **⌥-dragging**
+  sets every column's. The grab zone is 11 px wide, centred on the edge,
+  over the column's whole height, with the resize cursor; hovering or
+  dragging it shows a 3 px line in the accent colour. Widths stay between
+  **120 and 900 px**, and start from what is on screen.
+* **Double-clicking the edge** fits the column to its longest name (the
+  folder "›" included); **⌥-double-click** fits every column. Fitted widths
+  stay between **140 and 460 px**, so one very long name doesn't take the
+  whole pane.
+* **A width belongs to the column's position**, not to its folder: clicking
+  another folder in the column before it keeps the width, so nothing jumps
+  while clicking through folders. Columns without a width of their own use
+  the default: 230 px, or the width of the last ⌥-drag, which columns
+  opened later get too.
+* **Settings › General › Explorer › Resize columns to fit filenames**
+  (`listing.fit_column_widths`, off by default): each column is as wide as
+  its longest name when it shows a folder, within 140–460 px. Dragging and
+  double-clicking still work; such a width lasts until the column shows
+  another folder. Switching the setting starts over, so the new mode shows
+  at once.
+* **Names lose their middle, not their end**, as in Finder:
+  "Riverside_Libr…Level_1_v4.pdf". This applies to file and folder names in
+  the List, Icon and Column views; the List view's other columns (Kind,
+  dates, …) are still cut at the end. A letter and its accents are never
+  split (macOS often stores "ü" as "u" + "¨"), nor are joined emoji.
+* The preview column still fills the rest of the row (at least 320 px).
+  When the columns grow, it moves right and the row of columns scrolls
+  sideways.
+
+### Details & edge cases
+
+* Every tab keeps its own widths; they are not persisted. A new tab (or
+  the second pane of a split) starts from the last ⌥-drag's default, like
+  the List view's column widths. Widths survive switching views and going
+  to another folder in the same tab.
+* A name's width is the sum of its characters' widths, each laid out on
+  its own in the UI font at the current text size (as GPUI's line wrapper
+  measures), cached per text size. Kerning only makes the real text
+  narrower, so a shortened name never overflows its row.
+* A folder's fitted width is measured once per listing of it (and again
+  after a change or a new text size), stopping early once a name reaches
+  the upper bound, so a folder of 100,000 items stays fast. A column still
+  being read keeps the default width until its names arrive.
+* The grab zones are drawn above the columns and clipped to the pane, so in
+  a split none reaches into the other pane.
+
+### Tests
+
+* Shortening in the middle: names that fit are kept, both ends stay, the
+  result never exceeds the width, uneven character widths, accents and
+  joined emoji stay whole (`nf_core::truncate`).
+* The width rules: default, widths by position, bounds, ⌥-drag as the new
+  default, fitting per folder, a set width lasting until the folder changes
+  while fitting, switching the setting, the fitted width and the room for a
+  name (`listing/column_widths.rs`).
+* The smoke test's mouse steps (`press:`, `drag:`, `release:`, `opt-`), used
+  to try dragging and ⌥-double-clicking in the app (`app/smoke.rs`).
 
 ---
 

@@ -13,8 +13,11 @@
 //! `action:sort-menu` / `action:view-menu` open the toolbar's menus, and
 //! `click:x:y` and `dblclick:x:y` click at a point of the window (in
 //! points, from its top left; right clicks can't be simulated, use
-//! `action:file::ShowContextMenu`). `f19` is bound to nothing, so it
-//! works as a pause.
+//! `action:file::ShowContextMenu`). `press:x:y`, `drag:x:y` and
+//! `release:x:y` press the left button, move with it held and let go, one
+//! step each, so a drag is drawn like a real one. `opt-` in front of a
+//! mouse step holds ⌥ (`opt-dblclick:x:y`). `f19` is bound to nothing, so
+//! it works as a pause.
 
 use std::time::Duration;
 
@@ -54,15 +57,26 @@ pub fn run_if_requested(cx: &mut App) {
                     }
                 })
                 .ok();
-            } else if let Some((clicks, (x, y))) = parse_click(key) {
+            } else if let Some(step) = parse_mouse(key) {
                 // Sent outside the GPUI update: AppKit hands it to GPUI at once.
                 let view = cx
                     .update_window(window, |_, window, _| crate::ops::ns_view(window))
                     .ok()
                     .flatten();
                 if let Some(view) = view {
+                    use nf_macos::synthetic;
+                    let MouseStep { kind, x, y, option } = step;
                     // SAFETY: the main window's own view, on the main thread.
-                    unsafe { nf_macos::synthetic::click(view, x, y, clicks) };
+                    unsafe {
+                        match kind {
+                            MouseKind::Click(clicks) => {
+                                synthetic::click(view, x, y, clicks, option)
+                            }
+                            MouseKind::Button(event) => {
+                                synthetic::mouse(view, event, x, y, 1, option)
+                            }
+                        }
+                    }
                 }
             } else if let Some(size) = parse_size(key) {
                 // "size:700x500" resizes the window (narrow-pane layouts).
@@ -109,18 +123,44 @@ fn parse_action(key: &str, cx: &App) -> Option<Box<dyn gpui::Action>> {
     }
 }
 
-/// `click:x:y`, `dblclick:x:y` → the number of clicks and where (window
-/// points from the top left).
-fn parse_click(key: &str) -> Option<(isize, (f64, f64))> {
+/// A mouse step: what, where (window points from the top left) and
+/// whether ⌥ is held.
+#[derive(Debug, PartialEq)]
+struct MouseStep {
+    kind: MouseKind,
+    x: f64,
+    y: f64,
+    option: bool,
+}
+
+#[derive(Debug, PartialEq)]
+enum MouseKind {
+    /// That many clicks.
+    Click(isize),
+    /// One press, move or release of a drag.
+    Button(nf_macos::synthetic::Mouse),
+}
+
+/// `click:x:y`, `dblclick:x:y`, `press:x:y`, `drag:x:y`, `release:x:y`,
+/// each optionally with `opt-` in front (⌥ held).
+fn parse_mouse(key: &str) -> Option<MouseStep> {
+    use nf_macos::synthetic::Mouse;
+    let (option, key) = match key.strip_prefix("opt-") {
+        Some(rest) => (true, rest),
+        None => (false, key),
+    };
     let mut parts = key.split(':');
-    let clicks = match parts.next()? {
-        "click" => 1,
-        "dblclick" => 2,
+    let kind = match parts.next()? {
+        "click" => MouseKind::Click(1),
+        "dblclick" => MouseKind::Click(2),
+        "press" => MouseKind::Button(Mouse::Press),
+        "drag" => MouseKind::Button(Mouse::Drag),
+        "release" => MouseKind::Button(Mouse::Release),
         _ => return None,
     };
     let x = parts.next()?.trim().parse().ok()?;
     let y = parts.next()?.trim().parse().ok()?;
-    Some((clicks, (x, y)))
+    Some(MouseStep { kind, x, y, option })
 }
 
 /// `size:WxH` → a window content size.
@@ -146,5 +186,48 @@ async fn redraw_even_if_hidden(window: gpui::AnyWindowHandle, cx: &mut gpui::Asy
             .await;
         cx.update_window(window, |_, window, _| window.resize(size))
             .ok();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nf_macos::synthetic::Mouse;
+
+    fn step(kind: MouseKind, x: f64, y: f64, option: bool) -> Option<MouseStep> {
+        Some(MouseStep { kind, x, y, option })
+    }
+
+    #[test]
+    fn mouse_steps_parse() {
+        assert_eq!(
+            parse_mouse("click:10:20"),
+            step(MouseKind::Click(1), 10.0, 20.0, false)
+        );
+        assert_eq!(
+            parse_mouse("opt-dblclick:450:400"),
+            step(MouseKind::Click(2), 450.0, 400.0, true)
+        );
+        assert_eq!(
+            parse_mouse("press:1.5:2"),
+            step(MouseKind::Button(Mouse::Press), 1.5, 2.0, false)
+        );
+        assert_eq!(
+            parse_mouse("opt-drag:500:400"),
+            step(MouseKind::Button(Mouse::Drag), 500.0, 400.0, true)
+        );
+        assert_eq!(
+            parse_mouse("release:500:400"),
+            step(MouseKind::Button(Mouse::Release), 500.0, 400.0, false)
+        );
+    }
+
+    #[test]
+    fn keys_are_not_mouse_steps() {
+        assert_eq!(parse_mouse("down"), None);
+        assert_eq!(parse_mouse("cmd-a"), None);
+        assert_eq!(parse_mouse("size:700x500"), None);
+        assert_eq!(parse_mouse("click:10"), None);
+        assert_eq!(parse_mouse("opt-click:x:1"), None);
     }
 }

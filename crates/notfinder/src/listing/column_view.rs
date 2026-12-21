@@ -1,8 +1,9 @@
-//! Column view: cascading (Miller) columns, 230 px each (spec 12 "Column
-//! view"). Column 0 is the tab's folder; each further column lists the
-//! folder selected in the one before it. Clicking a folder opens its column,
-//! double-clicking it makes it the tab's folder; double-clicking a file
-//! opens it. The row of columns scrolls sideways when wider than the pane.
+//! Column view: cascading (Miller) columns (spec 12 "Column view"), 230 px
+//! each until resized (spec 40 F35, `column_resize.rs`). Column 0 is the
+//! tab's folder; each further column lists the folder selected in the one
+//! before it. Clicking a folder opens its column, double-clicking it makes
+//! it the tab's folder; double-clicking a file opens it. The row of columns
+//! scrolls sideways when wider than the pane.
 
 use std::ops::Range;
 
@@ -12,17 +13,17 @@ use gpui::{
 };
 
 use super::column_state::ColumnLoad;
+use super::column_widths::name_room;
 use super::drag_drop::ItemRef;
 use super::list_view::{row_height, text_size};
 use super::{states, Listing, ListingEvent, LoadState};
 use crate::theme::{ActiveTheme, Colors};
 
-pub const COLUMN_WIDTH: f32 = 230.0;
 const ICON_SIZE: f32 = 16.0;
 
 pub(super) fn render(
     this: &mut Listing,
-    _window: &mut Window,
+    window: &mut Window,
     cx: &mut Context<Listing>,
 ) -> AnyElement {
     let theme = cx.theme().clone();
@@ -32,8 +33,11 @@ pub(super) fn render(
     }
     this.validate_columns(cx);
     let count = 1 + this.views.columns.list.len();
-    let columns: Vec<AnyElement> = (0..count)
-        .map(|col| render_column(this, col, &theme, cx))
+    let widths = this.lay_out_columns(count, window, cx);
+    let columns: Vec<AnyElement> = widths
+        .iter()
+        .enumerate()
+        .map(|(col, &width)| render_column(this, col, width, &theme, cx))
         .collect();
     // The preview column (column_preview.rs).
     let preview = this.render_column_preview(cx);
@@ -50,7 +54,16 @@ pub(super) fn render(
         .children(preview);
     // A vertical gesture scrolls a column, never the row of columns.
     strip.style().restrict_scroll_to_axis = Some(true);
-    let body = div().id("column-body").relative().size_full().child(strip);
+    // The column edges' grab zones sit above the columns (column_resize.rs);
+    // clipped so none reaches into the other pane of a split.
+    let edges = super::column_resize::edges(this, &theme, cx);
+    let body = div()
+        .id("column-body")
+        .relative()
+        .size_full()
+        .overflow_hidden()
+        .child(strip)
+        .children(edges);
     // File drags and drops, the rename pill (drag_drop.rs, rename.rs).
     this.file_drop_body(body, cx)
         .children(this.rename_pill(cx))
@@ -60,6 +73,7 @@ pub(super) fn render(
 fn render_column(
     this: &mut Listing,
     col: usize,
+    width: f32,
     theme: &Colors,
     cx: &mut Context<Listing>,
 ) -> AnyElement {
@@ -94,7 +108,7 @@ fn render_column(
         .id(("column-box", col))
         .relative()
         .flex_none()
-        .w(px(COLUMN_WIDTH))
+        .w(px(width))
         .h_full()
         .py(px(4.))
         .border_r_1()
@@ -175,10 +189,11 @@ impl Listing {
         let listing_focused = self.focus_handle.contains_focused(window, cx);
         let column_focused = listing_focused && self.views.columns.focus == col;
         range
-            .map(|ix| self.render_column_row(col, ix, is_local, column_focused, &theme, cx))
+            .map(|ix| self.render_column_row(col, ix, is_local, column_focused, &theme, window, cx))
             .collect()
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn render_column_row(
         &mut self,
         col: usize,
@@ -186,6 +201,7 @@ impl Listing {
         is_local: bool,
         column_focused: bool,
         theme: &Colors,
+        window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let selected = self
@@ -202,10 +218,11 @@ impl Listing {
         let is_folder = entry.is_navigable_dir();
         let text_override = selected.then_some(theme.row_selected_text).flatten();
         let name_color = super::views::name_color(entry, selected, theme);
-        // Padding, icon, gaps and the folder chevron.
-        let room = COLUMN_WIDTH - 16.0 - ICON_SIZE - 8.0 - if is_folder { 18.0 } else { 0.0 };
+        // Padding, icon, gaps and the folder chevron; long names lose their
+        // middle (spec 40 F35).
+        let room = name_room(self.column_width(col), is_folder);
         let text = text_size(cx);
-        let name: SharedString = super::views::fit_text(entry.name.clone(), room, text, cx);
+        let name: SharedString = super::name_fit::fit_name(entry.name.clone(), room, text, window);
         let hidden = entry.is_hidden;
         // The selected path in columns without the focus is dimmer.
         let selected_bg = if column_focused {

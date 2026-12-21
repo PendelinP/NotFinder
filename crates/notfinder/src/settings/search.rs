@@ -53,6 +53,11 @@ pub const ENTRIES: &[Entry] = &[
         "Text size",
         "font bigger larger smaller names list column sidebar tabs",
     ),
+    general(
+        0,
+        "Resize columns to fit filenames",
+        "column view width wide long names auto fit",
+    ),
     general(0, "Double-click to open folders", "single click finder"),
     general(0, "Return opens items", "enter rename f2 keyboard"),
     general(

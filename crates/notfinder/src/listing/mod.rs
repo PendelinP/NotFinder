@@ -10,7 +10,9 @@
 //! * `list_view.rs`, `list_header.rs`, `columns.rs`, `rows.rs`,
 //!   `hscroll.rs`, `scrollbar.rs`, `states.rs` — List view
 //! * `icon_view.rs` — Icon view; `column_view.rs`, `column_state.rs` —
-//!   Column view, `column_preview.rs` its preview column; `marquee.rs` —
+//!   Column view, `column_preview.rs` its preview column,
+//!   `column_widths.rs`, `column_resize.rs` its column widths (spec 40
+//!   F35); `name_fit.rs` — names shortened in the middle; `marquee.rs` —
 //!   rubber-band selection; `sizes.rs` —
 //!   folder totals; `views.rs` — their per-listing state and hooks;
 //!   `view_keys.rs`, `view_actions.rs` — their keys and commands
@@ -19,8 +21,10 @@
 //!   tabs (spec 40 F19) and the search area's navigation hook
 
 mod column_preview;
+mod column_resize;
 mod column_state;
 mod column_view;
+mod column_widths;
 pub(crate) mod columns;
 mod drag_drop;
 mod filter;
@@ -36,6 +40,7 @@ mod load;
 mod marquee;
 pub(crate) mod media;
 mod mouse;
+mod name_fit;
 mod ops_state;
 mod recents;
 mod rename;

@@ -18,6 +18,9 @@ pub struct ListingPrefs {
     /// `date_created`, `date_taken`, `dimensions`, `duration`, `pages`.
     /// Unknown ids are ignored.
     pub columns: Vec<String>,
+    /// Column view: fit each column to its longest name (spec 40 F35,
+    /// "Resize columns to fit filenames").
+    pub fit_column_widths: bool,
 }
 
 impl Default for ListingPrefs {
@@ -28,6 +31,7 @@ impl Default for ListingPrefs {
             group_by_kind: false,
             text_size: ListingPrefs::TEXT_SIZE_DEFAULT,
             columns: Vec::new(),
+            fit_column_widths: false,
         }
     }
 }
