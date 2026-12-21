@@ -96,7 +96,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
   rows are built, so 100,000-item folders scroll smoothly).
 - Each row: 12 px padding left and right, then four cells:
   1. **Name** — an 18 px icon slot holding a 16 px icon, 8 px gap, the name
-     (single line, ellipsis when too long). Baseline: folder names use the
+     (single line, ellipsis when too long; spec 40 F35 puts the ellipsis in
+     the middle). Baseline: folder names use the
      accent colour and file names the primary text colour; **spec 40 F06**
      changes folder names to the normal text colour (follow F06; this applies
      to every view below that mentions accent-coloured folder names).
@@ -341,6 +342,9 @@ Apps & Installers and `.pages`/`.numbers`/`.key` documents in Office.)
   vertical padding, scrolls vertically on its own (with a slim, non-interactive
   scroll indicator), and rows of 24 px: 16 px icon, 8 px gap, name (folders in
   accent, ellipsis), and a dim "›" at the right end of folder rows.
+  **Spec 40 F35** makes the columns resizable (drag or double-click their
+  right edge; optionally fitted to their names) and shortens long names in
+  the middle.
 - **Click a folder:** columns to its right are discarded, a new column for it
   opens to the right, it becomes the selected and focused item.
 - **Click a file:** columns to its right are discarded, it becomes the only

@@ -219,8 +219,12 @@ Environment variables (grep the code for `env::var("NF_` to find them):
   `action:sort-menu` / `action:view-menu` (open the toolbar's menus) or
   `click:x:y`, `dblclick:x:y` (left clicks at a point of the window, in
   points from its top left; for a right-click menu use
-  `action:file::ShowContextMenu`). `f19` is bound to nothing, so it
-  works as a pause (for example to take a screenshot between steps).
+  `action:file::ShowContextMenu`). `press:x:y`, `drag:x:y` and
+  `release:x:y` make a drag, one step each so frames are drawn in between
+  (`press:450:400,drag:480:400,drag:520:400,release:520:400`); `opt-` in
+  front of any mouse step holds ⌥ (`opt-dblclick:450:400`). `f19` is
+  bound to nothing, so it works as a pause (for example to take a
+  screenshot between steps).
 * `NF_SETTINGS_PAGE=<page>[:<section>]` opens Settings on that page at
   launch (`general:3` is General › Sidebar). `NF_SETTINGS_STATE=record:<id>`
   or `hex:<target>` starts with a shortcut being recorded or a colour field

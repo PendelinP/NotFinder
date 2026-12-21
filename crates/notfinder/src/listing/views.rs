@@ -66,7 +66,7 @@ impl Default for ViewState {
             marquee: Default::default(),
             sizes: Default::default(),
             media: Default::default(),
-            columns: Default::default(),
+            columns: Columns::with_default_width(super::column_resize::last_default_width()),
             groups: None,
             hovered: None,
             column_preview: None,

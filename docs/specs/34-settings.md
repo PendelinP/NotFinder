@@ -138,6 +138,7 @@ Header: "General" — how the explorer behaves and what the side panels show.
 | **Open Settings in a tab** | toggle | off | Settings opens as a main-window tab instead of its own window (⌘, switches to an existing Settings tab) |
 | **Show ".." (up one level)** | toggle | on | List view shows a leading ".." row that navigates to the parent folder (never at `/`, never while filtering) |
 | **Text size** | stepper | 13 px (11–20) | Font size of file and folder names in List and Column view, the sidebar rows and the tab titles (1 px smaller); rows and tabs grow with it above 13 px (spec 12) |
+| **Resize columns to fit filenames** | toggle | off | In Column view, each column gets as wide as its longest name (140–460 px) when it shows a folder; dragging a column's edge still works (spec 40 F35) |
 | **Double-click to open folders** | toggle | off | A single click only selects a folder; double-click opens it (Finder-like). Off: a single click opens folders |
 | **Return opens items** | toggle | off | Return enters the selected folder / opens the selected file. Off: Return renames (Finder-like); F2 always renames |
 | **Open folders in NotFinder** | toggle | reflects the system | Makes NotFinder the default handler for folders (see below) |

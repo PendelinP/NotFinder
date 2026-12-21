@@ -11,7 +11,6 @@ use gpui::{div, prelude::*, px, AnyElement, AppContext, Context, Entity};
 use nf_core::info::Fingerprint;
 use nf_core::Entry;
 
-use super::column_view::COLUMN_WIDTH;
 use super::{Listing, ViewMode};
 use crate::pane::TabLocation;
 use crate::preview::info::InfoPanel;
@@ -57,10 +56,8 @@ impl Listing {
             return None;
         };
         let information = crate::prefs::prefs(cx).inspector.information;
-        let columns = 1 + self.views.columns.list.len();
-        let width = (f32::from(self.measured_width()) - columns as f32 * COLUMN_WIDTH)
-            .max(MIN_WIDTH)
-            - 2.0 * PADDING;
+        let columns: f32 = self.views.columns.on_screen.iter().sum();
+        let width = (f32::from(self.measured_width()) - columns).max(MIN_WIDTH) - 2.0 * PADDING;
         let column = self
             .views
             .column_preview

@@ -12,6 +12,8 @@ use futures::StreamExt;
 use gpui::{Context, ScrollHandle, Task, UniformListScrollHandle};
 use nf_core::{arrange, Arrangement, Entry, ListError};
 
+use super::column_resize::ColumnDrag;
+use super::column_widths::{ColumnViewWidths, FitCache};
 use super::selection::Selection;
 use super::{Listing, ListingEvent, ViewMode};
 
@@ -35,6 +37,14 @@ pub(super) struct Columns {
     checked: Option<Arc<Vec<u32>>>,
     /// Whether hidden items were shown when the columns were arranged.
     show_hidden: bool,
+    /// The columns' widths (spec 40 F35); kept when the columns restart.
+    pub widths: ColumnViewWidths,
+    /// The widths in the last frame, first column first.
+    pub on_screen: Vec<f32>,
+    /// A column edge being dragged.
+    pub drag: Option<ColumnDrag>,
+    /// The first column's fitted width.
+    pub first_fit: Option<FitCache>,
 }
 
 pub(super) enum ColumnLoad {
@@ -58,11 +68,23 @@ pub(super) struct DeepColumn {
     watch_task: Option<Task<()>>,
     /// A name to select once a listing contains it (after a rename).
     pending_select: Option<String>,
+    /// The column's fitted width (spec 40 F35).
+    pub fit: Option<FitCache>,
 }
 
 impl DeepColumn {
     pub fn len(&self) -> usize {
         self.order.len()
+    }
+
+    /// The display order, for the fitted width's cache.
+    pub fn order(&self) -> &Arc<Vec<u32>> {
+        &self.order
+    }
+
+    /// Whether the column is still being read for the first time.
+    pub fn is_loading_empty(&self) -> bool {
+        matches!(self.state, ColumnLoad::Loading) && self.order.is_empty()
     }
 
     pub fn entry(&self, ix: usize) -> Option<&Entry> {
@@ -105,6 +127,14 @@ impl DeepColumn {
 }
 
 impl Columns {
+    /// Columns whose default width is `width` (the last ⌥-drag anywhere).
+    pub fn with_default_width(width: f32) -> Self {
+        Columns {
+            widths: ColumnViewWidths::new(width),
+            ..Default::default()
+        }
+    }
+
     /// Drop every column after the first (another folder, another view).
     pub fn clear(&mut self) {
         self.list.clear();
@@ -308,6 +338,7 @@ impl Listing {
             load_task: None,
             watch_task: None,
             pending_select: None,
+            fit: None,
         });
         // Bring the new column into view (spec 12, recommended).
         let last = self.views.columns.list.len();

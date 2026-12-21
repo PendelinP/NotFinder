@@ -173,10 +173,10 @@ impl Listing {
         range
             .zip(kinds)
             .map(|(row, kind)| match kind {
-                Row::Parent => self.render_parent_row(row, &columns, &fitted, &theme, cx),
-                Row::Item(ix) => {
-                    self.render_item_row(row, ix, is_local, focused, &columns, &fitted, &theme, cx)
-                }
+                Row::Parent => self.render_parent_row(row, &columns, &fitted, &theme, window, cx),
+                Row::Item(ix) => self.render_item_row(
+                    row, ix, is_local, focused, &columns, &fitted, &theme, window, cx,
+                ),
                 Row::Header(k) => {
                     let run = runs.as_ref().and_then(|r| r.get(k).copied());
                     render_section_header(run, &fitted, row_h, text, &theme)
@@ -206,6 +206,7 @@ impl Listing {
         columns: &[Column],
         fitted: &Fitted,
         theme: &Colors,
+        window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let icon = crate::icons::folder_icon(cx);
@@ -213,7 +214,7 @@ impl Listing {
         self.row_base(("listing-parent", row), fitted, theme, cx)
             .hover(move |s| s.bg(row_hover))
             .child({
-                let cell = name_cell(icon, None, "..".into(), theme.file_name, fitted, cx);
+                let cell = name_cell(icon, None, "..".into(), theme.file_name, fitted, window, cx);
                 self.file_drop_parent_cell(cell, cx)
             })
             .children(columns.iter().skip(1).map(|&column| match column {
@@ -236,6 +237,7 @@ impl Listing {
         columns: &[Column],
         fitted: &Fitted,
         theme: &Colors,
+        window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         // Folder and package totals are computed once their row is drawn.
@@ -285,7 +287,7 @@ impl Listing {
         // Inline rename replaces the name; the name cell drags and takes drops.
         let name_cell = match self.rename_field(ix, cx) {
             Some(field) => name_cell_with(icon, badge, field, fitted),
-            None => name_cell(icon, badge, name, name_color, fitted, cx),
+            None => name_cell(icon, badge, name, name_color, fitted, window, cx),
         };
         let name_cell = self.file_drag_name_cell(ix, name_cell, cx);
         let menu_target = self.is_menu_target(ix);
@@ -325,10 +327,12 @@ pub(super) fn name_cell(
     name: SharedString,
     color: gpui::Hsla,
     fitted: &Fitted,
+    window: &Window,
     cx: &gpui::App,
 ) -> Div {
     let width = fitted.name - f32::from(ICON_SLOT + NAME_GAP);
-    let name = super::views::fit_text(name, width, text_size(cx), cx);
+    // Long names lose their middle (spec 40 F35).
+    let name = super::name_fit::fit_name(name, width, text_size(cx), window);
     let text = div()
         .flex_1()
         .min_w_0()
