@@ -331,12 +331,7 @@ impl Workspace {
                     if cancel.is_cancelled() {
                         break;
                     }
-                    let locked_before = run.locked.len();
-                    match create::delete_permanently(&path, &mut run.locked) {
-                        Ok(()) if run.locked.len() > locked_before => run.held.push(path),
-                        Ok(()) => run.deleted.push(path),
-                        Err(e) => run.failed(path, &e),
-                    }
+                    run.delete_keeping_locked(path);
                 }
                 run.cancelled = cancel.is_cancelled();
                 run
@@ -432,6 +427,22 @@ struct DeleteRun {
 }
 
 impl DeleteRun {
+    /// Delete `path` for good, except the locked items in it, which are
+    /// kept for the question that follows.
+    fn delete_keeping_locked(&mut self, path: PathBuf) {
+        let locked_before = self.locked.len();
+        match create::delete_permanently(&path, &mut self.locked) {
+            Ok(()) if self.locked.len() > locked_before => self.held.push(path),
+            Ok(()) => self.deleted.push(path),
+            Err(e) => {
+                // The target stays anyway, so its locked items aren't
+                // asked about: the second pass wouldn't touch them.
+                self.locked.truncate(locked_before);
+                self.failed(path, &e);
+            }
+        }
+    }
+
     fn failed(&mut self, path: PathBuf, error: &std::io::Error) {
         // Gone meanwhile: nothing left to delete.
         if std::fs::symlink_metadata(&path).is_err_and(is_gone) {
@@ -473,4 +484,63 @@ impl DeleteRun {
 
 fn is_gone(error: std::io::Error) -> bool {
     error.kind() == std::io::ErrorKind::NotFound
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::scripts::testdir::TestDir;
+    use std::path::Path;
+    use std::process::Command;
+
+    fn chflags(flags: &str, path: &Path) {
+        let ok = Command::new("chflags")
+            .arg(flags)
+            .arg(path)
+            .status()
+            .is_ok_and(|s| s.success());
+        assert!(ok, "chflags {flags} {}", path.display());
+    }
+
+    #[test]
+    fn locked_items_are_held_for_the_question() {
+        let dir = TestDir::new("delete-locked");
+        let held = dir.path().join("held");
+        std::fs::create_dir(&held).unwrap();
+        std::fs::write(held.join("locked"), "x").unwrap();
+        std::fs::write(held.join("plain"), "x").unwrap();
+        chflags("uchg", &held.join("locked"));
+        let plain = dir.path().join("plain");
+        std::fs::write(&plain, "x").unwrap();
+
+        let mut run = DeleteRun::default();
+        run.delete_keeping_locked(held.clone());
+        run.delete_keeping_locked(plain.clone());
+        assert_eq!(run.locked, [held.join("locked")]);
+        assert_eq!(run.held, std::slice::from_ref(&held));
+        assert_eq!(run.deleted, [plain]);
+        assert!(run.errors.is_empty());
+        assert!(!held.join("plain").exists());
+        chflags("nouchg", &held.join("locked"));
+    }
+
+    #[test]
+    fn a_target_that_fails_is_not_asked_about() {
+        let dir = TestDir::new("delete-locked-failing");
+        let target = dir.path().join("target");
+        std::fs::create_dir(&target).unwrap();
+        std::fs::write(target.join("locked"), "x").unwrap();
+        // Append-only: can't be deleted, but isn't locked either.
+        std::fs::write(target.join("append-only"), "x").unwrap();
+        chflags("uchg", &target.join("locked"));
+        chflags("uappnd", &target.join("append-only"));
+
+        let mut run = DeleteRun::default();
+        run.delete_keeping_locked(target.clone());
+        assert!(run.locked.is_empty());
+        assert!(run.held.is_empty());
+        assert_eq!(run.errors.len(), 1);
+        chflags("nouchg", &target.join("locked"));
+        chflags("nouappnd", &target.join("append-only"));
+    }
 }
