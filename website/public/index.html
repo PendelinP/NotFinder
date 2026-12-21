@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NotFinder: the file manager macOS forgot to ship</title>
-  <meta name="description" content="NotFinder is a fast, GPU-rendered, open source file manager for macOS. Tabs, split panes, a folder tree, cut and paste, a disk usage map, Android phones over USB, SFTP, 30 themes and a Windows Explorer keymap.">
+  <meta name="description" content="NotFinder is a fast, GPU-rendered, open source file manager for macOS. Tabs, split panes, a folder tree, cut and paste, a disk usage map, Android phones over USB, SFTP and network shares, 30 themes and a Windows Explorer keymap.">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
@@ -142,6 +142,7 @@
             <tr><th scope="row">Explorer's keyboard shortcuts</th><td><h3>A Windows Explorer keymap</h3><p>Return opens, <kbd>F2</kbd> renames, <kbd>Delete</kbd> (fn + delete on a MacBook) moves to the Trash, <kbd>Backspace</kbd> (the delete key) goes back, <kbd>F5</kbd> refreshes, and Cut + Paste moves files. One switch in Settings.</p></td></tr>
             <tr><th scope="row">The folder tree in the navigation pane</th><td><h3>An Explorer-style folder tree</h3><p>An optional tree in the sidebar with a <b>This Mac</b> section, and the open folder revealed automatically.</p></td></tr>
             <tr><th scope="row">“This PC” with all your drives</th><td><h3>Devices, all in one place</h3><p>The system disk and every USB stick and external drive, each with an eject button.</p></td></tr>
+            <tr><th scope="row">Network in the navigation pane</th><td><h3>Your network, in the sidebar</h3><p>Windows PCs, NAS drives and Macs on your network show up under <b>Network</b>. Click one, sign in, and its shared folders open in a tab.</p></td></tr>
             <tr><th scope="row">Plugging in your Android phone</th><td><h3>Android phones over USB</h3><p>Your phone shows up under Devices (MTP). Browse, copy both ways, rename, delete. Nothing extra to install.</p></td></tr>
             <tr><th scope="row">Replace / Skip / Keep both</th><td><h3>A real conflict dialog</h3><p>For every taken name. Replacing never destroys anything: the old file goes to the Trash and one <kbd>⌘Z</kbd> brings it back.</p></td></tr>
             <tr><th scope="row">Free space shown on the drive</th><td><h3>Space where you need it</h3><p>Free and total space in the status bar at a drive's root, the folder's size everywhere else, and <a href="#disk-usage">Disk Usage</a> to see what fills it.</p></td></tr>
@@ -283,8 +284,8 @@
           </article>
           <article class="group">
             <h3>Connect everything</h3>
-            <p>Phones, servers and clouds open like folders. Server passwords stay in the macOS Keychain.</p>
-            <p class="tags">Android (MTP) · SFTP · iCloud Drive · Dropbox · Google Drive · OneDrive · USB drives</p>
+            <p>Phones, servers, network shares and clouds open like folders. Server passwords stay in the macOS Keychain.</p>
+            <p class="tags">Android (MTP) · SFTP · SMB shares · iCloud Drive · Dropbox · Google Drive · OneDrive · USB drives</p>
           </article>
           <article class="group">
             <h3>See before you open</h3>
@@ -437,7 +438,7 @@ cargo run</code></pre>
         </div>
 
         <aside class="status">
-          <p><b>Young and moving fast.</b> The core is covered by more than 700 unit tests, but some paths haven't met real hardware yet: Android phones, SFTP servers and trackpad gestures in particular. If something breaks, <a href="https://github.com/PendelinP/NotFinder/issues/new?template=bug_report.yml">tell us</a>. That's how it gets better.</p>
+          <p><b>Young and moving fast.</b> The core is covered by more than 700 unit tests, but some paths haven't met real hardware yet: Android phones, SFTP servers, Windows PCs on the network and trackpad gestures in particular. If something breaks, <a href="https://github.com/PendelinP/NotFinder/issues/new?template=bug_report.yml">tell us</a>. That's how it gets better.</p>
         </aside>
       </div>
     </section>

@@ -67,6 +67,7 @@ defectors 👋) right where Explorer left them:
 | Explorer's keyboard shortcuts | A **Windows Explorer keymap preset**: Return opens, F2 renames, Delete moves to the Trash, Backspace goes back, F5 refreshes, and Cut + Paste moves files. One switch in Settings. |
 | The folder tree in the navigation pane | An optional **Explorer-style folder tree** in the sidebar, with a **This Mac** section and the open folder revealed automatically. |
 | "This PC" with all your drives | A **Devices** section with the system disk and every USB stick and external drive, each with an eject button. |
+| Network in the navigation pane | A **Network** section lists the Windows PCs, NAS drives and Macs on your network. Click one, sign in, and its shared folders open in a tab. |
 | Plugging in your Android phone | **Android phones over USB (MTP)** show up under Devices. Browse, copy both ways, rename, delete. Nothing extra to install. |
 | Replace / Skip / Keep both | A **conflict dialog** for every taken name. Replacing never destroys anything: the old file goes to the Trash and one ⌘Z brings it back. |
 | Free space shown on the drive | **Free and total space** in the status bar at a drive's root, and the folder's size everywhere else. |
@@ -159,6 +160,9 @@ installer and the bloated `node_modules` stand out at a glance.
 * **Android phones over USB** and **SFTP servers** open in tabs like any
   folder: browse, preview, rename, and copy both ways. Server passwords stay
   in the macOS Keychain.
+* **Computers on your network** in the sidebar: Macs and NAS drives (Bonjour)
+  and Windows PCs (WS-Discovery). Click one, sign in with macOS's own dialog,
+  and its shares open in a tab.
 * iCloud Drive, Dropbox, Google Drive, and OneDrive in the sidebar, with
   sync badges, Download, and Free Up Space.
 * **Script actions:** drop your own shell scripts into the Scripts folder
@@ -239,7 +243,8 @@ Every action can be rebound in **Settings › Keybindings**.
 
 NotFinder is young and moving fast. The core is covered by more than 700
 unit tests, but some paths haven't met real hardware yet: Android phones,
-SFTP servers, and trackpad gestures in particular. If something breaks,
+SFTP servers, Windows PCs on the network, and trackpad gestures in
+particular. If something breaks,
 [tell us](https://github.com/PendelinP/NotFinder/issues/new?template=bug_report.yml).
 That's how it gets better.
 
