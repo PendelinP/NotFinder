@@ -1,0 +1,36 @@
+<article class="post">
+      <header class="post-head">
+        <a class="post-back" href="$home_blog">$back</a>
+        <h1>$title</h1>
+        <p class="post-dek">$description</p>
+        <p class="byline">
+          <img class="avatar" src="$author_image" width="36" height="36" alt="">
+          <span><a href="$author_url" rel="author">$author_name</a> · <time datetime="$date_iso">$date_human</time>$updated · $min_read</span>
+        </p>
+      </header>
+
+      <div class="post-body">
+$body
+      </div>
+
+      <aside class="post-cta" aria-label="$cta_aria">
+        <img src="/img/icon-192.png" width="64" height="64" alt="">
+        <div>
+          <h2>$cta_title</h2>
+          <p>$cta_text</p>
+          <a class="btn btn-primary" href="https://github.com/PendelinP/NotFinder/releases/latest/download/NotFinder.dmg">
+            <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> $cta_button
+          </a>
+        </div>
+      </aside>
+
+      <footer class="post-author">
+        <img class="avatar" src="$author_image" width="56" height="56" alt="" loading="lazy">
+        <div>
+          <b>$author_name</b>
+          <p>$bio <a href="$author_url">GitHub</a></p>
+        </div>
+      </footer>
+
+      $more
+    </article>

@@ -9,8 +9,12 @@
   <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
   <link rel="canonical" href="https://notfinder.app/">
+  <link rel="alternate" hreflang="en" href="https://notfinder.app/">
+  <link rel="alternate" hreflang="de" href="https://notfinder.app/de/">
+  <link rel="alternate" hreflang="x-default" href="https://notfinder.app/">
 
   <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_US">
   <meta property="og:site_name" content="NotFinder">
   <meta property="og:url" content="https://notfinder.app/">
   <meta property="og:title" content="NotFinder: the file manager macOS forgot to ship">
@@ -25,6 +29,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
+  <link rel="alternate" type="application/rss+xml" title="NotFinder Blog" href="/blog/feed.xml">
   <link rel="stylesheet" href="/styles.css">
   <script src="/main.js" defer></script>
 
@@ -70,10 +75,11 @@
         <a href="#disk-usage">Disk Usage</a>
         <a href="#features">Features</a>
         <a href="#themes">Themes</a>
-        <a href="#shortcuts">Shortcuts</a>
         <a href="#community">Community</a>
+        <a href="/blog/">Blog</a>
       </nav>
       <div class="nav-cta">
+        <a class="nav-lang" href="/de/" hreflang="de" lang="de" aria-label="Deutsch">DE</a>
         <a class="nav-github" href="https://github.com/PendelinP/NotFinder" aria-label="NotFinder on GitHub">
           <svg class="ic" aria-hidden="true"><use href="#i-github"/></svg>
         </a>
@@ -470,10 +476,12 @@ cargo run</code></pre>
         <span>NotFinder</span>
       </a>
       <nav class="footer-links" aria-label="Footer">
+        <a href="/blog/">Blog</a>
         <a href="https://github.com/PendelinP/NotFinder">GitHub</a>
         <a href="https://github.com/PendelinP/NotFinder/releases">Releases</a>
         <a href="https://github.com/PendelinP/NotFinder/blob/main/CONTRIBUTING.md">Contributing</a>
         <a href="https://github.com/PendelinP/NotFinder/blob/main/LICENSE">MIT License</a>
+        <a href="/de/" hreflang="de" lang="de">Deutsch</a>
       </nav>
       <p class="legal">NotFinder is an independent project and isn't affiliated with or endorsed by Apple Inc. Finder and macOS are trademarks of Apple Inc.</p>
       <p class="legal">Media owner under § 25 MedienG (Austrian Media Act): Philipp Pendelin, Enns, Austria</p>

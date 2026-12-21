@@ -1,0 +1,346 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<channel>
+  <title>NotFinder Blog</title>
+  <link>https://notfinder.app/blog/</link>
+  <description>Moving from Windows to the Mac, getting more out of your files, and what&#x27;s new in NotFinder. Written by Philipp Pendelin, who builds it.</description>
+  <language>en</language>
+  <lastBuildDate>Mon, 21 Dec 2026 07:00:00 +0100</lastBuildDate>
+  <atom:link href="https://notfinder.app/blog/feed.xml" rel="self" type="application/rss+xml"/>
+  <item>
+    <title>Finder alternatives in 2026, compared by someone who makes one</title>
+    <link>https://notfinder.app/blog/finder-alternatives-mac/</link>
+    <guid isPermaLink="true">https://notfinder.app/blog/finder-alternatives-mac/</guid>
+    <pubDate>Mon, 21 Dec 2026 07:00:00 +0100</pubDate>
+    <dc:creator>Philipp Pendelin</dc:creator>
+    <description>Nine Mac file managers, what they cost in December 2026, and the catch with each. I make one of them, so I also say where the others are better.</description>
+    <content:encoded><![CDATA[<p>I make NotFinder, one of the apps below, so read my picks with that in mind. NotFinder also started from Shuffle&rsquo;s code, and I&rsquo;ve contributed to Shuffle myself. I&rsquo;ve tried to be fair anyway: every app gets what it&rsquo;s good at and what the catch is, prices come from the vendors&rsquo; own pages as of December 21, 2026, and where another app does something better than mine, I say so.</p>
+<p>I haven&rsquo;t lived with every one of these for months. Where I mention a weakness I haven&rsquo;t run into myself, I link to the review or thread it comes from.</p>
+<h2 id="do-you-need-one-at-all">Do you need one at all?</h2>
+<p>Whatever you install, Finder stays. It draws the desktop, &ldquo;Show in Finder&rdquo; in other apps still opens it, and macOS has no supported way to make another app the default file manager. Finder also does a few things well: Quick Look, tags, iCloud Drive and AirDrop are all built in.</p>
+<p>If you open a file manager a few times a week, learn <kbd>⌥⌘V</kbd> (the Mac&rsquo;s way to <a href="https://notfinder.app/blog/cut-and-paste-on-a-mac/">move a file without cut and paste</a>), try column view, and keep your money.</p>
+<p>If you&rsquo;re in it all day, or you just came from Windows, read on.</p>
+<h2 id="what-to-look-at">What to look at</h2>
+<ul>
+<li><strong>The price model.</strong> A one-time purchase, a subscription, or a license that includes updates for a year or two.</li>
+<li><strong>Whether it&rsquo;s still maintained.</strong> Two apps on this list haven&rsquo;t had a release in over a year or have been declared finished.</li>
+<li><strong>Your macOS version.</strong> Requirements range from macOS 10.13 to macOS 14.6.</li>
+<li><strong>Your habits.</strong> Two panes side by side (if you grew up on Norton or Total Commander), a folder tree (if you&rsquo;re coming from Explorer), or something close to Finder.</li>
+<li><strong>Remote connections.</strong> If you need S3, WebDAV or Google Drive inside the file manager, the list gets short.</li>
+</ul>
+<h2 id="the-field-at-a-glance">The field at a glance</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>App</th>
+<th>Price (December 2026)</th>
+<th>Open source</th>
+<th>Two panes</th>
+<th>Needs macOS</th>
+<th>Latest release</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Finder</td>
+<td>Built in</td>
+<td>No</td>
+<td>No</td>
+<td>n/a</td>
+<td>With macOS</td>
+</tr>
+<tr>
+<td>Commander One</td>
+<td>Free; PRO $29.99 once</td>
+<td>No</td>
+<td>Yes</td>
+<td>10.13</td>
+<td>Sep 2026</td>
+</tr>
+<tr>
+<td>Double Commander</td>
+<td>Free</td>
+<td>GPL-2.0</td>
+<td>Yes</td>
+<td>11</td>
+<td>Dec 2026</td>
+</tr>
+<tr>
+<td>ForkLift 4</td>
+<td>$19.95 with 1 year of updates</td>
+<td>No</td>
+<td>Yes</td>
+<td>14.6</td>
+<td>Dec 2026</td>
+</tr>
+<tr>
+<td>Marta</td>
+<td>Free during beta</td>
+<td>No</td>
+<td>Yes</td>
+<td>11</td>
+<td>Jul 2024</td>
+</tr>
+<tr>
+<td>Nimble Commander</td>
+<td>Free</td>
+<td>GPL-3.0</td>
+<td>Yes</td>
+<td>12</td>
+<td>Nov 2026, the last one</td>
+</tr>
+<tr>
+<td>NotFinder</td>
+<td>Free</td>
+<td>MIT</td>
+<td>Yes (split panes)</td>
+<td>12</td>
+<td>Dec 2026</td>
+</tr>
+<tr>
+<td>Path Finder</td>
+<td>$29.95/year, or $32.95 with 1 year of updates</td>
+<td>No</td>
+<td>Yes</td>
+<td>13</td>
+<td>Oct 2026</td>
+</tr>
+<tr>
+<td>QSpace Pro</td>
+<td>$13.99 once (on sale)</td>
+<td>No</td>
+<td>Yes, up to 12 layouts</td>
+<td>10.15</td>
+<td>Dec 2026</td>
+</tr>
+<tr>
+<td>Shuffle</td>
+<td>Free</td>
+<td>MIT</td>
+<td>Yes (split panes)</td>
+<td>12</td>
+<td>Dec 2026</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="commander-one">Commander One</h2>
+<p>A classic two-pane commander from Electronic Team (formerly Eltima). The free version is genuinely usable: two panes, unlimited tabs, a queue for file operations, a file viewer and search with regular expressions. <a href="https://commander-one.com/pricing/">PRO</a> costs $29.99 once for one Mac and adds FTP, SFTP, WebDAV, S3 and cloud drives, mounts iPhones and Android phones, and brings a terminal and themes. It runs on macOS 10.13 or later, the widest range here, and it&rsquo;s on the Mac App Store and Setapp too.</p>
+<p><strong>The catch:</strong> the App Store version <a href="https://mac.eltima.com/mas-vs-site-version-differences/">can&rsquo;t do everything</a> the direct download can, because of the sandbox. The latest release, 3.18, is from September 2026, and recent <a href="https://setapp.com/apps/commander-one/customer-reviews">Setapp reviews</a> mention SMB problems and crashes.</p>
+<h2 id="double-commander">Double Commander</h2>
+<p>Free, open source, and the closest thing to Total Commander on a Mac: two panes, tabs, a proper tree view panel, and function-key shortcuts that Total Commander users will recognize. <a href="https://github.com/doublecmd/doublecmd/wiki/Changes-in-version-1.2.0">Version 1.2</a> added iCloud and cloud drives, Finder tags and APFS cloning. It&rsquo;s actively developed; 1.2.12 came out on December 12, 2026.</p>
+<p><strong>The catch:</strong> it&rsquo;s built with Free Pascal and Lazarus for Windows, Linux and the Mac at once, and it looks like it. If you want an app that feels made for macOS, this isn&rsquo;t it. One Hacker News user found it <a href="https://news.ycombinator.com/item?id=41205119">&ldquo;a bit unstable&rdquo;</a> on network operations.</p>
+<h2 id="forklift-4">ForkLift 4</h2>
+<p>Probably the best-known Finder replacement, from BinaryNights. Two panes, tabs, and the widest set of remote connections on this list: SFTP, FTP, WebDAV, Amazon S3, Google Drive, Dropbox and SMB. Add one-way or two-way folder sync, batch renaming and an app deleter. It&rsquo;s a native Swift app with roughly monthly updates; <a href="https://binarynights.com/versionhistory">4.7.9</a> came out on December 16, 2026.</p>
+<p>You buy a <a href="https://binarynights.com/store">license with a period of updates</a>: $19.95 for one Mac with a year of updates, $34.95 with two. After that you keep using the last version you got. The trial has no limits apart from a reminder to buy.</p>
+<p><strong>The catch:</strong> it needs macOS 14.6 or later, the highest requirement here. In November 2026 some users <a href="https://blog.binarynights.com/2026/11/18/forklift-4-7-8-is-available-a-smarter-app-deleter/">reported slowdowns on network shares</a>, and the developer acknowledged a memory leak in list view.</p>
+<h2 id="marta">Marta</h2>
+<p>Keyboard-first, two panes, plugins in Lua, archives that open like folders, and a built-in terminal. It&rsquo;s native Swift, free while it&rsquo;s in beta and closed source, with a paid license planned after the beta.</p>
+<p><strong>The catch:</strong> the <a href="https://marta.sh/changelog/">last release</a>, 0.8.2, is from July 2024. The developer is still around and <a href="https://github.com/marta-file-manager/marta-issues/issues/1161">showed screenshots of a big rework</a> in November 2026, but nothing has shipped in two and a half years.</p>
+<h2 id="nimble-commander">Nimble Commander</h2>
+<p>Fast, free and open source (GPL-3.0 since 2024), with a classic commander keyboard workflow, a viewer that copes with multi-gigabyte files, and a terminal. It&rsquo;s native and written mostly in C++.</p>
+<p><strong>The catch:</strong> on November 1, 2026, its author <a href="https://github.com/mikekazakov/nimble-commander/discussions/756">announced that version 1.9.0 is the last one</a>. There are community forks, but the original is finished.</p>
+<h2 id="notfinder">NotFinder</h2>
+<p>Mine. Free, MIT-licensed, written in Rust on GPUI and drawn on the GPU, like Shuffle, which it started from. It&rsquo;s built for people coming from Windows: a Windows Explorer keymap, a folder tree, real cut and paste, a Devices section with every drive, and Android phones over USB without extra software. On top of that come split panes, tabs, a fuzzy command palette, <a href="https://notfinder.app/blog/what-is-taking-up-space-on-my-mac/">Disk Usage</a> (a map of what fills your disk), Find Duplicates, SFTP servers in tabs, a terminal bar and 30 themes. It needs macOS 12.</p>
+<p><strong>The catch:</strong> it&rsquo;s two weeks old. Android phones and SFTP servers have seen little real hardware so far, there&rsquo;s no FTP, WebDAV, S3 or folder sync, and it&rsquo;s mostly one developer plus a few generous contributors. New versions come out several times a week, which is great for fixes and less great if you like things to stay put.</p>
+<h2 id="path-finder">Path Finder</h2>
+<p>The veteran: Path Finder turned 25 in 2026. Two panes, tabs, and a set of modules you can dock (Terminal, Info, Preview, Processes), plus Drop Stack for collecting files, a size browser, batch renaming and folder sync. Version 26 added folder compare and a duplicate finder.</p>
+<p><a href="https://cocoatech.io/pricing/">It costs</a> $29.95 a year or $2.95 a month as a subscription, or $32.95 for a license with a year of updates (more for two or five years). The trial lasts 30 days with every feature, and it needs macOS 13.</p>
+<p><strong>The catch:</strong> in 2022 Cocoatech <a href="https://mjtsai.com/blog/2022/02/23/path-finder-subscriptions/">switched to a subscription</a> and dropped version numbers, which many long-time users didn&rsquo;t forgive. Licenses came back with version 26 in 2026. Recent <a href="https://setapp.com/apps/path-finder/customer-reviews">Setapp reviews</a> complain about hangs and crashes.</p>
+<h2 id="qspace-pro">QSpace Pro</h2>
+<p>A native multi-pane manager with up to 12 layouts, tabs in every pane, a stash shelf, and more than 20 kinds of server and cloud connection. It runs on macOS 10.15 or later and is updated often; <a href="https://qspace.awehunt.com/en-us/changelog.html">7.1.2</a> came out on December 7, 2026.</p>
+<p>It&rsquo;s a <a href="https://qspace.awehunt.com/en-us/pricing.html">one-time purchase</a>: $13.99 from the developer with a 30-day trial (on sale at the time of writing; the regular price is $29.99), or $12.99 on the Mac App Store without a trial.</p>
+<p><strong>The catch:</strong> features are spread across editions and paid extensions. Stash Shelf, Batch Rename and Server Connections are sold separately, and the App Store version <a href="https://qspace.awehunt.com/en-us/faq/differences-between-mas-and-pro.html">lags behind and lacks some Pro features</a>.</p>
+<h2 id="shuffle">Shuffle</h2>
+<p>Jaime Guzman&rsquo;s open source file manager, MIT-licensed, written in Rust on GPUI, and the code NotFinder started from. Split panes, tabs, a fuzzy command palette, undoable file operations, a rich preview pane, themes and SFTP, and since version 0.5.6 an optional folder tree (my pull request). It moves fast: 23 releases since July 2026, the latest, <a href="https://github.com/WizenPainter/shuffle/releases/tag/v0.5.8">0.5.8</a>, on December 15.</p>
+<p><strong>The catch:</strong> like NotFinder, it&rsquo;s young; its README calls it &ldquo;early but usable&rdquo;. There&rsquo;s no S3, WebDAV or folder sync, which Shuffle&rsquo;s own comparison says too.</p>
+<h2 id="others-worth-a-look">Others worth a look</h2>
+<ul>
+<li><strong><a href="https://apps.apple.com/us/app/id1593644229">Folders File Manager</a></strong> is free on the Mac App Store and built around a Windows-style folder tree. If a tree is all you&rsquo;re missing, start here.</li>
+<li><strong><a href="https://github.com/cristipufu/strata-files">Strata Files</a></strong> is new in 2026: open source (MIT), native, two panes, and a sidebar that can switch to a folder tree. It needs macOS 26 and Apple silicon.</li>
+<li><strong><a href="https://github.com/sxyazi/yazi">yazi</a></strong> is for people who live in the terminal: a fast file manager that runs in it, written in Rust.</li>
+</ul>
+<h2 id="which-one-id-pick">Which one I&rsquo;d pick</h2>
+<ul>
+<li><strong>You need remote connections and sync in one app</strong>, on macOS 14.6 or later: ForkLift.</li>
+<li><strong>You grew up on Total Commander:</strong> Double Commander.</li>
+<li><strong>You want a free two-pane commander on an older Mac:</strong> Commander One.</li>
+<li><strong>You want lots of panes and a one-time price:</strong> QSpace Pro.</li>
+<li><strong>You just want a folder tree next to Finder:</strong> Folders File Manager.</li>
+<li><strong>You came from Windows and want Explorer&rsquo;s habits, free and open source:</strong> NotFinder, obviously. If you like the idea but not my choices, try Shuffle.</li>
+<li><strong>You open a file manager twice a week:</strong> stay with Finder.</li>
+</ul>]]></content:encoded>
+  </item>
+  <item>
+    <title>Cut and paste on a Mac: what Windows switchers need to know</title>
+    <link>https://notfinder.app/blog/cut-and-paste-on-a-mac/</link>
+    <guid isPermaLink="true">https://notfinder.app/blog/cut-and-paste-on-a-mac/</guid>
+    <pubDate>Wed, 16 Dec 2026 07:00:00 +0100</pubDate>
+    <dc:creator>Philipp Pendelin</dc:creator>
+    <description>Finder can’t cut files, but it can move them. How ⌥⌘V works, why a drag sometimes copies instead, and how to get ⌘X back.</description>
+    <content:encoded><![CDATA[<p>After years on Windows, Ctrl+X isn&rsquo;t a shortcut for me, it&rsquo;s a reflex. So on my first MacBook Pro I selected a folder, pressed <kbd>⌘X</kbd>, went to where it belonged and pressed <kbd>⌘V</kbd>. Nothing happened. No error, no folder, and nothing in the Edit menu that looked like it would help.</p>
+<p>Finder isn&rsquo;t broken. It doesn&rsquo;t cut files, it never has, and Apple doesn&rsquo;t seem to think anything is missing. You can move files from the keyboard. Finder just wants you to decide at the other end.</p>
+<h2 id="copy-first-decide-at-the-destination">Copy first, decide at the destination</h2>
+<p>Select the file and press <kbd>⌘C</kbd>, same as on Windows. Then, in the folder where it should go, press <kbd>⌥⌘V</kbd> instead of <kbd>⌘V</kbd>. The file moves.</p>
+<p>You can see what&rsquo;s going on in the menu bar. Open the Edit menu in the destination folder and hold the Option key: &ldquo;Paste Item&rdquo; turns into &ldquo;Move Item Here&rdquo;. It has been there since OS X Lion came out in 2011.</p>
+<p>The real difference is when you commit. On Windows, Ctrl+X says this file is leaving, and Explorer fades its icon until you paste. On a Mac, <kbd>⌘C</kbd> commits to nothing. You decide at the destination whether you wanted a copy or a move, and until then the file sits where it was and looks exactly the same.</p>
+<p>That&rsquo;s a reasonable design. It also makes it easy to forget the Option key and end up with two copies of a 4 GB video.</p>
+<h2 id="why-dragging-sometimes-copies">Why dragging sometimes copies</h2>
+<p>Dragging trips people up more than the shortcut does, and here Windows actually behaves the same way. Drop a file into another folder on the same disk and it moves. Drop it on a USB stick or an external drive and it&rsquo;s copied, and the original stays behind.</p>
+<p>You can override that while you drag:</p>
+<ul>
+<li>Hold <kbd>⌘</kbd> to move, even to another disk.</li>
+<li>Hold <kbd>⌥</kbd> to copy, even on the same disk. A green plus appears next to the pointer.</li>
+</ul>
+<p>Keep the key down until you&rsquo;ve let go of the mouse button. They&rsquo;re the Mac&rsquo;s versions of Shift and Ctrl in Explorer.</p>
+<h2 id="when-the-name-is-already-taken">When the name is already taken</h2>
+<p>If the destination already has an item with that name, Finder asks whether to keep both, replace the one that&rsquo;s there, or stop. When you&rsquo;re moving a whole batch, tick &ldquo;Apply to All&rdquo; before you answer, or you&rsquo;ll get the same question for every file.</p>
+<h2 id="getting-x-back">Getting ⌘X back</h2>
+<p>If you move a file once a week, <kbd>⌥⌘V</kbd> is fine and you don&rsquo;t need to install anything. Six years on a Mac haven&rsquo;t changed how I think about moving files, though: cut here, paste there. It was one of the two things that made me <a href="https://notfinder.app/blog/why-im-building-a-finder-replacement/">start building my own file manager</a>.</p>
+<p>So in NotFinder, cut and paste work the way Windows taught me:</p>
+<ul>
+<li><kbd>⌘X</kbd> and <kbd>⌘V</kbd> work on files. After <kbd>⌘X</kbd> the status bar says &ldquo;✂ 3 items to move&rdquo;, so you can see that a cut is waiting.</li>
+<li>Copy something else before you paste and the paste becomes an ordinary copy. Nothing moves by accident.</li>
+<li><kbd>⌥⌘V</kbd> works too, in case your fingers have already learned the Mac way.</li>
+<li>When a name is taken you choose Replace, Keep Both or Skip. Replace puts the old file in the Trash, so <kbd>⌘Z</kbd> brings it back.</li>
+<li>Dragging follows Finder&rsquo;s rules: same disk moves, another disk copies, <kbd>⌘</kbd> and <kbd>⌥</kbd> override.</li>
+</ul>
+<p>Coming from Windows? Turn on the Windows Explorer keymap in Settings while you&rsquo;re at it. Then Return opens files, <kbd>F2</kbd> renames, <kbd>Delete</kbd> (fn + delete on a MacBook) moves to the Trash and Backspace goes back.</p>
+<h2 id="cheat-sheet">Cheat sheet</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Windows</th>
+<th>Finder</th>
+<th>NotFinder</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Move</td>
+<td>Ctrl+X, Ctrl+V</td>
+<td><kbd>⌘C</kbd>, <kbd>⌥⌘V</kbd></td>
+<td><kbd>⌘X</kbd>, <kbd>⌘V</kbd></td>
+</tr>
+<tr>
+<td>Copy</td>
+<td>Ctrl+C, Ctrl+V</td>
+<td><kbd>⌘C</kbd>, <kbd>⌘V</kbd></td>
+<td><kbd>⌘C</kbd>, <kbd>⌘V</kbd></td>
+</tr>
+<tr>
+<td>Drag: always move</td>
+<td>Shift</td>
+<td><kbd>⌘</kbd></td>
+<td><kbd>⌘</kbd></td>
+</tr>
+<tr>
+<td>Drag: always copy</td>
+<td>Ctrl</td>
+<td><kbd>⌥</kbd></td>
+<td><kbd>⌥</kbd></td>
+</tr>
+<tr>
+<td>Undo</td>
+<td>Ctrl+Z</td>
+<td><kbd>⌘Z</kbd></td>
+<td><kbd>⌘Z</kbd></td>
+</tr>
+</tbody>
+</table></div>
+<p>Something else still works differently from what your fingers expect? <a href="https://github.com/PendelinP/NotFinder/issues/new?template=feature_idea.yml">Tell me on GitHub</a>. Most of NotFinder&rsquo;s Windows habits started as exactly that kind of complaint, usually my own.</p>]]></content:encoded>
+  </item>
+  <item>
+    <title>What’s taking up space on my Mac? Finding out without a cleaner app</title>
+    <link>https://notfinder.app/blog/what-is-taking-up-space-on-my-mac/</link>
+    <guid isPermaLink="true">https://notfinder.app/blog/what-is-taking-up-space-on-my-mac/</guid>
+    <pubDate>Sat, 12 Dec 2026 07:00:00 +0100</pubDate>
+    <dc:creator>Philipp Pendelin</dc:creator>
+    <description>Storage settings, Finder’s folder sizes and du in Terminal each answer part of the question. How they work, and the 450 GB I found on my own Mac.</description>
+    <content:encoded><![CDATA[<p>The first time I pointed NotFinder&rsquo;s new Disk Usage view at my own home folder, three rectangles filled most of the screen:</p>
+<ul>
+<li>about <strong>300 GB of raw video</strong> from a drone flight,</li>
+<li><strong>50 GB</strong> in CapCut,</li>
+<li>and close to <strong>100 GB of old Docker images</strong>.</li>
+</ul>
+<p>That&rsquo;s roughly 450 GB I didn&rsquo;t need on the internal SSD. It taught me, once again, that I don&rsquo;t actually need a terabyte. I need to look more often.</p>
+<p>If your Mac says the disk is almost full, here&rsquo;s what macOS gives you to find the culprit, from the friendly overview to Terminal, and then the view I built because none of them showed me the whole picture.</p>
+<h2 id="storage-settings-the-overview">Storage settings: the overview</h2>
+<p>On macOS 13 Ventura and later, open the Apple menu › <strong>System Settings › General › Storage</strong>. On macOS 12 it&rsquo;s Apple menu › <strong>About This Mac › Storage › Manage</strong>.</p>
+<p>You get a colored bar by category (Applications, Documents, Photos, Developer and so on), a few recommendations, and an ⓘ button next to each category that lists what&rsquo;s in it. Documents, for example, shows your largest files.</p>
+<p>It answers &ldquo;what kind of stuff&rdquo;, not &ldquo;where&rdquo;. And there&rsquo;s always the big gray block called <strong>System Data</strong>. Apple describes it as files that don&rsquo;t fit any of the other categories; older versions of the help page name logs, caches, virtual machine files, temporary files, fonts and app support files. You can&rsquo;t open it or manage it from there, which is exactly when people start downloading cleaner apps.</p>
+<h2 id="finder-folder-sizes-one-folder-at-a-time">Finder: folder sizes, one folder at a time</h2>
+<p>Finder doesn&rsquo;t show folder sizes by default: the Size column says &ldquo;--&rdquo; for every folder. To change that:</p>
+<ol>
+<li>Open a folder in List view.</li>
+<li>Choose View › Show View Options (<kbd>⌘J</kbd>).</li>
+<li>Tick <strong>Calculate all sizes</strong>.</li>
+</ol>
+<p>The setting applies to that one folder. Click <strong>Use as Defaults</strong> in the same window to apply it to every folder you open in List view.</p>
+<p>Finder then walks each folder to add up its contents, so big folders take a while. And you still have to hunt: sort by size, open the biggest folder, sort again, open the next one. It works, but it&rsquo;s slow detective work. For a single folder, Get Info (<kbd>⌘I</kbd>) shows its size too.</p>
+<h2 id="terminal-du">Terminal: du</h2>
+<p>If you don&rsquo;t mind Terminal, <code>du</code> (disk usage) gives the most honest numbers, because it counts the space files actually take on disk:</p>
+<pre><code class="language-sh">du -hd 1 ~ 2&gt;/dev/null | sort -h
+</code></pre>
+<p>That lists every folder directly inside your home folder, hidden ones included, sorted by size with the biggest at the bottom (the very last line is the total). <code>-h</code> prints sizes like 12G instead of block counts, <code>-d 1</code> stops one level down, and <code>2&gt;/dev/null</code> hides the &ldquo;Operation not permitted&rdquo; lines for folders macOS keeps private. Then you run it again inside the biggest folder, and again.</p>
+<p>It&rsquo;s accurate and it&rsquo;s free. It&rsquo;s also a lot of typing when the culprit sits five levels down.</p>
+<h2 id="seeing-it-all-at-once">Seeing it all at once</h2>
+<p>What I wanted was all of that in one picture, so I built it into NotFinder this week. Click <strong>Disk Usage</strong> at the top of Favorites, and NotFinder scans your home folder (or the whole drive) and draws it as a map: the bigger the rectangle, the more space it takes.</p>
+<figure class="post-fig"><picture><source srcset="https://notfinder.app/img/screenshot-disk-usage.webp" type="image/webp"><img src="https://notfinder.app/img/screenshot-disk-usage.png" width="1600" height="1000" alt="NotFinder's Disk Usage view: a home folder drawn as nested rectangles sized by how much space Movies, Pictures, Library, Developer and Downloads take, colored by kind, above a list of the largest files" loading="lazy" decoding="async"></picture><figcaption>Disk Usage: the map on top, the largest files underneath.</figcaption></figure>
+<ul>
+<li><strong>Colors tell kinds apart</strong>: videos, photos, disk images and developer clutter. My drone footage was one big block of video color, which made it hard to miss.</li>
+<li><strong>Double-click</strong> a folder to zoom in. Back, the breadcrumb or <kbd>⌘[</kbd> take you out again.</li>
+<li>Under the map you get the <strong>largest files</strong> anywhere inside the folder you&rsquo;re looking at, with where they are and when you last opened them.</li>
+<li>Select something and press <kbd>⌘⌫</kbd>: it goes to the Trash and the map shrinks right away. <kbd>⌘Z</kbd> brings it back.</li>
+<li>Right-click any folder or drive and choose <strong>Show Disk Usage</strong> to start there.</li>
+</ul>
+<p>Like <code>du</code>, it counts what&rsquo;s allocated on disk, so files in iCloud that aren&rsquo;t downloaded count as zero, and a sparse file like Docker&rsquo;s disk image shows the space it really uses, not the maximum it could grow to. Nothing is indexed in the background: the scan runs when you ask and the result stays in memory. On my M2 Max, a folder with about 170,000 files takes 0.2 seconds, where <code>du</code> needs about a second.</p>
+<h2 id="the-usual-suspects">The usual suspects</h2>
+<p>What filled my disk is pretty typical, so here&rsquo;s what to do about each.</p>
+<p><strong>Raw video.</strong> Footage from drones, action cams and phones adds up fast, and most of it is never looked at again once the edit is done. Keep the finished video and move the raw files to an external drive, if you think you might need them again.</p>
+<p><strong>Video editors.</strong> CapCut, like most editors, keeps projects, caches and copies of imported media. Look in the app&rsquo;s own settings for a way to clear its cache before you delete folders by hand, so the app doesn&rsquo;t lose track of a project you still want.</p>
+<p><strong>Docker.</strong> Docker Desktop keeps all images and containers inside a single disk image at <code>~/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw</code>, so in Finder it looks like one mysterious huge file. Don&rsquo;t delete it in Finder. Instead:</p>
+<pre><code class="language-sh">docker system df         # what takes the space
+docker system prune -a   # remove every image no container uses
+</code></pre>
+<p><code>prune -a</code> keeps your volumes unless you add <code>--volumes</code>. According to Docker, it can take a few minutes until macOS gets the space back.</p>
+<p>In my case it was three things, and none of them was System Data.</p>]]></content:encoded>
+  </item>
+  <item>
+    <title>Why I’m building a Finder replacement after 20 years on Windows</title>
+    <link>https://notfinder.app/blog/why-im-building-a-finder-replacement/</link>
+    <guid isPermaLink="true">https://notfinder.app/blog/why-im-building-a-finder-replacement/</guid>
+    <pubDate>Tue, 08 Dec 2026 07:00:00 +0100</pubDate>
+    <dc:creator>Philipp Pendelin</dc:creator>
+    <description>Six years on a MacBook Pro and I never got along with Finder: no folder tree, no cut and paste. So I’m building the file manager I missed, free and open source.</description>
+    <content:encoded><![CDATA[<p>I&rsquo;ve been writing software for more than 20 years, almost all of it on Windows. These days I work as a software architect. Six years ago I bought my first MacBook Pro, mostly for the hardware: Apple Silicon had just arrived, and the performance was hard to argue with. I&rsquo;m on an M2 Max now, and I spend more of my working day on the Mac every year.</p>
+<p>Finder is a different story. I&rsquo;ve never liked it, and six years of using it daily haven&rsquo;t changed my mind.</p>
+<h2 id="the-two-things-i-missed-most">The two things I missed most</h2>
+<p>The first is the folder tree. In Windows Explorer, the navigation pane shows your drives and folders as a tree, with the folder you&rsquo;re in highlighted. You always see where you are, and every other folder is a click or two away. Finder&rsquo;s sidebar is a list of favorites. Column view comes closest, but it only ever shows one path, and the moment you jump somewhere else, the context is gone.</p>
+<p>The second is cut and paste. On Windows you select files, press Ctrl+X, go to the other folder and press Ctrl+V. Finder has no Cut for files at all. It can move them from the keyboard, with <kbd>⌘C</kbd> and then <kbd>⌥⌘V</kbd> at the destination, but that&rsquo;s a different habit, and after two decades of Ctrl+X my fingers weren&rsquo;t interested.</p>
+<p>Neither sounds like much. But a file manager is the tool I open more often than almost any other, and an annoyance you run into all day stops being small.</p>
+<h2 id="why-not-just-buy-one">Why not just buy one?</h2>
+<p>There are file managers for the Mac that fix some of this. ForkLift, Path Finder, Commander One and QSpace have been around for years, and several of them are good. Most of them cost money, either once or every year.</p>
+<p>That bothered me, maybe more than it should have. I&rsquo;m a software architect. I know what it takes to build and maintain software, and I&rsquo;m honestly not sure it&rsquo;s good for our industry that people expect everything to be free. But for something as basic as a file manager, paying simply isn&rsquo;t necessary anymore.</p>
+<h2 id="starting-from-shuffle">Starting from Shuffle</h2>
+<p>The first code I wrote for this wasn&rsquo;t NotFinder at all. It was a folder tree for <a href="https://github.com/WizenPainter/shuffle">Shuffle</a>, an open source file manager by Jaime Guzman. Shuffle is written in Rust on <a href="https://www.gpui.rs/">GPUI</a>, the UI framework behind the Zed editor, and draws everything on the GPU with Metal. It&rsquo;s fast in a way Finder isn&rsquo;t.</p>
+<p>On December 2 I sent Jaime two pull requests: an Explorer-style folder tree for the sidebar, and a sidebar you can resize by dragging its edge.</p>
+<p>But my list was much longer than two pull requests: a Windows Explorer keymap, cut and paste, Android phones over USB, a Devices section like &ldquo;This PC&rdquo;, and a dozen smaller Explorer habits. And I had a feeling that some of these wishes weren&rsquo;t things most of Shuffle&rsquo;s users would ask for. My colleagues at softaware and I have become rather demanding when it comes to file managers.</p>
+<p>So I wanted to be independent: free to build what we need, and in charge of my own release cycle, shipping as often as I like. I started NotFinder from Shuffle&rsquo;s code. Shuffle is MIT-licensed, which allows exactly that.</p>
+<p>Several features on my list had already begun as pull requests to Shuffle by <a href="https://github.com/marcelkb">marcelkb</a>, and he has sent NotFinder its first pull requests too. The README credits both of them, and it will stay that way.</p>
+<h2 id="whats-in-010">What&rsquo;s in 0.1.0</h2>
+<p>The first release is out today. For people coming from Windows:</p>
+<ul>
+<li>An optional <strong>folder tree</strong> in the sidebar, with a This Mac section that reveals the folder you&rsquo;re in.</li>
+<li><strong>Cut and paste</strong> that moves files, and a <strong>Windows Explorer keymap</strong>: Return opens, <kbd>F2</kbd> renames, Delete moves to the Trash, Backspace goes back, <kbd>F5</kbd> refreshes. One switch in Settings.</li>
+<li>A <strong>Devices</strong> section with the system disk and every USB stick and external drive, each with an eject button.</li>
+<li><strong>Android phones over USB</strong> under Devices: browse, copy both ways, rename, delete, with nothing extra to install.</li>
+</ul>
+<p>And for everyone: tabs and split panes, folder sizes in List view, a command palette (<kbd>⌘P</kbd>) that fuzzy-searches your home folder, undo for every file operation, SFTP servers in tabs, and 30 themes. It&rsquo;s native, with no Electron and no web view, and lists of 100,000 files scroll as smoothly as 10.</p>
+<h2 id="what-it-isnt-yet">What it isn&rsquo;t yet</h2>
+<p>It&rsquo;s young, and I&rsquo;d rather say so up front. Android phones and SFTP servers have barely seen real hardware, and some things will break. When they do, I want to hear about it.</p>
+<h2 id="ideas-welcome">Ideas welcome</h2>
+<p>I&rsquo;d like NotFinder to be built together with the people who use it. Every idea gets an answer, and thumbs-up reactions on GitHub issues decide what comes next. If there&rsquo;s something you miss from Explorer, or something Finder never did for you, <a href="https://github.com/PendelinP/NotFinder/issues/new?template=feature_idea.yml">open an issue</a>. &ldquo;In Explorer I could just…&rdquo; is a perfectly good first line.</p>]]></content:encoded>
+  </item>
+</channel>
+</rss>

@@ -7,6 +7,7 @@
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const de = document.documentElement.lang === "de"; // /de/ is generated from index.html
 
   /* Sticky nav border */
   const nav = $(".nav");
@@ -72,7 +73,7 @@
       if (kind.startsWith("f:")) { row = `#${kind.slice(2)}`; rowText = "#ffffff"; }
       mock.style.setProperty("--m-row", row);
       mock.style.setProperty("--m-row-text", rowText);
-      mock.setAttribute("aria-label", `Preview of NotFinder in the ${name} theme`);
+      mock.setAttribute("aria-label", de ? `Vorschau von NotFinder im Theme ${name}` : `Preview of NotFinder in the ${name} theme`);
       themeName.textContent = name;
       for (const b of swatchBox.children) b.setAttribute("aria-pressed", String(b === button));
     };
@@ -150,7 +151,7 @@
         li.classList.toggle("hit", Boolean(q) && hit);
         if (hit) hits++;
       }
-      countEl.textContent = q ? `${hits} of ${rows.length}` : `${rows.length} items`;
+      countEl.textContent = q ? `${hits} ${de ? "von" : "of"} ${rows.length}` : `${rows.length} ${de ? "Dateien" : "items"}`;
       for (const c of chips) c.setAttribute("aria-pressed", String(c.dataset.q === q));
     };
 
@@ -223,7 +224,7 @@
       const win = btn.dataset.preset === "win";
       keys.classList.toggle("win", win);
       presets.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-      if (diffNote) diffNote.textContent = win ? `${differ} of ${rows.length} shortcuts differ from macOS (marked).` : "";
+      if (diffNote) diffNote.textContent = !win ? "" : de ? `${differ} von ${rows.length} Kürzeln weichen von macOS ab (markiert).` : `${differ} of ${rows.length} shortcuts differ from macOS (marked).`;
     }));
   }
 

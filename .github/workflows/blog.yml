@@ -1,0 +1,73 @@
+# Publishes blog posts whose date has come (English and German): every
+# Tuesday morning, whenever a post, a template, the German translations or the
+# English homepage change on main, and on demand (Actions › Blog › Run
+# workflow). It runs website/blog/build.py, which also regenerates the German
+# homepage, and commits what it generates under website/public/; Cloudflare
+# then deploys that push like any other website change. See website/README.md.
+
+name: Blog
+
+on:
+  schedule:
+    - cron: "0 6 * * 2" # Tuesday 06:00 UTC: 07:00 in Vienna, 08:00 in summer
+  push:
+    branches: [main]
+    paths:
+      - "website/blog/**"
+      - "website/i18n/**"
+      - "website/public/index.html"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: blog
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish due posts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Markdown
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet markdown==3.9
+
+      # Exit status 2: a post is due but still has an open ASK marker. The
+      # other posts are published anyway, and the run fails at the end so the
+      # failure mail says which post is waiting.
+      - name: Build the blog
+        id: build
+        run: |
+          set +e
+          "$RUNNER_TEMP/venv/bin/python" website/blog/build.py --summary "$RUNNER_TEMP/new-posts.txt"
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Commit and push
+        if: steps.build.outputs.status == '0' || steps.build.outputs.status == '2'
+        run: |
+          git add website/public
+          if git diff --cached --quiet; then
+            echo "Nothing new to publish."
+            exit 0
+          fi
+          if [ -s "$RUNNER_TEMP/new-posts.txt" ]; then
+            subject="Blog: publish $(paste -sd ';' "$RUNNER_TEMP/new-posts.txt" | sed 's/;/; /g')"
+          else
+            subject="Blog: rebuild the generated pages"
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet -m "$subject"
+          git pull --quiet --rebase origin main
+          git push --quiet origin HEAD:main
+          echo "$subject"
+
+      - name: Fail if the build failed or a post is waiting
+        if: steps.build.outputs.status != '0'
+        run: exit 1
