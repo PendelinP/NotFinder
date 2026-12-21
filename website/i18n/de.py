@@ -274,8 +274,8 @@ PAIRS: list[tuple[str, str]] = [
     ('<span class="c"># needs the Command Line Tools and Rust</span>', '<span class="c"># braucht die Command Line Tools und Rust</span>'),
     ('<p class="code-note">Small crates for UI, file operations, search, themes, SFTP and MTP. See <a',
      '<p class="code-note">Kleine Crates für Oberfläche, Dateioperationen, Suche, Themes, SFTP und MTP. Mehr in <a'),
-    ("<p><b>Young and moving fast.</b> The core is covered by more than 700 unit tests, but some paths haven't met real hardware yet: Android phones, SFTP servers, Windows PCs on the network and trackpad gestures in particular. If something breaks, <a",
-     "<p><b>Jung und schnell unterwegs.</b> Der Kern ist mit mehr als 700 Unit-Tests abgesichert, aber manches hat noch keine echte Hardware gesehen, vor allem Android-Handys, SFTP-Server, Windows-PCs im Netzwerk und Trackpad-Gesten. Wenn etwas nicht funktioniert, <a"),
+    ("<p><b>Young and moving fast.</b> The core is covered by more than 700 unit tests, but some paths haven't met real hardware yet: Android phones, SFTP servers and trackpad gestures in particular. If something breaks, <a",
+     "<p><b>Jung und schnell unterwegs.</b> Der Kern ist mit mehr als 700 Unit-Tests abgesichert, aber manches hat noch keine echte Hardware gesehen, vor allem Android-Handys, SFTP-Server und Trackpad-Gesten. Wenn etwas nicht funktioniert, <a"),
     (">tell us</a>. That's how it gets better.</p>", ">sag uns Bescheid</a>. Genau so wird es besser.</p>"),
 
     # --- final call ---------------------------------------------------------

@@ -5,8 +5,6 @@ date: 2027-01-05
 related: android-phone-to-mac, cut-and-paste-on-a-mac
 ---
 
-<!-- ASK: How did you reach your Synology from the Mac before NotFinder (Finder sidebar, ⌘K, from a Windows PC)? What annoyed you about it? One or two sentences, they open the post. -->
-
 On Windows, Network in Explorer lists the other computers in the house, and you double-click one to see its shared folders. Finder has a Network location too. Open it in a home or office with both Macs and PCs, and you'll often find the other Macs and the NAS, but not the Windows PC that sits right next to them.
 
 The PC is there. Your Mac just isn't listening on the channel the PC uses to say so.
@@ -52,21 +50,18 @@ Most NAS drives announce themselves to Macs out of the box. If yours doesn't sho
 
 That gap is why NotFinder 0.1.16 has a **Network** section in the sidebar. It listens for Bonjour like Finder does, and it also asks the WS-Discovery question that Windows PCs answer. A NAS that answers both shows up once.
 
-- At first the section holds one row, **Find Computers…**. NotFinder only looks at the network after you click it, because on macOS 15 and later, looking makes macOS ask whether the app may access the local network. If you said no, you can change it under System Settings › Privacy & Security › Local Network.
+- At first the section holds one row, **Find Computers…**, and NotFinder only looks at the network after you click it, because on macOS 15 and later, looking makes macOS ask whether the app may access the local network. If you said no, you can change it under System Settings › Privacy & Security › Local Network.
 - Computers appear with their name and macOS's icon for their model. A Synology reports itself as an Xserve, so it gets the server icon.
 - Click one, and macOS's own sign-in dialog appears, with the password from your keychain if you saved it there. Then you pick a shared folder, and it opens in a tab. Connected shares appear under **Servers**.
 - The right-click menu has **Connect As…** to sign in as someone else, **Copy Address** and, for Macs with Remote Login, **Open over SFTP**.
 - **Connect to Server…** in NotFinder now handles `smb://` addresses the same way and opens the share in NotFinder instead of Finder.
 
-<!-- ASK: What do you use your NAS for? One sentence for this section. -->
+![NotFinder with a demo folder open; in the sidebar, Network lists two Synology NAS drives, NAS_Pendelin and Storage, with server icons, and a connected share named data sits under Servers](/img/screenshot-network.png "The Network section with my two Synology NAS drives. The share I connected to shows up under Servers.")
 
-<!-- ASK: Screenshot of the Network section with demo data (the existing ones show your Applications folder). And may your NAS names appear in it? -->
+My Synology is where my backups go. Before this post went out, I tried the three things I couldn't test while building the section: signing in with a password and picking a share, a real Windows PC, and the Local Network question in the release build on macOS 15. All three worked.
 
 What it doesn't do yet, as of January 2027:
 
-<!-- ASK: Test results: (1) sign in with a password and pick a share, (2) a real Windows PC, (3) the macOS 15 Local Network prompt in the release build. Whatever worked becomes a sentence; whatever wasn't tried stays in the list below. -->
-
-- **Windows PCs are barely tested.** Finding them is covered by tests, but so far the section has only met NAS drives on a real network.
 - It can't list a computer's shared folders without connecting to one first.
 - It doesn't find WebDAV or NFS servers, and network shares aren't part of the search index.
 

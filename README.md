@@ -243,8 +243,7 @@ Every action can be rebound in **Settings › Keybindings**.
 
 NotFinder is young and moving fast. The core is covered by more than 700
 unit tests, but some paths haven't met real hardware yet: Android phones,
-SFTP servers, Windows PCs on the network, and trackpad gestures in
-particular. If something breaks,
+SFTP servers, and trackpad gestures in particular. If something breaks,
 [tell us](https://github.com/PendelinP/NotFinder/issues/new?template=bug_report.yml).
 That's how it gets better.
 

@@ -6,8 +6,6 @@ en: why-mac-cant-see-windows-pc
 related: android-fotos-auf-den-mac, ausschneiden-und-einfuegen-auf-dem-mac
 ---
 
-<!-- ASK: Wie hast du deine Synology vor NotFinder vom Mac aus erreicht (Seitenleiste im Finder, ⌘K, über einen Windows-PC)? Was hat dich daran gestört? Ein, zwei Sätze, mit denen der Beitrag beginnt. -->
-
 Unter Windows zeigt „Netzwerk“ im Explorer die anderen Computer im Haus, und ein Doppelklick öffnet ihre freigegebenen Ordner. Auch der Finder hat einen Ort „Netzwerk“. Öffnest du ihn in einem Büro oder Zuhause mit Macs und PCs, findest du dort oft die anderen Macs und das NAS, aber nicht den Windows-PC, der direkt daneben steht.
 
 Der PC ist da. Dein Mac hört nur nicht auf dem Kanal zu, auf dem sich der PC meldet.
@@ -53,21 +51,18 @@ Die meisten NAS melden sich von Haus aus bei Macs. Taucht deines im Finder nicht
 
 Wegen genau dieser Lücke hat NotFinder seit Version 0.1.16 einen Bereich **Network** in der Seitenleiste. Er hört wie der Finder auf Bonjour und stellt zusätzlich die WS-Discovery-Frage, auf die Windows-PCs antworten. Ein NAS, das auf beides antwortet, steht nur einmal da.
 
-- Anfangs enthält der Bereich nur eine Zeile, **Find Computers…**. Erst nach einem Klick darauf schaut NotFinder ins Netzwerk, denn ab macOS 15 fragt macOS dabei, ob die App auf das lokale Netzwerk zugreifen darf. Falls du Nein gesagt hast, änderst du das unter Systemeinstellungen › Datenschutz & Sicherheit › „Lokales Netzwerk“.
+- Anfangs enthält der Bereich nur eine Zeile, **Find Computers…**, und erst nach einem Klick darauf schaut NotFinder ins Netzwerk, denn ab macOS 15 fragt macOS dabei, ob die App auf das lokale Netzwerk zugreifen darf. Falls du Nein gesagt hast, änderst du das unter Systemeinstellungen › Datenschutz & Sicherheit › „Lokales Netzwerk“.
 - Die Computer erscheinen mit ihrem Namen und dem Symbol, das macOS für ihr Modell hat. Eine Synology gibt sich als Xserve aus und bekommt deshalb das Server-Symbol.
 - Ein Klick darauf öffnet die Anmeldung von macOS selbst, mit dem Passwort aus deinem Schlüsselbund, falls du es dort gesichert hast. Dann wählst du einen freigegebenen Ordner, und er öffnet sich in einem Tab. Verbundene Freigaben stehen unter **Servers**.
 - Im Kontextmenü gibt es **Connect As…**, um dich als jemand anderes anzumelden, **Copy Address** und bei Macs mit entfernter Anmeldung **Open over SFTP**.
 - **Connect to Server…** in NotFinder öffnet `smb://`-Adressen jetzt genauso und zeigt die Freigabe in NotFinder statt im Finder.
 
-<!-- ASK: Wofür nutzt du dein NAS? Ein Satz für diesen Abschnitt. -->
+![NotFinder mit einem Demo-Ordner; in der Seitenleiste zeigt Network zwei Synology-NAS, NAS_Pendelin und Storage, mit Server-Symbol, und unter Servers steht die verbundene Freigabe data](/img/screenshot-network.png "Der Bereich Network mit meinen zwei Synology-NAS. Die verbundene Freigabe steht unter Servers.")
 
-<!-- ASK: Screenshot vom Bereich Network mit Demo-Daten (die vorhandenen zeigen deinen Programme-Ordner). Und dürfen die Namen deiner NAS darin vorkommen? -->
+Auf meiner Synology landen meine Backups. Bevor dieser Beitrag erschienen ist, habe ich die drei Dinge ausprobiert, die ich beim Bauen nicht testen konnte: mit Passwort anmelden und eine Freigabe wählen, einen echten Windows-PC und die Abfrage „Lokales Netzwerk“ in der fertigen App unter macOS 15. Alle drei haben funktioniert.
 
-Was es noch nicht kann, Stand Januar 2027:
+Was der Bereich noch nicht kann, Stand Januar 2027:
 
-<!-- ASK: Testergebnisse: (1) mit Passwort anmelden und eine Freigabe wählen, (2) ein echter Windows-PC, (3) die Abfrage „Lokales Netzwerk“ unter macOS 15 in der fertigen App. Was geklappt hat, wird ein Satz; was nicht ausprobiert wurde, bleibt in der Liste. -->
-
-- **Windows-PCs sind kaum getestet.** Das Finden ist mit Tests abgedeckt, aber in einem echten Netzwerk hat der Bereich bisher nur NAS gesehen.
 - Er kann die freigegebenen Ordner eines Computers nicht auflisten, ohne zuerst einen davon zu verbinden.
 - Er findet keine WebDAV- oder NFS-Server, und Netzwerkfreigaben sind nicht Teil des Suchindex.
 
