@@ -1,7 +1,7 @@
 ---
 title: Ordnergröße am Mac anzeigen: vier Wege statt „--“ im Finder
 description: Der Finder zeigt „--“, wo die Größe eines Ordners stehen sollte. Vier Wege zur Zahl, warum macOS sie nicht einfach kennt und was der Explorer macht.
-date: 2027-01-05
+date: 2027-01-26
 en: folder-sizes-on-mac
 related: was-belegt-speicher-auf-dem-mac, ausschneiden-und-einfuegen-auf-dem-mac
 ---

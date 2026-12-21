@@ -80,7 +80,8 @@ sentences are German ones.
   hierherbewegen“; „Darstellungsoptionen einblenden“, „Alle Größen
   berechnen“, „Als Standard verwenden“; „Informationen“, „Info-Fenster
   einblenden“; „Beide behalten“, „Stoppen“, „Ersetzen“, „Für alle“,
-  „Überspringen“; „Mit Server verbinden …“, „Verbinden als …“;
+  „Überspringen“; „Mit Server verbinden …“, „Verbinden als …“, „Registrierte:r Benutzer:in“,
+  „Gast“, „Bevorzugte Server“, „Entfernte Anmeldung“;
   Systemeinstellungen › Allgemein › Speicher, „Systemdaten“; Über diesen
   Mac › Speicher › Verwalten; Spotlight › „Datenschutz der Suchfunktion …“;
   Datenschutz & Sicherheit › „Lokales Netzwerk“; Digitale Bilder (Image

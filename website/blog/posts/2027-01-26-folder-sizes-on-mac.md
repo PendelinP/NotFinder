@@ -1,7 +1,7 @@
 ---
 title: How to see folder sizes on a Mac
 description: Finder shows “--” where a folder’s size should be. Four ways to get the number anyway, why macOS doesn’t simply know it, and what Explorer does.
-date: 2027-01-05
+date: 2027-01-26
 related: what-is-taking-up-space-on-my-mac, cut-and-paste-on-a-mac
 ---
 
