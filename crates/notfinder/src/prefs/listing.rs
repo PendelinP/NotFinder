@@ -18,6 +18,11 @@ pub struct ListingPrefs {
     /// `date_created`, `date_taken`, `dimensions`, `duration`, `pages`.
     /// Unknown ids are ignored.
     pub columns: Vec<String>,
+    /// The order the user dragged the List view columns into (spec 40 F36),
+    /// left to right, by id: `name`, `kind`, `date_modified`, `size` and
+    /// the optional ones above. Empty for the default order; unknown ids
+    /// are ignored.
+    pub column_order: Vec<String>,
     /// Column view: fit each column to its longest name (spec 40 F35,
     /// "Resize columns to fit filenames").
     pub fit_column_widths: bool,
@@ -31,6 +36,7 @@ impl Default for ListingPrefs {
             group_by_kind: false,
             text_size: ListingPrefs::TEXT_SIZE_DEFAULT,
             columns: Vec::new(),
+            column_order: Vec::new(),
             fit_column_widths: false,
         }
     }
@@ -99,9 +105,9 @@ mod tests {
         let json = serde_json::to_string(&p).unwrap();
         let back: ListingPrefs = serde_json::from_str(&json).unwrap();
         assert_eq!(back.columns, p.columns);
-        // Older files have no `columns`.
+        // Older files have no `columns` and no order.
         let old: ListingPrefs = serde_json::from_str(r#"{"text_size":14}"#).unwrap();
-        assert!(old.columns.is_empty());
+        assert!(old.columns.is_empty() && old.column_order.is_empty());
     }
 
     #[test]

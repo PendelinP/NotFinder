@@ -11,7 +11,6 @@ use gpui::{
     MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Task, Window,
 };
 
-use super::columns::ROW_PADDING;
 use super::icon_view::{CELL_HEIGHT, CELL_WIDTH, GRID_PADDING};
 use super::list_view::row_height;
 use super::rows::Row;
@@ -142,11 +141,11 @@ impl Listing {
         match self.view_mode {
             ViewMode::List => {
                 let row = (y / f32::from(row_height(cx))).floor().max(0.0) as usize;
-                let name_right = ROW_PADDING + self.fitted_columns(cx).name;
+                let name = self.fitted_columns(cx).name_span();
                 let on_row = self.with_rows(cx, |rows| {
                     row < rows.row_count() && matches!(rows.row(row), Row::Item(_) | Row::Parent)
                 });
-                on_row && (ROW_PADDING..name_right).contains(&x)
+                on_row && name.contains(&x)
             }
             ViewMode::Icons => {
                 let columns = self.icon_columns();

@@ -21,6 +21,9 @@ actions!(
         ExtendRight,
         /// Toggle Group by Kind (Sort By menu), for every tab and pane.
         ToggleGroupByKind,
+        /// Put the List view's columns back in their default order (the
+        /// column header's menu, spec 40 F36).
+        ResetColumnOrder,
     ]
 );
 
@@ -48,7 +51,8 @@ pub struct ShowViewMenu {
 }
 
 /// Right-click on the List view's column header: show the menu of
-/// optional columns at `position` (spec 40 F30).
+/// optional columns (spec 40 F30) and Reset Column Order (F36) at
+/// `position`.
 #[derive(Clone, Debug, Default, PartialEq, Action)]
 #[action(namespace = listing, no_json)]
 pub struct ShowColumnsMenu {

@@ -8,10 +8,10 @@ use gpui::{prelude::*, Context, Div, Stateful, Window};
 use nf_core::{Entry, SortKey, SortSpec};
 
 use super::columns::{self, Column, OPTIONAL_COLUMNS};
-use super::ViewMode;
+use super::{header_order, ViewMode};
 use crate::actions::listing::{
-    ShowColumnsMenu, ShowPackageContents, ShowSortMenu, ShowViewMenu, SortByKey, ToggleColumn,
-    ToggleGroupByKind,
+    ResetColumnOrder, ShowColumnsMenu, ShowPackageContents, ShowSortMenu, ShowViewMenu, SortByKey,
+    ToggleColumn, ToggleGroupByKind,
 };
 use crate::actions::view;
 use crate::pane::TabLocation;
@@ -34,19 +34,26 @@ pub fn sort_keys(location: &TabLocation, optional: &[Column]) -> Vec<SortKey> {
     keys
 }
 
-/// The header's menu: the optional columns, those shown checked.
-pub fn columns_menu(shown: &[Column]) -> Vec<MenuEntry> {
-    OPTIONAL_COLUMNS
+/// The header's menu: the optional columns, those shown checked, then Reset
+/// Column Order, dimmed while the `order` saved is the default (spec 40
+/// F36).
+pub fn columns_menu(shown: &[Column], order: &[String]) -> Vec<MenuEntry> {
+    let mut entries: Vec<MenuEntry> = OPTIONAL_COLUMNS
         .iter()
-        .filter_map(|&column| {
-            let id = column.id()?;
-            Some(
-                MenuItem::new(column.label(), ToggleColumn { id: id.into() })
-                    .checked(shown.contains(&column))
-                    .into(),
-            )
+        .map(|&column| {
+            let id = column.id().into();
+            MenuItem::new(column.label(), ToggleColumn { id })
+                .checked(shown.contains(&column))
+                .into()
         })
-        .collect()
+        .collect();
+    entries.push(MenuEntry::Separator);
+    entries.push(
+        MenuItem::new("Reset Column Order", ResetColumnOrder)
+            .enabled(!header_order::is_default(order))
+            .into(),
+    );
+    entries
 }
 
 /// The Sort By menu: the `keys` (the current one marked • or ▲/▼;
@@ -144,8 +151,13 @@ pub(crate) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
             ws.show_menu(entries, action.position, window, cx);
         }))
         .on_action(cx.listener(|ws, action: &ShowColumnsMenu, window, cx| {
-            let optional = columns::optional_from_ids(&crate::prefs::prefs(cx).listing.columns);
-            ws.show_menu(columns_menu(&optional), action.position, window, cx);
+            let prefs = &crate::prefs::prefs(cx).listing;
+            let optional = columns::optional_from_ids(&prefs.columns);
+            let entries = columns_menu(&optional, &prefs.column_order);
+            ws.show_menu(entries, action.position, window, cx);
+        }))
+        .on_action(cx.listener(|_, _: &ResetColumnOrder, _, cx| {
+            crate::prefs::update(cx, |p| p.listing.column_order.clear());
         }))
         .on_action(cx.listener(|_, action: &ToggleColumn, _, cx| {
             let id = action.id.clone();
@@ -249,7 +261,7 @@ mod tests {
         assert_eq!(&keys[SortKey::ALL.len()..], &[SortKey::Duration]);
         let items = labels_and_marks(&sort_menu(SortSpec::default(), false, &keys));
         assert_eq!(items[6].0, "Duration");
-        let menu = labels_and_marks(&columns_menu(&[Column::Pages]));
+        let menu = labels_and_marks(&columns_menu(&[Column::Pages], &[]));
         let labels: Vec<_> = menu.iter().map(|i| i.0.as_str()).collect();
         assert_eq!(
             labels,
@@ -258,11 +270,24 @@ mod tests {
                 "Date Taken",
                 "Dimensions",
                 "Duration",
-                "Pages"
+                "Pages",
+                "Reset Column Order"
             ]
         );
         let checked: Vec<_> = menu.iter().filter(|i| i.2).map(|i| i.0.as_str()).collect();
         assert_eq!(checked, ["Pages"]);
+    }
+
+    #[test]
+    fn the_column_order_can_be_reset_once_it_changed() {
+        let can_reset = |order: &[String]| match columns_menu(&[], order).pop() {
+            Some(MenuEntry::Item(item)) => item.enabled,
+            _ => panic!("the menu ends with Reset Column Order"),
+        };
+        assert!(!can_reset(&[]));
+        assert!(can_reset(&["size".into(), "name".into()]));
+        // Dragged back by hand: nothing to reset.
+        assert!(!can_reset(&["name".into(), "kind".into()]));
     }
 
     #[test]

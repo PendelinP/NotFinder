@@ -119,7 +119,8 @@ listing/                   the folder content of one tab (its mod.rs lists the
                              inline rename, drag and drop, marquee, folder sizes,
                              the filter (spec 31), flat view (F22), results (F19),
                              Recents (F27, polled Spotlight query), the Trash
-                             (F33), metadata columns (F30, media.rs)
+                             (F33), metadata columns (F30, media.rs), the
+                             columns' order (F36, header_order.rs)
 palette/                   ⌘P / ⌘F command palette, file index service, frecency
 preview/                   preview types (text, markdown, table, image, PDF, media,
                              listings), the preview pane, Information, Quick Look
