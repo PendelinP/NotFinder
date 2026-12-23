@@ -13,7 +13,7 @@ use nf_core::{Entry, SortKey, SortSpec};
 use super::column_state::Columns;
 use super::columns::{self, ColumnWidths, Fitted};
 use super::rows::RowMap;
-use super::{icon_view, list_header, marquee, sizes, Listing, ViewMode};
+use super::{header_order, icon_view, list_header, marquee, sizes, Listing, ViewMode};
 use crate::pane::TabLocation;
 
 pub(super) struct ViewState {
@@ -25,6 +25,8 @@ pub(super) struct ViewState {
     pub widths: ColumnWidths,
     /// A column header edge being dragged.
     pub resize: Option<list_header::ResizeDrag>,
+    /// A column header being dragged to another place.
+    pub reorder: header_order::ReorderState,
     /// The horizontal scrollbar's thumb being dragged.
     pub hscroll_drag: Option<super::hscroll::ThumbDrag>,
     pub marquee: marquee::MarqueeState,
@@ -62,6 +64,7 @@ impl Default for ViewState {
             size: Rc::new(Cell::new(LAST_SIZE.with(Cell::get))),
             widths: LAST_WIDTHS.with(Cell::get),
             resize: None,
+            reorder: Default::default(),
             hscroll_drag: None,
             marquee: Default::default(),
             sizes: Default::default(),
@@ -291,27 +294,25 @@ impl Listing {
         ))
     }
 
-    /// The List view's columns, left to right: the location's own, then
-    /// the optional ones turned on (spec 40 F30).
+    /// The List view's columns, left to right: the location's own and the
+    /// optional ones turned on (spec 40 F30), in the user's order (F36).
     pub(super) fn visible_columns(&self, cx: &App) -> Vec<columns::Column> {
-        let optional = columns::optional_from_ids(&crate::prefs::prefs(cx).listing.columns);
-        columns::columns_for(&self.location, &optional)
+        let prefs = &crate::prefs::prefs(cx).listing;
+        let optional = columns::optional_from_ids(&prefs.columns);
+        let mut columns = columns::columns_for(&self.location, &optional);
+        header_order::arrange(&mut columns, &prefs.column_order);
+        columns
     }
 
     /// Column widths on screen for the measured width.
     pub(super) fn fitted_columns(&self, cx: &App) -> Fitted {
-        let shown = columns::shown(&self.visible_columns(cx));
-        let width = f32::from(self.measured_width());
-        if width > 0.0 {
-            columns::fit(self.views.widths, shown, width)
-        } else {
+        let columns = self.visible_columns(cx);
+        let mut width = f32::from(self.measured_width());
+        if width <= 0.0 {
             // Not measured yet: the preferred widths (Name fills anyway).
-            columns::fit(
-                self.views.widths,
-                shown,
-                columns::unsqueezed_width(self.views.widths, shown),
-            )
+            width = columns::unsqueezed_width(self.views.widths, &columns);
         }
+        columns::fit(self.views.widths, columns, width)
     }
 
     /// Icon view: cells per grid row for the measured width.

@@ -101,6 +101,7 @@ design work of [marcelkb](https://github.com/marcelkb).
 | F33 | Trash: see it, delete from it, empty it | P1 | sidebar, tabs, file operations, menus, toolbar, keymap, palette |
 | F34 | Network: computers on the local network | P1 | sidebar, servers, mounting, Settings › General |
 | F35 | Column widths and names shortened in the middle | P1 | Column view, List and Icon view names, Settings › General |
+| F36 | Reorder the List view's columns | P1 | List view header, prefs |
 
 ### Combined sidebar order
 
@@ -1730,9 +1731,10 @@ That is only in Get Info, one file at a time.
   are off by default and remembered in `prefs.json` (`listing.columns`, by
   id: `date_created`, `date_taken`, `dimensions`, `duration`, `pages`;
   unknown ids are ignored).
-* The optional columns follow Size, in that order. They resize, shrink and
-  overflow like the others (spec 12 "Column widths and fitting"):
-  preferred / minimum widths Date Created and Date Taken 185 / 110,
+* The optional columns follow Size, in that order, unless the user moved
+  them (F36). They resize, shrink and overflow like the others (spec 12
+  "Column widths and fitting"): preferred / minimum widths Date Created and
+  Date Taken 185 / 110,
   Dimensions 110 / 70, Duration 80 / 55, Pages 60 / 45. The last column's
   edge widens it, as Size's did. Dimensions, Duration and Pages are
   right-aligned.
@@ -2319,6 +2321,67 @@ version, a date, the extension) looked the same:
   name (`listing/column_widths.rs`).
 * The smoke test's mouse steps (`press:`, `drag:`, `release:`, `opt-`), used
   to try dragging and ⌥-double-clicking in the app (`app/smoke.rs`).
+
+## F36 · Reorder the List view's columns
+
+**Priority:** P1
+
+**Baseline.** The List view's columns had a fixed order: Name, Kind, Date
+Modified, Size, then the optional ones (F30). Windows Explorer lets you drag
+them into the order you read them in. (Asked for in
+[#23](https://github.com/PendelinP/NotFinder/issues/23).)
+
+### Behaviour
+
+* **Drag a column's header label sideways** to move the column. A copy of
+  the label follows the pointer along the header, the label itself fades,
+  and a 2 px line in the accent colour runs down the header and the rows
+  where the column would land. No line means it stays where it is.
+* A column moves past another one once the pointer passes that one's middle.
+* **Every column can move, Name included**, as in Explorer. (Finder keeps
+  Name first.)
+* A press that moves less than 6 px is still a click and sorts. A drag
+  never sorts.
+* **Esc**, or letting go above the header or below the rows, leaves the
+  columns alone. Going past the left or right end of the pane counts as
+  that end.
+* The order applies to **every List view of every window** (folders, search
+  results, Recents, the Trash) and is remembered in `prefs.json`
+  (`listing.column_order`: `name`, `kind`, `date_modified`, `size` and the
+  ids of F30, left to right; empty for the default order). Unknown ids are
+  ignored; columns it doesn't name come last, in the default order.
+* Columns that stand in for each other share a place, as they share a width:
+  Found in takes Kind's, Date Last Opened takes Date Modified's.
+* An optional column that is turned off keeps its place and comes back there.
+* **Reset Column Order** at the end of the header's right-click menu (F30)
+  puts every column back in the default order. The columns shown and their
+  widths stay. It is dimmed while the order is the default one.
+
+### Details & edge cases
+
+* Name still fills what the others leave, wherever it is. After another
+  column its icon gets the 8 px gap the other cells have. Right-aligned
+  columns (Size, Dimensions, Duration, Pages) keep 8 px off the column after
+  them.
+* Resizing follows the new neighbours: between two columns the boundary
+  follows the pointer; beside Name, the other column changes and Name makes
+  up for it; the last column's edge widens it when dragged left. When Name
+  is last, its right edge is the end of the row and has no handle.
+* Files are dragged from, dropped on and renamed in the Name cell, and a
+  marquee starts outside it, wherever Name is.
+* While a label is dragged nothing under the pointer lights up; the wheel
+  still scrolls, also sideways when the columns overflow.
+
+### Tests
+
+* The saved order: default, unknown and missing ids, moving to every edge,
+  stand-in columns, a hidden column coming back, moving a column back by
+  hand; where a column lands for a pointer position
+  (`listing/header_order.rs`).
+* Reset Column Order is dimmed only while there is nothing to reset
+  (`listing/view_actions.rs`).
+* Fitting and resizing with Name in the middle and at the end
+  (`listing/columns.rs`).
 
 ---
 

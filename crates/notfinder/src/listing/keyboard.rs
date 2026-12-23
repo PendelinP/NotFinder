@@ -35,6 +35,9 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Listing>) -> Sta
             cx.listener(|this, _: &ExtendPageDown, _, cx| this.step(Step::PageDown, true, cx)),
         )
         .on_action(cx.listener(|this, _: &ClearSelection, _, cx| {
+            if this.cancel_reorder(cx) {
+                return;
+            }
             this.selection.clear();
             this.selection_changed(cx);
         }))

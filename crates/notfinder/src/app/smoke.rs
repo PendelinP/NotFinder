@@ -10,7 +10,8 @@
 //! `NF_SMOKE_DELAY_MS` to wait longer between keys (default 300). A step
 //! `size:700x500` resizes the window instead of pressing a key;
 //! `action:file::NewFolder` dispatches an action by name,
-//! `action:sort-menu` / `action:view-menu` open the toolbar's menus, and
+//! `action:sort-menu` / `action:view-menu` open the toolbar's menus,
+//! `action:columns-menu` the column header's, and
 //! `click:x:y` and `dblclick:x:y` click at a point of the window (in
 //! points, from its top left; right clicks can't be simulated, use
 //! `action:file::ShowContextMenu`). `press:x:y`, `drag:x:y` and
@@ -108,14 +109,18 @@ pub fn run_if_requested(cx: &mut App) {
 }
 
 /// `action:<name>` → the action to dispatch: a registered action by its
-/// name (`file::NewFolder`), or `sort-menu` / `view-menu` for the toolbar's
-/// menus (opened near the top right of the window).
+/// name (`file::NewFolder`), or `sort-menu` / `view-menu` / `columns-menu`
+/// for the toolbar's and the column header's menus (opened near the top
+/// right of the window).
 fn parse_action(key: &str, cx: &App) -> Option<Box<dyn gpui::Action>> {
     let name = key.strip_prefix("action:")?;
     let position = gpui::point(gpui::px(800.), gpui::px(80.));
     match name {
         "sort-menu" => Some(Box::new(crate::actions::listing::ShowSortMenu { position })),
         "view-menu" => Some(Box::new(crate::actions::listing::ShowViewMenu { position })),
+        "columns-menu" => Some(Box::new(crate::actions::listing::ShowColumnsMenu {
+            position,
+        })),
         _ => cx
             .build_action(name, None)
             .map_err(|e| log::error!("smoke test: action {name:?}: {e}"))

@@ -104,6 +104,7 @@ pub(super) fn render(
     let body = this.file_drop_body(body, cx).children(this.rename_pill(cx));
 
     div()
+        .relative()
         .size_full()
         .flex()
         .flex_col()
@@ -113,6 +114,8 @@ pub(super) fn render(
         ))
         .child(body)
         .children(super::hscroll::render_bar(this, overflow, &theme, cx))
+        .children(super::header_order::landing_line(this, &fitted, &theme))
+        .children(super::header_order::tracker(this, cx))
         .into_any_element()
 }
 
@@ -128,16 +131,41 @@ pub(super) fn row_frame(fitted: &Fitted) -> Div {
         .items_center()
 }
 
+/// Left padding inside the Name cell: none at the start of the row, the
+/// other cells' after another column.
+pub(super) fn name_inset(fitted: &Fitted) -> Pixels {
+    if fitted.name_is_first() {
+        px(0.)
+    } else {
+        CELL_GAP
+    }
+}
+
+/// Right padding inside a right-aligned cell, so its text keeps off the
+/// next column. The last column has the row's own padding.
+fn right_inset(column: Column, fitted: &Fitted) -> Pixels {
+    if column.right_aligned() && fitted.columns().last() != Some(&column) {
+        CELL_GAP
+    } else {
+        px(0.)
+    }
+}
+
 /// A cell box with the column's fitted width; Name fills the rest.
 pub(super) fn cell(column: Column, fitted: &Fitted) -> Div {
     match column {
-        Column::Name => div().flex_1().min_w(px(NAME_MIN_WIDTH)).overflow_hidden(),
+        Column::Name => div()
+            .flex_1()
+            .min_w(px(NAME_MIN_WIDTH))
+            .pl(name_inset(fitted))
+            .overflow_hidden(),
         _ => div()
             .flex_none()
             .w(px(fitted.width(column)))
             .pl(CELL_GAP)
             .overflow_hidden()
             .whitespace_nowrap()
+            .pr(right_inset(column, fitted))
             .when(column.right_aligned(), |d| d.text_right()),
     }
 }
@@ -150,7 +178,7 @@ pub(super) fn text_cell(
     text: impl Into<SharedString>,
     cx: &gpui::App,
 ) -> Div {
-    let width = fitted.width(column) - f32::from(CELL_GAP);
+    let width = fitted.width(column) - f32::from(CELL_GAP + right_inset(column, fitted));
     cell(column, fitted).child(super::views::fit_text(text, width, text_size(cx), cx))
 }
 
@@ -163,7 +191,6 @@ impl Listing {
     ) -> Vec<AnyElement> {
         let theme = cx.theme().clone();
         let fitted = self.fitted_columns(cx);
-        let columns = self.visible_columns(cx);
         let is_local = self.shows_local_items();
         let focused = self.focus_handle.contains_focused(window, cx);
         let runs = self.section_runs();
@@ -173,10 +200,10 @@ impl Listing {
         range
             .zip(kinds)
             .map(|(row, kind)| match kind {
-                Row::Parent => self.render_parent_row(row, &columns, &fitted, &theme, window, cx),
-                Row::Item(ix) => self.render_item_row(
-                    row, ix, is_local, focused, &columns, &fitted, &theme, window, cx,
-                ),
+                Row::Parent => self.render_parent_row(row, &fitted, &theme, window, cx),
+                Row::Item(ix) => {
+                    self.render_item_row(row, ix, is_local, focused, &fitted, &theme, window, cx)
+                }
                 Row::Header(k) => {
                     let run = runs.as_ref().and_then(|r| r.get(k).copied());
                     render_section_header(run, &fitted, row_h, text, &theme)
@@ -203,7 +230,6 @@ impl Listing {
     fn render_parent_row(
         &mut self,
         row: usize,
-        columns: &[Column],
         fitted: &Fitted,
         theme: &Colors,
         window: &Window,
@@ -213,11 +239,12 @@ impl Listing {
         let row_hover = theme.row_hover;
         self.row_base(("listing-parent", row), fitted, theme, cx)
             .hover(move |s| s.bg(row_hover))
-            .child({
-                let cell = name_cell(icon, None, "..".into(), theme.file_name, fitted, window, cx);
-                self.file_drop_parent_cell(cell, cx)
-            })
-            .children(columns.iter().skip(1).map(|&column| match column {
+            .children(fitted.columns().iter().map(|&column| match column {
+                Column::Name => {
+                    let (icon, color) = (icon.clone(), theme.file_name);
+                    let cell = name_cell(icon, None, "..".into(), color, fitted, window, cx);
+                    self.file_drop_parent_cell(cell, cx)
+                }
                 Column::Kind => {
                     text_cell(Column::Kind, fitted, "Directory", cx).text_color(theme.text_muted)
                 }
@@ -234,7 +261,6 @@ impl Listing {
         ix: usize,
         is_local: bool,
         listing_focused: bool,
-        columns: &[Column],
         fitted: &Fitted,
         theme: &Colors,
         window: &Window,
@@ -246,7 +272,7 @@ impl Listing {
             _ => None,
         };
         // So is the metadata of the optional columns (spec 40 F30).
-        if columns.iter().any(|c| c.is_media()) {
+        if fitted.columns().iter().any(|c| c.is_media()) {
             self.request_media(ix, cx);
         }
         let Some(entry) = self.entry(ix) else {
@@ -270,9 +296,9 @@ impl Listing {
         // Kind, or Found in for search results and Recents; the date is
         // Date Last Opened in Recents; then Size and the optional columns
         // (columns::columns_for).
-        let texts: Vec<(Column, SharedString)> = columns
+        let texts: Vec<(Column, SharedString)> = fitted
+            .columns()
             .iter()
-            .skip(1)
             .map(|&column| match column {
                 Column::Size => (column, size_text.clone()),
                 _ => (column, column.text(entry)),
@@ -289,7 +315,7 @@ impl Listing {
             Some(field) => name_cell_with(icon, badge, field, fitted),
             None => name_cell(icon, badge, name, name_color, fitted, window, cx),
         };
-        let name_cell = self.file_drag_name_cell(ix, name_cell, cx);
+        let mut name_cell = Some(self.file_drag_name_cell(ix, name_cell, cx));
         let menu_target = self.is_menu_target(ix);
 
         self.row_base(("listing-row", row), fitted, theme, cx)
@@ -297,12 +323,10 @@ impl Listing {
             .when(hidden, |d| d.opacity(0.6))
             .when(!selected, |d| d.hover(move |s| s.bg(row_hover)))
             .when(menu_target && !selected, |d| d.bg(row_hover))
-            .child(name_cell)
-            .children(
-                texts
-                    .into_iter()
-                    .map(|(column, text)| text_cell(column, fitted, text, cx).text_color(muted)),
-            )
+            .children(texts.into_iter().filter_map(|(column, text)| match column {
+                Column::Name => name_cell.take(),
+                _ => Some(text_cell(column, fitted, text, cx).text_color(muted)),
+            }))
             .on_click(
                 cx.listener(move |this, event, window, cx| {
                     this.on_row_click(ix, event, window, cx)
@@ -330,7 +354,7 @@ pub(super) fn name_cell(
     window: &Window,
     cx: &gpui::App,
 ) -> Div {
-    let width = fitted.name - f32::from(ICON_SLOT + NAME_GAP);
+    let width = fitted.name - f32::from(name_inset(fitted) + ICON_SLOT + NAME_GAP);
     // Long names lose their middle (spec 40 F35).
     let name = super::name_fit::fit_name(name, width, text_size(cx), window);
     let text = div()

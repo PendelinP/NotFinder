@@ -8,7 +8,8 @@
 //! * `mouse.rs` — clicks on rows, the ".." row and empty space
 //! * `view_mode.rs` — which view renders the listing (one file per view)
 //! * `list_view.rs`, `list_header.rs`, `columns.rs`, `rows.rs`,
-//!   `hscroll.rs`, `scrollbar.rs`, `states.rs` — List view
+//!   `hscroll.rs`, `scrollbar.rs`, `states.rs` — List view;
+//!   `header_order.rs` — its columns' order (spec 40 F36)
 //! * `icon_view.rs` — Icon view; `column_view.rs`, `column_state.rs` —
 //!   Column view, `column_preview.rs` its preview column,
 //!   `column_widths.rs`, `column_resize.rs` its column widths (spec 40
@@ -31,6 +32,7 @@ mod filter;
 mod filter_bar;
 mod flat;
 mod gallery_view;
+mod header_order;
 mod hscroll;
 mod icon_view;
 mod keyboard;

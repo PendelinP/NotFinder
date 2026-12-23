@@ -129,6 +129,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
   centred on a 1 px strong-border line, resize cursor, selection-colour hover.
 - Right-clicking the header offers the optional columns Date Created, Date
   Taken, Dimensions, Duration and Pages, which follow Size (spec 40 F30).
+- Dragging a label sideways moves its column; the header's menu puts the
+  columns back (spec 40 F36).
 
 ### Column widths and fitting
 - Preferred widths (per pane): Kind **165**, Date Modified **185**,
@@ -142,7 +144,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
   - if even the minimums leave Name under 180 px, every column sits at its
     minimum (Name 180) and the list scrolls sideways.
 - Dragging handles (widths start from what is on screen, so a squeezed column
-  doesn't jump):
+  doesn't jump), described for the default order; spec 40 F36 has the rules
+  for columns the user moved:
   - Name's right edge: trades width with Kind (dragging right widens Name by
     narrowing Kind);
   - Kind's or Date's right edge: the boundary follows the pointer; the column
@@ -154,7 +157,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
   A new pane created by a split copies its source pane's widths. Widths are not
   persisted (each launch starts from the defaults).
 - Columns are not reorderable and cannot be hidden in the baseline. "Date Created"
-  exists as a sort key but not as a column.
+  exists as a sort key but not as a column. (Spec 40 F36 makes them
+  reorderable, F30 adds optional columns.)
 
 ### Horizontal scrolling
 - Only when the columns are wider than the pane. Then a mostly-horizontal
@@ -902,6 +906,7 @@ text field, dialog or menu has the keyboard. "Focused item" = the anchor item.
 | Right-click empty space (List) | Background menu |
 | Click column header | Sort by it / flip direction |
 | Drag column header edge | Resize column |
+| Drag column header label sideways | Move the column (spec 40 F36); Esc cancels |
 | Two-finger vertical scroll | Scroll the list |
 | Two-finger horizontal scroll, or ⇧ + wheel | Scroll the columns sideways (List view, only when they overflow) |
 | Drag the scrollbar thumb | Scroll |
