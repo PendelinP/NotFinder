@@ -85,5 +85,7 @@ fn touched(step: &Step) -> Vec<PathBuf> {
         }
         Step::Trashed { original, .. } => vec![original.clone()],
         Step::PartlyMoved { source, dest, .. } => vec![source.clone(), dest.clone()],
+        // Tags change neither sizes nor contents.
+        Step::Tagged { .. } => Vec::new(),
     }
 }

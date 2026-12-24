@@ -13,6 +13,7 @@
 //! * [`find`] — Find Files: one folder searched by name, text, date, size
 //! * [`spotlight`] — `mdfind` name and content searches
 //! * [`recents`] — the files Finder calls Recents, through Spotlight
+//! * [`tags`] — the Finder tags in use, through Spotlight
 //! * [`history`] — palette query history
 //! * [`hits`] — turning search hits into listing entries (results tab)
 
@@ -28,6 +29,7 @@ pub mod operators;
 pub mod query;
 pub mod recents;
 pub mod spotlight;
+pub mod tags;
 pub mod text_score;
 
 pub use fold::fold;

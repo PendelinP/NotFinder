@@ -119,11 +119,11 @@ Groups are separated by separators. Items in the Trash have a shorter menu
     nothing).
 
 **Group 5 – tags and actions**
-- **Tags ›** — None, Red, Orange, Yellow, Green, Blue, Purple, Gray, each
-  with its colour dot. Applies to all targets. A colour replaces the item's
-  existing colour label (one colour per item, Finder label semantics); None
-  removes it. Set through the file's tag/label resource values (Foundation),
-  not by scripting Finder. The pane refreshes afterwards.
+- **Tags ›** — the seven colour tags under the names Finder uses, the user's
+  own tags, then New Tag… and Remove All Tags, each tag with its colour dot.
+  Applies to all targets; ✓ on a tag all of them have, and choosing it takes
+  it off. An item can have several tags. The rules are in spec 40 F38. The
+  pane refreshes afterwards.
 - **Quick Actions ›** (single) — image/PDF tools (spec 26), or "No quick
   actions".
 - **Services ›** (single) — Set Desktop Picture (images) and "Open in

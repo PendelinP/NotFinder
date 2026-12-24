@@ -3434,10 +3434,12 @@ dependencies = [
  "libc",
  "log",
  "notify",
+ "plist",
  "rayon",
  "serde",
  "sha2 0.11.3",
  "tempfile",
+ "unicode-normalization",
 ]
 
 [[package]]

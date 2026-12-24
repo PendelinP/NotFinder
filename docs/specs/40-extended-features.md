@@ -103,6 +103,7 @@ design work of [marcelkb](https://github.com/marcelkb).
 | F35 | Column widths and names shortened in the middle | P1 | Column view, List and Icon view names, Settings › General |
 | F36 | Reorder the List view's columns | P1 | List view header, prefs |
 | F37 | Reorder Favorites | P1 | sidebar, folder picker, prefs |
+| F38 | Finder tags: several per item, own names, undo | P1 | context menu, file operations, Spotlight |
 
 ### Combined sidebar order
 
@@ -2439,6 +2440,83 @@ the folders. Finder lets you drag them into your own. (Asked for in
 * A bookmark dropped on every kind of edge (`sidebar/store/bookmarks.rs`).
 * The rows shown: hidden ones, folders that don't exist; the folder picker's
   order (`sidebar/favorites.rs`).
+
+---
+
+## F38 · Finder tags
+
+**Priority:** P1
+
+**Baseline.** Tags › in the item menu set one of seven colours through the
+old colour label. That didn't change the tag list of a file that already had
+tags: Finder went on showing the old ones, and None removed nothing. Own tags
+weren't possible. (Asked for in
+[discussion #29](https://github.com/PendelinP/NotFinder/discussions/29).)
+
+This section covers adding and removing tags. Showing them in the listing and
+searching for them are still to come.
+
+### Behaviour
+
+* **An item has any number of tags**, each a name with one of seven colours or
+  none. They are macOS's own tags: Finder, Spotlight and other apps see them.
+* **Tags ›** (spec 21, group 5) lists:
+  1. the seven colour tags in Finder's order: red, orange, yellow, green,
+     blue, purple, gray;
+  2. the user's own: all that are on the targets, then those in Finder's
+     Settings › Tags, then the most used on this Mac, up to 12;
+  3. **New Tag…** and **Remove All Tags** (disabled when no target has any).
+* Each tag has its colour dot, a tag without a colour an outlined one. **✓
+  means every target has it**; choosing it then removes it from all of them.
+  Without ✓ it is added to those that don't have it. Other tags stay.
+* **New Tag…** asks for a name and a colour (none at first). Return adds it to
+  the targets, Esc cancels. A name that exists already means that tag, with
+  its spelling and colour.
+* A status flash says what happened: "Added the tag “Red” to 3 items",
+  "Removed all tags". Items that can't be changed are an error toast.
+* **Undo and redo** (⌘Z, "Tag Change of 3 items") give every item back exactly
+  the tags it had. An item whose tags changed again since is left alone.
+
+### Names
+
+* Names are the same tag regardless of case and of how accents are stored, as
+  in macOS.
+* **A colour tag is stored under its name in Finder's language**: "Rot", not
+  "Red", on a German Mac. AppKit answers in the app's language, so the names
+  come from Finder's tag list (`FavoriteTagNames` in `com.apple.finder`),
+  matched against a table of Finder's names in every language
+  (`nf_core::tags::ColorNames`). Without a list, the Mac's preferred language
+  decides.
+
+### Details & edge cases
+
+* On the file: `com.apple.metadata:_kMDItemUserTags` (binary property list,
+  `name\ncolour` per tag) and the colour label in `com.apple.FinderInfo`, which
+  is the colour of the last tag that has one. Both change together; the rest
+  of the Finder info stays.
+* An item with only a colour label (older macOS, or tagged by NotFinder up to
+  0.1.19) has that colour's tag.
+* The tags of a symlink are those of its original, as in macOS.
+* A tag list that can't be read is never replaced: the change fails with an
+  error.
+* The tags in use come from Spotlight (`mdfind -attr`), asked in the
+  background at launch and again when a menu opens and the answer is older
+  than a minute. No file is opened for it, so macOS doesn't ask for access to
+  Documents, Downloads and so on.
+* The menu waits at most 150 ms for the targets' tags (many items, slow
+  network drives). Without them it opens without ✓.
+* Servers and phones have no tags; the menu isn't offered there.
+
+### Tests
+
+* Adding, removing, choices and their order, colours told by the label
+  (`nf-core/src/tags/mod.rs`); names per language (`tags/names.rs`).
+* What is on the file: round trip, label, other Finder info, label only,
+  unreadable list, symlinks (`tags/store.rs`).
+* Undo and redo per item, items changed or gone since (`ops/tagging.rs`).
+* Spotlight's answer: quoting, accents, emoji (`nf-search/src/tags.rs`).
+* ✓ and the action behind it, Remove All Tags (`workspace/file_ops_tags.rs`);
+  a known name in the dialog (`dialogs/new_tag.rs`).
 
 ---
 

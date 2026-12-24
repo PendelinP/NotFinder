@@ -26,6 +26,7 @@ pub mod privacy;
 pub mod sort;
 pub mod space;
 pub mod subfolders;
+pub mod tags;
 pub mod text_sniff;
 pub mod trash;
 pub mod truncate;

@@ -161,6 +161,9 @@ installer and the bloated `node_modules` stand out at a glance.
 * Replace goes to the Trash first, so nothing is ever silently overwritten.
 * **Trash** in the sidebar: see what's in it on every drive, take things
   out, delete single items, or empty it (`⇧⌘⌫`).
+* **Finder tags** (right-click › **Tags**): add several to a file, create your
+  own with a name and a color, and undo it all with `⌘Z`. They're the same tags
+  Finder uses.
 * Pasting a copy into the same folder names it "name copy", the way it should.
 * Native drag and drop to and from other apps.
 * Preview pane and inspector: images, PDFs, code with syntax highlighting,

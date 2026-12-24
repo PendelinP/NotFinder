@@ -18,6 +18,7 @@ pub mod external;
 mod file_ops;
 mod file_ops_create;
 mod file_ops_menu;
+mod file_ops_tags;
 mod file_ops_transfer;
 mod file_ops_trash;
 mod fps;

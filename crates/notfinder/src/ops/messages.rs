@@ -4,6 +4,7 @@
 use nf_core::format::format_size;
 use nf_core::ops::journal::items;
 use nf_core::ops::{Mode, ProgressSnapshot};
+use nf_core::tags::TagChange;
 
 /// "“Report.pdf”".
 pub fn quoted(name: &str) -> String {
@@ -90,9 +91,35 @@ pub fn copy_path_notice(n: usize) -> String {
     }
 }
 
+/// The status-bar flash after the tags of `n` items changed: "Added the
+/// tag “Red”", "Removed all tags from 3 items".
+pub fn tag_flash(change: &TagChange, n: usize) -> String {
+    let (what, to) = match change {
+        TagChange::Add(tag) => (format!("Added the tag {}", quoted(&tag.name)), "to"),
+        TagChange::Remove(name) => (format!("Removed the tag {}", quoted(name)), "from"),
+        TagChange::RemoveAll => ("Removed all tags".to_string(), "from"),
+    };
+    match n {
+        0 => "No tags changed".to_string(),
+        1 => what,
+        _ => format!("{what} {to} {}", items(n)),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tag_flashes() {
+        let add = TagChange::Add(nf_core::tags::Tag::new("Red", 6));
+        assert_eq!(tag_flash(&add, 1), "Added the tag “Red”");
+        assert_eq!(tag_flash(&add, 3), "Added the tag “Red” to 3 items");
+        assert_eq!(tag_flash(&add, 0), "No tags changed");
+        let remove = TagChange::Remove("Work".into());
+        assert_eq!(tag_flash(&remove, 2), "Removed the tag “Work” from 2 items");
+        assert_eq!(tag_flash(&TagChange::RemoveAll, 1), "Removed all tags");
+    }
 
     #[test]
     fn labels() {

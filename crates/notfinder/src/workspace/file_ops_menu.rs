@@ -16,6 +16,7 @@ use super::overlays::Placement;
 use super::Workspace;
 use crate::actions::file_ops::{self as fa, Command, FileCommand};
 use crate::pane::{Pane, TabLocation};
+use crate::tags::TagFacts;
 use crate::ui::menu::ContextMenu;
 use crate::ui::{MenuEntry, MenuItem};
 use nf_macos::open_with::AppChoice;
@@ -41,6 +42,8 @@ pub struct MenuFacts {
     pub other_pane: Option<PathBuf>,
     /// "Return opens items" is on (no ↩ hint on Rename).
     pub return_opens_items: bool,
+    /// The tags to choose from and those the targets have.
+    pub tags: TagFacts,
     /// Where the menu opens (for Share).
     pub anchor: (f32, f32),
 }
@@ -89,17 +92,6 @@ pub(super) fn item(
 ) -> MenuEntry {
     MenuEntry::Item(MenuItem::new(label, command(facts, cmd)))
 }
-
-/// Finder label colours in menu order: (name, label number, colour).
-const TAGS: [(&str, u8, u32); 7] = [
-    ("Red", 6, 0xFF3B30),
-    ("Orange", 7, 0xFF9500),
-    ("Yellow", 5, 0xFFCC00),
-    ("Green", 2, 0x34C759),
-    ("Blue", 4, 0x007AFF),
-    ("Purple", 3, 0xAF52DE),
-    ("Gray", 1, 0x8E8E93),
-];
 
 pub(super) fn folder_label(path: &std::path::Path) -> String {
     nf_core::entry::display_name(path)
@@ -290,11 +282,7 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
     out.push(MenuEntry::Separator);
 
     // Group 5: tags and actions.
-    let mut tags = vec![item("None", facts, Command::Tag(0))];
-    tags.extend(TAGS.iter().map(|(name, label, rgb)| {
-        MenuEntry::Item(MenuItem::new(*name, command(facts, Command::Tag(*label))).dot(*rgb))
-    }));
-    out.push(MenuEntry::submenu("Tags", tags));
+    out.push(super::file_ops_tags::menu(facts));
     out.extend(extras.actions);
     out.push(MenuEntry::Separator);
 
@@ -420,9 +408,12 @@ impl Workspace {
             open_with: Vec::new(),
             other_pane: self.other_pane_folder(cx),
             return_opens_items: crate::keymap::return_opens_items(cx),
+            tags: TagFacts::default(),
             anchor: (f32::from(position.x), f32::from(position.y)),
         };
         let lookup_target = (facts_base.targets.len() == 1).then(|| facts_base.targets[0].clone());
+        let tag_targets = facts_base.targets.clone();
+        let tags_in_use = crate::tags::in_use(cx);
         let gather = cx.background_executor().spawn(async move {
             let apps = lookup_target
                 .map(|path| {
@@ -431,14 +422,16 @@ impl Workspace {
                     })
                 })
                 .unwrap_or_default();
-            (apps, nf_macos::pasteboard::read_files().len())
+            let tags = crate::tags::gather(&tag_targets, &tags_in_use);
+            (apps, nf_macos::pasteboard::read_files().len(), tags)
         });
         cx.spawn_in(window, async move |this, cx| {
-            let (open_with, pasteboard_files) = gather.await;
+            let (open_with, pasteboard_files, tags) = gather.await;
             this.update_in(cx, |ws, window, cx| {
                 let facts = MenuFacts {
                     open_with,
                     pasteboard_files,
+                    tags,
                     ..facts_base
                 };
                 // The Trash has menus of its own (trash_menu.rs, F33).
@@ -520,6 +513,7 @@ pub(super) mod tests {
             open_with: Vec::new(),
             other_pane: None,
             return_opens_items: false,
+            tags: TagFacts::default(),
             anchor: (0., 0.),
         }
     }

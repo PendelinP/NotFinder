@@ -124,7 +124,7 @@ listing/                   the folder content of one tab (its mod.rs lists the
 palette/                   ⌘P / ⌘F command palette, file index service, frecency
 preview/                   preview types (text, markdown, table, image, PDF, media,
                              listings), the preview pane, Information, Quick Look
-dialogs/                   conflict (F10), confirm, batch rename, Get Info,
+dialogs/                   conflict (F10), confirm, batch rename, Get Info, New Tag,
                              Connect to Server (+ the first-run SSH choice)
 remote/                    servers (SFTP) and phones (MTP) in tabs: guard.rs and
   mod.rs  guard.rs  …        intercept.rs route every file command in a remote tab
@@ -137,6 +137,8 @@ network/                   computers on the network (F34): the Network model ove
 scripts/                   script actions from the Scripts folder (spec 26)
 image_tools/               Quick Actions and Services (spec 26), nf-cutout helper
 ops/                       job runner and progress panel, file clipboard, undo history
+tags.rs                    Finder tags (F38): the tags in use (Spotlight), the menu's
+                             facts, dot colours; the rules are in nf_core::tags
 search/                    saved searches (F14), the search area's menu entries
 disk_usage/                the Disk Usage tab (F28): the session's scans (store.rs),
   mod.rs  view.rs  …         the view, the treemap canvas (map.rs), header, list,
@@ -192,6 +194,7 @@ area's own file plus at most one registration line elsewhere.
 | A notice or error toast | `notices::show(cx, "…")`, `notices::show_sticky` (returns an id: progress via `notices::update_sticky`, take it down with `notices::clear`), `notices::show_error` (`show_owned_error` + `dismiss_error` for one you take down yourself). |
 | A status-bar flash ("Copied 3 items") | `status_bar::flash(cx, "…", status_bar::FLASH_DURATION)`. |
 | Menu contents | Build a `Vec<ui::MenuEntry>` (see `ui/menu_model.rs`) in your own module; the shared menu widget (`ui/menu.rs`, opened with `Workspace::show_menu`) renders it with one level of flyouts and keyboard navigation, shows each action's current shortcut (or the item's `hint`), and dispatches the chosen action to the element that had focus. |
+| Finder tags | Read with `nf_core::tags::load(path)?.tags(&names)`, change with `nf_core::ops::tagging::change_tags` (blocking, gives the undo record); `names` is `crate::tags::color_names()`, never "Red" by hand: Finder stores tags in its own language (spec 40 F38). |
 | Folder totals | `nf_core::dir_size::dir_size(path, DEFAULT_WALK_CAP, &cancel)` (blocking, capped). |
 | Everything below a folder, by size | `nf_core::disk_usage::Scan::start(path)` (its own threads; read `scan.tree()`); in the app, `disk_usage::store::scan_for(path, cx)` shares scans between tabs. |
 | Files with the same contents below a folder | `nf_core::duplicates::Search::start(path)` (its own threads; read `search.sets()`); in the app, `duplicates::store::search_for(path, cx)` shares searches between tabs. Report deleted paths with `duplicates::store::note_removed`. |

@@ -5,6 +5,7 @@
 use std::path::PathBuf;
 
 use gpui::{actions, Action};
+use nf_core::tags::TagChange;
 
 use crate::keymap::{Category, KeyAction};
 
@@ -83,8 +84,10 @@ pub enum Command {
     CopyToOtherPane,
     MoveToOtherPane,
     RevealInFinder,
-    /// Finder colour label 0–7 (0 = none).
-    Tag(u8),
+    /// Add or remove Finder tags.
+    Tag(TagChange),
+    /// Ask for a name and a colour, then add that tag.
+    NewTag,
     /// Items that are in the Trash already are deleted, after asking.
     MoveToTrash,
     /// Asks, then deletes permanently.
