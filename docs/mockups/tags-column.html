@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Tags column mockups</title>
+<!-- Issue #49: edit Finder tags right in the Tags column (spec 40 F38). Four variants, none chosen yet:
+     A (tag picker, recommended), B (text field in the cell), C (chips), D (today's menu at the cell). -->
+<link rel="stylesheet" href="app.css">
+<style>
+  /* The cell while something in it can be clicked or is open */
+  .tags-cell { position: relative; display: flex; align-items: center; align-self: stretch; }
+  .tags-cell .names { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .tags-cell.open { box-shadow: inset 0 0 0 1px var(--accent); border-radius: 4px; color: var(--text); }
+  .edit-button {
+    position: absolute; right: 4px; top: 3px; width: 20px; height: 18px;
+    display: flex; align-items: center; justify-content: center; border-radius: 4px;
+    background: var(--surface); box-shadow: 0 0 0 1px var(--strong-border), -8px 0 8px var(--hover); color: var(--muted);
+  }
+  .edit-button.hovered, .open .edit-button { background: #40404e; color: var(--text); }
+  .row.selected .edit-button { box-shadow: 0 0 0 1px var(--strong-border), -8px 0 8px var(--selected); }
+  .tooltip {
+    position: absolute; z-index: 40; padding: 3px 8px; border-radius: 5px; font-size: 12px; white-space: nowrap;
+    background: var(--surface); border: 1px solid var(--strong-border); box-shadow: 0 6px 16px #0008;
+  }
+  .tooltip span { margin-left: 8px; color: var(--muted); }
+
+  /* A: the tag picker */
+  .picker {
+    position: absolute; z-index: 30; width: 256px; overflow: hidden;
+    background: var(--surface); border: 1px solid var(--strong-border); border-radius: 8px; box-shadow: 0 12px 34px #0009;
+  }
+  .picker .field { margin: 8px 8px 5px; }
+  .field {
+    display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px;
+    background: var(--bg); border: 1px solid var(--accent); border-radius: 5px; white-space: nowrap;
+  }
+  .field .placeholder { color: var(--dim); }
+  .caret { flex: none; width: 1.5px; height: 14px; background: var(--text); }
+  .field .caret + .placeholder { margin-left: -5px; }
+  .field .typed + .caret { margin-left: -5px; }
+  .picker .tag {
+    height: 25px; margin: 0 5px; padding: 0 9px 0 6px; display: flex; align-items: center; border-radius: 5px;
+  }
+  .picker .tag .tag-label { display: flex; align-items: center; gap: 7px; font-weight: 400; }
+  .picker .tag .tag-label .mark { margin: 0; }
+  .picker .tag .share { margin-left: auto; font-size: 12px; color: var(--muted); }
+  .picker .tag.hovered { background: #7aa2f759; }
+  .picker .tag.hovered .share { color: var(--text); }
+  .picker .tag.mixed .mark { color: var(--muted); }
+  .picker hr { margin: 4px 10px; border: 0; border-top: 1px solid var(--strong-border); }
+  .picker .more { height: 13px; margin-bottom: -13px; position: relative; background: linear-gradient(#2f2f3a00, var(--surface)); }
+  .picker .new-tag { margin: 0 5px; padding: 0 0 7px; border-radius: 5px; background: #7aa2f733; }
+  .picker .new-tag .tag { margin: 0; }
+  .swatches { display: flex; gap: 3px; padding: 1px 0 0 25px; }
+  .swatches i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; padding: 2px; }
+  .swatches i::before { content: ""; box-sizing: border-box; display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
+  .swatches i.none::before { border: 1px solid var(--muted); }
+  .swatches i.picked { border-color: var(--accent); }
+  .picker .foot {
+    display: flex; gap: 10px; margin-top: 5px; padding: 0 11px; line-height: 26px;
+    border-top: 1px solid var(--strong-border); font-size: 11.5px; color: var(--muted); white-space: nowrap;
+  }
+  .picker .foot span:first-child { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+
+  /* B: the text field in the cell */
+  .token-field { position: absolute; z-index: 30; width: 340px; height: 26px; padding: 0 4px; gap: 4px; }
+  .token {
+    display: flex; align-items: center; gap: 5px; height: 18px; padding: 0 8px 0 6px; border-radius: 9px;
+    background: var(--surface); font-size: 12px; line-height: 18px; color: var(--text);
+  }
+  .token-field .token + .typed { margin-left: 3px; }
+  .token-field .typed + .caret { margin-left: -3px; }
+  .completions { width: 200px; padding: 5px 0; }
+
+  /* C: chips */
+  .chips { display: flex; gap: 4px; min-width: 0; overflow: hidden; }
+  .chip {
+    flex: none; display: flex; align-items: center; gap: 5px; height: 17px; padding: 0 7px; border-radius: 9px;
+    font-size: 11.5px; line-height: 17px; color: var(--text); background: color-mix(in srgb, var(--c) 34%, transparent);
+  }
+  .chip.count { background: var(--surface); color: var(--muted); }
+  .chip.hovered { background: color-mix(in srgb, var(--c) 60%, transparent); }
+  .chip .remove { margin: 0 -2px 0 0; font-size: 9px; }
+  .chip.add { padding: 0 6px; background: var(--surface); color: var(--muted); box-shadow: inset 0 0 0 1px var(--strong-border); }
+</style>
+<body>
+<script src="build/glyphs.js"></script>
+<script src="app.js"></script>
+<script>
+  // The tags: the user's own, then Finder's color tags.
+  const tag = (name, color) => ({ name, color });
+  const active = tag("Active", "blue"), approved = tag("Approved", "green"), inspiration = tag("Inspiration", "purple");
+  const later = tag("Later"), review = tag("To review", "orange"), unpaid = tag("Unpaid", "yellow"), urgent = tag("Urgent", "red");
+  const OWN = [active, approved, inspiration, later, review, unpaid, urgent];
+  const COLORS = Object.keys(TAG_COLORS).map((c) => tag(c[0].toUpperCase() + c.slice(1), c));
+
+  // The folder.
+  const clients = [
+    file("Alder & Co", "folder", "Dec 18, 2026 4:20 PM", "48.2 MB", [active]),
+    file("Birch Studio", "folder", "Dec 22, 2026 9:41 AM", "212.0 MB", [active, urgent]),
+    file("Photos", "folder", "Dec 12, 2026 7:30 PM", "880.8 MB", [inspiration]),
+    file("Brand Guidelines.pdf", "pdf", "Nov 30, 2026 11:05 AM", "6.4 MB", [approved]),
+    file("Floor Plan v3.pdf", "pdf", "Dec 21, 2026 5:32 PM", "2.9 MB", [review]),
+    file("Invoice 0423.pdf", "pdf", "Nov 27, 2026 3:15 PM", "101.7 KB", [unpaid, urgent]),
+    file("Invoice 0424.pdf", "pdf", "Dec 1, 2026 8:44 AM", "122.9 KB"),
+    file("Invoice 0425.pdf", "pdf", "Dec 19, 2026 10:12 AM", "98.3 KB", [unpaid]),
+    file("Kickoff Notes.md", "md", "Nov 26, 2026 2:03 PM", "4.1 KB"),
+    file("Moodboard.png", "png", "Nov 28, 2026 12:10 PM", "8.8 MB", [inspiration]),
+    file("Offer Birch.pdf", "pdf", "Dec 22, 2026 9:15 AM", "1.2 MB", [active, review, urgent]),
+    file("Press Kit.zip", "zip", "Dec 3, 2026 10:12 AM", "43.0 MB", [approved]),
+    file("Showreel.mov", "mov", "Dec 17, 2026 7:31 PM", "251.7 MB", [review]),
+    file("Travel Costs.csv", "csv", "Dec 15, 2026 7:58 AM", "2.3 KB", [unpaid]),
+  ];
+  const downloads = [
+    file("Fonts", "folder", "Dec 3, 2026 10:12 AM", "43.0 MB"),
+    file("hallway.jpg", "jpg", "Dec 20, 2026 6:22 PM", "3.9 MB", [review]),
+    file("Quote 118.pdf", "pdf", "Dec 21, 2026 9:20 AM", "412.6 KB", [active, unpaid]),
+    file("setup-notes.txt", "txt", "Dec 1, 2026 12:00 PM", "1.3 KB"),
+  ];
+  /** The folder with other tags on some files: { name: tags }. */
+  const tagged = (changes) => clients.map((f) => ({ ...f, tags: changes[f.name] || f.tags }));
+
+  // Where things are: the Tags column and the rows (app.css).
+  const TAGS_X = 578;
+  const rowY = (name) => 126 + 24 * (1 + clients.findIndex((f) => f.name === name));
+
+  // The Tags cell.
+  const names = (f) => f.tags.map((t) => t.name).join(", ") || "--";
+  const editButton = (hovered) => `<span class="${classes("edit-button", hovered && "hovered")}">${glyph("chevron-down", 12)}</span>`;
+  const editCell = (name, { open, hovered } = {}) => (f) => f.name === name &&
+    `<div class="${classes("tags-cell", open && "open")}"><span class="names">${names(f)}</span>${editButton(hovered)}</div>`;
+
+  // A: the picker. Rows: "-" or { tag, mark, share, hovered }.
+  const on = (tag, rest) => ({ tag, mark: "✓", ...rest });
+  const off = (tag, rest) => ({ tag, ...rest });
+  const mixed = (tag, share, rest) => ({ tag, mark: "–", share, ...rest });
+  const pickerRow = (r) => (r === "-" ? "<hr>" : `
+    <div class="${classes("tag", r.hovered && "hovered", r.share && "mixed")}">
+      ${tagLabel(r.tag, r.mark)}${r.share ? `<span class="share">${r.share}</span>` : ""}
+    </div>`);
+  const field = (typed) => `
+    <div class="field">
+      ${typed ? `<span class="typed">${typed}</span><span class="caret"></span>` : '<span class="caret"></span><span class="placeholder">Find or create a tag</span>'}
+    </div>`;
+  const newTag = (name, color) => `
+    <div class="new-tag">
+      <div class="tag">${tagLabel(tag(`New Tag “${name}”`, color))}</div>
+      <div class="swatches">
+        ${each([undefined, ...COLORS.map((c) => c.color)], (c) =>
+          `<i class="${classes(!c && "none", c === color && "picked")}" style="--c:${c ? TAG_COLORS[c] : "none"}"></i>`)}
+      </div>
+    </div>`;
+  const picker = (name, { x = TAGS_X, typed, rows = [], create = "", target = name, more }) => `
+    <div class="picker" style="left:${x}px;top:${rowY(name) + 27}px">
+      ${field(typed)}${each(rows, pickerRow)}${create}${more ? '<div class="more"></div>' : ""}
+      <div class="foot"><span>${target}</span><span>↩ ${typed ? "Add" : "Done"}</span><span>Esc Cancel</span></div>
+    </div>`;
+  const rest = (...used) => OWN.filter((t) => !used.includes(t));
+
+  // The window around it.
+  const side = sidebar({ bookmarks: ["Clients", "Projects"], current: "Clients" });
+  const home = ["Macintosh HD", "Users", "anna", "Documents"];
+  const inClients = ({ files = clients, over, status = "14 items", ...options }) => appWindow({
+    title: "/Users/anna/Documents/Clients",
+    side,
+    panes: pane({ tabs: ["Clients", "Downloads"], path: [...home, "Clients"], files, tagsColumn: true, ...options }),
+    status,
+    over,
+  });
+
+  // D: today's Tags menu.
+  const tagsMenu = (x, y, ticked, hovered) => contextMenu(x, y, [
+    ...COLORS.map((t) => [tagLabel(t)]), "-",
+    ...OWN.map((t) => [tagLabel(t, ticked.includes(t) ? "✓" : ""), "", t === hovered && "hovered"]), "-",
+    [tagLabel({ name: "New Tag…" }).replace(tagDot(), "")], [tagLabel({ name: "Remove All Tags" }).replace(tagDot(), ""), "", ticked.length === 0 && "disabled"],
+  ]);
+
+  // C: chips. `hot`: the file under the pointer.
+  const chip = (t, state) =>
+    `<span class="${classes("chip", state)}" style="--c:${TAG_COLORS[t.color] || "#8a8a92"}">${t.name}${state ? '<span class="remove">✕</span>' : ""}</span>`;
+  const chipsCell = (hot, removing) => (f) => f.tags.length > 0 && `
+    <div class="tags-cell"><div class="chips">
+      ${f.tags.length > 2 && f.name !== hot
+        ? each(f.tags.slice(0, 2), (t) => chip(t)) + `<span class="chip count">+${f.tags.length - 2}</span>`
+        : each(f.name === hot ? f.tags.slice(-2) : f.tags, (t) => chip(t, f.name === hot && t === removing && "hovered"))}
+      ${f.name === hot ? '<span class="chip add">+</span>' : ""}
+    </div></div>`;
+
+  show({
+    "A1-button": () => inClients({
+      hovered: "Invoice 0424.pdf",
+      tagsColumn: editCell("Invoice 0424.pdf", { hovered: true }),
+      over: `<div class="tooltip" style="left:${TAGS_X + 142}px;top:${rowY("Invoice 0424.pdf") + 44}px">Edit tags<span>⌃T</span></div>`
+        + pointer(TAGS_X + 189, rowY("Invoice 0424.pdf") + 16),
+    }),
+    "A2-add": () => inClients({
+      files: tagged({ "Invoice 0424.pdf": [unpaid] }),
+      hovered: "Invoice 0424.pdf",
+      tagsColumn: editCell("Invoice 0424.pdf", { open: true }),
+      over: picker("Invoice 0424.pdf", {
+        rows: [...OWN.map((t) => (t === unpaid ? on(t, { hovered: true }) : off(t))), "-", ...COLORS.slice(0, 2).map((t) => off(t))], more: true,
+      }) + pointer(TAGS_X + 104, rowY("Invoice 0424.pdf") + 206),
+    }),
+    "A3-remove": () => inClients({
+      files: tagged({ "Birch Studio": [active] }),
+      hovered: "Birch Studio",
+      tagsColumn: editCell("Birch Studio", { open: true }),
+      over: picker("Birch Studio", {
+        rows: [on(active), off(urgent, { hovered: true }), "-", ...rest(active, urgent).map((t) => off(t)), "-", ...COLORS.slice(0, 4).map((t) => off(t))], more: true,
+      }) + pointer(TAGS_X + 104, rowY("Birch Studio") + 106),
+    }),
+    "A4-new-tag": () => inClients({
+      files: tagged({ "Kickoff Notes.md": [] }),
+      hovered: "Kickoff Notes.md",
+      tagsColumn: editCell("Kickoff Notes.md", { open: true }),
+      over: picker("Kickoff Notes.md", { typed: "Workshop", create: newTag("Workshop", "purple") })
+        + pointer(TAGS_X + 192, rowY("Kickoff Notes.md") + 105),
+    }),
+    "A5-several-files": () => inClients({
+      files: tagged({
+        "Invoice 0423.pdf": [unpaid, urgent, review], "Invoice 0424.pdf": [unpaid, review], "Invoice 0425.pdf": [unpaid, review],
+      }),
+      selected: ["Invoice 0423.pdf", "Invoice 0424.pdf", "Invoice 0425.pdf"],
+      status: "3 files selected (322.9 KB) of 14",
+      tagsColumn: editCell("Invoice 0425.pdf", { open: true }),
+      over: picker("Invoice 0425.pdf", {
+        target: "3 items",
+        rows: [on(unpaid), mixed(urgent, "1 of 3"), "-", ...rest(unpaid, urgent).map((t) => (t === review ? on(t, { hovered: true }) : off(t))), "-", ...COLORS.slice(0, 2).map((t) => off(t))], more: true,
+      }) + pointer(TAGS_X + 104, rowY("Invoice 0425.pdf") + 228),
+    }),
+    "A6-keyboard": () => inClients({
+      selected: ["Moodboard.png"],
+      status: "1 file selected (8.8 MB) of 14",
+      tagsColumn: editCell("Moodboard.png", { open: true }),
+      over: picker("Moodboard.png", {
+        typed: "ap", rows: [off(approved, { hovered: true }), "-", off({ name: "New Tag “ap”" })],
+      }),
+    }),
+    "A7-narrow-column": () => appWindow({
+      title: "/Users/anna/Documents/Clients",
+      side,
+      panes: split(
+        pane({
+          narrow: true, active: true, tabs: ["Clients"], path: ["Documents", "Clients"], files: clients,
+          hovered: "Offer Birch.pdf", tagsColumn: editCell("Offer Birch.pdf", { open: true }),
+        }),
+        pane({ narrow: true, tabs: ["Downloads"], path: ["anna", "Downloads"], files: downloads, tagsColumn: true }),
+      ),
+      status: "14 items",
+      over: picker("Offer Birch.pdf", {
+        x: 417,
+        rows: [on(active), on(review), on(urgent), "-", ...rest(active, review, urgent).map((t) => off(t)), "-", off(COLORS[0])], more: true,
+      }),
+    }),
+    "B-text-field": () => inClients({
+      hovered: "Offer Birch.pdf",
+      over: `
+        <div class="field token-field" style="left:${TAGS_X}px;top:${rowY("Offer Birch.pdf") - 1}px">
+          ${each([active, review, urgent], (t) => `<span class="token">${tagDot(t.color)}${t.name}</span>`)}<span class="typed">ap</span><span class="caret"></span>
+        </div>
+        <div class="picker completions" style="left:${TAGS_X + 222}px;top:${rowY("Offer Birch.pdf") + 29}px">
+          ${pickerRow(off(approved, { hovered: true }))}${pickerRow(off({ name: "New Tag “ap”…" }))}
+        </div>`,
+    }),
+    "C-chips": () => inClients({
+      hovered: "Birch Studio",
+      tagsColumn: chipsCell("Birch Studio", urgent),
+      over: pointer(TAGS_X + 108, rowY("Birch Studio") + 14),
+    }),
+    "D-menu": () => inClients({
+      hovered: "Invoice 0424.pdf",
+      tagsColumn: editCell("Invoice 0424.pdf", { open: true }),
+      over: tagsMenu(TAGS_X, 278, [], unpaid) + pointer(TAGS_X + 104, 278 + 330),
+    }),
+  });
+</script>
+</body>
+</html>
