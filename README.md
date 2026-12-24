@@ -128,7 +128,8 @@ installer and the bloated `node_modules` stand out at a glance.
 * Tabs and **split panes**: drag a tab to an edge to split, and drag between
   panes.
 * List, icon, column, and gallery views, with sorting, grouping by kind, and
-  folder sizes.
+  folder sizes. In column view, drag a column's edge to set its width, or let
+  every column fit its longest name.
 * **Metadata columns** (right-click the column header): Date Taken,
   Dimensions, Duration and Pages, sortable and filterable
   (`duration:>10m`, `width:>=1920`, `taken:>2024-01-01`). Drag a header

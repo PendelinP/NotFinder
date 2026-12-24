@@ -86,7 +86,9 @@ sentences are German ones.
   Mac › Speicher › Verwalten; Spotlight › „Datenschutz der Suchfunktion …“;
   Datenschutz & Sicherheit › „Lokales Netzwerk“; Digitale Bilder (Image
   Capture); Musik: Ablage › Mediathek › „Doppelte Objekte einblenden“,
-  „Exakte Duplikate einblenden“; Papierkorb, Schreibtisch, Benutzerordner,
+  „Exakte Duplikate einblenden“; „Spaltengröße an Dateinamen anpassen“;
+  „Bevorzugte Tags“, „Ordner anhand von Tags einfärben“; Pfadleiste,
+  Statusleiste; Papierkorb, Schreibtisch, Benutzerordner,
   Seitenleiste, Listendarstellung, Spaltendarstellung, Diesen Mac,
   Systemdateien. Keys: Befehlstaste (⌘), Wahltaste (⌥), Umschalttaste (⇧),
   Rückschritttaste (⌫).

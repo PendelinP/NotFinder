@@ -173,6 +173,7 @@
             <li><kbd>⇧↩</kbd> öffnet <b>alle Treffer in einem eigenen Tab</b> mit sortierbaren Spalten</li>
             <li><kbd>⌘K</kbd> zeigt Aktionen für den markierten Treffer</li>
             <li>Jede Suche in der Seitenleiste sichern und mit einem Klick wieder aufrufen</li>
+            <li><b>Find Files</b> (<kbd>⌥⌘F</kbd>) durchsucht einen Ordner ohne Spotlight: nach Namensmuster, Text, Datum, Größe und sogar nach Bildmaßen</li>
           </ul>
         </div>
         <picture class="shot shot-strip">
@@ -223,6 +224,7 @@
           <li>Die <b>größten Dateien</b> darin, mit Ort und wann du sie zuletzt geöffnet hast</li>
           <li><kbd>⌘⌫</kbd> legt eine in den Papierkorb, und die Karte schrumpft sofort; <kbd>⌘Z</kbd> holt sie zurück</li>
           <li>Rechtsklick auf einen Ordner oder ein Laufwerk: <b>Show Disk Usage</b></li>
+          <li><b>Find Duplicates</b> listet identische Dateien auf und wählt für dich alle Kopien bis auf eine aus</li>
         </ul>
       </div>
     </section>
@@ -277,6 +279,26 @@
           </div>
         </div>
 
+        <div class="yours">
+          <div class="leads">
+            <article class="lead-item">
+              <h3>Deine Finder-Tags kommen mit</h3>
+              <p>Es sind dieselben Tags wie im Finder, mit ihren Farben neben jedem Namen. Gib einer Datei mehrere, leg eigene an, sortier danach und nimm alles mit <kbd>⌘Z</kbd> zurück.</p>
+            </article>
+            <article class="lead-item">
+              <h3>Alles da, wo du es willst</h3>
+              <p>Zieh Spalten, Favoriten und ganze Abschnitte der Seitenleiste in deine Reihenfolge. Blende Spalten für Tags, Aufnahmedatum, Bildmaße, Dauer oder Seitenzahl ein, und lass die Spaltendarstellung so breit werden wie der längste Name.</p>
+            </article>
+          </div>
+          <picture class="shot shot-tags">
+            <source srcset="/img/screenshot-tags-dark.webp" type="image/webp" media="(prefers-color-scheme: dark)">
+            <source srcset="/img/screenshot-tags-light.webp" type="image/webp">
+            <img src="/img/screenshot-tags-light.png" width="1440" height="700" loading="lazy"
+                 alt="NotFinder zeigt einen Ordner mit Kundendateien: farbige Tag-Punkte neben den Namen, die Spalte Tags gleich nach Name, jede zweite Zeile schattiert, und in der Seitenleiste steht Bookmarks über Favorites">
+          </picture>
+          <p class="shot-note">Bookmarks zuerst, Tags neben Name, jede zweite Zeile schattiert. Die Reihenfolge ziehst du dir zurecht, die Schattierung ist ein Schalter in den Einstellungen.</p>
+        </div>
+
         <div class="groups">
           <article class="group">
             <h3>Von Grund auf schnell</h3>
@@ -300,7 +322,7 @@
             <p>Vorschau und Inspector für Bilder, PDFs, Code, Markdown, CSV, Archive, Audio und Video, dazu Get Info und Quick Look.</p>
           </article>
         </div>
-        <p class="more">Außerdem eingebaut: Listen-, Symbol-, Spalten- und Galeriedarstellung, Skript-Aktionen, Quick Actions, gespeicherte Suchen und Wischen mit zwei Fingern. <a href="https://github.com/PendelinP/NotFinder#-features">Alle Funktionen im README (Englisch)</a></p>
+        <p class="more">Außerdem eingebaut: Listen-, Symbol-, Spalten- und Galeriedarstellung, der Papierkorb in der Seitenleiste, die vertrauten Töne aus dem Finder, Skript-Aktionen, Quick Actions, gespeicherte Suchen und Wischen mit zwei Fingern. <a href="https://github.com/PendelinP/NotFinder#-features">Alle Funktionen im README (Englisch)</a></p>
       </div>
     </section>
 
@@ -308,7 +330,7 @@
       <div class="wrap themes-stage">
         <div class="section-head section-head-center">
           <h2 id="themes-title">30 Themes. Probier sie gleich hier aus.</h2>
-          <p class="sub">Catppuccin, Dracula, Nord, Gruvbox, Solarized, Tokyo Night, Finder Light und Dark und viele mehr, jedes Farbe für Farbe anpassbar. NotFinder kann dem Erscheinungsbild von macOS folgen, mit einem Theme für hell und einem für dunkel.</p>
+          <p class="sub">Catppuccin, Dracula, Nord, Gruvbox, Solarized, Tokyo Night, Finder Light und Dark und viele mehr, jedes Farbe für Farbe anpassbar. NotFinder kann dem Erscheinungsbild von macOS folgen, mit einem Theme für hell und einem für dunkel, und jede zweite Zeile schattieren, in den Farben des Themes oder in deinen eigenen.</p>
         </div>
         <div class="mock" data-mock aria-label="Vorschau von NotFinder im gewählten Theme" role="img">
           <div class="mock-title"><i></i><i></i><i></i><span>/Users/you/Documents</span></div>
@@ -385,6 +407,7 @@
         </div>
         <dl class="promises">
           <div><dt>Jede Idee bekommt eine Antwort</dt><dd>Neue Ideen werden regelmäßig gesichtet und als accepted, needs-discussion oder not-planned markiert, mit Begründung. Nichts verschwindet einfach.</dd></div>
+          <div><dt>Manche sind noch am selben Tag drin</dt><dd>Fünf Wünsche aus dem Dezember 2026, jeder am Tag des Vorschlags veröffentlicht: <a href="https://github.com/PendelinP/NotFinder/issues/20">Spaltenbreiten</a>, <a href="https://github.com/PendelinP/NotFinder/issues/23">Spaltenreihenfolge</a>, <a href="https://github.com/PendelinP/NotFinder/issues/25">eigene Reihenfolge der Favoriten</a>, <a href="https://github.com/PendelinP/NotFinder/issues/33">abwechselnde Zeilenfarben</a> und <a href="https://github.com/PendelinP/NotFinder/issues/37">die Töne aus dem Finder</a>.</dd></div>
           <div><dt>Pull Requests sind willkommen</dt><dd>Kleine, fokussierte PRs werden schnell durchgesehen, und wenn deiner fast fertig ist, pushen die Maintainer die letzten Korrekturen auch selbst.</dd></div>
           <div><dt>👍 entscheidet, was als Nächstes kommt</dt><dd>Auf die Roadmap kommt, was die Community nach oben wählt. Reagiere auf die Ideen, die du dir am meisten wünschst.</dd></div>
         </dl>

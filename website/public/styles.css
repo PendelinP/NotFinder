@@ -297,6 +297,10 @@ h3 { font-size: 19px; line-height: 1.3; letter-spacing: -0.018em; font-weight: 6
 .lead-item { border-top: 1px solid var(--line); padding-top: 26px; }
 .lead-item h3 { font-size: 26px; letter-spacing: -0.025em; }
 .lead-item p { margin-top: 10px; font-size: 17px; color: var(--muted); max-width: 46ch; }
+.yours { margin-top: 80px; }
+.yours .leads { margin-bottom: 48px; }
+.shot-tags { border-radius: 0.8% / 1.65%; }
+.shot-note { margin-top: 20px; font-size: 14px; color: var(--muted); }
 .groups { display: grid; grid-template-columns: repeat(2, 1fr); gap: 56px 64px; margin-top: 80px; }
 .group { border-top: 1px solid var(--line); padding-top: 26px; }
 .group > p { margin-top: 6px; color: var(--muted); font-size: 16px; }
@@ -515,6 +519,7 @@ h3 { font-size: 19px; line-height: 1.3; letter-spacing: -0.018em; font-weight: 6
   .swap td { order: 1; padding: 20px 0 0; }
   .swap tbody th { order: 2; width: auto; padding: 8px 0 20px; font-size: 14.5px; }
   .swap tbody th::before { content: "Instead of: "; }
+  :lang(de) .swap tbody th::before { content: "Statt: "; }
   h1 { text-wrap: pretty; }
   h1 br { display: none; }
   .meta { gap: 2px 14px; }
@@ -535,6 +540,14 @@ h3 { font-size: 19px; line-height: 1.3; letter-spacing: -0.018em; font-weight: 6
     mask-composite: intersect;
   }
   .shot-term img { width: 281%; max-width: none; flex: none; }
+  /* Zoom in on the names and their tag dots (475 × 335 of 1440 × 700). */
+  .shot-tags {
+    aspect-ratio: 475 / 335; border-radius: 0; box-shadow: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent);
+    mask-image: linear-gradient(to bottom, #000 78%, transparent);
+  }
+  .shot-tags img { width: 303%; max-width: none; margin: -20.4% 0 0 -47.4%; }
+  .yours { margin-top: 64px; }
   .groups { grid-template-columns: 1fr; gap: 48px; margin-top: 64px; }
   .swatches { grid-template-columns: repeat(10, 1fr); max-width: none; }
   .ticks-cols { grid-template-columns: 1fr; }
