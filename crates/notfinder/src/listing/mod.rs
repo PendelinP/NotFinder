@@ -72,6 +72,7 @@ use gpui::{
 use nf_core::{Arrangement, Entry, ListError, SortSpec};
 
 use crate::pane::TabLocation;
+pub use marquee::autoscroll_step;
 pub use results::refuse_in_results;
 use selection::Selection;
 pub use view_mode::ViewMode;

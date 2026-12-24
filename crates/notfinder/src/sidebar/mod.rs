@@ -6,7 +6,8 @@
 //! To add a section: create `sidebar/<name>.rs` with a type implementing
 //! [`SidebarSection`] (copy `favorites.rs`; draw rows with `render_item`,
 //! or with `tree::rows` to get F01 trees and right-click menus), declare
-//! the module below and add one `self.add(...)` line in [`Sidebar::new`].
+//! the module below, add one `self.add(...)` line in [`Sidebar::new`] and
+//! its id to `sections::SECTIONS`.
 //! Sections emit [`SidebarEvent`]s; the workspace acts on them.
 //!
 //! Other files: `item.rs` (a row), `header.rs` (headers, rail dividers),
@@ -17,7 +18,8 @@
 //! servers), `width.rs` (F02 width rules), `group_dialog.rs`, `network.rs`
 //! (F34, computers on the local network), `reorder.rs`
 //! (dragging Favorites, F37, and Bookmarks into another order),
-//! `favorite_order.rs` (F37, the saved order).
+//! `sections.rs` (dragging whole sections, F40), `order.rs` (the saved
+//! orders of F37 and F40).
 
 pub mod actions;
 mod bookmarks;
@@ -25,7 +27,6 @@ mod cloud;
 mod devices;
 pub mod eject;
 pub mod extra;
-mod favorite_order;
 mod favorites;
 mod group_dialog;
 mod groups;
@@ -33,10 +34,12 @@ mod header;
 mod item;
 pub mod menus;
 mod network;
+mod order;
 mod places;
 mod recents;
 mod reorder;
 mod saved_searches;
+mod sections;
 mod servers;
 pub mod store;
 mod this_mac;
@@ -51,7 +54,7 @@ use std::time::{Duration, Instant};
 use gpui::{
     deferred, div, point, prelude::*, px, AnyView, App, ClickEvent, Context, CursorStyle,
     DragMoveEvent, Entity, EventEmitter, IntoElement, MouseButton, Pixels, Point, Render,
-    ScrollHandle, SharedString, Subscription, Task, Window,
+    ScrollHandle, SharedString, Subscription, Task, WeakEntity, Window,
 };
 
 pub use devices::boot_volume_name;
@@ -63,11 +66,13 @@ pub use header::{empty_hint, HeaderAccessory};
 #[allow(unused_imports)] // the simple row for new sections (saved searches)
 pub use item::render_item;
 pub use item::SidebarItem;
+pub use sections::section_order;
 
 use crate::pane::TabLocation;
 use crate::theme::ActiveTheme;
 use header::{rail_divider, render_header, Header};
 use places::Places;
+use reorder::{movable, Reorder};
 use tree::{Tree, THIS_MAC};
 
 /// Default expanded width and the rail width (spec 13 "Sidebar frame";
@@ -161,6 +166,9 @@ pub struct SectionContext {
     pub show_hidden: bool,
     /// Subfolder cache and expansion state shared by the trees.
     pub tree: Option<Entity<Tree>>,
+    /// The sidebar, which moves a section dragged by its header (F40), for
+    /// sections that draw their own headers.
+    pub sidebar: Option<WeakEntity<Sidebar>>,
 }
 
 pub trait SidebarSection: Render + EventEmitter<SidebarEvent> {
@@ -242,6 +250,10 @@ pub struct Sidebar {
     places: Entity<Places>,
     tree: Entity<Tree>,
     scroll: ScrollHandle,
+    /// The section being dragged to another place (F40).
+    reorder: Reorder<&'static str>,
+    /// Scrolls while a section is dragged near an edge.
+    drag_scroll: Option<Task<()>>,
     /// Width while dragging, until it is saved to the prefs.
     live_width: Option<f32>,
     save_width: Option<Task<()>>,
@@ -267,11 +279,14 @@ impl Sidebar {
             sections: Vec::new(),
             context: SectionContext {
                 tree: Some(tree.clone()),
+                sidebar: Some(cx.weak_entity()),
                 ..SectionContext::default()
             },
             places: places.clone(),
             tree,
             scroll: ScrollHandle::new(),
+            reorder: Reorder::default(),
+            drag_scroll: None,
             live_width: None,
             save_width: None,
             resizing: false,
@@ -280,7 +295,7 @@ impl Sidebar {
             _subscriptions: vec![observe_prefs],
         };
         sidebar.apply_prefs(cx);
-        // The combined order of spec 40 ("Combined sidebar order").
+        // The default order (`sections::SECTIONS`), then the Waterfall tree.
         sidebar.add(cx.new(favorites::Favorites::new), cx);
         sidebar.add(cx.new(|cx| devices::Devices::new(places.clone(), cx)), cx);
         sidebar.add(cx.new(bookmarks::Bookmarks::new), cx);
@@ -292,6 +307,14 @@ impl Sidebar {
         sidebar.add(cx.new(this_mac::ThisMac::new), cx);
         sidebar.add(cx.new(|cx| servers::Servers::new(places.clone(), cx)), cx);
         sidebar.add(cx.new(network::NetworkSection::new), cx);
+        debug_assert!(
+            sidebar
+                .sections
+                .iter()
+                .map(|s| s.id(cx))
+                .eq(sections::SECTIONS),
+            "every section needs its place in SECTIONS"
+        );
         sidebar.add(cx.new(waterfall::Waterfall::new), cx);
         sidebar
     }
@@ -473,42 +496,71 @@ impl Sidebar {
         cx.notify();
     }
 
-    fn render_sections(&self, cx: &mut Context<Self>) -> gpui::Div {
-        let rail = self.context.rail;
-        let mut column = div().flex().flex_col().w_full().pb(px(12.));
-        let mut first = true;
-        for section in &self.sections {
-            if !section.is_visible(cx) {
-                continue;
+    /// The sections shown, top to bottom, in the user's order (F40).
+    fn render_sections(&mut self, cx: &mut Context<Self>) -> gpui::Div {
+        let mut blocks = Vec::new();
+        for id in section_order(&crate::prefs::prefs(cx).sidebar) {
+            let section = self.sections.iter().find(|s| s.id(cx) == id);
+            if let Some(section) = section.filter(|s| s.is_visible(cx)) {
+                let block = self.render_section(section.as_ref(), blocks.is_empty(), true, cx);
+                blocks.push((id, block));
             }
-            let id = section.id(cx);
-            if rail {
-                if !first {
-                    column = column.child(rail_divider(cx));
-                }
-                column = column.child(section.view());
-            } else if section.draws_own_headers(cx) {
-                column = column.child(section.view());
-            } else {
-                let accessory = section
-                    .header_accessory(cx)
-                    .map(|a| (a, section.accessory_handler()));
-                column = column.child(render_header(
-                    Header {
-                        key: id.into(),
-                        title: section.title(cx),
-                        accessory,
-                        menu: None,
-                    },
-                    cx,
-                ));
-                if !crate::prefs::prefs(cx).sidebar.is_collapsed(id) {
-                    column = column.child(section.view());
-                }
-            }
-            first = false;
         }
-        column
+        // The rest, which is the Waterfall tree, stays at the bottom.
+        let fixed: Vec<_> = self
+            .sections
+            .iter()
+            .filter(|s| !sections::SECTIONS.contains(&s.id(cx)) && s.is_visible(cx))
+            .map(|s| self.render_section(s.as_ref(), blocks.is_empty(), false, cx))
+            .collect();
+        div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .pb(px(12.))
+            .child(reorder::rows(self, blocks, cx))
+            .children(fixed)
+    }
+
+    /// One section with its header, or in the rail with the divider above
+    /// it (unless it is the `first`).
+    fn render_section(
+        &self,
+        section: &dyn AnySection,
+        first: bool,
+        can_move: bool,
+        cx: &Context<Self>,
+    ) -> gpui::Div {
+        let block = div().flex().flex_col();
+        if self.context.rail {
+            return block
+                .when(!first, |d| d.child(rail_divider(cx)))
+                .child(section.view());
+        }
+        if section.draws_own_headers(cx) {
+            return block.child(section.view());
+        }
+        let (id, title) = (section.id(cx), section.title(cx));
+        let accessory = section
+            .header_accessory(cx)
+            .map(|a| (a, section.accessory_handler()));
+        let header = render_header(
+            Header {
+                key: id.into(),
+                title: title.clone(),
+                accessory,
+                menu: None,
+            },
+            cx,
+        );
+        let folded = crate::prefs::prefs(cx).sidebar.is_collapsed(id);
+        block
+            .child(if can_move {
+                movable(id, title, cx)(header)
+            } else {
+                header
+            })
+            .when(!folded, |d| d.child(section.view()))
     }
 }
 
@@ -522,6 +574,7 @@ impl Render for Sidebar {
         if self.reveal_frames > 0 {
             cx.on_next_frame(window, |this, _, cx| this.finish_reveal(cx));
         }
+        self.follow_drag(cx);
         let chevron = div()
             .id("sidebar-toggle")
             .flex_none()

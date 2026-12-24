@@ -1,30 +1,26 @@
-//! The order of Favorites (spec 40 F37), remembered as
-//! `sidebar.favorite_order`. Dragging the rows: `reorder.rs`. Pure.
+//! An order the user made by dragging, remembered as a list of ids: of
+//! Favorites (spec 40 F37, `sidebar.favorite_order`) and of the sidebar's
+//! sections (F40, `sidebar.section_order`). The dragging: `reorder.rs`. Pure.
 
-use super::favorites::{DEFAULT_FAVORITES, DISK_USAGE_ID, RECENTS_ID, TRASH_ID};
-
-/// Every Favorite's id, top to bottom: the `saved` order, then those it
+/// The ids of `default`, top to bottom: the `saved` order, then those it
 /// doesn't name, in the default order.
-pub fn ordered(saved: &[String]) -> Vec<&'static str> {
-    let folders = DEFAULT_FAVORITES.iter().map(|(id, _)| *id);
-    let mut ids: Vec<&'static str> = [DISK_USAGE_ID, RECENTS_ID, TRASH_ID]
-        .into_iter()
-        .chain(folders)
-        .collect();
+pub fn ordered(default: &[&'static str], saved: &[String]) -> Vec<&'static str> {
+    let mut ids = default.to_vec();
     ids.sort_by_key(|id| saved.iter().position(|s| s == id).unwrap_or(saved.len()));
     ids
 }
 
-/// The order to save after `id` was dropped on edge `edge` of the `shown`
-/// Favorites. It names every one, so a removed Favorite comes back where it
-/// was. Empty when that is the default order again.
+/// The order to save after `id` was dropped on edge `edge` of the ones
+/// `shown`. It names every one, so a hidden one comes back where it was.
+/// Empty when that is the default order again.
 pub fn moved(
+    default: &[&'static str],
     saved: &[String],
     shown: &[&'static str],
     id: &'static str,
     edge: usize,
 ) -> Vec<String> {
-    let mut ids = ordered(saved);
+    let mut ids = ordered(default, saved);
     ids.retain(|i| *i != id);
     // Right below the one above the edge, or first of all.
     let at = edge
@@ -33,7 +29,7 @@ pub fn moved(
         .and_then(|above| ids.iter().position(|i| i == above))
         .map_or(0, |above| above + 1);
     ids.insert(at, id);
-    if ids == ordered(&[]) {
+    if ids == default {
         return Vec::new();
     }
     ids.into_iter().map(String::from).collect()
@@ -63,19 +59,19 @@ mod tests {
 
     #[test]
     fn no_saved_order_is_the_default() {
-        assert_eq!(ordered(&[]), DEFAULT);
+        assert_eq!(ordered(&DEFAULT, &[]), DEFAULT);
     }
 
     #[test]
     fn unknown_missing_and_repeated_ids_do_no_harm() {
-        let order = ordered(&strings(&["bogus", "music", "home", "music"]));
+        let order = ordered(&DEFAULT, &strings(&["bogus", "music", "home", "music"]));
         assert_eq!(order[..4], ["music", "home", "disk-usage", "recents"]);
         assert_eq!(order.len(), DEFAULT.len());
     }
 
     #[test]
     fn a_favorite_moves_to_the_edge_it_is_dropped_on() {
-        let after = |id, edge| ordered(&moved(&[], &DEFAULT, id, edge));
+        let after = |id, edge| ordered(&DEFAULT, &moved(&DEFAULT, &[], &DEFAULT, id, edge));
         assert_eq!(after("downloads", 0)[..2], ["downloads", "disk-usage"]);
         assert_eq!(after("downloads", 3)[2..5], ["trash", "downloads", "home"]);
         assert_eq!(after("disk-usage", 11)[9..], ["movies", "disk-usage"]);
@@ -87,9 +83,10 @@ mod tests {
 
     #[test]
     fn moving_it_back_forgets_the_order() {
-        let order = moved(&[], &DEFAULT, "trash", 11);
+        let order = moved(&DEFAULT, &[], &DEFAULT, "trash", 11);
         assert_eq!(order.len(), DEFAULT.len());
-        assert!(moved(&order, &ordered(&order), "trash", 2).is_empty());
+        let shown = ordered(&DEFAULT, &order);
+        assert!(moved(&DEFAULT, &order, &shown, "trash", 2).is_empty());
     }
 
     #[test]
@@ -97,11 +94,11 @@ mod tests {
         // Recents is hidden while Downloads goes to the top and Trash
         // below Home.
         let shown = ["disk-usage", "trash", "home", "downloads"];
-        let order = moved(&[], &shown, "downloads", 0);
+        let order = moved(&DEFAULT, &[], &shown, "downloads", 0);
         let shown = ["downloads", "disk-usage", "trash", "home"];
-        let order = moved(&order, &shown, "trash", 4);
+        let order = moved(&DEFAULT, &order, &shown, "trash", 4);
         assert_eq!(
-            ordered(&order)[..5],
+            ordered(&DEFAULT, &order)[..5],
             ["downloads", "disk-usage", "recents", "home", "trash"]
         );
     }

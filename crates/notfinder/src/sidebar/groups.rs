@@ -3,7 +3,8 @@
 //! Group / Delete Group) and its members (right-click: Remove from Group).
 //! Groups are created from the right-click menu of empty sidebar space
 //! (`group_dialog.rs`); items are added from the listing's context menu
-//! (`menus::item_entries`). In the rail each group is a divider followed by
+//! (`menus::item_entries`). Dragging a group's header moves all groups, as
+//! one section (spec 40 F40). In the rail each group is a divider followed by
 //! its members' icons.
 
 use gpui::{
@@ -12,6 +13,7 @@ use gpui::{
 };
 
 use super::header::{empty_hint, rail_divider, render_header, Header};
+use super::reorder::movable_in;
 use super::store;
 use super::tree::{rows, RowAction, RowSpec};
 use super::{emitter, SectionContext, SidebarEvent, SidebarItem, SidebarSection, SidebarTarget};
@@ -78,7 +80,7 @@ impl Render for Groups {
                 }
                 first = false;
             } else {
-                column = column.child(render_header(
+                let header = render_header(
                     Header {
                         key: key.clone().into(),
                         title: group.name.clone().into(),
@@ -86,7 +88,12 @@ impl Render for Groups {
                         menu: Some((SidebarTarget::GroupHeader(group.name.clone()), emit.clone())),
                     },
                     cx,
-                ));
+                );
+                // Any of them moves the whole section (F40).
+                column = column.child(match self.context.sidebar.clone() {
+                    Some(sidebar) => movable_in(sidebar, self.id(), self.title())(header),
+                    None => header,
+                });
                 if crate::prefs::prefs(cx).sidebar.is_collapsed(&key) {
                     continue;
                 }

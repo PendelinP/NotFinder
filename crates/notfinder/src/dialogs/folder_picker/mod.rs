@@ -48,7 +48,8 @@ pub struct FolderPicker {
     /// Bring the selection into view once its row is listed (after a
     /// reveal, Up or a key).
     scroll_pending: bool,
-    sections: Vec<(&'static str, Vec<Place>)>,
+    /// Id (`sidebar::section_order`), title and places.
+    sections: Vec<(&'static str, &'static str, Vec<Place>)>,
     scroll: ScrollHandle,
     focus_handle: FocusHandle,
     on_choose: Option<OnChoose>,
@@ -191,7 +192,8 @@ impl FolderPicker {
                         path: volume.path,
                     })
                     .collect();
-                this.sections.insert(1, ("Devices", devices));
+                this.sections.push(("devices", "Devices", devices));
+                sort_like_sidebar(&mut this.sections, cx);
                 cx.notify();
             })
             .ok();
@@ -308,8 +310,14 @@ pub fn show(picker: Entity<FolderPicker>, window: &mut Window, cx: &mut App) {
     }
 }
 
+/// Puts the sections into the order they have in the sidebar (spec 40 F40).
+fn sort_like_sidebar(sections: &mut [(&'static str, &'static str, Vec<Place>)], cx: &App) {
+    let order = crate::sidebar::section_order(&crate::prefs::prefs(cx).sidebar);
+    sections.sort_by_key(|(id, ..)| order.iter().position(|o| o == id));
+}
+
 /// Favorites, Bookmarks and Recent folders; Devices come later.
-fn places(cx: &App) -> Vec<(&'static str, Vec<Place>)> {
+fn places(cx: &App) -> Vec<(&'static str, &'static str, Vec<Place>)> {
     // The sidebar's Favorites folders, in their order there and without
     // those hidden there.
     let favorites = crate::sidebar::favorite_folders(&crate::prefs::prefs(cx).sidebar)
@@ -330,9 +338,11 @@ fn places(cx: &App) -> Vec<(&'static str, Vec<Place>)> {
         .map(named)
         .collect();
     let recent = store.recents.shown(RECENT).iter().map(named).collect();
-    vec![
-        ("Favorites", favorites),
-        ("Bookmarks", bookmarks),
-        ("Recent Folders", recent),
-    ]
+    let mut sections = vec![
+        ("favorites", "Favorites", favorites),
+        ("bookmarks", "Bookmarks", bookmarks),
+        ("recents", "Recent Folders", recent),
+    ];
+    sort_like_sidebar(&mut sections, cx);
+    sections
 }

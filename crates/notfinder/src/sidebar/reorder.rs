@@ -1,6 +1,7 @@
 //! Dragging a sidebar row up or down to another place in its section
-//! (Favorites, spec 40 F37, and Bookmarks, spec 13). A chip with the row's
-//! name follows the pointer and a line shows where it lands.
+//! (Favorites, spec 40 F37, and Bookmarks, spec 13), or a whole section by
+//! its header (F40, `sections.rs`; there the "rows" are the sections). A chip
+//! with the row's name follows the pointer and a line shows where it lands.
 //!
 //! GPUI's own drags start after 2 px, which would swallow the click of an
 //! unsteady hand, so the press is followed here, as the List view does for
@@ -15,7 +16,7 @@ use std::rc::Rc;
 use gpui::{
     anchored, canvas, deferred, div, fill, point, prelude::*, px, size, App, Bounds, Context,
     CursorStyle, DispatchPhase, Div, HitboxBehavior, IntoElement, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, Pixels, Point, SharedString, Stateful, Subscription,
+    MouseMoveEvent, MouseUpEvent, Pixels, Point, SharedString, Stateful, Subscription, WeakEntity,
 };
 
 use crate::theme::{ActiveTheme, Colors};
@@ -25,6 +26,8 @@ const CLICK_SLOP: f64 = 6.0;
 /// How far outside the section a row can be let go and still move.
 const REACH: f32 = 24.0;
 const LINE_HEIGHT: f32 = 2.0;
+/// The chip starts at most this far above the pointer.
+const CHIP_RISE: f32 = 32.0;
 /// The line and the chip start where the rows do (`item::render_row`).
 const ROW_MARGIN: f32 = 8.0;
 
@@ -32,6 +35,11 @@ const ROW_MARGIN: f32 = 8.0;
 pub(super) trait Reorderable: Sized + 'static {
     /// What tells the rows apart.
     type Key: Clone + PartialEq + 'static;
+
+    /// Space between two rows.
+    const GAP: f32 = 1.0;
+    /// Blank space at the top of every row; the line runs through its middle.
+    const LEAD: f32 = 0.0;
 
     fn reorder(&mut self) -> &mut Reorder<Self::Key>;
 
@@ -55,8 +63,17 @@ impl<K> Default for Reorder<K> {
                 keys: Vec::new(),
                 blocks: Vec::new(),
                 visible: Bounds::default(),
+                lead: 0.0,
             })),
         }
+    }
+}
+
+impl<K> Reorder<K> {
+    /// Where the pointer is while a row is dragged.
+    pub fn dragging_at(&self) -> Option<Point<Pixels>> {
+        let drag = self.drag.as_ref()?;
+        (drag.phase == Phase::Dragging).then_some(drag.pointer)
     }
 }
 
@@ -68,6 +85,8 @@ struct Layout<K> {
     blocks: Vec<Bounds<Pixels>>,
     /// The part of the section that isn't scrolled out of sight.
     visible: Bounds<Pixels>,
+    /// [`Reorderable::LEAD`].
+    lead: f32,
 }
 
 /// A press on a row.
@@ -131,7 +150,7 @@ impl<K: PartialEq> Layout<K> {
             (Some(above), None) => above.bottom(),
             (None, Some(below)) => below.top(),
             (None, None) => return None,
-        };
+        } + px(self.lead / 2.0);
         let row = above.or(below)?;
         Some(Bounds::new(
             point(row.left() + px(ROW_MARGIN), y - px(LINE_HEIGHT / 2.0)),
@@ -146,7 +165,15 @@ pub(super) fn movable<T: Reorderable>(
     label: SharedString,
     cx: &Context<T>,
 ) -> impl FnOnce(Stateful<Div>) -> Stateful<Div> + 'static {
-    let section = cx.weak_entity();
+    movable_in(cx.weak_entity(), key, label)
+}
+
+/// [`movable`] for a row that another view than `section` draws.
+pub(super) fn movable_in<T: Reorderable>(
+    section: WeakEntity<T>,
+    key: T::Key,
+    label: SharedString,
+) -> impl FnOnce(Stateful<Div>) -> Stateful<Div> + 'static {
     move |row| {
         row.on_mouse_down(MouseButton::Left, move |event, _, cx| {
             section
@@ -179,7 +206,11 @@ fn on_press<T: Reorderable>(
     let row = {
         let layout = reorder.layout.borrow();
         let block = layout.index(&key).and_then(|i| layout.blocks.get(i));
-        block.map_or(event.position, |b| b.origin + point(px(ROW_MARGIN), px(0.)))
+        block.map_or(event.position, |b| {
+            // Groups can be pressed far below its top, on the last one.
+            let top = (b.top() + px(T::LEAD)).max(event.position.y - px(CHIP_RISE));
+            point(b.left() + px(ROW_MARGIN), top)
+        })
     };
     reorder.drag = Some(Drag {
         key,
@@ -274,10 +305,11 @@ pub(super) fn rows<T: Reorderable>(
     let column = div()
         .flex()
         .flex_col()
-        .gap_px()
+        .gap(px(T::GAP))
         .children(blocks)
         .on_children_prepainted(move |blocks, _, _| {
             let mut layout = layout.borrow_mut();
+            layout.lead = T::LEAD;
             layout.keys.clone_from(&keys);
             layout.blocks = blocks;
         });
@@ -411,6 +443,7 @@ mod tests {
             keys: vec!["a", "b", "c"],
             blocks: vec![row(100.), row(125.), row(150.)],
             visible: Bounds::new(point(px(0.), px(100.)), size(px(220.), px(74.))),
+            lead: 0.0,
         }
     }
 
@@ -433,6 +466,11 @@ mod tests {
         assert_eq!(top(&layout, 0), Some(99.0));
         assert_eq!(top(&layout, 1), Some(123.5));
         assert_eq!(top(&layout, 3), Some(173.0));
+        // Sections: in the space above their titles.
+        layout.lead = 16.0;
+        assert_eq!(top(&layout, 0), Some(107.0));
+        assert_eq!(top(&layout, 1), Some(131.5));
+        assert_eq!(top(&layout, 3), Some(181.0));
         layout.blocks.clear();
         assert_eq!(top(&layout, 0), None);
     }

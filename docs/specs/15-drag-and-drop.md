@@ -205,3 +205,4 @@ here.)
   within its section; a floating chip with its name follows the pointer and a
   2 px line in the accent colour shows where it lands. Details in spec 40 F37;
   Bookmarks also in spec 13.
+- A whole section is dragged by its header in the same way (spec 40 F40).

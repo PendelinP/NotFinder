@@ -1,5 +1,5 @@
 //! Sidebar preferences (docs/specs/13-sidebar.md, 34-settings.md §4.4,
-//! 40-extended-features.md F01, F02, F25, F37).
+//! 40-extended-features.md F01, F02, F25, F37, F40).
 
 use serde::{Deserialize, Deserializer, Serialize};
 
@@ -31,6 +31,10 @@ pub struct SidebarPrefs {
     /// The order the user dragged Favorites into (F37), top to bottom, by
     /// the same ids. Empty for the default order; unknown ids are ignored.
     pub favorite_order: Vec<String>,
+    /// The order the user dragged the sections into (F40), top to bottom,
+    /// by id (`sidebar::sections::SECTIONS`). Empty for the default order;
+    /// unknown ids are ignored.
+    pub section_order: Vec<String>,
     /// "Show computers on the network" (F34): the Network section.
     pub network: bool,
     /// The user clicked Find Computers… once (F34): look for computers at
@@ -50,6 +54,7 @@ impl Default for SidebarPrefs {
             explorer_tree: false,
             hidden_favorites: Vec::new(),
             favorite_order: Vec::new(),
+            section_order: Vec::new(),
             network: true,
             find_computers: false,
         }
@@ -157,19 +162,21 @@ mod tests {
     }
 
     #[test]
-    fn favorite_order_round_trip() {
+    fn orders_round_trip() {
         let p = SidebarPrefs {
             favorite_order: vec!["trash".into(), "home".into()],
+            section_order: vec!["bookmarks".into(), "favorites".into()],
             ..SidebarPrefs::default()
         };
         let mut back: SidebarPrefs =
             serde_json::from_str(&serde_json::to_string(&p).unwrap()).unwrap();
-        // The order survives the tidying done after loading.
+        // The orders survive the tidying done after loading.
         back.clamp();
         assert_eq!(back.favorite_order, p.favorite_order);
+        assert_eq!(back.section_order, p.section_order);
         // Older files have none.
         let old: SidebarPrefs = serde_json::from_str(r#"{ "width": 300 }"#).unwrap();
-        assert!(old.favorite_order.is_empty());
+        assert!(old.favorite_order.is_empty() && old.section_order.is_empty());
     }
 
     #[test]
