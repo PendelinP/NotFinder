@@ -187,6 +187,18 @@ from the [latest release](https://github.com/PendelinP/NotFinder/releases/latest
 and drag NotFinder into Applications. It's a universal app for Apple Silicon
 and Intel Macs running macOS 12 or later.
 
+Or install it with [Homebrew](https://brew.sh):
+
+```sh
+brew install --cask pendelinp/tap/notfinder
+```
+
+> ⭐ **Does NotFinder make your Mac feel a little more like home?** Then a star
+> for this repo is a lovely way to say thanks. It does some good, too: we'd
+> like NotFinder to be officially listed in Homebrew, so that a plain
+> `brew install --cask notfinder` is all it takes, and stars are one of the
+> things Homebrew looks at.
+
 Releases are signed with a Developer ID and notarized by Apple, so NotFinder
 opens like any other app. It also keeps itself up to date: when a new version
 is out, a toast offers to install it and relaunch.

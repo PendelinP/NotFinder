@@ -265,6 +265,9 @@ PAIRS: list[tuple[str, str]] = [
     ("<h3>First launch</h3>", "<h3>Erster Start</h3>"),
     ("<p>Releases are signed and notarized by Apple, so NotFinder opens like any other app. After that it keeps itself up to date: when a new version is out, a toast offers to install it.</p>",
      "<p>Die Releases sind signiert und von Apple notarisiert, NotFinder öffnet sich also wie jede andere App. Danach hält es sich selbst aktuell: Gibt es eine neue Version, bietet ein Hinweis an, sie zu installieren.</p>"),
+    ("<span>Or install with Homebrew</span>", "<span>Oder mit Homebrew installieren</span>"),
+    ('<p class="code-note">For everyone who already uses <a href="https://brew.sh">Homebrew</a>. It installs the same signed app from GitHub Releases.</p>',
+     '<p class="code-note">Für alle, die <a href="https://brew.sh">Homebrew</a> schon nutzen. Installiert wird dieselbe signierte App aus den GitHub Releases.</p>'),
     ("<span>Verify your download</span>", "<span>Download prüfen</span>"),
     ('aria-label="Copy command"', 'aria-label="Befehl kopieren"'),
     ('<p class="code-note">Every release is built in CI from a tagged commit, so you can check where a download came from.</p>',
@@ -282,6 +285,8 @@ PAIRS: list[tuple[str, str]] = [
     ('<h2 id="final-title">Stop fighting Finder.</h2>', '<h2 id="final-title">Schluss mit dem Kampf gegen den Finder.</h2>'),
     ('<p class="sub">Free, open source, and shaped by the people who use it.</p>',
      '<p class="sub">Kostenlos, Open Source und geformt von den Menschen, die es benutzen.</p>'),
+    ('<p class="star-note">Enjoying NotFinder? A star is a lovely way to say thanks. It also brings us closer to being officially listed in Homebrew, where stars are one of the things that count.</p>',
+     '<p class="star-note">Gefällt dir NotFinder? Ein Stern ist ein schönes kleines Dankeschön. Und er bringt uns der offiziellen Aufnahme in Homebrew näher, denn dort zählen auch die Sterne auf GitHub.</p>'),
 
     # --- footer -------------------------------------------------------------
     (">Contributing</a>", ">Mitmachen</a>"),
@@ -298,7 +303,7 @@ SAME = {
     "NotFinder", "GitHub", "Terminal", "Disk Usage", "Themes", "Community", "Blog",
     "Download", "Releases", "macOS", "Windows Explorer", "Philipp Pendelin",
     "Disk Usage", "Show Disk Usage", "This Mac", "Network", "Open in Terminal",
-    "View › Show/Hide Terminal Bar", "Terminal history", "NotFinder.dmg",
+    "View › Show/Hide Terminal Bar", "Terminal history", "NotFinder.dmg", "Homebrew",
     "Skip", "Keep both", "Replace", "ARCHITECTURE.md", "GPUI", "Favorites",
     "Devices", "Applications", "Documents", "Downloads", "Pictures", "Macintosh HD",
     "USB Stick", "Projects", "Name", "Kind", "Size", "Design", "Invoices", "Photos",

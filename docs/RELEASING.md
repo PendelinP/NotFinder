@@ -42,12 +42,14 @@ Every published asset also gets a signed
    - mounts the DMG and verifies it
    - attests provenance and publishes the release with generated notes,
      marked **Latest**
+   - points the Homebrew cask at the new version (see [Homebrew](#homebrew))
 
    The run summary shows whether the shaders were precompiled, and whether the
    app was signed and notarized.
 
 A version with a pre-release suffix (`0.3.0-beta.1`, tag `v0.3.0-beta.1`)
-becomes a GitHub pre-release and is not marked Latest. Run
+becomes a GitHub pre-release and is not marked Latest, and the Homebrew cask
+stays at the last final version. Run
 `bump_version.sh patch` on a pre-release to get its final version (`0.3.0`).
 
 If a run fails after the release was created, re-run it: the existing release
@@ -194,6 +196,42 @@ NOTARY_KEYCHAIN_PROFILE=notfinder ./packaging/make_dmg.sh
 (+ `NOTARY_API_ISSUER_ID`) or `NOTARY_APPLE_ID` + `NOTARY_PASSWORD` +
 `NOTARY_TEAM_ID`. It notarizes the DMG, then staples the ticket to the DMG and
 to `dist/NotFinder.app`.
+
+## Homebrew
+
+`brew install --cask pendelinp/tap/notfinder` installs NotFinder from our own
+tap, [PendelinP/homebrew-tap](https://github.com/PendelinP/homebrew-tap). Its
+`Casks/notfinder.rb` holds the version and the SHA-256 of
+`NotFinder-X.Y.Z.dmg`.
+
+After publishing a final release, the job **Update the Homebrew cask** in
+`release.yml` rewrites those two lines with `packaging/update_cask.sh` and
+pushes to the tap. The tap's own workflow then audits the cask and installs it
+on a clean Mac. If the job fails, the release itself is out already: use
+**Re-run failed jobs**, or update the cask by hand from a clone of the tap:
+
+```sh
+./packaging/update_cask.sh ../homebrew-tap/Casks/notfinder.rb 0.2.0 <sha256 from checksums.txt>
+```
+
+The job pushes with a deploy key that can write to the tap and nothing else.
+Its private half is the secret `HOMEBREW_TAP_DEPLOY_KEY`; without it (in a
+fork, say) the job leaves the cask alone. To replace the key:
+
+```sh
+ssh-keygen -t ed25519 -N '' -C "NotFinder release workflow" -f tap-key
+gh repo deploy-key add tap-key.pub -R PendelinP/homebrew-tap --title "NotFinder release workflow" --allow-write
+gh secret set HOMEBREW_TAP_DEPLOY_KEY -R PendelinP/NotFinder < tap-key
+rm tap-key tap-key.pub
+```
+
+The cask says `auto_updates true`, since NotFinder updates itself:
+`brew upgrade` only steps in when the installed app is older than the cask.
+
+**The official catalogue** (`brew install --cask notfinder`) needs a repository
+at least 30 days old with 75 stars, 30 forks or 30 watchers, or three times as
+many if we submit the cask ourselves
+([policy](https://docs.brew.sh/Package-Acceptance-Policy)).
 
 ## Verifying a download
 
