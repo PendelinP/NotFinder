@@ -6,6 +6,8 @@ use std::hash::{Hash, Hasher};
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
+use crate::xattr::{self, Links};
+
 /// Digest over every entry of a tree (relative path, identity, size,
 /// modification and status-change time, type) plus totals. A tree that
 /// couldn't be read completely is marked incomplete and never matches.
@@ -30,6 +32,7 @@ impl Fingerprint {
 
 /// Fingerprint `path` (not following symlinks).
 pub fn fingerprint(path: &Path) -> Fingerprint {
+    settle(path);
     #[allow(deprecated)] // SipHasher: stable and unkeyed, fine for change detection
     let mut hasher = std::hash::SipHasher::new_with_keys(0x6e66_6f70, 0x7072_696e);
     let mut fp = Fingerprint {
@@ -41,6 +44,14 @@ pub fn fingerprint(path: &Path) -> Fingerprint {
     visit(path, Path::new(""), &mut hasher, &mut fp);
     fp.digest = hasher.finish();
     fp
+}
+
+/// Let macOS finish what it still owes an item that went to the Trash: it
+/// updates its own attribute (`com.apple.macl`) only when somebody lists
+/// the attributes, and that sets the status-change time. Left to the next
+/// folder listing, it would look like the user had changed the item.
+fn settle(path: &Path) {
+    let _ = xattr::names(path, Links::Keep);
 }
 
 fn visit(path: &Path, rel: &Path, hasher: &mut impl Hasher, fp: &mut Fingerprint) {

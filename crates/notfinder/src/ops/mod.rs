@@ -67,3 +67,52 @@ impl nf_core::ops::Trash for SystemTrash {
         nf_macos::files::trash_item(path)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::scripts::testdir::TestDir;
+    use nf_core::ops::undo::{reverse, Reversal};
+    use nf_core::ops::{CancelToken, Progress, Record, Step, Trash};
+    use std::path::Path;
+
+    fn step(record: &Record) -> Reversal {
+        reverse(
+            record,
+            &SystemTrash,
+            &Progress::default(),
+            &CancelToken::default(),
+        )
+    }
+
+    /// Trash `item`, undo, list its folder as every pane does, redo. Uses
+    /// the real Trash, since only macOS's own has the effect, and takes
+    /// the item out again.
+    fn redo_after_a_listing(item: &Path) {
+        let mut trashed = Record::new("Move to Trash of 1 item");
+        trashed.steps.push(Step::Trashed {
+            original: item.to_path_buf(),
+            in_trash: SystemTrash.trash(item).unwrap(),
+        });
+        let undone = step(&trashed);
+        assert_eq!(undone.done, 1, "{:?}", undone.failures);
+        nf_core::listing::list_dir(item.parent().unwrap()).unwrap();
+        let redone = step(&undone.inverse);
+        assert_eq!((redone.done, redone.changed), (1, 0));
+        assert!(!item.exists());
+        assert_eq!(step(&redone.inverse).done, 1);
+        assert!(item.exists());
+    }
+
+    #[test]
+    fn move_to_trash_can_be_redone_after_the_folder_was_listed() {
+        let dir = TestDir::new("redo-trash");
+        let file = dir.path().join("nf-redo-trash-test.txt");
+        std::fs::write(&file, "x").unwrap();
+        redo_after_a_listing(&file);
+        let folder = dir.path().join("nf-redo-trash-test");
+        std::fs::create_dir(&folder).unwrap();
+        std::fs::write(folder.join("inside.txt"), "x").unwrap();
+        redo_after_a_listing(&folder);
+    }
+}
