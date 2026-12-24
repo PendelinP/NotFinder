@@ -54,7 +54,8 @@ PAIRS: list[tuple[str, str]] = [
     ('<a class="nav-lang" href="/de/" hreflang="de" lang="de" aria-label="Deutsch">DE</a>',
      '<a class="nav-lang" href="/" hreflang="en" lang="en" aria-label="English">EN</a>'),
     ('<a href="/de/" hreflang="de" lang="de">Deutsch</a>', '<a href="/" hreflang="en" lang="en">English</a>'),
-    ('aria-label="NotFinder on GitHub"', 'aria-label="NotFinder auf GitHub"'),
+    ('aria-label="Star NotFinder on GitHub"', 'aria-label="NotFinder auf GitHub einen Stern geben"'),
+    ("</svg><span>Star</span>", "</svg><span>Stern</span>"),
 
     # --- hero ---------------------------------------------------------------
     ('<h1 id="hero-title">The file manager<br> macOS forgot to ship.</h1>',
@@ -253,6 +254,10 @@ PAIRS: list[tuple[str, str]] = [
     ("<dt>👍 decides what's next</dt><dd>The roadmap is whatever the community upvotes. Add a reaction to the ideas you want most.</dd>",
      "<dt>👍 entscheidet, was als Nächstes kommt</dt><dd>Auf die Roadmap kommt, was die Community nach oben wählt. Reagiere auf die Ideen, die du dir am meisten wünschst.</dd>"),
 
+    ('<h3>Like it? Leave a star.</h3>', '<h3>Gefällt’s dir? Lass einen Stern da.</h3>'),
+    ('<p>It costs nothing and is a lovely way to say thanks. It also helps NotFinder get officially listed in Homebrew. Then a plain <code>brew install --cask notfinder</code> is all it takes.</p>',
+     '<p>Er kostet nichts und ist ein schönes Dankeschön. Außerdem hilft er NotFinder, offiziell in Homebrew aufgenommen zu werden. Dann reicht ein einfaches <code>brew install --cask notfinder</code>.</p>'),
+
     # --- download -----------------------------------------------------------
     ('<h2 id="download-title">Three steps, one minute.</h2>', '<h2 id="download-title">Drei Schritte, eine Minute.</h2>'),
     ('<p class="sub">A universal app for Apple Silicon and Intel Macs running macOS 12 or later.</p>',
@@ -285,8 +290,6 @@ PAIRS: list[tuple[str, str]] = [
     ('<h2 id="final-title">Stop fighting Finder.</h2>', '<h2 id="final-title">Schluss mit dem Kampf gegen den Finder.</h2>'),
     ('<p class="sub">Free, open source, and shaped by the people who use it.</p>',
      '<p class="sub">Kostenlos, Open Source und geformt von den Menschen, die es benutzen.</p>'),
-    ('<p class="star-note">Enjoying NotFinder? A star is a lovely way to say thanks. It also brings us closer to being officially listed in Homebrew, where stars are one of the things that count.</p>',
-     '<p class="star-note">Gefällt dir NotFinder? Ein Stern ist ein schönes kleines Dankeschön. Und er bringt uns der offiziellen Aufnahme in Homebrew näher, denn dort zählen auch die Sterne auf GitHub.</p>'),
 
     # --- footer -------------------------------------------------------------
     (">Contributing</a>", ">Mitmachen</a>"),

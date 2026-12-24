@@ -22,6 +22,14 @@ file manager, especially those who just moved over from Windows.
   <img src="assets/screenshot.png" alt="NotFinder showing a folder in List view with folder sizes, the sidebar with Disk Usage, Recents and Trash under Favorites, Devices, Recent Folders and Cloud, and a Markdown preview in the inspector" width="900" />
 </p>
 
+<h3 align="center">⭐ Does NotFinder make your Mac feel a little more like home?</h3>
+
+<p align="center">
+  Then a star for this repo is a lovely way to say thanks. It does some good,
+  too: we'd like NotFinder to be officially listed in Homebrew, and stars are
+  one of the things Homebrew looks at.
+</p>
+
 ---
 
 > **Yes, it's a pun.** NotFinder is *not* Finder. It's what you reach for when
@@ -192,12 +200,6 @@ Or install it with [Homebrew](https://brew.sh):
 ```sh
 brew install --cask pendelinp/tap/notfinder
 ```
-
-> ⭐ **Does NotFinder make your Mac feel a little more like home?** Then a star
-> for this repo is a lovely way to say thanks. It does some good, too: we'd
-> like NotFinder to be officially listed in Homebrew, so that a plain
-> `brew install --cask notfinder` is all it takes, and stars are one of the
-> things Homebrew looks at.
 
 Releases are signed with a Developer ID and notarized by Apple, so NotFinder
 opens like any other app. It also keeps itself up to date: when a new version

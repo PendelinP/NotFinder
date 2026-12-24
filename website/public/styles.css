@@ -144,11 +144,11 @@ kbd {
 .nav-links a { color: var(--muted); font-size: 14px; white-space: nowrap; }
 .nav-links a:hover { color: var(--text); text-decoration: none; }
 .nav-cta { display: flex; align-items: center; gap: 10px; margin-left: auto; }
-.nav-github { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--muted); }
+.nav-github { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px 0 10px; border-radius: 16px; background: var(--chip); color: var(--text); font-size: 13.5px; font-weight: 600; }
 .nav-lang { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 6px; border-radius: 17px; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: 0.02em; }
 .nav-lang:hover { color: var(--text); background: var(--chip); text-decoration: none; }
-.nav-github:hover { color: var(--text); background: var(--chip); }
-.nav-github .ic { width: 19px; height: 19px; }
+.nav-github:hover { color: var(--text); background: var(--chip-hover); text-decoration: none; }
+.nav-github .ic { width: 17px; height: 17px; }
 
 /* Hero */
 .hero { padding: 64px 0 120px; }
@@ -410,6 +410,12 @@ h3 { font-size: 19px; line-height: 1.3; letter-spacing: -0.018em; font-weight: 6
 .promises > div:last-child { padding-bottom: 0; }
 .promises dt { font: 650 18px/1.3 var(--display); letter-spacing: -0.018em; }
 .promises dd { margin-top: 6px; color: var(--muted); font-size: 16px; }
+.star-card { display: flex; align-items: center; gap: 28px; margin-top: 72px; padding: 32px 36px; border-radius: 20px; background: var(--raised); box-shadow: var(--shot-ring); }
+.star-card .star { flex: none; width: 52px; height: 52px; color: #ffb224; }
+.star-card h3 { font: 650 22px/1.25 var(--display); letter-spacing: -0.02em; }
+.star-card p { margin-top: 6px; color: var(--muted); font-size: 16px; text-wrap: pretty; }
+.star-card code { font: 0.88em var(--mono); color: var(--text); white-space: nowrap; }
+.star-card .btn { flex: none; margin-left: auto; }
 
 /* Download */
 .steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; counter-reset: step; }
@@ -442,7 +448,6 @@ h3 { font-size: 19px; line-height: 1.3; letter-spacing: -0.018em; font-weight: 6
 .final-inner { display: flex; flex-direction: column; align-items: center; }
 .final img { width: 88px; height: 88px; margin-bottom: 28px; filter: drop-shadow(0 10px 18px rgba(64, 40, 190, 0.28)); }
 .final .sub { margin-left: auto; margin-right: auto; }
-.star-note { max-width: 32em; margin-top: 36px; font-size: 15px; color: var(--muted); text-wrap: balance; }
 
 /* Footer */
 .footer { border-top: 1px solid var(--line-soft); padding: 32px 0 44px; }
@@ -455,6 +460,11 @@ h3 { font-size: 19px; line-height: 1.3; letter-spacing: -0.018em; font-weight: 6
 .legal + .legal { margin-top: -8px; }
 
 /* Responsive */
+/* The narrowest phones have no room for the word next to the GitHub icon. */
+@media (max-width: 380px) {
+  .nav-github { padding: 0 8px; }
+  .nav-github span { display: none; }
+}
 /* Seven nav links only just fit above 1000px: tighten them there. */
 @media (max-width: 1100px) {
   .nav-inner { gap: 20px; }
@@ -484,6 +494,8 @@ h3 { font-size: 19px; line-height: 1.3; letter-spacing: -0.018em; font-weight: 6
   .steps, .code-grid { grid-template-columns: 1fr; }
   .steps { gap: 36px; }
   .code-grid { margin-top: 48px; }
+  .star-card { flex-direction: column; align-items: flex-start; gap: 18px; margin-top: 48px; padding: 28px 24px; }
+  .star-card .btn { margin: 6px 0 0; }
 }
 @media (max-width: 640px) {
   body { font-size: 16px; }
