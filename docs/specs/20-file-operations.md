@@ -577,9 +577,9 @@ trash (fixed).
 - **Undoable**: moves (drag/drop, cut-paste, paste-move, move to other pane),
   copies (paste, copy to other pane, duplicate), renames (single and batch),
   Move to Trash, new folder, new file, make alias, make symlink, compress,
-  extract.
-- **Not undoable**: Delete Immediately, everything on SFTP servers, tag
-  changes, image quick actions (rotate edits in place), script actions, cloud
+  extract, tag changes (spec 40 F38).
+- **Not undoable**: Delete Immediately, everything on SFTP servers, image
+  quick actions (rotate edits in place), script actions, cloud
   download / free up space.
 - Notices: "Undid <label>" / "Redid <label>", "Nothing to undo",
   "Nothing to redo". Labels: "Move of N items", "Copy of N items",

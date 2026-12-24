@@ -20,7 +20,7 @@ use gpui::{
     IntoElement, KeyDownEvent, MouseButton, Pixels, Point, Render, SharedString, Task, Window,
 };
 
-use super::menu_model::{MenuEntry, MenuItem};
+use super::menu_model::{Dot, MenuEntry, MenuItem};
 use crate::theme::ActiveTheme;
 use crate::ui::text_input;
 
@@ -31,6 +31,7 @@ const PADDING_Y: f32 = 5.;
 const PADDING_X: f32 = 10.;
 const LEAD_SLOT: f32 = 16.;
 const GAP: f32 = 6.;
+const DOT_SIZE: f32 = 9.;
 const HINT_GAP: f32 = 24.;
 /// Keep panels this far from the window edges.
 const MARGIN: f32 = 8.;
@@ -401,7 +402,8 @@ fn panel_width(entries: &[MenuEntry], font: f32, window: &Window) -> f32 {
                 let hint = hint_for(item, window)
                     .map(|h| HINT_GAP + text_width(&h, font, window))
                     .unwrap_or(0.);
-                text_width(&item.label, font, window) + hint
+                let dot = item.dot.map_or(0., |_| DOT_SIZE + GAP);
+                text_width(&item.label, font, window) + hint + dot
             }
             MenuEntry::Submenu { label, .. } => text_width(label, font, window) + HINT_GAP + 8.,
             MenuEntry::Header(label) => text_width(label, font, window),
@@ -503,12 +505,14 @@ impl ContextMenu {
                     .items_center()
                     .justify_center()
                     .when(checked, |d| d.child("✓"))
-                    .when_some(dot, |d, rgb| {
-                        d.child(div().size(px(9.)).rounded_full().bg(gpui::rgb(rgb)))
-                    })
-                    .when_some(icon.filter(|_| !checked && dot.is_none()), |d, glyph| {
-                        d.child(glyph)
-                    });
+                    .when_some(icon.filter(|_| !checked), |d, glyph| d.child(glyph));
+                let dot = dot.map(|dot| {
+                    let circle = div().flex_none().size(px(DOT_SIZE)).rounded_full();
+                    match dot {
+                        Dot::Color(rgb) => circle.bg(gpui::rgb(rgb)),
+                        Dot::Hollow => circle.border_1().border_color(text_color),
+                    }
+                });
                 div()
                     .id(id)
                     .h(px(look.row))
@@ -522,6 +526,7 @@ impl ContextMenu {
                     .text_color(text_color)
                     .when(highlighted && enabled, |d| d.bg(look.accent))
                     .child(lead)
+                    .children(dot)
                     .child(div().flex_1().min_w_0().truncate().child(label))
                     .when_some(trailing, |d, hint| {
                         d.child(

@@ -10,3 +10,4 @@ pub mod connect_server_choice;
 pub mod date_picker;
 pub mod folder_picker;
 pub mod get_info;
+pub mod new_tag;

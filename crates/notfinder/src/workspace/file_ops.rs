@@ -2,7 +2,7 @@
 //! actions act on the active pane's selection (else its focused item);
 //! context-menu commands carry their targets. Copies and moves are in
 //! `file_ops_transfer.rs`, the Trash and deleting in `file_ops_trash.rs`,
-//! the context menus in `file_ops_menu.rs`.
+//! tags in `file_ops_tags.rs`, the context menus in `file_ops_menu.rs`.
 
 use std::path::{Path, PathBuf};
 
@@ -10,7 +10,7 @@ use gpui::{prelude::*, App, AppContext, Context, Div, Stateful, Window};
 use nf_core::ops::create::{self, NewKind};
 use nf_core::ops::journal::{items, new_label, rename_label};
 use nf_core::ops::undo::Direction;
-use nf_core::ops::{sys, Mode, Record, Step};
+use nf_core::ops::{Mode, Record, Step};
 
 use super::overlays::Placement;
 use super::Workspace;
@@ -520,33 +520,8 @@ impl Workspace {
                 }
             }
             Command::RevealInFinder => reveal(targets, cx),
-            Command::Tag(label) => {
-                let ws = cx.entity().downgrade();
-                let task = cx.background_executor().spawn(async move {
-                    targets
-                        .iter()
-                        .filter_map(|p| {
-                            nf_macos::files::set_label(p, label)
-                                .err()
-                                .map(|e| sys::reason_at(&e, p))
-                        })
-                        .collect::<Vec<_>>()
-                });
-                cx.spawn(async move |_, cx| {
-                    let errors = task.await;
-                    cx.update(|cx| {
-                        if let Some(first) = errors.first() {
-                            crate::notices::show_error(
-                                cx,
-                                format!("Couldn't change the tag: {first}"),
-                            );
-                        }
-                        ws.update(cx, |ws, cx| ws.refresh_panes(cx)).ok();
-                    })
-                    .ok();
-                })
-                .detach();
-            }
+            Command::Tag(change) => self.change_tags(targets, change, cx),
+            Command::NewTag => self.show_new_tag(targets, window, cx),
             Command::MoveToTrash => self.request_trash(targets, window, cx),
             Command::DeleteImmediately => self.confirm_delete(targets, window, cx),
             Command::NewFolder | Command::NewFile => {

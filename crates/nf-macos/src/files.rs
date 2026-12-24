@@ -1,6 +1,5 @@
 //! File-level Foundation calls: moving items to the Trash (with the
-//! location they landed at, for undo), Finder aliases from bookmark data,
-//! and colour labels.
+//! location they landed at, for undo) and Finder aliases from bookmark data.
 //!
 //! NSFileManager and NSURL are thread-safe; call these from a background
 //! thread (they touch the disk).
@@ -9,10 +8,9 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use objc2::rc::{autoreleasepool, Retained};
-use objc2::runtime::AnyObject;
 use objc2_foundation::{
-    NSError, NSFileManager, NSNumber, NSString, NSURLBookmarkCreationOptions,
-    NSURLBookmarkFileCreationOptions, NSURLLabelNumberKey, NSURL,
+    NSError, NSFileManager, NSString, NSURLBookmarkCreationOptions,
+    NSURLBookmarkFileCreationOptions, NSURL,
 };
 
 pub(crate) fn file_url(path: &Path) -> Retained<NSURL> {
@@ -83,18 +81,6 @@ pub fn write_alias(target: &Path, alias: &Path) -> io::Result<()> {
             0 as NSURLBookmarkFileCreationOptions,
         )
         .map_err(|e| io_error(&e))
-    })
-}
-
-/// Finder colour labels (one colour per item): 0 none, 1 gray, 2 green,
-/// 3 purple, 4 blue, 5 yellow, 6 red, 7 orange.
-pub fn set_label(path: &Path, label: u8) -> io::Result<()> {
-    autoreleasepool(|_| {
-        let number = NSNumber::new_isize(label.min(7) as isize);
-        let value: &AnyObject = &number;
-        // SAFETY: NSURLLabelNumberKey takes an NSNumber.
-        unsafe { file_url(path).setResourceValue_forKey_error(Some(value), NSURLLabelNumberKey) }
-            .map_err(|e| io_error(&e))
     })
 }
 

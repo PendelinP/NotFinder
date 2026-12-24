@@ -21,6 +21,7 @@ pub mod plan;
 pub mod progress;
 pub mod rename;
 pub mod sys;
+pub mod tagging;
 pub mod transfer;
 pub mod trash;
 pub mod undo;

@@ -6,6 +6,7 @@
 //! * Moved and trashed items go back only if they are still where the
 //!   operation put them and their original spot is free.
 //! * Renames revert through temporary names.
+//! * Tags go back only if they are still the ones the operation set.
 //! * Partial cross-volume moves restore exactly the removed source
 //!   subtrees before the destination copy goes to the Trash.
 //!
@@ -21,8 +22,10 @@ use super::journal::{Record, Step};
 use super::naming;
 use super::progress::{CancelToken, Progress};
 use super::sys::{self, Identity};
+use super::tagging;
 use super::transfer::{copy_named, move_item, How, NamePolicy, TransferError};
 use super::trash::Trash;
+use crate::tags::{self, Stored};
 
 #[derive(Debug)]
 pub struct Reversal {
@@ -120,6 +123,11 @@ pub fn reverse(
                     break; // The first failure stops the undo.
                 }
             }
+            Step::Tagged {
+                path,
+                before,
+                after,
+            } => restore_tags(path, before, after, &mut r),
             Step::Renamed { .. } => unreachable!("handled above"),
         }
     }
@@ -263,6 +271,30 @@ fn restore_partial(
         r.changed += 1;
     }
     true
+}
+
+/// Put an item's tags back, unless they changed again since.
+fn restore_tags(path: &Path, before: &Stored, after: &Stored, r: &mut Reversal) {
+    let result = match tags::load(path) {
+        Ok(now) if now != *after => {
+            r.changed += 1;
+            return;
+        }
+        Ok(_) => tags::save(path, before),
+        Err(e) => Err(e),
+    };
+    match result {
+        Ok(()) => {
+            r.done += 1;
+            r.inverse.steps.push(Step::Tagged {
+                path: path.to_path_buf(),
+                before: after.clone(),
+                after: before.clone(),
+            });
+        }
+        Err(e) if e.kind() == io::ErrorKind::NotFound => r.moved += 1,
+        Err(e) => r.failures.push(tagging::failure(path, &e)),
+    }
 }
 
 /// Put renamed items back: every current name to a temporary name first,

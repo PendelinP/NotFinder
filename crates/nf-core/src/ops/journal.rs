@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use super::fingerprint::{fingerprint, Fingerprint};
 use super::sys::Identity;
 use super::transfer::{How, Outcome};
+use crate::tags::Stored;
 
 /// Each stack keeps this many entries; older ones fall off.
 pub const MAX_ENTRIES: usize = 64;
@@ -42,6 +43,12 @@ pub enum Step {
         dest: PathBuf,
         fingerprint: Fingerprint,
         removed: Vec<PathBuf>,
+    },
+    /// Finder tags changed on the item at `path` (spec 40 F38).
+    Tagged {
+        path: PathBuf,
+        before: Stored,
+        after: Stored,
     },
 }
 
@@ -191,6 +198,10 @@ pub fn trash_label(n: usize) -> String {
     format!("Move to Trash of {}", items(n))
 }
 
+pub fn tag_label(n: usize) -> String {
+    format!("Tag Change of {}", items(n))
+}
+
 /// The confirmation title before trashing: "Move “name” to the Trash?" or
 /// "Move N items to the Trash?".
 pub fn trash_question(targets: &[PathBuf]) -> String {
@@ -287,6 +298,7 @@ mod tests {
         assert_eq!(move_label(1), "Move of 1 item");
         assert_eq!(copy_label(3), "Copy of 3 items");
         assert_eq!(trash_label(2), "Move to Trash of 2 items");
+        assert_eq!(tag_label(1), "Tag Change of 1 item");
         assert_eq!(
             trash_question(&[PathBuf::from("/tmp/a.txt")]),
             "Move “a.txt” to the Trash?"

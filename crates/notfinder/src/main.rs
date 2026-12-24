@@ -26,6 +26,7 @@ mod search;
 mod settings;
 mod sidebar;
 mod status_bar;
+mod tags;
 mod terminal_bar;
 mod theme;
 mod title_strip;

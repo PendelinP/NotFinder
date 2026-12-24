@@ -39,8 +39,17 @@ pub struct MenuItem {
     /// A right-aligned dim hint for a fixed key ("↩", "⌫"). Without one,
     /// the menu shows the action's current shortcut, if it has one.
     pub hint: Option<SharedString>,
-    /// A leading colour dot (tags), as 0xRRGGBB.
-    pub dot: Option<u32>,
+    /// A colour dot before the label (tags).
+    pub dot: Option<Dot>,
+}
+
+/// The dot of a tag in a menu.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Dot {
+    /// Filled, 0xRRGGBB.
+    Color(u32),
+    /// Only an outline: a tag without a colour.
+    Hollow,
 }
 
 impl MenuItem {
@@ -83,8 +92,8 @@ impl MenuItem {
         self
     }
 
-    pub fn dot(mut self, rgb: u32) -> Self {
-        self.dot = Some(rgb);
+    pub fn dot(mut self, dot: Dot) -> Self {
+        self.dot = Some(dot);
         self
     }
 }
