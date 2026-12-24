@@ -39,7 +39,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 > This Mac section, F25 removable Favorites, F37 Favorites in the user's own
 > order, F02 a resizable sidebar, F34 a Network section below Servers. The
 > combined order is listed in spec 40 ("Combined sidebar order") and wins over
-> the baseline order below.
+> the baseline order below. F40 lets the user drag the sections into an order
+> of their own.
 
 ### Behaviour
 Baseline order, top to bottom:
@@ -58,7 +59,8 @@ Baseline order, top to bottom:
 - **Section header** (expanded sidebar): a disclosure arrow (▾ open, ▸
   collapsed) in a 10 px slot, then the title in small (12 px) upper-case dim
   text; 12 px horizontal padding, 16 px above, 4 px below; text turns primary
-  on hover. Clicking the header collapses or expands the section's items.
+  on hover. Clicking the header collapses or expands the section's items;
+  dragging it moves the section (spec 40 F40).
   Some headers carry a trailing control on the right (Bookmarks' **+**).
 - Group section titles are the group name in upper case.
 

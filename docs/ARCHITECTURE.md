@@ -150,8 +150,9 @@ duplicates/                the Duplicates tab (F29): the session's searches
                              virtualized list of sets (list.rs, rows.rs), menus
 sidebar/                   one file per section behind the SidebarSection trait;
   mod.rs  item.rs  …         tree/ (F01), store/ (bookmarks, groups, recents),
-                             width.rs (F02), dragging Favorites (F37) and
-                             bookmarks into order (reorder.rs), eject, menus
+                             width.rs (F02), dragging Favorites (F37),
+                             bookmarks and whole sections (F40, sections.rs)
+                             into order (reorder.rs), eject, menus
 settings/                  the Settings window or tab: General, Keybinds and
   mod.rs  general.rs  …      Customization pages; devtools.rs (NF_SETTINGS_*)
 cloud/                     cloud drives: badges, sync, the nf-cloud helper (spec 23)
@@ -183,7 +184,7 @@ area's own file plus at most one registration line elsewhere.
 | A menu item | The menu's function in `app/menus.rs`. Shortcuts are shown automatically. |
 | A preference | A field with a default in the section struct (`prefs/<section>.rs`); a new section is one field in `Prefs`. Change it with `prefs::update(cx, \|p\| …)`; react with `cx.observe_global::<PrefsGlobal>`. |
 | A color role | `nf_theme::roles::ThemeColors` (derived from the 11-color palette) and the list in `theme.rs`'s `colors!`. A preset: one file in `nf-theme/src/presets/` plus one line in `presets::builtin()`. Switch themes with `theme::set_theme`. |
-| A sidebar section | `sidebar/<name>.rs` implementing `SidebarSection` (copy `favorites.rs`, draw rows with `render_item`), plus one `self.add(…)` line in `Sidebar::new`. Emit `SidebarEvent`s. |
+| A sidebar section | `sidebar/<name>.rs` implementing `SidebarSection` (copy `favorites.rs`, draw rows with `render_item`), plus one `self.add(…)` line in `Sidebar::new` and its id in `sections::SECTIONS`. Emit `SidebarEvent`s. |
 | A view mode | The variants exist in `listing/view_mode.rs`; write `listing/<mode>_view.rs` with `render(listing, window, cx)` and switch its arm in `view_mode::render`. |
 | A list column | `listing/columns.rs`: a `Column` variant, its match arms and width slot, and `LIST_COLUMNS` (or `OPTIONAL_COLUMNS` for one the header's menu turns on). File metadata for a column: `nf_core::media::MediaMeta`, read by `listing/media.rs` (Spotlight, then ImageIO / AVFoundation / PDF via `nf_macos::file_meta`). |
 | A sort key | `nf_core::sort::SortKey` plus its arm in `compare_key`. |

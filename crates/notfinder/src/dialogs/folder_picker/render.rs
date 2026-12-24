@@ -91,7 +91,7 @@ impl FolderPicker {
             .border_r_1()
             .border_color(theme.border);
         let mut n = 0;
-        for (heading, places) in &self.sections {
+        for (_, heading, places) in &self.sections {
             if places.is_empty() {
                 continue;
             }

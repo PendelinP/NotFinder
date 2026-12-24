@@ -137,7 +137,8 @@ installer and the bloated `node_modules` stand out at a glance.
 * Back and forward, go up, and **two-finger swipes** on the trackpad.
 * A resizable sidebar with Favorites (drag them into your own order, hide the
   ones you never use), Devices, cloud drives, bookmarks, recent folders, and
-  **saved searches**.
+  **saved searches**. Drag a section by its title to move it, say Bookmarks
+  to the top.
 
 **Find anything**
 * **Command palette** (`⌘P` / `⌘F`): millisecond fuzzy search over your home

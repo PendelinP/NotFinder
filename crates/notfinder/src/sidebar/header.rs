@@ -1,6 +1,7 @@
 //! Section headers (spec 13 "Section order and headers"): a disclosure
 //! arrow, the upper-case title, an optional trailing control (Bookmarks'
-//! **+**); a click folds the section. In the icon rail headers become 1 px
+//! **+**); a click folds the section, dragging it moves the section
+//! (spec 40 F40, `sections.rs`). In the icon rail headers become 1 px
 //! dividers. Shared by the sidebar frame and by Groups, which draws one
 //! header per group.
 
@@ -9,6 +10,9 @@ use gpui::{div, prelude::*, px, App, Div, FontWeight, MouseButton, SharedString,
 use super::item::Handler;
 use super::{Emit, SidebarEvent, SidebarTarget};
 use crate::theme::ActiveTheme;
+
+/// Blank space above a header's title.
+pub const SPACE_ABOVE: f32 = 16.0;
 
 /// A small control at the right end of a header.
 #[derive(Clone, Copy, Debug)]
@@ -45,6 +49,8 @@ pub fn render_header(header: Header, cx: &App) -> Stateful<Div> {
             .hover(move |s| s.text_color(hover_text).bg(hover_bg))
             .child(accessory.glyph)
             .tooltip(crate::ui::tooltip(accessory.tooltip))
+            // Not a press on the header, which could drag the section.
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_click(move |_, window, cx| {
                 cx.stop_propagation();
                 on_click(window, cx);
@@ -58,7 +64,7 @@ pub fn render_header(header: Header, cx: &App) -> Stateful<Div> {
         .items_center()
         .gap(px(4.))
         .px(px(12.))
-        .pt(px(16.))
+        .pt(px(SPACE_ABOVE))
         .pb(px(4.))
         .text_size(px(11.))
         .font_weight(FontWeight::SEMIBOLD)

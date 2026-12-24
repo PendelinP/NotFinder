@@ -104,11 +104,13 @@ design work of [marcelkb](https://github.com/marcelkb).
 | F36 | Reorder the List view's columns | P1 | List view header, prefs |
 | F37 | Reorder Favorites | P1 | sidebar, folder picker, prefs |
 | F38 | Finder tags: several per item, own names, undo, dots, a column | P1 | context menu, file operations, listing views, sorting, Spotlight |
+| F40 | Reorder the sidebar's sections | P1 | sidebar, folder picker, prefs |
 
 ### Combined sidebar order
 
 With F01, F11, F14, F25 and the phone feature in place, the expanded sidebar
-reads top to bottom:
+reads top to bottom, unless the user dragged the sections into another order
+(F40):
 
 1. collapse / expand toggle
 2. **Favorites**: Disk Usage (F28), Recents (F27), Trash (F33), then the
@@ -1824,7 +1826,8 @@ keys and look behind.
 * A dialog with its own title, opened at a given folder. Left: the
   sidebar's Favorites folders (those that exist and aren't hidden there,
   F25), Devices, Bookmarks that are folders, and the 5 newest Recent
-  folders. A place is tinted while it is the selected folder.
+  folders, in the sidebar's order (F40). A place is tinted while it is the
+  selected folder.
 * Right: Up (dim at `/`), the path of the selected folder (`~` for home)
   and a **folder tree** that moves like the sidebar's Explorer tree (F01).
   * The tree starts at home for a folder in it, at the volume for a
@@ -2429,13 +2432,14 @@ the folders. Finder lets you drag them into your own. (Asked for in
   scrolls the sidebar.
 * Files dragged onto the Trash row (F33) still go to the Trash.
 * Bookmarks (spec 13) are dragged the same way, each section within itself: a
-  Favorite can't be dropped in Bookmarks, nor a bookmark in Favorites.
+  Favorite can't be dropped in Bookmarks, nor a bookmark in Favorites. Whole
+  sections are dragged by their headers (F40).
 
 ### Tests
 
 * The saved order: default, unknown, missing and repeated ids, moving to
   every kind of edge, moving a row back by hand, a removed Favorite coming
-  back (`sidebar/favorite_order.rs`).
+  back (`sidebar/order.rs`).
 * Where a row lands for a pointer position, next to an expanded folder and
   outside the section; where the line runs (`sidebar/reorder.rs`).
 * A bookmark dropped on every kind of edge (`sidebar/store/bookmarks.rs`).
@@ -2622,6 +2626,56 @@ shades every second row. (Asked for in
 
 ---
 
+## F40 · Reorder the sidebar's sections
+
+**Priority:** P1
+
+**Baseline.** The sections had a fixed order ("Combined sidebar order"). Own
+folders live in Bookmarks, below all of Favorites and Devices. (Asked for in
+[#39](https://github.com/PendelinP/NotFinder/issues/39).)
+
+### Behaviour
+
+* **Drag a section by its header, up or down,** to move it. It works like
+  dragging a Favorite (F37): a chip with its title follows the pointer, the
+  section fades, and a line in the accent colour shows where it would land, in
+  the space above the headers. No line means it stays where it is.
+* A section moves past another one once the pointer passes that one's middle,
+  rows included.
+* A press that moves less than 6 px is still a click and folds the section.
+  Pressing Bookmarks' **+** never moves it.
+* **Esc**, or letting go more than 24 px outside the sections, leaves the
+  order alone.
+* **Near the top or bottom edge the sidebar scrolls along**, faster the
+  closer the pointer gets, as the sections are often taller than the window.
+* **Groups** (spec 13) are one section: any group's header moves all of them.
+* The **Waterfall folder tree** always stays at the bottom and can't be
+  dragged: its height changes with every folder that is opened.
+* The order is remembered in `prefs.json` (`sidebar.section_order`: the ids in
+  `sidebar/sections.rs`, top to bottom; empty for the default order). Unknown
+  ids are ignored; sections it doesn't name come last, in the default order.
+* The folder picker (F31) lists its places in the same order.
+* "Reset General to Default" restores the default order.
+
+### Details & edge cases
+
+* A section that isn't shown for now (Cloud without a cloud drive, Saved
+  Searches without one, Groups or This Mac while they are off) keeps its place
+  and comes back there: right below the section it followed.
+* The icon rail shows the sections in the same order. It has no headers, so
+  they can't be dragged there.
+* Folded sections can be dragged too, and stay folded.
+
+### Tests
+
+* Bookmarks above Favorites while other sections are hidden, a section the
+  order doesn't name (`sidebar/sections.rs`); the saved order in general
+  (`sidebar/order.rs`).
+* The line in the space above the headers (`sidebar/reorder.rs`).
+* `prefs.json` with and without an order (`prefs/sidebar.rs`).
+
+---
+
 ## Cross-feature interactions (summary)
 
 * **Paste pipeline:** F08 (naming beside the original) → F10 (questions for
@@ -2637,7 +2691,8 @@ shades every second row. (Asked for in
   paints selected rows.
 * **Sidebar:** F01 tree slots appear on F11 drives, F25 favorites, bookmarks,
   groups, recent folders, cloud, shares; F02 lets the tree grow; F14 adds a section;
-  F34 adds Network below Servers, and its shares mount into Servers;
+  F34 adds Network below Servers, and its shares mount into Servers; F37
+  reorders the rows of Favorites, F40 the sections;
   phones (doc 41) sit in F11's Devices section.
 * **Title strip (F20)** shows SFTP and phone URLs (doc 41) and the results
   tab's title (F19).

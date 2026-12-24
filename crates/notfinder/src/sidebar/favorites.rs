@@ -2,7 +2,7 @@
 //! Trash (F33), then Home and the standard folders, each shown only if it
 //! exists and the user hasn't removed it. Right-click: Open, Remove from
 //! Favorites. The user can drag the rows into another order (F37,
-//! `favorite_order.rs`, `reorder.rs`); a re-shown row returns to its place.
+//! `order.rs`, `reorder.rs`); a re-shown row returns to its place.
 //!
 //! Home is the first folder, as on main before this section was extended
 //! (the specs disagree on it; it can be removed like the others).
@@ -16,8 +16,8 @@ use gpui::{
 use nf_core::places::StandardPlace;
 use nf_macos::drag::{set_drop_badge, DropBadge};
 
-use super::favorite_order::{moved, ordered};
 use super::item::{render_row, Disclosure, RowStyle};
+use super::order::{moved, ordered};
 use super::reorder::{self, movable, Reorder, Reorderable};
 use super::tree::{rows, RowSpec};
 use super::{
@@ -56,6 +56,15 @@ pub const DEFAULT_FAVORITES: [(&str, StandardPlace); 8] = [
     ("movies", StandardPlace::Movies),
 ];
 
+/// Every Favorite's id, in the default order.
+fn default_ids() -> Vec<&'static str> {
+    let folders = DEFAULT_FAVORITES.iter().map(|(id, _)| *id);
+    [DISK_USAGE_ID, RECENTS_ID, TRASH_ID]
+        .into_iter()
+        .chain(folders)
+        .collect()
+}
+
 /// A default favorite for Settings: id, label, path.
 pub fn default_favorites() -> Vec<(&'static str, String, PathBuf)> {
     DEFAULT_FAVORITES
@@ -78,7 +87,7 @@ pub fn favorite_folders(prefs: &SidebarPrefs) -> Vec<(String, PathBuf)> {
 /// The ids of the rows shown, top to bottom, given the folders that exist
 /// (pure, see the tests).
 fn shown_ids(existing: &[(&'static str, PathBuf)], prefs: &SidebarPrefs) -> Vec<&'static str> {
-    ordered(&prefs.favorite_order)
+    ordered(&default_ids(), &prefs.favorite_order)
         .into_iter()
         .filter(|id| {
             let folder = DEFAULT_FAVORITES.iter().any(|(i, _)| i == id);
@@ -338,7 +347,7 @@ impl Reorderable for Favorites {
         cx: &mut Context<Self>,
     ) {
         let saved = &crate::prefs::prefs(cx).sidebar.favorite_order;
-        let order = moved(saved, shown, id, edge);
+        let order = moved(&default_ids(), saved, shown, id, edge);
         crate::prefs::update(cx, move |p| p.sidebar.favorite_order = order);
     }
 }
