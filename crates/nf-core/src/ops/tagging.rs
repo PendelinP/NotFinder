@@ -155,6 +155,27 @@ mod tests {
     }
 
     #[test]
+    fn undo_and_redo_work_after_icloud_drive_turned_the_colours_gray() {
+        let f = files(&["a"]);
+        let gray = |names: &[&str]| {
+            let tags: Vec<Tag> = names.iter().map(|n| Tag::new(*n, tags::GRAY)).collect();
+            tags::save(&f.paths[0], &Stored::from_tags(&tags)).unwrap();
+        };
+        run(&f.paths, red());
+        gray(&["Red"]);
+        let done = run(&f.paths, TagChange::Add(Tag::new("Blue", 4)));
+        gray(&["Red", "Blue"]);
+        let undone = undo(&f, &done.record);
+        assert_eq!((undone.done, undone.changed), (1, 0));
+        assert_eq!(names(&f.paths[0]), ["Red"]);
+        assert_eq!(undo(&f, &undone.inverse).done, 1);
+        assert_eq!(names(&f.paths[0]), ["Red", "Blue"]);
+        // Having the tag already is no change, gray or not.
+        gray(&["Red", "Blue"]);
+        assert!(run(&f.paths, red()).record.is_empty());
+    }
+
+    #[test]
     fn failures_name_the_item_and_the_rest_goes_on() {
         let f = files(&["a"]);
         let gone = f.dir.path().join("gone");

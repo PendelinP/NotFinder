@@ -135,6 +135,7 @@ pub struct Listing {
     last_click_navigation: Option<Instant>,
     scrollbar: scrollbar::ScrollbarState,
     _observe_prefs: Subscription,
+    _observe_tag_colors: Subscription,
     /// Gallery view state (filmstrip scroll).
     gallery: gallery_view::GalleryState,
     /// State of the List, Icon and Column views (`views.rs`).
@@ -167,6 +168,13 @@ impl Listing {
             }
             cx.notify();
         });
+        let observe_tag_colors = cx.observe_global::<crate::tags::ColorsKnown>(|this, cx| {
+            // One being read may have asked for the colours too early.
+            let local = this.location.local_path().is_some();
+            if this.shows_gray_tag() || (local && this.loader.is_loading()) {
+                this.reload(cx);
+            }
+        });
         let mut listing = Listing {
             location: location.clone(),
             entries: Arc::default(),
@@ -187,6 +195,7 @@ impl Listing {
             last_click_navigation: None,
             scrollbar: Default::default(),
             _observe_prefs: observe_prefs,
+            _observe_tag_colors: observe_tag_colors,
             gallery: Default::default(),
             views: Default::default(),
             file_ops: Default::default(),
@@ -196,6 +205,16 @@ impl Listing {
         };
         listing.navigate(location, None, cx);
         listing
+    }
+
+    /// Whether an item here has a gray tag, which may be another colour's
+    /// in iCloud Drive (spec 40 F38).
+    fn shows_gray_tag(&self) -> bool {
+        let deeper = self.views.columns.list.iter().flat_map(|c| c.entries());
+        self.entries
+            .iter()
+            .chain(deeper)
+            .any(|e| e.tags.iter().any(|t| t.color == nf_core::tags::GRAY))
     }
 
     pub fn location(&self) -> &TabLocation {

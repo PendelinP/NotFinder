@@ -2525,6 +2525,23 @@ still to come.
   of the Finder info stays.
 * An item with only a colour label (older macOS, or tagged by NotFinder up to
   0.1.19) has that colour's tag.
+* **iCloud Drive turns every stored colour gray**, in the list and in the
+  label, seconds after it was set; a copy outside iCloud stays gray. It is a
+  bug in macOS (Apple's FB21946632, see the
+  [developer forum](https://developer.apple.com/forums/thread/815556)).
+  Finder shows the right colours, because it goes by its own list. So a gray
+  tag, and only a gray one, is looked up (`nf_core::tags::colors`):
+  1. **Finder's colour.** macOS writes it when an app sets a tag by name, so
+     an empty temporary file gets the tag and tells it. An answer is good for
+     a minute.
+  2. For a colour tag, **the colour it is named after**, in any language.
+  3. For the user's own, the colour **it was added with in NotFinder**
+     (`tags.colors` in `prefs.json`), then the one other files still have
+     (Spotlight). Both also count more than gray from Finder, which may have
+     it from a file in iCloud Drive.
+
+  If nothing tells it, the tag is gray. Changing an item's tags writes the
+  right colours, and undo doesn't take the gray for a change made since.
 * The tags of a symlink are those of its original, as in macOS.
 * A tag list that can't be read is never replaced: the change fails with an
   error.
@@ -2546,6 +2563,7 @@ still to come.
   (`nf-core/src/tags/mod.rs`); names per language (`tags/names.rs`).
 * What is on the file: round trip, label, other Finder info, label only,
   unreadable list, symlinks, what a listing sees (`tags/store.rs`);
+  gray from iCloud Drive (`tags/colors.rs`, undo in `ops/tagging.rs`);
   attributes that are long, many or missing (`nf-core/src/xattr.rs`).
 * Which dots (`tags/mod.rs`) and their room (`listing/tag_dots.rs`); tags in
   each pass (`nf-core/src/listing.rs`); the column (`listing/columns.rs`);

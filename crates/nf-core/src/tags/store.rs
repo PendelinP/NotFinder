@@ -13,6 +13,7 @@ use std::ffi::CStr;
 use std::io;
 use std::path::Path;
 
+use super::colors::{real_color, GRAY};
 use super::{ColorNames, Tag};
 use crate::xattr::{self, Links};
 
@@ -52,10 +53,7 @@ impl Stored {
     /// `tags` with the label macOS gives them.
     pub fn from_tags(tags: &[Tag]) -> Stored {
         Stored {
-            entries: tags
-                .iter()
-                .map(|t| format!("{}\n{}", t.name, t.color))
-                .collect(),
+            entries: tags.iter().map(|t| entry(&t.name, t.color)).collect(),
             label: tags
                 .iter()
                 .rev()
@@ -65,14 +63,42 @@ impl Stored {
         }
     }
 
-    /// The tags. A file with only a colour label (older macOS, or tagged
-    /// by NotFinder up to 0.1.19) has that colour's tag, as in Finder.
+    /// The tags, in the colours Finder shows (see `colors.rs`). A file with
+    /// only a colour label (older macOS, or tagged by NotFinder up to
+    /// 0.1.19) has that colour's tag, as in Finder.
     pub fn tags(&self, names: &ColorNames) -> Vec<Tag> {
         if self.entries.is_empty() {
             return names.tag(self.label).into_iter().collect();
         }
-        self.entries.iter().map(|e| parse(e)).collect()
+        let mut tags: Vec<Tag> = self.entries.iter().map(|e| parse(e)).collect();
+        for tag in &mut tags {
+            tag.color = real_color(&tag.name, tag.color);
+        }
+        tags
     }
+
+    /// Whether this is what `written` became: the same, or with its colours
+    /// turned gray by iCloud Drive (see `colors.rs`).
+    pub fn is_still(&self, written: &Stored) -> bool {
+        self == written || *self == written.grayed()
+    }
+
+    fn grayed(&self) -> Stored {
+        let gray = |color: u8| if color == 0 { 0 } else { GRAY };
+        Stored {
+            entries: self
+                .entries
+                .iter()
+                .map(|e| parse(e))
+                .map(|t| entry(&t.name, gray(t.color)))
+                .collect(),
+            label: gray(self.label),
+        }
+    }
+}
+
+fn entry(name: &str, color: u8) -> String {
+    format!("{name}\n{color}")
 }
 
 /// `name\ncolour`; without a colour the tag has none.
@@ -233,6 +259,44 @@ mod tests {
         assert!(change(&path, TagChange::RemoveAll).is_empty());
         assert_eq!(get(&path, USER_TAGS).unwrap(), None);
         assert_eq!(get(&path, FINDER_INFO).unwrap(), None);
+    }
+
+    /// What iCloud Drive makes of the tags on a file.
+    fn sync_to_icloud(path: &Path) {
+        save(path, &load(path).unwrap().grayed()).unwrap();
+    }
+
+    #[test]
+    fn colours_turned_gray_by_icloud_drive_come_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = file(&dir, "a.txt");
+        let tags = [Tag::new("Red", 6), Tag::new("Later", 0)];
+        save(&path, &Stored::from_tags(&tags)).unwrap();
+        sync_to_icloud(&path);
+        let stored = load(&path).unwrap();
+        assert_eq!(stored.entries, ["Red\n1", "Later\n0"]);
+        assert_eq!(stored.label, GRAY);
+        assert_eq!(stored.tags(&ColorNames::default()), tags);
+        assert_eq!(shown(&path, false).tags, tags);
+        // Another change writes the right ones.
+        change(&path, TagChange::Add(Tag::new("Blue", 4)));
+        let stored = load(&path).unwrap();
+        assert_eq!(stored.entries, ["Red\n6", "Later\n0", "Blue\n4"]);
+    }
+
+    #[test]
+    fn turning_gray_is_not_a_change_but_other_tags_are() {
+        let written = Stored::from_tags(&[Tag::new("Red", 6), Tag::new("Later", 0)]);
+        assert!(written.is_still(&written));
+        assert!(written.grayed().is_still(&written));
+        assert!(!written.is_still(&written.grayed()));
+        for tags in [
+            vec![Tag::new("Red", 4), Tag::new("Later", 0)],
+            vec![Tag::new("Red", GRAY)],
+            vec![],
+        ] {
+            assert!(!Stored::from_tags(&tags).is_still(&written));
+        }
     }
 
     #[test]
