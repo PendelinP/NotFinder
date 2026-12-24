@@ -6,10 +6,7 @@
 
 use std::rc::Rc;
 
-use gpui::{
-    div, App, Context, Entity, EventEmitter, IntoElement, ParentElement, Render, SharedString,
-    Styled, Window,
-};
+use gpui::{App, Context, Entity, EventEmitter, IntoElement, Render, SharedString, Window};
 use nf_discovery::{Host, HostKind};
 
 use super::header::empty_hint;
@@ -146,11 +143,11 @@ impl Render for NetworkSection {
         }
         let mut children = Vec::new();
         if let (Some(text), false) = (hint, rail) {
-            children.push(empty_hint(text, cx).into_any_element());
+            children.push(empty_hint(text, cx));
         }
         for spec in specs {
-            children.extend(rows(spec, &self.context, &emit, cx, |row| row));
+            children.push(rows(spec, &self.context, &emit, cx, |row| row));
         }
-        div().flex().flex_col().gap_px().children(children)
+        self.context.column(self.id(), children)
     }
 }

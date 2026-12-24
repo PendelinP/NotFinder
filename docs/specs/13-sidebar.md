@@ -56,7 +56,7 @@ Baseline order, top to bottom:
 7. **Waterfall** — only when the "Waterfall folder tree" setting is on, the
    sidebar is expanded, and the active tab is local
 
-- **Section header** (expanded sidebar): a disclosure arrow (▾ open, ▸
+- **Section header** (expanded sidebar): a disclosure triangle (▾ open, ▸
   collapsed) in a 10 px slot, then the title in small (12 px) upper-case dim
   text; 12 px horizontal padding, 16 px above, 4 px below; text turns primary
   on hover. Clicking the header collapses or expands the section's items;
@@ -72,6 +72,32 @@ Baseline order, top to bottom:
 ### Settings/persistence
 - Which sections are collapsed is persisted (keyed by section, and by group
   name for groups). Default: all expanded.
+
+---
+
+## Opening and closing [nice]
+
+Sections, groups, and folders in the trees (spec 40 F01, Waterfall) open and
+close with the same short animation, the **cascade**. Idea: Mike of Let Mike
+Help ([#44](https://github.com/PendelinP/NotFinder/issues/44)).
+
+### Behaviour
+- **Opening:** everything below moves down over 260 ms (ease-out). The rows
+  fade in one after the other, 25 ms apart, each sliding 14 px from the left
+  over 165 ms. From the eighth row on they arrive together, so opening never
+  takes longer than 340 ms.
+- **Closing:** the rows are folded away over 140 ms, without the cascade.
+- The triangle makes its quarter turn in 150 ms.
+- Clicking again halfway turns the motion around from where it is.
+
+### Details & edge cases
+- Only the user's own clicks are animated. Folders that open by themselves
+  (the open folder's ancestors under This Mac) are open at once, because the
+  sidebar scrolls to the row.
+- With **Reduce motion** on in macOS's Accessibility settings, everything opens
+  and closes at once.
+- The rows move by at most the window's height, so that a folder with hundreds
+  of subfolders opens as calmly as a small one.
 
 ---
 

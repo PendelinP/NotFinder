@@ -4,22 +4,23 @@
 //! With a tree on (F01's Explorer tree, or the waterfall), folder rows get
 //! a disclosure triangle (or a spacer while the list loads or when there
 //! are no visible subfolders) and expanded folders list their subfolders
-//! below them, recursively. Clicks follow F01: a click opens, a click on
-//! the triangle only toggles, a double-click toggles the row the first
-//! click hit.
+//! below them, recursively. They open and close as a cascade
+//! (`motion.rs`). Clicks follow F01: a click opens, a click on the triangle
+//! only toggles, a double-click toggles the row the first click hit.
 
 use std::path::PathBuf;
 use std::rc::Rc;
 
 use gpui::{
-    canvas, prelude::*, AnyElement, App, ClickEvent, Div, MouseButton, SharedString, Stateful,
-    Styled, Window,
+    canvas, div, prelude::*, px, AnyElement, App, ClickEvent, Div, MouseButton, SharedString,
+    Stateful, Styled, Window,
 };
 use nf_core::subfolders::Subfolder;
 
 use super::THIS_MAC;
 use crate::pane::TabLocation;
 use crate::sidebar::item::{is_current, render_row, Disclosure, Handler, RowStyle, ToggleHandler};
+use crate::sidebar::motion::{unfold, Fold};
 use crate::sidebar::{Emit, SectionContext, SidebarEvent, SidebarItem, SidebarTarget};
 
 /// Indentation per tree level (F01: about 16 px).
@@ -142,7 +143,7 @@ impl RowSpec {
 
 type Decorate = Box<dyn FnOnce(Stateful<Div>) -> Stateful<Div>>;
 
-/// The row for `spec` followed by its expanded subfolders. `decorate`
+/// The row for `spec` with its expanded subfolders below it. `decorate`
 /// adds section-specific handlers to the top row (bookmark drag and drop).
 pub fn rows(
     spec: RowSpec,
@@ -150,29 +151,18 @@ pub fn rows(
     emit: &Emit,
     cx: &mut App,
     decorate: impl FnOnce(Stateful<Div>) -> Stateful<Div> + 'static,
-) -> Vec<AnyElement> {
-    let mut out = Vec::new();
-    push_rows(
-        spec,
-        0,
-        context,
-        emit,
-        cx,
-        Some(Box::new(decorate)),
-        &mut out,
-    );
-    out
+) -> Div {
+    block(spec, 0, context, emit, cx, Some(Box::new(decorate)))
 }
 
-fn push_rows(
+fn block(
     mut spec: RowSpec,
     depth: usize,
     context: &SectionContext,
     emit: &Emit,
     cx: &mut App,
     decorate: Option<Decorate>,
-    out: &mut Vec<AnyElement>,
-) {
+) -> Div {
     let tree = context.tree.clone();
     let tree_on = !context.rail && tree.is_some() && (spec.always_tree || context.explorer_tree);
     let mut disclosure = if tree_on {
@@ -181,6 +171,11 @@ fn push_rows(
         Disclosure::None
     };
     let mut children: Vec<Subfolder> = Vec::new();
+    let fold = match &spec.folder {
+        Some(folder) if tree_on => Some(Fold::Folder(spec.section.clone(), folder.clone())),
+        _ => None,
+    };
+    let motion = fold.as_ref().and_then(|fold| context.motions.get(fold));
     if let (true, Some(folder), Some(tree)) = (tree_on, &spec.folder, &tree) {
         if let Some(list) = tree.update(cx, |t, cx| t.children(folder, cx)) {
             let visible: Vec<Subfolder> = list
@@ -189,11 +184,15 @@ fn push_rows(
                 .cloned()
                 .collect();
             if !visible.is_empty() {
-                if tree.read(cx).is_expanded(&spec.section, folder) {
-                    disclosure = Disclosure::Expanded;
+                let expanded = tree.read(cx).is_expanded(&spec.section, folder);
+                disclosure = Disclosure::Triangle(match &motion {
+                    Some(motion) => motion.triangle(),
+                    None if expanded => 1.0,
+                    None => 0.0,
+                });
+                // A folder that is closing still shows them.
+                if expanded || motion.is_some() {
                     children = visible;
-                } else {
-                    disclosure = Disclosure::Collapsed;
                 }
             }
         }
@@ -269,18 +268,21 @@ fn push_rows(
     if let Some(decorate) = decorate {
         row = decorate(row);
     }
-    out.push(row.into_any_element());
-    for sub in &children {
-        push_rows(
-            spec.child(sub, depth + 1),
-            depth + 1,
-            context,
-            emit,
-            cx,
-            None,
-            out,
-        );
-    }
+    let block = div().flex().flex_col().child(row);
+    let Some(fold) = fold.filter(|_| !children.is_empty()) else {
+        return block;
+    };
+    let children: Vec<Div> = children
+        .iter()
+        .map(|sub| {
+            let child = spec.child(sub, depth + 1);
+            self::block(child, depth + 1, context, emit, cx, None)
+        })
+        .collect();
+    let children = context.motions.cascade(&fold, children);
+    // The gap below the row belongs to them, so it opens and closes too.
+    let list = div().flex().flex_col().pt(px(1.)).gap_px();
+    block.child(unfold(motion, list.children(children)))
 }
 
 /// Run a row's click action.

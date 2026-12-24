@@ -17,6 +17,7 @@ use nf_core::places::StandardPlace;
 use nf_macos::drag::{set_drop_badge, DropBadge};
 
 use super::item::{render_row, Disclosure, RowStyle};
+use super::motion::Fold;
 use super::order::{moved, ordered};
 use super::reorder::{self, movable, Reorder, Reorderable};
 use super::tree::{rows, RowSpec};
@@ -300,7 +301,7 @@ impl Favorites {
 impl Favorites {
     /// The row of Favorite `id`, and its expanded subfolders (F01).
     fn block(&self, id: &'static str, emit: &Emit, cx: &mut Context<Self>) -> Div {
-        let block = div().flex().flex_col().gap_px();
+        let block = div().flex().flex_col();
         // Disk Usage, Recents and the Trash aren't folders.
         let row = match id {
             DISK_USAGE_ID => Some((self.disk_usage_row(emit, cx), "Disk Usage")),
@@ -328,7 +329,7 @@ impl Favorites {
                 path: path.clone(),
             });
         let movable = movable(id, label, cx);
-        block.children(rows(spec, &self.context, emit, cx, movable))
+        rows(spec, &self.context, emit, cx, movable)
     }
 }
 
@@ -355,12 +356,13 @@ impl Reorderable for Favorites {
 impl Render for Favorites {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let emit = emitter(cx);
+        let ids = self.shown(cx);
+        let blocks: Vec<Div> = ids.iter().map(|id| self.block(id, &emit, cx)).collect();
         let blocks = self
-            .shown(cx)
-            .into_iter()
-            .map(|id| (id, self.block(id, &emit, cx)))
-            .collect();
-        reorder::rows(self, blocks, cx)
+            .context
+            .motions
+            .cascade(&Fold::section(self.id()), blocks);
+        reorder::rows(self, ids.into_iter().zip(blocks).collect(), cx)
     }
 }
 

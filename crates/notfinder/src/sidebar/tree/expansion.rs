@@ -57,15 +57,14 @@ impl Expansion {
     }
 
     /// The second click of a double-click at `now`: toggle the row the
-    /// first click hit. Returns whether something was toggled.
-    pub fn toggle_last_clicked(&mut self, now: Instant) -> bool {
-        match self.last_click.take() {
-            Some((section, path, at)) if now.saturating_duration_since(at) < DOUBLE_CLICK => {
-                self.toggle(&section, &path);
-                true
-            }
-            _ => false,
+    /// first click hit. Returns the section and folder toggled, if any.
+    pub fn toggle_last_clicked(&mut self, now: Instant) -> Option<(String, PathBuf)> {
+        let (section, path, at) = self.last_click.take()?;
+        if now.saturating_duration_since(at) >= DOUBLE_CLICK {
+            return None;
         }
+        self.toggle(&section, &path);
+        Some((section, path))
     }
 }
 
@@ -117,13 +116,19 @@ mod tests {
         // The first click opened ~/x, which moved it to the top of Recents;
         // the second click lands on another row but toggles ~/x.
         e.record_click("recents", Path::new("/Users/me/x"), start);
-        assert!(e.toggle_last_clicked(start + Duration::from_millis(300)));
+        assert_eq!(
+            e.toggle_last_clicked(start + Duration::from_millis(300)),
+            Some(("recents".to_string(), PathBuf::from("/Users/me/x")))
+        );
         assert!(e.is_expanded("recents", Path::new("/Users/me/x")));
         // Only once per first click.
-        assert!(!e.toggle_last_clicked(start + Duration::from_millis(400)));
+        assert_eq!(
+            e.toggle_last_clicked(start + Duration::from_millis(400)),
+            None
+        );
         // Too slow: not a double-click.
         e.record_click("recents", Path::new("/Users/me/y"), start);
-        assert!(!e.toggle_last_clicked(start + Duration::from_secs(2)));
+        assert_eq!(e.toggle_last_clicked(start + Duration::from_secs(2)), None);
         assert!(!e.is_expanded("recents", Path::new("/Users/me/y")));
     }
 }

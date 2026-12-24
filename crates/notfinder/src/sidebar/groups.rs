@@ -8,11 +8,12 @@
 //! its members' icons.
 
 use gpui::{
-    div, prelude::*, App, Context, EventEmitter, IntoElement, ParentElement, Render, SharedString,
-    Styled, Window,
+    div, App, Context, EventEmitter, IntoElement, ParentElement, Render, SharedString, Styled,
+    Window,
 };
 
 use super::header::{empty_hint, rail_divider, render_header, Header};
+use super::motion::{unfold, Fold};
 use super::reorder::movable_in;
 use super::store;
 use super::tree::{rows, RowAction, RowSpec};
@@ -70,6 +71,7 @@ impl Render for Groups {
         let mut first = true;
         for group in &groups {
             let key = group_key(&group.name);
+            let motion = self.context.motions.get(&Fold::section(&key));
             if rail {
                 // Empty groups have nothing to show in the rail.
                 if group.members.is_empty() {
@@ -86,6 +88,7 @@ impl Render for Groups {
                         title: group.name.clone().into(),
                         accessory: None,
                         menu: Some((SidebarTarget::GroupHeader(group.name.clone()), emit.clone())),
+                        motions: self.context.motions.clone(),
                     },
                     cx,
                 );
@@ -94,7 +97,8 @@ impl Render for Groups {
                     Some(sidebar) => movable_in(sidebar, self.id(), self.title())(header),
                     None => header,
                 });
-                if crate::prefs::prefs(cx).sidebar.is_collapsed(&key) {
+                // A group that is closing still shows its members.
+                if motion.is_none() && crate::prefs::prefs(cx).sidebar.is_collapsed(&key) {
                     continue;
                 }
             }
@@ -115,19 +119,12 @@ impl Render for Groups {
                 if store::is_folder(cx, path) == Some(true) {
                     spec.folder = Some(path.clone());
                 }
-                children.extend(rows(spec, &self.context, &emit, cx, |row| row));
+                children.push(rows(spec, &self.context, &emit, cx, |row| row));
             }
-            let empty = group.members.is_empty() && !rail;
-            column = column.child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_px()
-                    .children(children)
-                    .when(empty, |d| {
-                        d.child(empty_hint("Right-click a file to add it", cx))
-                    }),
-            );
+            if group.members.is_empty() && !rail {
+                children.push(empty_hint("Right-click a file to add it", cx));
+            }
+            column = column.child(unfold(motion, self.context.column(&key, children)));
         }
         column
     }

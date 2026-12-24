@@ -117,11 +117,12 @@ impl Render for SavedSearchesSection {
                     never_current: true,
                     ..RowStyle::default()
                 };
-                render_row(&item, &self.context, style, cx, move |_, window, cx| {
+                let row = render_row(&item, &self.context, style, cx, move |_, window, cx| {
                     open(search.clone(), window, cx)
-                })
+                });
+                div().flex().flex_col().child(row)
             })
             .collect();
-        div().flex().flex_col().gap_px().children(rows)
+        self.context.column(self.id(), rows)
     }
 }

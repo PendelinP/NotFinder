@@ -6,10 +6,7 @@
 
 use std::path::PathBuf;
 
-use gpui::{
-    div, prelude::*, App, Context, EventEmitter, IntoElement, ParentElement, Render, SharedString,
-    Styled, Window,
-};
+use gpui::{div, App, Context, EventEmitter, IntoElement, Render, SharedString, Window};
 
 use super::header::empty_hint;
 use super::tree::{rows, RowSpec, WATERFALL};
@@ -83,14 +80,11 @@ impl Render for Waterfall {
             let mut spec = RowSpec::folder(WATERFALL, item, sub.path.clone()).generic_icon();
             spec.always_tree = true;
             spec.indent = INDENT;
-            children.extend(rows(spec, &self.context, &emit, cx, |row| row));
+            children.push(rows(spec, &self.context, &emit, cx, |row| row));
         }
-        let empty = children.is_empty();
-        div()
-            .flex()
-            .flex_col()
-            .gap_px()
-            .children(children)
-            .when(empty, |d| d.child(empty_hint("No subfolders", cx)))
+        if children.is_empty() {
+            children.push(empty_hint("No subfolders", cx));
+        }
+        self.context.column(WATERFALL, children)
     }
 }

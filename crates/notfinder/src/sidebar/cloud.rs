@@ -2,10 +2,7 @@
 //! `~/Library/CloudStorage`, then a legacy `~/Dropbox`. Hidden when there
 //! are none. Rows navigate; no right-click menu.
 
-use gpui::{
-    div, App, Context, Entity, EventEmitter, IntoElement, ParentElement, Render, SharedString,
-    Styled, Window,
-};
+use gpui::{App, Context, Entity, EventEmitter, IntoElement, Render, SharedString, Window};
 
 use super::places::Places;
 use super::tree::{rows, RowSpec};
@@ -65,8 +62,8 @@ impl Render for Cloud {
             };
             let spec = RowSpec::folder("cloud", item, location.path.clone())
                 .with_tooltip(format!("{}\n{path_text}", location.label));
-            children.extend(rows(spec, &self.context, &emit, cx, |row| row));
+            children.push(rows(spec, &self.context, &emit, cx, |row| row));
         }
-        div().flex().flex_col().gap_px().children(children)
+        self.context.column(self.id(), children)
     }
 }

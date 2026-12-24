@@ -21,6 +21,8 @@ use gpui::{Bounds, Context, Pixels, Task};
 use nf_core::subfolders::Subfolder;
 
 use expansion::Expansion;
+
+use super::motion::{Fold, Motions};
 pub use rows::{rows, RowAction, RowSpec};
 
 /// The section key of This Mac, whose rows reveal the open folder.
@@ -44,6 +46,8 @@ enum Node {
 pub struct Tree {
     nodes: HashMap<PathBuf, Node>,
     expansion: Expansion,
+    /// What the user's clicks open and close (`motion.rs`).
+    motions: Motions,
     /// Where This Mac's current-folder row was drawn last (for scrolling it
     /// into view after a reveal).
     pub(super) current_row_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
@@ -52,7 +56,7 @@ pub struct Tree {
 }
 
 impl Tree {
-    pub fn new(cx: &mut Context<Self>) -> Self {
+    pub fn new(motions: Motions, cx: &mut Context<Self>) -> Self {
         let poll = cx.spawn(async move |this, cx| loop {
             cx.background_executor().timer(POLL).await;
             let Ok(check) = this.update(cx, |this, _| this.refresh_candidates()) else {
@@ -81,6 +85,7 @@ impl Tree {
         Tree {
             nodes: HashMap::new(),
             expansion: Expansion::default(),
+            motions,
             current_row_bounds: Rc::default(),
             polling: false,
             _poll: poll,
@@ -139,11 +144,22 @@ impl Tree {
 
     pub fn toggle(&mut self, section: &str, path: &Path, cx: &mut Context<Self>) {
         self.expansion.toggle(section, path);
+        self.move_to_new_state(section, path);
         cx.notify();
     }
 
-    /// Expand `paths` in `section` (revealing the open folder).
+    fn move_to_new_state(&self, section: &str, path: &Path) {
+        let open = self.is_expanded(section, path);
+        self.motions.start(Fold::folder(section, path), open);
+    }
+
+    /// Expand `paths` in `section` (revealing the open folder). They are
+    /// open at once: the sidebar scrolls to the row, so it has to be in its
+    /// place.
     pub fn expand(&mut self, section: &str, paths: Vec<PathBuf>, cx: &mut Context<Self>) {
+        for path in &paths {
+            self.motions.stop(&Fold::folder(section, path));
+        }
         if self.expansion.expand(section, paths) {
             cx.notify();
         }
@@ -157,7 +173,8 @@ impl Tree {
     /// The second click of a double-click: toggle the row the *first* click
     /// hit, even if opening the folder moved the rows (spec 40 F01).
     pub fn toggle_last_clicked(&mut self, cx: &mut Context<Self>) {
-        if self.expansion.toggle_last_clicked(Instant::now()) {
+        if let Some((section, path)) = self.expansion.toggle_last_clicked(Instant::now()) {
+            self.move_to_new_state(&section, &path);
             cx.notify();
         }
     }
