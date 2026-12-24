@@ -138,6 +138,7 @@ Header: "General" — how the explorer behaves and what the side panels show.
 | **Open Settings in a tab** | toggle | off | Settings opens as a main-window tab instead of its own window (⌘, switches to an existing Settings tab) |
 | **Show ".." (up one level)** | toggle | on | List view shows a leading ".." row that navigates to the parent folder (never at `/`, never while filtering) |
 | **Text size** | stepper | 13 px (11–20) | Font size of file and folder names in List and Column view, the sidebar rows and the tab titles (1 px smaller); rows and tabs grow with it above 13 px (spec 12) |
+| **Alternate row colors** | toggle | off | List view shades every second row; the colours follow the theme until picked in Customization › List Rows (spec 40 F39) |
 | **Resize columns to fit filenames** | toggle | off | In Column view, each column gets as wide as its longest name (140–460 px) when it shows a folder; dragging a column's edge still works (spec 40 F35) |
 | **Double-click to open folders** | toggle | off | A single click only selects a folder; double-click opens it (Finder-like). Off: a single click opens folders |
 | **Return opens items** | toggle | off | Return enters the selected folder / opens the selected file. Off: Return renames (Finder-like); F2 always renames |
@@ -293,6 +294,8 @@ Sections and their behaviour are in `33-themes.md`:
 * **Theme** — "Pick a starting palette, then fine-tune the colors below."
   (preset grid)
 * **Colors** — Background, Text, Mouseover (hex + swatches)
+* **List Rows** — Row color, Alternate row color (hex + swatches), Reset
+  (spec 40 F39)
 * **Menu** — live preview, Menu color, Letter color, Opacity (0–100 %, step
   10, default 100 %), Text size (9–24 px, step 1, default 14 px)
 * **App Icon** — "The Dock icon." preview, Upload Background…, Reset, swatches
@@ -308,6 +311,7 @@ Sections and their behaviour are in `33-themes.md`:
 | Open Settings in a tab | off | General › Explorer |
 | Show ".." row | on | General › Explorer |
 | Text size (lists, sidebar, tabs) | 13 px (11–20) | General › Explorer |
+| Alternate row colors | off | General › Explorer |
 | Double-click to open folders | off | General › Explorer |
 | Return opens items | off | General › Explorer |
 | Filter button | on | General › Explorer |
@@ -335,8 +339,8 @@ Sections and their behaviour are in `33-themes.md`:
 ### Persistence and robustness
 
 * Preferences are stored in `prefs.json` in
-  `~/Library/Application Support/NotFinder/`; theme, menu style, app icon
-  and icon pack in `theme.json` (or files next to it); keybindings in
+  `~/Library/Application Support/NotFinder/`; theme, row colours, menu
+  style, app icon and icon pack in `theme.json` (or files next to it); keybindings in
   `keymap.json` (see ARCHITECTURE).
 * Unknown fields are ignored and missing fields take their defaults; numeric
   values are clamped on load (palette opacity 20–100, recent folders ≤ 12,

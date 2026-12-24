@@ -74,6 +74,10 @@ Files dragged from NotFinder itself or from another app can be dropped on:
 - The drop target is computed from the pointer position on every drag movement
   (one source of truth for the whole window), so the highlight cannot flicker
   between the source pane and the destination pane.
+- While a drag NotFinder started is running, only the drag itself reports where
+  the pointer is. (GPUI repeats the last mouse move while a button is down.
+  These repeats must stop when the drag begins, or they put the highlight back
+  to where the drag started, again and again.)
 - The horizontal hit test of a pane uses the visible viewport, not the full
   (possibly wider) column width, so a scrolled-sideways list never captures
   drops meant for the neighbouring pane.
@@ -88,8 +92,9 @@ convention:
 - source and destination on the **same volume** → **move**;
 - on **different volumes** → **copy**;
 - **⌥** held at the moment of the drop → always copy; **⌘** held → always move;
-- the drag shows the standard macOS cursor badge (+ while it will copy), and it
-  updates as modifiers are pressed or released during the drag.
+- the drag shows the standard macOS cursor badge (+ while it will copy, the
+  plain arrow otherwise), and it updates as modifiers are pressed or released
+  during the drag.
 
 (The simpler baseline, "every drop moves, no modifiers", is not acceptable
 here.)
@@ -110,7 +115,14 @@ here.)
   with ⌘Z.
 
 ### Details & edge cases
-- Drops onto a remote pane upload (copy) instead.
+- Drops onto a remote pane upload (copy) instead, and show the +.
+- The + shows only over a place that would copy. Where a drop does nothing or is
+  refused with a notice (the space around search results, the toolbar), the
+  arrow stays plain, and the drop still arrives, so the notice can appear.
+- What the window answers macOS is always something the drag's source allows:
+  while ⌘ is held that is only the "generic" operation, not "move", and macOS
+  doesn't deliver a drop after any other answer. An app that lets its files only
+  be copied always gets the +.
 - A drop whose items come from several volumes decides per item (same volume
   as the destination → move, else copy) unless a modifier forces one mode.
 
@@ -138,7 +150,8 @@ here.)
   - anywhere else in a List/Icon pane: the whole pane body gets an accent tint
     (about 13 % opacity), meaning "drop into this folder".
 - Highlights appear only while a file drag is in progress and disappear when it
-  ends (drop, cancel, or leaving the window).
+  ends (drop, cancel, or leaving the window). They go right when the pointer
+  leaves the window, not with the next thing that redraws it.
 - File-drop highlights are never shown while a **tab** is being dragged.
 
 ---

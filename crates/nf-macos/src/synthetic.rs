@@ -4,12 +4,23 @@
 //! as a trackpad click or drag. No permission is needed for events an app
 //! sends to itself. (Right clicks can't be made this way: AppKit reports
 //! them as button 0.)
+//!
+//! A native file drag follows the real pointer and can't be made this way.
+//! A `drag:` that begins one goes without the native session, and
+//! [`file_drag`] sends the window what AppKit would send it as the drag's
+//! destination (steps `file-enter:`, `file-move:` and `file-leave:`).
 
 use std::ffi::c_void;
+use std::path::PathBuf;
 
 use objc2::rc::Retained;
-use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSEventType, NSView};
-use objc2_foundation::NSPoint;
+use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass};
+use objc2_app_kit::{
+    NSDragOperation, NSEvent, NSEventModifierFlags, NSEventType, NSPasteboard, NSView,
+};
+use objc2_foundation::{NSArray, NSObject, NSPoint, NSString};
+
+use crate::drag;
 
 /// What the left button does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -82,7 +93,102 @@ pub unsafe fn mouse(
             click_count,
             1.0,
         );
+    // A file drag swallows the mouse-up.
+    if kind == NSEventType::LeftMouseUp && drag::end_simulated() {
+        return;
+    }
     if let Some(event) = event {
-        window.sendEvent(&event);
+        drag::simulating(|| window.sendEvent(&event));
+    }
+}
+
+/// Where files dragged over the view are.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FileDrag {
+    Enter,
+    Move,
+    /// Out of the window.
+    Leave,
+}
+
+struct InfoIvars {
+    pasteboard: Retained<NSPasteboard>,
+    location: NSPoint,
+}
+
+define_class!(
+    // The part of NSDraggingInfo that the window and `drag.rs` ask for.
+    // SAFETY: NSObject has no subclassing requirements; no Drop impl.
+    #[unsafe(super = NSObject)]
+    #[ivars = InfoIvars]
+    struct DraggingInfo;
+
+    impl DraggingInfo {
+        #[unsafe(method_id(draggingPasteboard))]
+        fn pasteboard(&self) -> Retained<NSPasteboard> {
+            self.ivars().pasteboard.clone()
+        }
+
+        #[unsafe(method(draggingLocation))]
+        fn location(&self) -> NSPoint {
+            self.ivars().location
+        }
+
+        #[unsafe(method(draggingSourceOperationMask))]
+        fn allowed(&self) -> NSDragOperation {
+            NSDragOperation::Copy | NSDragOperation::Move | NSDragOperation::Generic
+        }
+    }
+);
+
+/// Tell the view's window that `paths` are dragged over it, at `(x, y)`
+/// (points from its top left). Nothing is dropped. Returns the
+/// `NSDragOperation` the window answers with, which picks the cursor badge.
+///
+/// # Safety
+/// As for [`click`]; the window must be a dragging destination, as GPUI's
+/// windows are.
+pub unsafe fn file_drag(
+    ns_view: *mut c_void,
+    kind: FileDrag,
+    x: f64,
+    y: f64,
+    paths: &[PathBuf],
+) -> usize {
+    // SAFETY: the caller passes a live NSView.
+    let view: &NSView = unsafe { &*(ns_view as *const NSView) };
+    let Some(window) = view.window() else {
+        return 0;
+    };
+    let names: Vec<_> = paths
+        .iter()
+        .map(|p| NSString::from_str(&p.to_string_lossy()))
+        .collect();
+    let names = NSArray::from_retained_slice(&names);
+    let kind_of_data = NSString::from_str("NSFilenamesPboardType");
+    let pasteboard = NSPasteboard::pasteboardWithUniqueName();
+    // SAFETY: an array of strings is a property list, and what this type holds.
+    unsafe {
+        pasteboard.declareTypes_owner(&NSArray::from_slice(&[&*kind_of_data]), None);
+        pasteboard.setPropertyList_forType(&names, &kind_of_data);
+    }
+    let info = DraggingInfo::alloc().set_ivars(InfoIvars {
+        pasteboard: pasteboard.clone(),
+        location: NSPoint::new(x, view.frame().size.height - y),
+    });
+    // SAFETY: NSObject's init; the NSDraggingDestination methods take the
+    // dragging info and, but for the last one, return an operation.
+    unsafe {
+        let info: Retained<DraggingInfo> = msg_send![super(info), init];
+        let operation = match kind {
+            FileDrag::Enter => msg_send![&*window, draggingEntered: &*info],
+            FileDrag::Move => msg_send![&*window, draggingUpdated: &*info],
+            FileDrag::Leave => {
+                let _: () = msg_send![&*window, draggingExited: &*info];
+                0
+            }
+        };
+        let _: () = msg_send![&*pasteboard, releaseGlobally];
+        operation
     }
 }

@@ -6,7 +6,7 @@
 //! Everything here runs on the main thread with a valid `NSView` pointer
 //! (the window's content view, from raw-window-handle).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -33,7 +33,7 @@ const STACK_OFFSET: f64 = 6.0;
 struct SourceIvars {
     on_end: RefCell<Option<Box<dyn FnOnce()>>>,
     /// The view the drag started in (it never sees the mouse-up).
-    view: std::cell::Cell<usize>,
+    view: Cell<usize>,
 }
 
 define_class!(
@@ -70,14 +70,20 @@ define_class!(
             _point: NSPoint,
             _operation: NSDragOperation,
         ) {
-            release_mouse(self.ivars().view.get() as *mut c_void);
-            if let Some(on_end) = self.ivars().on_end.borrow_mut().take() {
-                on_end();
-            }
-            CURRENT_SOURCE.with(|current| current.borrow_mut().take());
+            self.finish();
         }
     }
 );
+
+impl FileDragSource {
+    fn finish(&self) {
+        release_mouse(self.ivars().view.get() as *mut c_void);
+        if let Some(on_end) = self.ivars().on_end.borrow_mut().take() {
+            on_end();
+        }
+        CURRENT_SOURCE.with(|current| current.borrow_mut().take());
+    }
+}
 
 /// The drag session swallowed the mouse-up the view was waiting for: give
 /// it one far outside the window, so nothing stays pressed and nothing is
@@ -111,6 +117,26 @@ fn release_mouse(view: *mut c_void) {
 thread_local! {
     /// The source of the running drag, kept alive until it ends.
     static CURRENT_SOURCE: RefCell<Option<Retained<FileDragSource>>> = const { RefCell::new(None) };
+    /// See [`simulating`].
+    static SIMULATING: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Run `send`, which sends the app a made-up mouse event: a file drag it
+/// begins has no native session, which would follow the real pointer. All
+/// else is the same, until [`end_simulated`].
+pub(crate) fn simulating(send: impl FnOnce()) {
+    SIMULATING.set(true);
+    send();
+    SIMULATING.set(false);
+}
+
+/// End the drag begun while [`simulating`]. Returns false if there is none.
+pub(crate) fn end_simulated() -> bool {
+    let source = CURRENT_SOURCE.with(|current| current.borrow().clone());
+    if let Some(source) = &source {
+        source.finish();
+    }
+    source.is_some()
 }
 
 /// Whether a native file drag started by NotFinder is running.
@@ -139,57 +165,78 @@ pub unsafe fn begin_file_drag(
         return false;
     }
     autoreleasepool(|_| {
-        // SAFETY: the caller guarantees a live NSView.
-        let view: &NSView = unsafe { &*(ns_view as *const NSView) };
-        let Some(event) = NSApplication::sharedApplication(mtm).currentEvent() else {
-            return false;
-        };
-        if !matches!(
-            event.r#type(),
-            NSEventType::LeftMouseDragged | NSEventType::LeftMouseDown
-        ) {
-            return false;
-        }
-        let at = view.convertPoint_fromView(event.locationInWindow(), None);
-        let down = if view.isFlipped() { 1.0 } else { -1.0 };
-        let workspace = NSWorkspace::sharedWorkspace();
-        let items: Vec<Retained<NSDraggingItem>> = paths
-            .iter()
-            .enumerate()
-            .map(|(i, path)| {
-                let writer = ProtocolObject::from_retained(file_url(path));
-                let item =
-                    NSDraggingItem::initWithPasteboardWriter(NSDraggingItem::alloc(), &writer);
-                let icon = workspace.iconForFile(&NSString::from_str(&path.to_string_lossy()));
-                let offset = (i.min(8)) as f64 * STACK_OFFSET;
-                let frame = NSRect::new(
-                    NSPoint::new(
-                        at.x - ICON_SIZE / 2.0 + offset,
-                        at.y - ICON_SIZE / 2.0 + down * offset,
-                    ),
-                    NSSize::new(ICON_SIZE, ICON_SIZE),
-                );
-                let contents: &AnyObject = &icon;
-                // SAFETY: an NSImage is valid dragging contents.
-                unsafe { item.setDraggingFrame_contents(frame, Some(contents)) };
-                item
-            })
-            .collect();
         let source = FileDragSource::alloc(mtm).set_ivars(SourceIvars {
             on_end: RefCell::new(Some(on_end)),
-            view: std::cell::Cell::new(ns_view as usize),
+            view: Cell::new(ns_view as usize),
         });
         // SAFETY: NSObject's init.
         let source: Retained<FileDragSource> = unsafe { msg_send![super(source), init] };
-        let session = view.beginDraggingSessionWithItems_event_source(
-            &NSArray::from_retained_slice(&items),
-            &event,
-            ProtocolObject::from_ref(&*source),
-        );
-        session.setAnimatesToStartingPositionsOnCancelOrFail(true);
+        // SAFETY: the caller guarantees a live NSView.
+        let view: &NSView = unsafe { &*(ns_view as *const NSView) };
+        if !SIMULATING.get() && !begin_session(view, paths, &source, mtm) {
+            return false;
+        }
         CURRENT_SOURCE.with(|current| *current.borrow_mut() = Some(source));
+        // While the button is down, GPUI repeats the last mouse move every
+        // 16 ms (to scroll while selecting), until the mouse-up that the
+        // session swallows. The repeats would claim the pointer is still
+        // where the drag began, and the drop highlight would flicker between
+        // there and where it really is. GPUI is still handling the mouse
+        // move, so this one only stops the repeats; the app gets its own
+        // when the session ends.
+        release_mouse(ns_view);
         true
     })
+}
+
+/// The native part of [`begin_file_drag`]. Returns false if the app isn't
+/// handling a mouse event that can become a drag.
+fn begin_session(
+    view: &NSView,
+    paths: &[PathBuf],
+    source: &FileDragSource,
+    mtm: MainThreadMarker,
+) -> bool {
+    let Some(event) = NSApplication::sharedApplication(mtm).currentEvent() else {
+        return false;
+    };
+    if !matches!(
+        event.r#type(),
+        NSEventType::LeftMouseDragged | NSEventType::LeftMouseDown
+    ) {
+        return false;
+    }
+    let at = view.convertPoint_fromView(event.locationInWindow(), None);
+    let down = if view.isFlipped() { 1.0 } else { -1.0 };
+    let workspace = NSWorkspace::sharedWorkspace();
+    let items: Vec<Retained<NSDraggingItem>> = paths
+        .iter()
+        .enumerate()
+        .map(|(i, path)| {
+            let writer = ProtocolObject::from_retained(file_url(path));
+            let item = NSDraggingItem::initWithPasteboardWriter(NSDraggingItem::alloc(), &writer);
+            let icon = workspace.iconForFile(&NSString::from_str(&path.to_string_lossy()));
+            let offset = (i.min(8)) as f64 * STACK_OFFSET;
+            let frame = NSRect::new(
+                NSPoint::new(
+                    at.x - ICON_SIZE / 2.0 + offset,
+                    at.y - ICON_SIZE / 2.0 + down * offset,
+                ),
+                NSSize::new(ICON_SIZE, ICON_SIZE),
+            );
+            let contents: &AnyObject = &icon;
+            // SAFETY: an NSImage is valid dragging contents.
+            unsafe { item.setDraggingFrame_contents(frame, Some(contents)) };
+            item
+        })
+        .collect();
+    let session = view.beginDraggingSessionWithItems_event_source(
+        &NSArray::from_retained_slice(&items),
+        &event,
+        ProtocolObject::from_ref(source),
+    );
+    session.setAnimatesToStartingPositionsOnCancelOrFail(true);
+    true
 }
 
 /// Modifier keys held right now (for drops: ⌥ copies, ⌘ moves).
@@ -210,7 +257,7 @@ pub fn held_modifiers() -> HeldModifiers {
 /// What a drop at the pointer would do, for the cursor badge.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DropBadge {
-    /// Not a drop target.
+    /// Plain arrow: a drop does nothing here, or is refused with a notice.
     None,
     /// "+" badge.
     Copy,
@@ -218,25 +265,43 @@ pub enum DropBadge {
     Move,
 }
 
-static DROP_BADGE: AtomicUsize = AtomicUsize::new(NSDragOperation::Copy.0);
+thread_local! {
+    /// What the app chose while it handled the current drag update.
+    static DROP_BADGE: Cell<DropBadge> = const { Cell::new(DropBadge::None) };
+}
 static HOOK_INSTALLED: AtomicBool = AtomicBool::new(false);
 static ORIGINAL_ENTERED: AtomicUsize = AtomicUsize::new(0);
 static ORIGINAL_UPDATED: AtomicUsize = AtomicUsize::new(0);
 
-/// Set the badge the next drag update reports (call it from the app's
-/// drag-move handling, which runs inside the update).
+/// Set the badge of the drag update being handled. Call it from the app's
+/// drag-move handling whenever the pointer is over the drop target: every
+/// update starts over with [`DropBadge::None`].
 pub fn set_drop_badge(badge: DropBadge) {
-    let op = match badge {
-        DropBadge::None => NSDragOperation::None,
-        DropBadge::Copy => NSDragOperation::Copy,
-        DropBadge::Move => NSDragOperation::Move,
+    DROP_BADGE.set(badge);
+}
+
+/// The operation that shows `badge`, out of those the drag's source allows
+/// (while ⌘ is held only `Generic`, for ⌥ only `Copy`). AppKit doesn't
+/// deliver a drop after an operation that isn't allowed or `None`, and the
+/// app wants every drop, if only to say why it refuses it.
+fn operation(badge: DropBadge, allowed: NSDragOperation) -> NSDragOperation {
+    let wanted: &[NSDragOperation] = match badge {
+        DropBadge::None => &[NSDragOperation::Generic, NSDragOperation::Move],
+        DropBadge::Move => &[NSDragOperation::Move, NSDragOperation::Generic],
+        DropBadge::Copy => &[],
     };
-    DROP_BADGE.store(op.0, Ordering::Relaxed);
+    wanted
+        .iter()
+        .copied()
+        .find(|op| allowed.contains(*op))
+        .unwrap_or(NSDragOperation::Copy)
 }
 
 type DragHandler = unsafe extern "C-unwind" fn(*mut AnyObject, Sel, *mut AnyObject) -> usize;
 
-unsafe fn call_original(
+/// Let GPUI handle the update, which has the app choose a badge, and answer
+/// with that badge's operation.
+unsafe fn answer(
     slot: &AtomicUsize,
     this: *mut AnyObject,
     sel: Sel,
@@ -246,10 +311,16 @@ unsafe fn call_original(
     if raw == 0 {
         return NSDragOperation::Copy.0;
     }
+    DROP_BADGE.set(DropBadge::None);
     // SAFETY: `raw` is the original implementation of this selector, which
     // has exactly this signature (`-(NSDragOperation)dragging…:(id)info`).
     let original: DragHandler = unsafe { std::mem::transmute::<usize, DragHandler>(raw) };
-    unsafe { original(this, sel, info) }
+    if unsafe { original(this, sel, info) } == NSDragOperation::None.0 {
+        return NSDragOperation::None.0;
+    }
+    // SAFETY: `info` is the NSDraggingInfo AppKit passed in.
+    let allowed: NSDragOperation = unsafe { msg_send![info, draggingSourceOperationMask] };
+    operation(DROP_BADGE.get(), allowed).0
 }
 
 unsafe extern "C-unwind" fn badge_entered(
@@ -257,12 +328,8 @@ unsafe extern "C-unwind" fn badge_entered(
     sel: Sel,
     info: *mut AnyObject,
 ) -> usize {
-    let op = unsafe { call_original(&ORIGINAL_ENTERED, this, sel, info) };
-    if op == 0 {
-        0
-    } else {
-        DROP_BADGE.load(Ordering::Relaxed)
-    }
+    // SAFETY: AppKit's own arguments.
+    unsafe { answer(&ORIGINAL_ENTERED, this, sel, info) }
 }
 
 unsafe extern "C-unwind" fn badge_updated(
@@ -270,28 +337,29 @@ unsafe extern "C-unwind" fn badge_updated(
     sel: Sel,
     info: *mut AnyObject,
 ) -> usize {
-    let op = unsafe { call_original(&ORIGINAL_UPDATED, this, sel, info) };
-    if op == 0 {
-        0
-    } else {
-        DROP_BADGE.load(Ordering::Relaxed)
-    }
+    // SAFETY: AppKit's own arguments.
+    unsafe { answer(&ORIGINAL_UPDATED, this, sel, info) }
 }
 
 /// Let the app choose the drag badge (copy "+" or move) for drops on this
-/// view: the view's `draggingEntered:` / `draggingUpdated:` run as before,
-/// then report the operation set with [`set_drop_badge`]. Installed once
-/// per process.
+/// view's window: the window's `draggingEntered:` / `draggingUpdated:` run
+/// as before, then report the badge set with [`set_drop_badge`]. (GPUI has
+/// them on its window class, not on the view.) Installed once per process,
+/// for all windows of that class.
 ///
 /// # Safety
-/// `ns_view` must point to a live `NSView` whose class implements both
-/// dragging-destination methods.
+/// `ns_view` must point to a live `NSView`.
 pub unsafe fn install_drop_badge_hook(ns_view: *mut c_void) {
-    if ns_view.is_null() || HOOK_INSTALLED.swap(true, Ordering::SeqCst) {
+    if ns_view.is_null() || HOOK_INSTALLED.load(Ordering::Relaxed) {
         return;
     }
-    // SAFETY: the caller guarantees a live object.
-    let object: &AnyObject = unsafe { &*(ns_view as *const AnyObject) };
+    // SAFETY: the caller guarantees a live NSView.
+    let view: &NSView = unsafe { &*(ns_view as *const NSView) };
+    let Some(window) = view.window() else {
+        return;
+    };
+    HOOK_INSTALLED.store(true, Ordering::Relaxed);
+    let object: &AnyObject = &window;
     let class = object.class();
     let hooks: [(Sel, &AtomicUsize, DragHandler); 2] = [
         (sel!(draggingEntered:), &ORIGINAL_ENTERED, badge_entered),
@@ -306,5 +374,35 @@ pub unsafe fn install_drop_badge_hook(ns_view: *mut c_void) {
         let hook: Imp = unsafe { std::mem::transmute::<DragHandler, Imp>(hook) };
         let previous = unsafe { method.set_implementation(hook) };
         slot.store(previous as usize, Ordering::Relaxed);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What NotFinder's own drags and Finder's allow.
+    const FILES: NSDragOperation = NSDragOperation(
+        NSDragOperation::Copy.0 | NSDragOperation::Move.0 | NSDragOperation::Generic.0,
+    );
+
+    #[test]
+    fn only_a_copy_shows_the_plus() {
+        assert_eq!(operation(DropBadge::Copy, FILES), NSDragOperation::Copy);
+        assert_eq!(operation(DropBadge::Move, FILES), NSDragOperation::Move);
+        assert_eq!(operation(DropBadge::None, FILES), NSDragOperation::Generic);
+    }
+
+    #[test]
+    fn answers_with_an_operation_the_source_allows() {
+        // ⌘ held: moves.
+        let command = NSDragOperation::Generic;
+        assert_eq!(operation(DropBadge::Move, command), command);
+        assert_eq!(operation(DropBadge::None, command), command);
+        // ⌥ held, or an app that only lets its files be copied.
+        for badge in [DropBadge::Copy, DropBadge::Move, DropBadge::None] {
+            let copy = NSDragOperation::Copy;
+            assert_eq!(operation(badge, copy), copy);
+        }
     }
 }

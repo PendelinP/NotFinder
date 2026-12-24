@@ -55,6 +55,11 @@ pub const ENTRIES: &[Entry] = &[
     ),
     general(
         0,
+        "Alternate row colors",
+        "zebra stripes striped shading list view background colours",
+    ),
+    general(
+        0,
         "Resize columns to fit filenames",
         "column view width wide long names auto fit",
     ),
@@ -147,14 +152,21 @@ pub const ENTRIES: &[Entry] = &[
     custom(1, "Background", "color colour window file list"),
     custom(1, "Text", "color colour letters"),
     custom(1, "Mouseover", "color colour hover highlight"),
+    // Customization › List Rows
+    custom(2, "Row color", "colour list view background"),
+    custom(
+        2,
+        "Alternate row color",
+        "colour zebra stripes striped shading list view background",
+    ),
     // Customization › Menu
-    custom(2, "Menu color", "colour background pop-up menu"),
-    custom(2, "Letter color", "colour menu text"),
-    custom(2, "Opacity", "menu transparency"),
-    custom(2, "Text size", "menu font size"),
+    custom(3, "Menu color", "colour background pop-up menu"),
+    custom(3, "Letter color", "colour menu text"),
+    custom(3, "Opacity", "menu transparency"),
+    custom(3, "Text size", "menu font size"),
     // Customization › App Icon, Icon Pack
-    custom(3, "App Icon", "dock icon"),
-    custom(4, "Icon Pack", "file icons images folder"),
+    custom(4, "App Icon", "dock icon"),
+    custom(5, "Icon Pack", "file icons images folder"),
     // Keybinds (no sections)
     Entry {
         page: Page::Keybinds,
@@ -372,6 +384,7 @@ mod tests {
             include_str!("customization/mod.rs"),
             include_str!("customization/themes.rs"),
             include_str!("customization/colors.rs"),
+            include_str!("customization/rows.rs"),
             include_str!("customization/menu.rs"),
             include_str!("customization/icons.rs"),
             include_str!("../remote/settings.rs"),

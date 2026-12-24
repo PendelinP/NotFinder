@@ -2487,7 +2487,8 @@ still to come.
   centred.
 * The name makes room for the dots and loses its middle earlier (F35). On a
   selected item the dots have a thin ring in the colour of its name, so blue
-  shows on blue.
+  shows on blue. Otherwise overlapping dots are kept apart by a ring in the
+  colour of the row behind them (F39).
 * An optional **Tags** column in List view (right-click the header, F30): the
   names in the order they were added, separated by commas, `--` without any.
   Preferred / minimum width 140 / 60; id `tags` in `listing.columns`.
@@ -2550,6 +2551,77 @@ still to come.
 
 ---
 
+## F39 · Alternate row colors
+
+**Priority:** P2
+
+**Baseline.** All rows of the List view had the same background, so it was
+hard to follow a long row from the name across to its date and size. Finder
+shades every second row. (Asked for in
+[#33](https://github.com/PendelinP/NotFinder/issues/33).)
+
+### Behaviour
+
+* **Settings › General › Explorer › Alternate row colors**
+  (`listing.alternate_row_colors`, off by default) paints every second row of
+  the List view in another colour: folders, search results, Recents and the
+  Trash. It applies at once, in every window.
+* **By default the colours follow the theme**: plain rows have its
+  background, the ones in between a shade of it, **5 % of the text colour**
+  over the background. That is about Finder's own step, in light and in dark.
+* The first row is plain; the ".." row counts as one. When the list is
+  grouped, each section starts over with a plain row below its header.
+* Only rows are painted: not section headers, the empty rows between sections
+  or the space below the last row.
+* **Settings › Customization › List Rows** picks the two colours, each with a
+  hex field and swatches (spec 33 §3): **Row color** for the plain rows,
+  **Alternate row color** for the others. A colour that isn't picked goes on
+  following the theme; the alternate one is then a shade of the picked Row
+  color. **Reset** makes both follow the theme again.
+* **Light and dark themes each keep their own picked colours.** A pick counts
+  for all themes as light or dark as the current one (the rule of F16), so
+  "Match macOS appearance" (F24) never puts dark rows behind dark text, and
+  the colours are back when the appearance is. Choosing a preset keeps them.
+* While the switch is off, the section says so and where to turn it on.
+
+### Details & edge cases
+
+* Selected rows look exactly as without the setting.
+* The theme's hover colour gets the same 5 % on shaded rows, also while the
+  row is the target of an open right-click menu. Without it the shade would
+  swallow the hover: in themes such as Tokyo Night or Forest the two are
+  almost the same colour. A picked colour that can't be told from the hover
+  colour gets a hover of its own, 8 % of the text colour over it.
+* The colour lies behind the row, so hidden files, whose rows are faded, have
+  the same one as the others.
+* The tint of a drop into the folder also covers rows with a colour of their
+  own.
+* Rows are painted by their place in the list, so the pattern doesn't move
+  while scrolling. When the columns overflow, the colour covers the row's
+  full width.
+
+### Settings/persistence
+
+* `theme.json`: `row_colors`, with `plain` and `alternate` for `light` and
+  `dark`; `null` follows the theme. A missing or unreadable one follows the
+  theme without affecting the others.
+* "Reset Customization to Default" clears all four; "Reset General to
+  Default" turns the switch off and keeps them.
+
+### Tests
+
+* Which rows alternate: with and without "..", grouped (`listing/rows.rs`).
+* In every built-in theme the shade is visible but faint, and the hover shows
+  on shaded rows as well as on plain ones and on rows in the hover colour;
+  picked colours belong to light or dark themes, each on its own; reading
+  stored ones (`nf-theme/src/list_rows.rs`).
+* Picking a row colour leaves the theme alone
+  (`settings/customization/colors.rs`).
+* Off by default, also for a `prefs.json` from before the setting
+  (`prefs/listing.rs`).
+
+---
+
 ## Cross-feature interactions (summary)
 
 * **Paste pipeline:** F08 (naming beside the original) → F10 (questions for
@@ -2561,7 +2633,8 @@ still to come.
   and remote tabs (count only, F27, F33) → drive root (F13) → local folder (F12).
 * **Selection colours:** F06 (unselected names in normal text) + F15
   (selected-row background and optional text colour) + F16 (blue fallback);
-  F24 picks among presets using the same brightness rule as F16.
+  F24 picks among presets using the same brightness rule as F16. F39 never
+  paints selected rows.
 * **Sidebar:** F01 tree slots appear on F11 drives, F25 favorites, bookmarks,
   groups, recent folders, cloud, shares; F02 lets the tree grow; F14 adds a section;
   F34 adds Network below Servers, and its shares mount into Servers;

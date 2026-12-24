@@ -19,8 +19,9 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use gpui::{
-    prelude::*, px, Context, Div, DragMoveEvent, ExternalPaths, InteractiveElement, MouseButton,
-    MouseMoveEvent, Pixels, Point, Stateful, Styled, Window,
+    canvas, prelude::*, px, Context, DispatchPhase, Div, DragMoveEvent, ExternalPaths,
+    FileDropEvent, InteractiveElement, MouseButton, MouseMoveEvent, Pixels, Point, Stateful,
+    Styled, Window,
 };
 use nf_macos::drag::DropBadge;
 
@@ -158,28 +159,20 @@ impl Listing {
             .flatten()
     }
 
-    fn body_drag_move(
-        &mut self,
-        event: &DragMoveEvent<ExternalPaths>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if let Some(view) = crate::ops::ns_view(window) {
-            // SAFETY: the window's own content view, on the main thread.
-            unsafe { nf_macos::drag::install_drop_badge_hook(view) };
-        }
+    fn body_drag_move(&mut self, event: &DragMoveEvent<ExternalPaths>, cx: &mut Context<Self>) {
         let inside = event.bounds.contains(&event.event.position);
         let was = (self.file_ops.drag.over_body, self.file_ops.drag.over_row);
         self.file_ops.drag.over_body = inside;
         self.file_ops.drag.over_row = None;
         if inside && self.is_trash() {
             nf_macos::drag::set_drop_badge(DropBadge::Move);
+        } else if inside && matches!(self.location, TabLocation::Remote(_)) {
+            // An upload.
+            nf_macos::drag::set_drop_badge(DropBadge::Copy);
         } else if inside && self.takes_drops() {
             let paths = event.drag(cx).paths().to_vec();
             let dest = self.drop_target_path(None);
             self.update_badge(&paths, dest);
-        } else if was.0 && !inside {
-            nf_macos::drag::set_drop_badge(DropBadge::Copy);
         }
         if inside || was != (inside, None) {
             cx.notify();
@@ -408,6 +401,27 @@ impl Listing {
             }))
     }
 
+    /// The tint of the pane body while a drag over it would drop into the
+    /// pane's folder. Rows with a background of their own paint it too.
+    pub(super) fn body_drop_tint(&self, cx: &gpui::App) -> Option<gpui::Hsla> {
+        let tinted = cx.has_active_drag()
+            && self.file_ops.drag.over_body
+            && self.file_ops.drag.over_row.is_none()
+            && (self.location.local_path().is_some() || self.is_trash());
+        tinted.then(|| cx.theme().accent.opacity(0.13))
+    }
+
+    /// Developer tool (`app/smoke.rs`): what a file drag lights up here.
+    pub fn drop_highlight(&self, cx: &gpui::App) -> &'static str {
+        if self.drop_row(cx).is_some() {
+            "row"
+        } else if self.body_drop_tint(cx).is_some() {
+            "pane"
+        } else {
+            "-"
+        }
+    }
+
     /// Hook the pane body: drags start here once the pointer moved far
     /// enough, and drops anywhere else land in the pane's folder (the
     /// whole body is tinted while a drag is over it).
@@ -417,20 +431,46 @@ impl Listing {
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let body = crate::remote::drag::body(self, body, cx);
-        let tinted = cx.has_active_drag()
-            && self.file_ops.drag.over_body
-            && self.file_ops.drag.over_row.is_none()
-            && (self.location.local_path().is_some() || self.is_trash());
-        let tint = cx.theme().accent.opacity(0.13);
-        body.when(tinted, |d| d.bg(tint))
+        body.when_some(self.body_drop_tint(cx), |d, tint| d.bg(tint))
             .on_mouse_move(cx.listener(Self::body_mouse_move))
             .on_mouse_up(
                 MouseButton::Left,
                 cx.listener(|this, _, _, _| this.file_ops.drag.press = None),
             )
-            .on_drag_move::<ExternalPaths>(cx.listener(Self::body_drag_move))
+            .on_drag_move::<ExternalPaths>(
+                cx.listener(|this, event, _, cx| this.body_drag_move(event, cx)),
+            )
             .on_drop::<ExternalPaths>(
                 cx.listener(|this, paths, window, cx| this.drop_paths(None, paths, window, cx)),
             )
+            .child(Self::drag_leave_watcher(cx))
+    }
+
+    /// Takes the highlight down when a file drag leaves the window. GPUI
+    /// ends the drag then, but neither tells the elements nor redraws them.
+    fn drag_leave_watcher(cx: &mut Context<Self>) -> impl IntoElement {
+        let listing = cx.weak_entity();
+        canvas(
+            |_, _, _| {},
+            move |_, _, window, _| {
+                window.on_mouse_event(move |event: &FileDropEvent, phase, _, cx| {
+                    if phase != DispatchPhase::Bubble || !matches!(event, FileDropEvent::Exited) {
+                        return;
+                    }
+                    listing
+                        .update(cx, |this, cx| {
+                            let drag = &mut this.file_ops.drag;
+                            if drag.over_body || drag.over_row.is_some() {
+                                drag.over_body = false;
+                                drag.over_row = None;
+                                cx.notify();
+                            }
+                        })
+                        .ok();
+                });
+            },
+        )
+        .absolute()
+        .size_0()
     }
 }

@@ -1,13 +1,14 @@
 //! Settings › Customization (docs/specs/33-themes.md, 34-settings.md §6):
-//! Theme (presets, "Match macOS appearance"), Colors, Menu, App Icon and
-//! Icon Pack, then "Reset Customization to Default".
+//! Theme (presets, "Match macOS appearance"), Colors, List Rows, Menu, App
+//! Icon and Icon Pack, then "Reset Customization to Default".
 //!
 //! Files: `themes.rs` (Theme), `colors.rs` (Colors and the hex fields'
-//! editing), `menu.rs` (Menu), `icons.rs` (App Icon and Icon Pack).
+//! editing), `rows.rs` (List Rows), `menu.rs` (Menu), `icons.rs` (App Icon and Icon Pack).
 
 mod colors;
 mod icons;
 mod menu;
+mod rows;
 mod themes;
 
 use gpui::{div, prelude::*, AnyElement, Context, Window};
@@ -19,7 +20,14 @@ use crate::theme::ActiveTheme;
 
 pub use colors::on_hex_key;
 
-pub const SECTIONS: &[&str] = &["Theme", "Colors", "Menu", "App Icon", "Icon Pack"];
+pub const SECTIONS: &[&str] = &[
+    "Theme",
+    "Colors",
+    "List Rows",
+    "Menu",
+    "App Icon",
+    "Icon Pack",
+];
 
 pub fn render(
     view: &mut SettingsView,
@@ -36,6 +44,7 @@ pub fn render(
         .into_any_element(),
         themes::render(view, cx),
         colors::render(view, cx),
+        rows::render(view, cx),
         menu::render(view, cx),
         icons::render_app_icon(view, window, cx),
         icons::render_icon_pack(view, cx),

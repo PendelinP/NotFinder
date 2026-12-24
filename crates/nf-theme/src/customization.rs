@@ -1,6 +1,6 @@
 //! Everything on Settings › Customization, as stored in `theme.json`:
-//! the theme colours, the menu style, the Dock icon, the icon pack and
-//! "Match macOS appearance".
+//! the theme colours, the List view's row colours, the menu style, the Dock
+//! icon, the icon pack and "Match macOS appearance".
 //!
 //! The file is one JSON object. The theme's keys (`name`, `palette`,
 //! `row_selected`, `row_selected_text`) sit at the top level so older files
@@ -15,12 +15,15 @@ use serde_json::Value;
 
 use crate::app_icon::AppIcon;
 use crate::appearance::MatchAppearance;
+use crate::list_rows::RowColors;
 use crate::menu::MenuStyle;
 use crate::theme::Theme;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Customization {
     pub theme: Theme,
+    /// The colours of alternate rows in List view (spec 40 F39).
+    pub row_colors: RowColors,
     pub menu: MenuStyle,
     pub app_icon: AppIcon,
     /// Folder of images that replace macOS icons; `None` uses macOS icons.
@@ -32,6 +35,7 @@ pub struct Customization {
 struct Stored<'a> {
     #[serde(flatten)]
     theme: &'a Theme,
+    row_colors: &'a RowColors,
     menu: &'a MenuStyle,
     app_icon: &'a AppIcon,
     icon_pack: &'a Option<PathBuf>,
@@ -86,6 +90,7 @@ impl Customization {
             .filter(|s| !s.is_empty())
             .map(PathBuf::from);
         let custom = Customization {
+            row_colors: RowColors::from_value(value.get("row_colors")),
             menu,
             app_icon: AppIcon::from_value(value.get("app_icon")),
             icon_pack,
@@ -98,6 +103,7 @@ impl Customization {
     pub fn to_json(&self) -> String {
         let stored = Stored {
             theme: &self.theme,
+            row_colors: &self.row_colors,
             menu: &self.menu,
             app_icon: &self.app_icon,
             icon_pack: &self.icon_pack,
@@ -117,6 +123,7 @@ mod tests {
     fn roundtrip() {
         let mut c = Customization::default();
         c.set_theme(presets::by_name("Finder Light").unwrap());
+        c.row_colors.light.alternate = Some(Rgba::hex(0xe0f0ff));
         c.menu.set_background(Rgba::hex(0x101010));
         c.menu.step_font_size(2);
         c.app_icon = AppIcon::color(Rgba::hex(0x336699));
@@ -138,6 +145,7 @@ mod tests {
         let (c, problem) = Customization::from_json(json);
         assert_eq!(problem, None);
         assert_eq!(c.theme.name, "Nord");
+        assert_eq!(c.row_colors, RowColors::default());
         assert_eq!(c.menu, MenuStyle::for_theme(&c.theme));
         assert_eq!(c.app_icon, AppIcon::default());
         assert_eq!(c.icon_pack, None);
@@ -192,6 +200,7 @@ mod tests {
     fn reset_restores_everything() {
         let mut c = Customization::default();
         c.set_theme(presets::by_name("Mint").unwrap());
+        c.row_colors.dark.plain = Some(Rgba::hex(0x101010));
         c.icon_pack = Some(PathBuf::from("/x"));
         c.reset();
         assert_eq!(c, Customization::default());

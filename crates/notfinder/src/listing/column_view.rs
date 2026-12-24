@@ -223,7 +223,7 @@ impl Listing {
         let room = name_room(self.column_width(col), is_folder) - super::tag_dots::room(entry);
         let text = text_size(cx);
         let name: SharedString = super::name_fit::fit_name(entry.name.clone(), room, text, window);
-        let dots = super::tag_dots::render(entry, selected, theme);
+        let dots = super::tag_dots::render(entry, selected, theme.background, theme);
         let hidden = entry.is_hidden;
         // The selected path in columns without the focus is dimmer.
         let selected_bg = if column_focused {

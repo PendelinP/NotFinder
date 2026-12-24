@@ -164,7 +164,7 @@ impl Listing {
             window,
         );
         // Before the name, as in Finder: it is centred.
-        let dots = super::tag_dots::render(entry, selected, theme);
+        let dots = super::tag_dots::render(entry, selected, theme.background, theme);
         let hover = theme.row_hover;
         let pressed = theme.pressed;
         let selected_bg = if listing_focused {
