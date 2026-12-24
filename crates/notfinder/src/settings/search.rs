@@ -76,6 +76,11 @@ pub const ENTRIES: &[Entry] = &[
         "Ask before moving to Trash",
         "confirm confirmation delete dialog",
     ),
+    general(
+        0,
+        "Sounds",
+        "audio sound effects mute quiet silent volume trash copy finder",
+    ),
     general(0, "Terminal mode", "command bar shell"),
     general(0, "Terminal history", "scrollback output commands"),
     // General › Inspector
@@ -292,6 +297,7 @@ mod tests {
         assert_eq!(titles("dark mode"), ["Match macOS appearance"]);
         assert!(titles("fps").contains(&"Frame rate meter"));
         assert_eq!(titles("confirm delete"), ["Ask before moving to Trash"]);
+        assert_eq!(titles("mute"), ["Sounds"]);
     }
 
     #[test]

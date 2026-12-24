@@ -625,6 +625,39 @@ trash (fixed).
 
 ---
 
+## Sounds [nice]
+
+Finished file operations sound like they do in Finder. NotFinder plays the
+sound files macOS ships (`nf_macos::sounds`) and brings none of its own.
+
+**Behaviour**
+
+| Sound | File in macOS's `SystemSounds` | When |
+| :-- | :-- | :-- |
+| Trash | `dock/drag to trash.aif` | Move to Trash moved at least one item |
+| Delete | `finder/empty trash.aif` | Delete Immediately or Empty Trash deleted at least one item; Delete on a server or phone worked |
+| Done | `system/Volume Mount.aif` | a copy, move, paste, drop, Duplicate or Compress worked; a download from or upload to a server or phone worked |
+
+- The Done sound means that all of it worked: a job that was cancelled, or
+  that skipped an item or had one fail, ends with its message and no sound.
+- Undo and redo sound like what they do: the Trash sound when something goes
+  to the Trash (undoing a copy, redoing Move to Trash), otherwise the Done
+  sound when items are put back.
+- Everything else is silent, as in Finder: renames, tags, new items, aliases,
+  symlinks and Extract Here.
+- One sound per job, however many items it has. When Delete Immediately asks
+  about locked items, each of its two passes that deleted something plays it.
+- **Sounds** (General › Explorer, spec 34; default on) turns them all off.
+- They are interface sounds to macOS: they play at the alert volume, on the
+  device chosen for sound effects, and not at all when "Play user interface
+  sound effects" is off in System Settings › Sound.
+- A macOS without one of the files is silent there; the log says so.
+
+**Tests**: which operations sound (`ops/sounds.rs`); that macOS has the files
+(`nf-macos/src/sounds.rs`).
+
+---
+
 ## Permissions, read-only items and errors [important]
 
 **Behaviour**
@@ -664,6 +697,7 @@ skip). If built, it must follow these rules:
 ## Settings/persistence (summary)
 
 - "Return opens items" (default off) affects how Return starts renames.
+- "Ask before moving to Trash" (default off), "Sounds" (default on).
 - Undo/redo history: memory only.
 - No other preferences in this area.
 

@@ -137,7 +137,8 @@ network/                   computers on the network (F34): the Network model ove
                              dialogs, or SFTP), Connect to Server's mounts, menus
 scripts/                   script actions from the Scripts folder (spec 26)
 image_tools/               Quick Actions and Services (spec 26), nf-cutout helper
-ops/                       job runner and progress panel, file clipboard, undo history
+ops/                       job runner and progress panel, file clipboard, undo history,
+                             which operations make a sound (sounds.rs)
 tags.rs                    Finder tags (F38): the tags in use (Spotlight), the menu's
                              facts, dot colours; the rules are in nf_core::tags
 search/                    saved searches (F14), the search area's menu entries

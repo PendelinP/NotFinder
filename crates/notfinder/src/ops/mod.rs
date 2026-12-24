@@ -6,6 +6,7 @@
 //! * `clipboard.rs` — Copy / Cut / the "✂ N items to move" pill.
 //! * `history.rs` — Undo / Redo.
 //! * `messages.rs` — labels and notices (pure, tested).
+//! * `sounds.rs` — Finder's sounds for finished operations.
 //!
 //! The commands themselves are handled in `workspace/file_ops.rs`, which
 //! knows the panes; this module holds the state they share.
@@ -14,6 +15,7 @@ mod clipboard;
 pub mod history;
 pub mod jobs;
 pub mod messages;
+pub mod sounds;
 
 use gpui::{App, AppContext, Entity, Global, Task};
 use nf_core::ops::Journal;

@@ -17,6 +17,7 @@ use super::guard::RemoteOp;
 use super::prompts::{delete_wording, DeletePrompt};
 use super::transfer::{self, RemoteItems, PHONE_ROOT};
 use crate::listing::Listing;
+use crate::ops::sounds::{self, Sound};
 use crate::pane::location::RemoteLocation;
 use crate::pane::TabLocation;
 use crate::workspace::overlays::Placement;
@@ -195,12 +196,13 @@ fn copy_paths(remote: &RemoteLocation, entries: &[Entry], cx: &mut App) {
 }
 
 /// Run `work` off the main thread; on success reload `listing` and select
-/// the name it returns, on failure show "<place>: <reason>".
+/// the name it returns and play `sound`, on failure show "<place>: <reason>".
 fn run(
     listing: Entity<Listing>,
     place: String,
     work: impl FnOnce() -> io::Result<Option<String>> + Send + 'static,
     then_rename: bool,
+    sound: Option<Sound>,
     cx: &mut App,
 ) {
     let task = cx.background_executor().spawn(async move { work() });
@@ -208,7 +210,12 @@ fn run(
         let result = task.await;
         cx.update(|cx| {
             match &result {
-                Ok(_) => super::errors::clear(cx),
+                Ok(_) => {
+                    super::errors::clear(cx);
+                    if let Some(sound) = sound {
+                        sounds::play(sound, cx);
+                    }
+                }
                 Err(e) => super::errors::show(cx, &place, e),
             }
             listing.update(cx, |l, cx| {
@@ -253,7 +260,7 @@ fn new_item(listing: Entity<Listing>, remote: RemoteLocation, folder: bool, cx: 
         }
         Ok(Some(name))
     };
-    run(listing, place, work, true, cx);
+    run(listing, place, work, true, None, cx);
 }
 
 /// Commit an inline rename in a remote tab (called by the listing). Only
@@ -294,7 +301,7 @@ pub fn rename(
         let new_path = vfs.rename(&vfs::join(&dir, &old), &new_name)?;
         Ok(Some(vfs::file_name(&new_path).to_string()))
     };
-    run(listing, place, work, false, cx);
+    run(listing, place, work, false, None, cx);
 }
 
 /// Delete from the server or phone, after an honest confirmation. Items go
@@ -345,5 +352,5 @@ fn delete(listing: Entity<Listing>, vfs: Arc<dyn Vfs>, paths: Vec<String>, cx: &
         log::info!("deleted {count} item(s) on {}", vfs.display_name());
         Ok(None)
     };
-    run(listing, place, work, false, cx);
+    run(listing, place, work, false, Some(Sound::Deleted), cx);
 }

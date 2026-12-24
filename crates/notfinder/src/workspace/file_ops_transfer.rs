@@ -15,7 +15,7 @@ use nf_core::ops::{Mode, Outcome, Record};
 use super::overlays::Placement;
 use super::Workspace;
 use crate::dialogs::conflict::{ConflictDialog, Question};
-use crate::ops::{history, messages, run_job, SystemTrash};
+use crate::ops::{history, messages, run_job, sounds, SystemTrash};
 
 /// The display name of a folder for labels.
 pub(super) fn folder_name(path: &Path) -> String {
@@ -205,6 +205,9 @@ impl Workspace {
             }
         };
         history::record(cx, Record::from_outcome(label, &outcome));
+        if let Some(sound) = sounds::for_transfer(&outcome) {
+            sounds::play(sound, cx);
+        }
         if let Some(text) = messages::problems_text(&outcome.problems) {
             crate::notices::show_error(cx, text);
         } else if outcome.cancelled {

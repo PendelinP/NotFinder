@@ -121,6 +121,7 @@ mod tests {
         assert!(!p.explorer.return_opens_items);
         assert!(!p.explorer.double_click_opens_folders);
         assert!(p.explorer.show_parent_row);
+        assert!(p.explorer.sounds);
         assert!(!p.sidebar.rail);
         assert!(p.connections.use_ssh_config);
         assert!(!p.connections.ssh_choice_made);

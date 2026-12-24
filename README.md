@@ -166,6 +166,8 @@ installer and the bloated `node_modules` stand out at a glance.
   to the names in every view, and a **Tags** column sorts by them. They're the
   same tags Finder uses.
 * Pasting a copy into the same folder names it "name copy", the way it should.
+* **The sounds you know from Finder** when files go to the Trash, are deleted,
+  or are done copying. One switch in Settings turns them off.
 * Native drag and drop to and from other apps.
 * Preview pane and inspector: images, PDFs, code with syntax highlighting,
   Markdown, CSV, archives, audio, and video, plus Get Info and Quick Look.

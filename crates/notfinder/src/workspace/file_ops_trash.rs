@@ -18,6 +18,7 @@ use nf_core::ListError;
 use super::overlays::Placement;
 use super::Workspace;
 use crate::dialogs::confirm::ConfirmDialog;
+use crate::ops::sounds::{self, Sound};
 use crate::ops::{history, messages, run_job};
 use crate::pane::TabLocation;
 
@@ -177,6 +178,7 @@ impl Workspace {
                 crate::duplicates::store::note_removed(&trashed, cx);
                 history::record(cx, record);
                 if !names.is_empty() {
+                    sounds::play(Sound::Trashed, cx);
                     crate::notices::show(cx, messages::trash_notice(&names));
                 }
                 if !failures.is_empty() {
@@ -452,8 +454,12 @@ impl DeleteRun {
         }
     }
 
-    /// Tell the views what is gone, and show errors; nothing else yet.
+    /// Tell the views what is gone, play the sound for it, and show
+    /// errors; no closing notice yet.
     fn report_progress(&self, cx: &mut gpui::App) {
+        if !self.deleted.is_empty() {
+            sounds::play(Sound::Deleted, cx);
+        }
         crate::disk_usage::store::note_removed(&self.deleted, cx);
         crate::duplicates::store::note_removed(&self.deleted, cx);
         if let Some(first) = self.errors.first() {

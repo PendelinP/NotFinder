@@ -13,6 +13,7 @@ use nf_core::ops::journal::{items, new_label};
 use nf_core::ops::{naming, sys, Record};
 
 use super::Workspace;
+use crate::ops::sounds::{self, Sound};
 use crate::ops::{history, messages, run_job};
 use crate::pane::tab::Tab;
 use crate::pane::TabLocation;
@@ -61,11 +62,13 @@ enum ArchiveOpened {
 
 impl Workspace {
     /// Run a background step that creates items, record them for undo,
-    /// report failures, select what was made.
+    /// report failures, select what was made. `sound` plays when all of
+    /// it worked.
     fn create_items(
         &mut self,
         label: String,
         work: impl FnOnce() -> (Vec<PathBuf>, Vec<String>) + Send + 'static,
+        sound: Option<Sound>,
         cx: &mut Context<Self>,
     ) {
         let ws = cx.entity().downgrade();
@@ -88,6 +91,8 @@ impl Workspace {
                 history::record(cx, record);
                 if let Some(text) = messages::problems_text(&problems) {
                     crate::notices::show_error(cx, text);
+                } else if let Some(sound) = sound {
+                    sounds::play(sound, cx);
                 }
                 ws.update(cx, |ws, cx| {
                     ws.select_in_panes(&made, cx);
@@ -109,6 +114,7 @@ impl Workspace {
                     vec![format!("Couldn't make an alias of “{name}”: {e}")],
                 ),
             },
+            None,
             cx,
         );
     }
@@ -145,6 +151,7 @@ impl Workspace {
                 }
                 (made, problems)
             },
+            None,
             cx,
         );
     }
@@ -164,6 +171,7 @@ impl Workspace {
                 Ok(path) => (vec![path], Vec::new()),
                 Err(e) => (Vec::new(), vec![format!("Couldn't compress {what}: {e}")]),
             },
+            Some(Sound::Transferred),
             cx,
         );
     }
@@ -176,6 +184,7 @@ impl Workspace {
                 Ok(path) => (vec![path], Vec::new()),
                 Err(e) => (Vec::new(), vec![format!("Couldn't extract “{name}”: {e}")]),
             },
+            None,
             cx,
         );
     }
