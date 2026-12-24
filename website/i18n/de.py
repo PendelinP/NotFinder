@@ -54,8 +54,7 @@ PAIRS: list[tuple[str, str]] = [
     ('<a class="nav-lang" href="/de/" hreflang="de" lang="de" aria-label="Deutsch">DE</a>',
      '<a class="nav-lang" href="/" hreflang="en" lang="en" aria-label="English">EN</a>'),
     ('<a href="/de/" hreflang="de" lang="de">Deutsch</a>', '<a href="/" hreflang="en" lang="en">English</a>'),
-    ('aria-label="Star NotFinder on GitHub"', 'aria-label="NotFinder auf GitHub einen Stern geben"'),
-    ("</svg><span>Star</span>", "</svg><span>Stern</span>"),
+    ('aria-label="Star NotFinder on GitHub"', 'aria-label="NotFinder auf GitHub einen Star geben"'),
 
     # --- hero ---------------------------------------------------------------
     ('<h1 id="hero-title">The file manager<br> macOS forgot to ship.</h1>',
@@ -64,7 +63,7 @@ PAIRS: list[tuple[str, str]] = [
      '<p class="lead">Tabs, geteilte Ansicht, ein echter Ordnerbaum, Ausschneiden und Einfügen und Ordnergrößen überall. Nativ, schnell und kostenlos, für alle, denen der Finder zu wenig ist, und alle, die gerade von Windows kommen.</p>'),
     ("</svg> Download for macOS", "</svg> Für macOS herunterladen"),
     ("</svg> View on GitHub", "</svg> Auf GitHub ansehen"),
-    ("</svg> Star on GitHub", "</svg> Auf GitHub einen Stern geben"),
+    ("</svg> Star on GitHub", "</svg> Auf GitHub einen Star geben"),
     ('Downloading NotFinder.dmg. Open it and drag NotFinder into Applications. <a href="#download">Install steps</a>',
      'NotFinder.dmg wird geladen. Öffne die Datei und zieh NotFinder in den Ordner „Programme“. <a href="#download">So geht die Installation</a>'),
     ("Downloading NotFinder.dmg. Next: step 2.", "NotFinder.dmg wird geladen. Weiter mit Schritt 2."),
@@ -254,7 +253,7 @@ PAIRS: list[tuple[str, str]] = [
     ("<dt>👍 decides what's next</dt><dd>The roadmap is whatever the community upvotes. Add a reaction to the ideas you want most.</dd>",
      "<dt>👍 entscheidet, was als Nächstes kommt</dt><dd>Auf die Roadmap kommt, was die Community nach oben wählt. Reagiere auf die Ideen, die du dir am meisten wünschst.</dd>"),
 
-    ('<h3>Like it? Leave a star.</h3>', '<h3>Gefällt’s dir? Lass einen Stern da.</h3>'),
+    ('<h3>Like it? Leave a star.</h3>', '<h3>Gefällt’s dir? Lass einen Star da.</h3>'),
     ('<p>It costs nothing and is a lovely way to say thanks. It also helps NotFinder get officially listed in Homebrew. Then a plain <code>brew install --cask notfinder</code> is all it takes.</p>',
      '<p>Er kostet nichts und ist ein schönes Dankeschön. Außerdem hilft er NotFinder, offiziell in Homebrew aufgenommen zu werden. Dann reicht ein einfaches <code>brew install --cask notfinder</code>.</p>'),
 
@@ -306,7 +305,7 @@ SAME = {
     "NotFinder", "GitHub", "Terminal", "Disk Usage", "Themes", "Community", "Blog",
     "Download", "Releases", "macOS", "Windows Explorer", "Philipp Pendelin",
     "Disk Usage", "Show Disk Usage", "This Mac", "Network", "Open in Terminal",
-    "View › Show/Hide Terminal Bar", "Terminal history", "NotFinder.dmg", "Homebrew",
+    "View › Show/Hide Terminal Bar", "Terminal history", "NotFinder.dmg", "Homebrew", "Star",
     "Skip", "Keep both", "Replace", "ARCHITECTURE.md", "GPUI", "Favorites",
     "Devices", "Applications", "Documents", "Downloads", "Pictures", "Macintosh HD",
     "USB Stick", "Projects", "Name", "Kind", "Size", "Design", "Invoices", "Photos",
