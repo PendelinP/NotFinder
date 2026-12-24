@@ -1,19 +1,22 @@
 //! The palette's operator search (spec 30 §4.5): `kind:`, `ext:`, `size:`,
-//! `date:`, `content:` and the metadata operators (`duration:`, …, spec 40
-//! F30) over the home index or Spotlight hits.
+//! `date:`, `content:`, `tag:` and the metadata operators (`duration:`, …,
+//! spec 40 F30) over the home index or Spotlight hits.
 //!
 //! Cheap predicates first (no disk I/O), then the free-text name score,
 //! then a bounded `stat` for size and date. Blocks: run it off the main
 //! thread.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use nf_core::media::MediaMeta;
+use nf_core::tags::Tag;
 use rayon::prelude::*;
 
 use crate::fold::fold;
 use crate::index::Index;
 use crate::query::{Facts, QueryMatcher};
+use crate::tags::TaggedItem;
 
 /// Candidates stat'ed for `size:` / `date:` in the palette.
 pub const PALETTE_STAT_LIMIT: usize = 400;
@@ -27,10 +30,22 @@ pub struct OperatorHit {
 
 /// Where the candidates come from.
 pub enum Candidates<'a> {
-    /// Every index entry.
-    Index(&'a Index),
-    /// Spotlight content hits.
-    Paths(Vec<PathBuf>),
+    /// Every index entry. The index knows no tags, so for `!tag:` it takes
+    /// the items Spotlight knows to have them.
+    Index(&'a Index, Vec<TaggedItem>),
+    /// Spotlight's hits for `content:` and `tag:`.
+    Spotlight(Vec<TaggedItem>),
+}
+
+/// The tags of `items` by their folded path in the index.
+fn tags_by_path(index: &Index, items: Vec<TaggedItem>) -> HashMap<String, Vec<Tag>> {
+    items
+        .into_iter()
+        .filter_map(|item| {
+            let rel = item.path.strip_prefix(index.home()).ok()?;
+            Some((fold(&rel.to_string_lossy()), item.tags))
+        })
+        .collect()
 }
 
 fn is_package(name: &str, is_dir: bool) -> bool {
@@ -62,44 +77,48 @@ pub fn operator_search(
     read_media: &MediaReader,
 ) -> Vec<OperatorHit> {
     let mut found: Vec<Candidate> = match candidates {
-        Candidates::Index(index) => (0..index.len())
-            .into_par_iter()
-            .filter_map(|ix| {
-                let name = index.name(ix);
-                let is_dir = index.is_dir(ix);
-                let facts = Facts {
-                    name,
-                    is_dir,
-                    is_package: is_package(name, is_dir),
-                    size: None,
-                    modified: None,
-                    media: None,
-                    path: None,
-                };
-                if !matcher.matches_name(&facts) {
-                    return None;
-                }
-                let score = matcher.name_score(&facts)?;
-                // Paths cost an allocation each: built only for the items
-                // the name lets through, then `in:` / `!in:` tested.
-                let path = index.abs_path(ix);
-                if !matcher.matches_folders(&Facts {
-                    path: Some(&path),
-                    ..facts
-                }) {
-                    return None;
-                }
-                Some(Candidate {
-                    path,
-                    name: name.to_string(),
-                    is_dir,
-                    score,
+        Candidates::Index(index, tagged) => {
+            let tagged = tags_by_path(index, tagged);
+            (0..index.len())
+                .into_par_iter()
+                .filter_map(|ix| {
+                    let name = index.name(ix);
+                    let is_dir = index.is_dir(ix);
+                    let facts = Facts {
+                        name,
+                        is_dir,
+                        is_package: is_package(name, is_dir),
+                        size: None,
+                        modified: None,
+                        media: None,
+                        path: None,
+                        tags: tagged.get(index.folded(ix)).map_or(&[], Vec::as_slice),
+                    };
+                    if !matcher.matches_name(&facts) || !matcher.matches_tags(&facts) {
+                        return None;
+                    }
+                    let score = matcher.name_score(&facts)?;
+                    // Paths cost an allocation each: built only for the items
+                    // the name lets through, then `in:` / `!in:` tested.
+                    let path = index.abs_path(ix);
+                    if !matcher.matches_folders(&Facts {
+                        path: Some(&path),
+                        ..facts
+                    }) {
+                        return None;
+                    }
+                    Some(Candidate {
+                        path,
+                        name: name.to_string(),
+                        is_dir,
+                        score,
+                    })
                 })
-            })
-            .collect(),
-        Candidates::Paths(paths) => paths
+                .collect()
+        }
+        Candidates::Spotlight(items) => items
             .into_par_iter()
-            .filter_map(|path| {
+            .filter_map(|TaggedItem { path, tags }| {
                 let name = path.file_name()?.to_string_lossy().into_owned();
                 let is_dir = path.is_dir();
                 let facts = Facts {
@@ -110,6 +129,7 @@ pub fn operator_search(
                     modified: None,
                     media: None,
                     path: Some(&path),
+                    tags: &tags,
                 };
                 if !matcher.matches_cheap(&facts) {
                     return None;
@@ -157,6 +177,8 @@ pub fn operator_search(
                     modified: meta.modified().ok(),
                     media: media.as_ref(),
                     path: Some(&c.path),
+                    // Tested above.
+                    tags: &[],
                 };
                 matcher.matches_meta(&facts)
             })
@@ -189,6 +211,12 @@ mod tests {
         None
     }
 
+    /// The search over an index without tags.
+    fn over_index(index: &Index, m: &QueryMatcher, meta: bool, stat: usize) -> Vec<OperatorHit> {
+        let candidates = Candidates::Index(index, vec![]);
+        operator_search(candidates, m, meta, 40, stat, &no_media)
+    }
+
     fn names(hits: &[OperatorHit]) -> Vec<&str> {
         hits.iter().map(|h| h.name.as_str()).collect()
     }
@@ -207,16 +235,16 @@ mod tests {
             ],
         );
         let (m, meta) = matcher("kind:pdf");
-        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 400, &no_media);
+        let hits = over_index(&index, &m, meta, 400);
         assert_eq!(
             names(&hits),
             vec!["alpha.PDF", "Report-old.pdf", "report.pdf", "Zeta.pdf"]
         );
         let (m, meta) = matcher("report kind:pdf");
-        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 400, &no_media);
+        let hits = over_index(&index, &m, meta, 400);
         assert_eq!(names(&hits), vec!["report.pdf", "Report-old.pdf"]);
         let (m, meta) = matcher("kind:folder");
-        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 400, &no_media);
+        let hits = over_index(&index, &m, meta, 400);
         assert_eq!(names(&hits), vec!["Docs"]);
         assert_eq!(hits[0].path, PathBuf::from("/Users/me/Docs"));
     }
@@ -238,13 +266,13 @@ mod tests {
         );
         let (m, meta) = matcher("size:>1k");
         assert!(meta);
-        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 400, &no_media);
+        let hits = over_index(&index, &m, meta, 400);
         assert_eq!(names(&hits), vec!["big.bin"]);
         // Only the first `stat_limit` candidates are considered.
-        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 1, &no_media);
+        let hits = over_index(&index, &m, meta, 1);
         assert_eq!(names(&hits), vec!["big.bin"]);
         let (m, meta) = matcher("ext:bin size:<1k");
-        let hits = operator_search(Candidates::Index(&index), &m, meta, 40, 1, &no_media);
+        let hits = over_index(&index, &m, meta, 1);
         assert!(hits.is_empty());
     }
 
@@ -252,9 +280,63 @@ mod tests {
     fn content_hits_as_candidates() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("a.txt"), b"x").unwrap();
-        let paths = vec![dir.path().join("a.txt"), dir.path().join("b.md")];
+        let items = ["a.txt", "b.md"]
+            .map(|name| tagged(dir.path().join(name), &[]))
+            .to_vec();
         let (m, meta) = matcher("content:x ext:txt");
-        let hits = operator_search(Candidates::Paths(paths), &m, meta, 40, 400, &no_media);
+        let hits = operator_search(Candidates::Spotlight(items), &m, meta, 40, 400, &no_media);
         assert_eq!(names(&hits), vec!["a.txt"]);
+    }
+
+    fn tagged(path: impl Into<PathBuf>, tags: &[&str]) -> TaggedItem {
+        TaggedItem {
+            path: path.into(),
+            tags: tags.iter().map(|t| Tag::new(*t, 0)).collect(),
+        }
+    }
+
+    #[test]
+    fn spotlights_answer_is_compared_strictly() {
+        // Spotlight finds these for `tag:gr\u{fc}n`: it ignores accents.
+        let items = || {
+            vec![
+                tagged("/Users/me/a.pdf", &["Work", "Gru\u{308}n"]),
+                tagged("/Users/me/b.pdf", &["Grun"]),
+                tagged("/Users/me/c.txt", &["gr\u{fc}n"]),
+            ]
+        };
+        let hits = |query: &str| {
+            let (m, meta) = matcher(query);
+            let hits =
+                operator_search(Candidates::Spotlight(items()), &m, meta, 40, 400, &no_media);
+            hits.into_iter().map(|h| h.name).collect::<Vec<_>>()
+        };
+        assert_eq!(hits("tag:gr\u{fc}n"), ["a.pdf", "c.txt"]);
+        assert_eq!(hits("tag:gr\u{fc}n tag:work"), ["a.pdf"]);
+        assert_eq!(hits("tag:gr\u{fc}n !tag:work"), ["c.txt"]);
+        assert_eq!(hits("tag:gr\u{fc}n ext:txt"), ["c.txt"]);
+    }
+
+    #[test]
+    fn excluded_tags_over_the_index() {
+        let index = Index::from_entries(
+            Path::new("/Users/me"),
+            &[
+                ("Docs/Cafe\u{301}.txt", false),
+                ("Docs/plan.txt", false),
+                ("Work/plan.txt", false),
+            ],
+        );
+        // One path is stored with another form of the accent.
+        let items = vec![
+            tagged("/Users/me/Docs/Caf\u{e9}.txt", &["Done"]),
+            tagged("/Users/me/Work/plan.txt", &["done"]),
+            tagged("/Users/me/Docs/plan.txt", &["Done soon"]),
+        ];
+        let (m, meta) = matcher("!tag:done");
+        let candidates = Candidates::Index(&index, items);
+        let hits = operator_search(candidates, &m, meta, 40, 400, &no_media);
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].path, Path::new("/Users/me/Docs/plan.txt"));
     }
 }

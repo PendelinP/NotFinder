@@ -35,6 +35,10 @@ pub fn init(cx: &mut App) {
     // Listings name the tag of a file that has only a colour label.
     tags::set_names_source(color_names);
     scan(cx);
+    // The filter compares with the names while the user types `tag:`.
+    cx.background_executor()
+        .spawn(async { ColorNames::of_this_mac() })
+        .detach();
 }
 
 fn scan(cx: &mut App) {

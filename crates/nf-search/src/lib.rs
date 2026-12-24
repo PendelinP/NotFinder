@@ -1,5 +1,5 @@
 //! File index and search: the home-folder index, fuzzy matching and
-//! ranking, query operators (`kind:`, `ext:`, `size:`, `date:`,
+//! ranking, query operators (`kind:`, `ext:`, `size:`, `date:`, `tag:`,
 //! `content:`), frecency, path browsing, Spotlight and query history.
 //! No UI code; see docs/ARCHITECTURE.md and specs 30 and 31.
 //!
@@ -13,7 +13,7 @@
 //! * [`find`] — Find Files: one folder searched by name, text, date, size
 //! * [`spotlight`] — `mdfind` name and content searches
 //! * [`recents`] — the files Finder calls Recents, through Spotlight
-//! * [`tags`] — the Finder tags in use, through Spotlight
+//! * [`tags`] — the Finder tags in use and tagged items, through Spotlight
 //! * [`history`] — palette query history
 //! * [`hits`] — turning search hits into listing entries (results tab)
 

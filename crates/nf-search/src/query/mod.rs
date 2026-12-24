@@ -12,12 +12,14 @@ mod kind;
 pub mod media;
 mod scope;
 pub mod syntax;
+mod tag;
 mod values;
 
 use std::path::Path;
 use std::time::SystemTime;
 
 use chrono::{NaiveDate, TimeZone};
+use nf_core::tags::{ColorNames, Tag};
 
 pub use exclude::Excluded;
 pub use glob::NameGlob;
@@ -25,6 +27,7 @@ pub use kind::KindClass;
 pub use media::{IntRange, MediaMatcher, MediaQuery};
 pub use scope::{FoldedPath, FolderScope};
 pub use syntax::NameTerm;
+pub use tag::TagPattern;
 pub use values::{parse_date, parse_size, DateSetting, SizeRange};
 
 use crate::fold::fold;
@@ -55,7 +58,9 @@ pub struct ParsedQuery {
     pub folders: Vec<FolderScope>,
     /// `name:` patterns (all must match).
     pub names: Vec<NameGlob>,
-    /// `!kind:`, `!ext:`, `!in:`, `!name:`.
+    /// `tag:` names (all must be on the item).
+    pub tags: Vec<TagPattern>,
+    /// `!kind:`, `!ext:`, `!in:`, `!name:`, `!tag:`.
     pub excluded: Excluded,
 }
 
@@ -146,6 +151,13 @@ impl ParsedQuery {
                 }
                 None => false,
             },
+            "tag" | "tags" => match TagPattern::parse(value, ColorNames::of_this_mac()) {
+                Some(pattern) => {
+                    self.tags.push(pattern);
+                    true
+                }
+                None => false,
+            },
             "content" | "text" | "contains" => {
                 self.content = Some(value.to_string());
                 true
@@ -181,6 +193,7 @@ impl ParsedQuery {
             || !self.media.is_empty()
             || !self.folders.is_empty()
             || !self.names.is_empty()
+            || !self.tags.is_empty()
             || !self.excluded.is_empty()
     }
 
@@ -207,6 +220,25 @@ impl ParsedQuery {
         (!term.is_empty()).then(|| term.to_string())
     }
 
+    /// The Spotlight query for what the file index doesn't know:
+    /// `content:` and `tag:`. `None` without them.
+    pub fn spotlight_query(&self) -> Option<String> {
+        let content = self.content_term();
+        let conditions: Vec<String> = content
+            .map(|term| crate::spotlight::content_query(&term))
+            .into_iter()
+            .chain(self.tags.iter().map(TagPattern::spotlight_condition))
+            .collect();
+        (!conditions.is_empty()).then(|| conditions.join(" && "))
+    }
+
+    /// The Spotlight query for the items `!tag:` may drop.
+    pub fn excluded_tags_query(&self) -> Option<String> {
+        let tags = self.excluded.tags.iter();
+        let conditions: Vec<String> = tags.map(TagPattern::spotlight_condition).collect();
+        (!conditions.is_empty()).then(|| conditions.join(" || "))
+    }
+
     /// Resolve date bounds as local midnights in `tz`.
     pub fn matcher<Tz: TimeZone>(&self, tz: &Tz) -> QueryMatcher {
         let midnight = |date: NaiveDate| -> Option<SystemTime> {
@@ -227,6 +259,7 @@ impl ParsedQuery {
             name_terms: self.name_terms.clone(),
             folders: self.folders.clone(),
             names: self.names.clone(),
+            tags: self.tags.clone(),
             excluded: self.excluded.clone(),
         }
     }
@@ -254,6 +287,8 @@ pub struct Facts<'a> {
     pub media: Option<&'a nf_core::media::MediaMeta>,
     /// The item's full path, when known (needed for `in:`).
     pub path: Option<&'a Path>,
+    /// The item's Finder tags (needed for `tag:`; only the names count).
+    pub tags: &'a [Tag],
 }
 
 impl Facts<'_> {
@@ -285,6 +320,7 @@ pub struct QueryMatcher {
     name_terms: Vec<NameTerm>,
     folders: Vec<FolderScope>,
     names: Vec<NameGlob>,
+    tags: Vec<TagPattern>,
     excluded: Excluded,
 }
 
@@ -305,14 +341,20 @@ impl QueryMatcher {
     }
 
     /// Cheap predicates (no disk I/O): `kind:`, `ext:`, `name:`, name
-    /// terms, `in:` and the exclusions. Without a path, `in:` never
-    /// matches and `!in:` rules nothing out.
+    /// terms, `tag:`, `in:` and the exclusions. Without a path, `in:`
+    /// never matches and `!in:` rules nothing out.
     pub fn matches_cheap(&self, facts: &Facts) -> bool {
-        self.matches_name(facts) && self.matches_folders(facts)
+        self.matches_name(facts) && self.matches_tags(facts) && self.matches_folders(facts)
+    }
+
+    /// `tag:` (the item has all of them) and `!tag:` (it has none).
+    pub fn matches_tags(&self, facts: &Facts) -> bool {
+        self.tags.iter().all(|tag| tag.matches(facts.tags))
+            && !self.excluded.tags.iter().any(|tag| tag.matches(facts.tags))
     }
 
     /// The cheap predicates that need only the name: `kind:`, `ext:`,
-    /// `name:`, name terms and every exclusion but `!in:`.
+    /// `name:`, name terms and every exclusion but `!in:` and `!tag:`.
     pub fn matches_name(&self, facts: &Facts) -> bool {
         if !self.name_terms.is_empty() || !self.names.is_empty() || !self.excluded.is_empty() {
             let name = fold(facts.basename());
@@ -446,6 +488,7 @@ mod tests {
                     modified: item.modified,
                     media: None,
                     path: None,
+                    tags: &[],
                 };
                 matcher.score(&facts).is_some()
             })
@@ -504,6 +547,7 @@ mod tests {
             modified: None,
             media: None,
             path: None,
+            tags: &[],
         };
         assert!(matcher.score(&facts("IMG holiday final cut.jpg")).is_some());
         assert!(matcher
@@ -535,6 +579,7 @@ mod tests {
             modified: None,
             media: None,
             path: Some(Path::new(path)),
+            tags: &[],
         };
         assert!(matcher.score(&at("/Users/me/Work/x/report.pdf")).is_some());
         assert!(matcher
@@ -583,6 +628,7 @@ mod tests {
             modified: None,
             media: None,
             path: Some(Path::new(path)),
+            tags: &[],
         };
         assert!(matcher.score(&at("/p/node_modules/x/index.js")).is_none());
         // The excluded folder itself goes too.
@@ -638,6 +684,7 @@ mod tests {
             modified,
             media: None,
             path: None,
+            tags: &[],
         };
         assert!(matcher.matches_meta(&facts(Some(at(2024, 1, 15)))));
         assert!(matcher.matches_meta(&facts(Some(at(2024, 1, 1)))));
@@ -658,6 +705,7 @@ mod tests {
             modified: Some(modified),
             media: None,
             path: None,
+            tags: &[],
         };
         assert!(!matcher.matches_meta(&facts(SystemTime::now())));
         let start_of_today = Local
@@ -680,6 +728,7 @@ mod tests {
             modified: None,
             media: None,
             path: None,
+            tags: &[],
         };
         assert!(matcher.matches_cheap(&app));
         let parsed = ParsedQuery::parse("kind:folder", today());
@@ -700,6 +749,7 @@ mod tests {
             modified: None,
             media: None,
             path: None,
+            tags: &[],
         };
         assert!(matcher.score(&facts).is_some());
     }

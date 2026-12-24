@@ -43,7 +43,8 @@ scoring — all pure and unit-tested); app module `filter_bar.rs` (UI) and
     otherwise;
   * the editable query with a 1.5 px caret, or a highlighted selection span
     (accent ~40 %); when empty, a dim placeholder that advertises the
-    operators, e.g. "filter…  kind: ext: size: date: content:";
+    operators: "kind: ext: size: date: tag: content:" (it has to fit beside
+    the count);
   * at the right, small muted text: the **number of matching items**, or
     **searching…** while a `content:` search for the current term has not
     returned yet.
@@ -137,8 +138,9 @@ Shared by the in-place filter and the palette's operator search.
   is kept as **plain text** — a stray colon never swallows the query
   (`re:invent` stays text).
 * The **free text** is the plain-text tokens joined with single spaces.
-* All operators combine with AND. Within `kind:` and within `ext:`, repeated
-  tokens combine with OR.
+* All operators combine with AND. Within `kind:`, `ext:` and `in:`, repeated
+  tokens combine with OR: an item has only one kind, extension and place. It
+  can have many tags, so repeated `tag:` tokens combine with AND.
 
 ### `kind:` / `type:` [core]
 
@@ -249,11 +251,39 @@ reads every file's metadata and shows "searching…" meanwhile.
   (`name:"my *.txt"`). No other characters are special.
 * Several `name:` tokens must all match.
 
-### Exclusions: `!kind:`, `!ext:`, `!in:`, `!name:` [important]
+### `tag:` / `tags:` [important]
+
+* Value: the name of a Finder tag (spec 40 F38). Matches files and folders
+  that have it (`tag:invoice`); quotes allow spaces (`tag:"Client A"`). Case
+  and how accents are stored don't matter; `tag:grun` doesn't find "Grün".
+* The **whole** name has to match, as for `name:` and `ext:`. The same
+  wildcards help with parts of it: `tag:cli*` finds "Client A" and
+  "Client B". Without them `!tag:a` would drop every tag that starts with an
+  a.
+* `tag:*` matches every item with a tag, `!tag:*` every one without.
+* Several `tag:` tokens must **all** be on the item
+  (`tag:invoice tag:open`).
+* **A colour tag is found by its English name and by the one Finder uses on
+  this Mac**: on a German Mac both `tag:red` and `tag:rot` find "Rot", and
+  also "Red" on files from an English Mac. "Gray" and "Grey" are the same.
+  Names in other languages don't count, because they are also words and
+  people: `tag:purple` doesn't find the tag "Viola", which is purple in
+  Italian. Values with wildcards go by the names as they are.
+* Only the name counts, not the colour: `tag:red` doesn't find the tag
+  "Work" because its dot is red.
+* Servers and phones have no tags: there `tag:` matches nothing and `!tag:`
+  drops nothing.
+* The filter goes by the tags in the listing. The palette asks Spotlight
+  (30 §4.5), as for `content:`, so it finds only what Spotlight has indexed,
+  and a new tag after a few seconds.
+* No tags are suggested while typing, as no other operator suggests its
+  values.
+
+### Exclusions: `!kind:`, `!ext:`, `!in:`, `!name:`, `!tag:` [important]
 
 * A `!` before one of these operators drops the items it would match
-  (`!ext:tmp`, `!kind:folder`, `!in:node_modules`, `!name:*backup*`); the
-  value is read as for the operator itself.
+  (`!ext:tmp`, `!kind:folder`, `!in:node_modules`, `!name:*backup*`,
+  `!tag:done`); the value is read as for the operator itself.
 * `!in:` drops the folder itself as well as everything below it
   (`!in:node_modules` leaves out the `node_modules` folders too).
 * Exclusions combine with AND with everything else: an item is kept only
@@ -300,14 +330,15 @@ reads every file's metadata and shows "searching…" meanwhile.
 
 * The palette parses the trimmed query with the same tokeniser. If it
   contains any **valid** operator (`content:`, `kind:`, `ext:`, `size:`,
-  `date:`, or a metadata operator), it switches to operator search over the home index (or
+  `date:`, `tag:`, or a metadata operator), it switches to operator search over the home index (or
   Spotlight content search across home) — full rules in 30 §4.5.
 * Differences from the filter:
 
 | | In-place filter | Palette operator search |
 |---|---|---|
-| Scope | Current folder's listing (direct children, respects "show hidden") | Home index (hidden & noise folders excluded); `content:` uses Spotlight over all of home |
+| Scope | Current folder's listing (direct children, respects "show hidden") | Home index (hidden & noise folders excluded); `content:` and `tag:` use Spotlight over all of home |
 | `content:` | Spotlight scoped to the folder; "searching…" until done | Spotlight scoped to home, first 4,000 hits |
+| `tag:` | The tags in the listing | Spotlight scoped to home, first 20,000 hits |
 | Free text | Name score §2, ranks unless a sort is active | Name score §2; ranks; alphabetical when no free text |
 | size/date metadata | From the listing | `stat` of the top 400 candidates only |
 | `taken:`, `duration:`, `pages:`, `width:`, `height:` | Every file's metadata read (spec 40 F30) | Metadata of the top 400 candidates only |
@@ -340,7 +371,21 @@ Synthetic entries (name, folder?, size, modified now) for parser tests:
 | `report kind:pdf` | `report` | report.pdf |
 | `content:invoice` | — | items in the folder whose text contains "invoice" (after Spotlight returns) |
 | `TODO:` | `TODO:` | (empty value → plain text) |
+| `tag:""` | `tag:""` | (empty value → plain text) |
 | `date:2024-05-01` | `date:2024-05-01` | (no comparator → plain text) |
+
+With tags, `invoice.pdf` (Red, Client A), `offer.pdf` (Client B) and
+`notes.txt` (none):
+
+| Query | Matches |
+|---|---|
+| `tag:RED` | invoice.pdf |
+| `tag:"client a" inv` | invoice.pdf |
+| `tag:client` | nothing (whole names) |
+| `tag:client*` | invoice.pdf, offer.pdf |
+| `tag:red tag:"client b"` | nothing (all of them) |
+| `tag:* !tag:red` | offer.pdf |
+| `!tag:*` | notes.txt |
 
 Name-score cases: `Documents` vs query `documents` → exact (100,000);
 `doc` → prefix; `dcm` → subsequence; `dcouments` → Dice ≥ 0.5 fallback;
