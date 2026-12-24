@@ -276,7 +276,7 @@ fn restore_partial(
 /// Put an item's tags back, unless they changed again since.
 fn restore_tags(path: &Path, before: &Stored, after: &Stored, r: &mut Reversal) {
     let result = match tags::load(path) {
-        Ok(now) if now != *after => {
+        Ok(now) if !now.is_still(after) => {
             r.changed += 1;
             return;
         }

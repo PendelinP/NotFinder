@@ -5,6 +5,10 @@
 //! The user's own tags come from Spotlight. It is asked in the background
 //! at startup, and again when a menu opens and the last answer is old; the
 //! menu shows the latest answer and never waits.
+//!
+//! iCloud Drive turns the colours on its files gray. For those, `nf_core`
+//! asks Finder; for tags Finder doesn't know, this module tells the
+//! colours: from files that still have them, and from the preferences.
 
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -30,11 +34,29 @@ struct TagsState {
 
 impl Global for TagsState {}
 
+/// Set anew when the colours of more tags are known: listings with gray
+/// ones then read them again.
+pub struct ColorsKnown;
+
+impl Global for ColorsKnown {}
+
 pub fn init(cx: &mut App) {
     cx.set_global(TagsState::default());
     // Listings name the tag of a file that has only a colour label.
     tags::set_names_source(color_names);
+    tags::set_finder_colors(nf_macos::finder::tag_color);
+    update_known_colors(cx);
     scan(cx);
+}
+
+/// Pass on the colours of the tags in use and of those added in NotFinder,
+/// which count more.
+fn update_known_colors(cx: &mut App) {
+    let added: Vec<Tag> = crate::prefs::prefs(cx).tags.remembered().collect();
+    let in_use = &cx.global::<TagsState>().scanned;
+    if tags::set_known_colors(in_use.iter().chain(&added)) {
+        cx.set_global(ColorsKnown);
+    }
 }
 
 fn scan(cx: &mut App) {
@@ -53,7 +75,10 @@ fn scan(cx: &mut App) {
             state.scanning = false;
             state.last_scan = Some(Instant::now());
             match found {
-                Ok(found) => state.scanned = found,
+                Ok(found) => {
+                    state.scanned = found;
+                    update_known_colors(cx);
+                }
                 Err(e) => log::warn!("can't ask Spotlight for the tags in use: {e}"),
             }
         })
@@ -81,6 +106,8 @@ pub fn note_added(tag: &Tag, cx: &mut App) {
     if !tags::has(&state.added, &tag.name) {
         state.added.push(tag.clone());
     }
+    crate::prefs::update(cx, |p| p.tags.remember(tag));
+    update_known_colors(cx);
 }
 
 /// What Finder calls the colour tags on this Mac. Blocks briefly.

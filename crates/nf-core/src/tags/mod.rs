@@ -1,11 +1,13 @@
 //! Finder tags (spec 40 F38): what a tag is, how a change applies to a
 //! file's tags, and which tags the menu offers. `store.rs` reads and
-//! writes them on the file, `names.rs` knows Finder's colour names.
+//! writes them on the file, `names.rs` knows Finder's colour names, and
+//! `colors.rs` the colour of a tag that iCloud Drive turned gray.
 //!
 //! A file has any number of tags, each a name with one of Finder's seven
 //! colours or none. Names are compared without regard to case, as macOS
 //! does ("rot" is the tag "Rot").
 
+mod colors;
 mod names;
 mod store;
 
@@ -13,6 +15,7 @@ use std::collections::HashMap;
 
 use unicode_normalization::UnicodeNormalization;
 
+pub use colors::{set_finder_colors, set_known_colors, GRAY};
 pub use names::{color_of, set_names_source, ColorNames};
 pub use store::{load, save, shown, Shown, Stored};
 
@@ -120,11 +123,16 @@ pub struct TaggedFile {
 impl TaggedFile {
     /// The colour of each name, where it can be told: the label is the
     /// colour of the last tag that has one, so it is a user's own tag's
-    /// if the file has only one and no colour tag explains it.
+    /// if the file has only one and no colour tag explains it. A gray
+    /// label may be any colour tag's (see `colors.rs`).
     fn colors(&self) -> Vec<Option<u8>> {
         let known: Vec<Option<u8>> = self.names.iter().map(|n| color_of(n)).collect();
         let own = known.iter().filter(|c| c.is_none()).count();
-        let telling = self.label == 0 || (own == 1 && !known.contains(&Some(self.label)));
+        let explained = match self.label {
+            GRAY => own < known.len(),
+            label => known.contains(&Some(label)),
+        };
+        let telling = self.label == 0 || (own == 1 && !explained);
         known
             .into_iter()
             .map(|c| c.or(telling.then_some(self.label)))
@@ -133,7 +141,9 @@ impl TaggedFile {
 }
 
 /// The different tags of `files`, the most used first, each in the
-/// spelling and colour most of them have.
+/// spelling and colour most of them have. Gray counts for the tag's other
+/// colour if it has one, and is looked up otherwise (see `colors.rs`).
+/// Blocks briefly then.
 pub fn collect(files: &[TaggedFile]) -> Vec<Tag> {
     #[derive(Default)]
     struct Votes {
@@ -147,6 +157,15 @@ pub fn collect(files: &[TaggedFile]) -> Vec<Tag> {
             .iter()
             .max_by(|a, b| a.1.cmp(b.1).then_with(|| b.0.cmp(a.0)))
             .map(|(value, _)| value.clone())
+    }
+    fn color_voted(mut votes: HashMap<u8, usize>) -> u8 {
+        let mut others = votes.clone();
+        others.retain(|&color, _| color > GRAY);
+        if let Some(other) = winner(&others) {
+            let gray = votes.remove(&GRAY).unwrap_or(0);
+            *votes.entry(other).or_default() += gray;
+        }
+        winner(&votes).unwrap_or(0)
     }
     let mut votes: HashMap<String, Votes> = HashMap::new();
     for file in files {
@@ -162,8 +181,9 @@ pub fn collect(files: &[TaggedFile]) -> Vec<Tag> {
     let mut tags: Vec<(usize, Tag)> = votes
         .into_values()
         .filter_map(|v| {
-            let color = winner(&v.colors).unwrap_or(0);
-            Some((v.files, Tag::new(winner(&v.names)?, color)))
+            let name = winner(&v.names)?;
+            let color = colors::real_color(&name, color_voted(v.colors));
+            Some((v.files, Tag::new(name, color)))
         })
         .collect();
     tags.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.name.cmp(&b.1.name)));
@@ -300,6 +320,24 @@ mod tests {
         assert_eq!(file(&["Work", "Blau"], 4).colors(), [None, Some(4)]);
         assert_eq!(file(&["Work", "Home"], 3).colors(), [None, None]);
         assert_eq!(file(&["Work", "Home"], 0).colors(), [Some(0), Some(0)]);
+        // In iCloud Drive the gray may be Blau's.
+        assert_eq!(file(&["Work"], GRAY).colors(), [Some(GRAY)]);
+        assert_eq!(file(&["Blau", "Work"], GRAY).colors(), [Some(4), None]);
+    }
+
+    #[test]
+    fn gray_counts_for_the_other_colour() {
+        let gray = || file(&["Taxes"], GRAY);
+        let color = |files: &[TaggedFile]| collect(files)[0].color;
+        assert_eq!(color(&[gray(), gray(), file(&["Taxes"], 2)]), 2);
+        // Two with a colour, one without.
+        let files = [gray(), file(&["Taxes"], 2), file(&["Taxes"], 0)];
+        assert_eq!(color(&files), 2);
+        assert_eq!(color(&[gray(), gray()]), GRAY);
+        assert_eq!(
+            color(&[file(&["Taxes"], 0), file(&["Taxes"], 0), gray()]),
+            0
+        );
     }
 
     #[test]
