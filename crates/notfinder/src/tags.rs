@@ -47,6 +47,10 @@ pub fn init(cx: &mut App) {
     tags::set_finder_colors(nf_macos::finder::tag_color);
     update_known_colors(cx);
     scan(cx);
+    // The filter compares with the names while the user types `tag:`.
+    cx.background_executor()
+        .spawn(async { ColorNames::of_this_mac() })
+        .detach();
 }
 
 /// Pass on the colours of the tags in use and of those added in NotFinder,

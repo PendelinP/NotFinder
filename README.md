@@ -150,7 +150,9 @@ installer and the bloated `node_modules` stand out at a glance.
   lately, from any folder, grouped into Today, Yesterday, Previous 7 Days and
   so on, the same list Finder shows.
 * **In-place filter** (`/`, or just start typing) with operators like
-  `kind:image`, `ext:rs`, `size:>10mb`, `date:7d`, and `content:todo`.
+  `kind:image`, `ext:rs`, `size:>10mb`, `date:7d`, `tag:red`, and
+  `content:todo`. The command palette knows them too and searches your whole
+  home folder.
 * **Disk Usage** (at the top of Favorites): a map of rectangles sized by
   what each folder and file takes up, with a list of the largest files
   below it. Zoom in with a double-click, move the space hogs to the Trash
@@ -165,8 +167,9 @@ installer and the bloated `node_modules` stand out at a glance.
   out, delete single items, or empty it (`⇧⌘⌫`).
 * **Finder tags** (right-click › **Tags**): add several to a file, create your
   own with a name and a color, and undo it all with `⌘Z`. Colored dots sit next
-  to the names in every view, and a **Tags** column sorts by them. They're the
-  same tags Finder uses.
+  to the names in every view, a **Tags** column sorts by them, and `tag:red`
+  or `tag:"Client A"` finds them, in a folder or everywhere. They're the same
+  tags Finder uses.
 * Pasting a copy into the same folder names it "name copy", the way it should.
 * **The sounds you know from Finder** when files go to the Trash, are deleted,
   or are done copying. One switch in Settings turns them off.

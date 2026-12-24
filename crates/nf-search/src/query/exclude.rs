@@ -1,7 +1,9 @@
-//! `!kind:`, `!ext:`, `!in:` and `!name:` — operators that drop what they
-//! match (spec 31 §3 "Exclusions").
+//! `!kind:`, `!ext:`, `!in:`, `!name:` and `!tag:` — operators that drop
+//! what they match (spec 31 §3 "Exclusions").
 
-use super::{Facts, FolderScope, KindClass, NameGlob};
+use nf_core::tags::ColorNames;
+
+use super::{Facts, FolderScope, KindClass, NameGlob, TagPattern};
 
 /// What a query excludes.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -10,6 +12,7 @@ pub struct Excluded {
     pub exts: Vec<String>,
     pub folders: Vec<FolderScope>,
     pub names: Vec<NameGlob>,
+    pub tags: Vec<TagPattern>,
 }
 
 impl Excluded {
@@ -22,6 +25,8 @@ impl Excluded {
             "in" => FolderScope::parse(value, &nf_core::places::home_dir())
                 .map(|scope| self.folders.push(scope)),
             "name" => NameGlob::parse(value).map(|glob| self.names.push(glob)),
+            "tag" | "tags" => TagPattern::parse(value, ColorNames::of_this_mac())
+                .map(|pattern| self.tags.push(pattern)),
             _ => None,
         }
         .is_some()
@@ -32,11 +37,13 @@ impl Excluded {
             && self.exts.is_empty()
             && self.folders.is_empty()
             && self.names.is_empty()
+            && self.tags.is_empty()
     }
 
     /// Whether an item is excluded by `!kind:`, `!ext:` or `!name:`;
-    /// `name` is its folded basename. `!in:` needs the path and is tested
-    /// by the matcher (`QueryMatcher::matches_folders`).
+    /// `name` is its folded basename. `!in:` needs the path and `!tag:` the
+    /// tags: the matcher tests them (`QueryMatcher::matches_folders`,
+    /// `QueryMatcher::matches_tags`).
     pub fn drops(&self, facts: &Facts, name: &str) -> bool {
         let ext = facts.extension();
         self.kinds

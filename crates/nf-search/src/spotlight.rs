@@ -87,6 +87,15 @@ pub fn content_search(folder: &Path, term: &str, max: usize) -> io::Result<Vec<P
     )
 }
 
+/// A hit under `canonical` as a path under `folder`, the way the folder is
+/// listed: Spotlight answers with the paths behind symlinks.
+pub fn reroot(hit: PathBuf, folder: &Path, canonical: &Path) -> PathBuf {
+    match hit.strip_prefix(canonical) {
+        Ok(rel) if canonical != folder => folder.join(rel),
+        _ => hit,
+    }
+}
+
 /// Rank `mdfind -name` hits for `query` (spec 30 §8) and keep the best
 /// `limit`. Paths whose name doesn't contain the query as a subsequence
 /// are dropped.
@@ -137,6 +146,16 @@ mod tests {
                 PathBuf::from("/Users/me/plan-final.pdf"),
             ]
         );
+    }
+
+    #[test]
+    fn hits_are_rerooted() {
+        let reroot = |hit: &str| {
+            let (folder, canonical) = (Path::new("/var/x"), Path::new("/private/var/x"));
+            reroot(PathBuf::from(hit), folder, canonical)
+        };
+        assert_eq!(reroot("/private/var/x/a.txt"), Path::new("/var/x/a.txt"));
+        assert_eq!(reroot("/elsewhere/b.txt"), Path::new("/elsewhere/b.txt"));
     }
 
     #[test]

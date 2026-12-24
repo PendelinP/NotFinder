@@ -985,7 +985,7 @@ everything a search finds, as a Commander-style search window does.
 ### Details & edge cases
 
 * Hit sources: queries with operators (`content:`, `kind:`, `ext:`, `size:`,
-  `date:`) go through the existing operator search; plain queries use the
+  `date:`, `tag:`) go through the existing operator search; plain queries use the
   fuzzy name match over the file index, or Spotlight's name search before the
   index is built. Fuzzy name matches are capped at **2,000** hits. The results
   tab should use that same cap for operator and Spotlight results (the
@@ -2460,8 +2460,10 @@ tags: Finder went on showing the old ones, and None removed nothing. Own tags
 weren't possible. (Asked for in
 [discussion #29](https://github.com/PendelinP/NotFinder/discussions/29).)
 
-This section covers adding, removing and showing tags. Searching for them is
-still to come.
+This section covers adding, removing and showing tags. Searching for them
+(`tag:`, asked for in
+[#48](https://github.com/PendelinP/NotFinder/issues/48)) is an operator of
+the filter and the palette: spec 31 §3.
 
 ### Behaviour
 
@@ -2516,6 +2518,8 @@ still to come.
   matched against a table of Finder's names in every language
   (`nf_core::tags::ColorNames`). Without a list, the Mac's preferred language
   decides.
+* Searching takes the English name as well: `tag:red` finds "Rot" (spec 31
+  §3).
 
 ### Details & edge cases
 
@@ -2569,7 +2573,11 @@ still to come.
   each pass (`nf-core/src/listing.rs`); the column (`listing/columns.rs`);
   sorting in both directions (`nf-core/src/sort.rs`).
 * Undo and redo per item, items changed or gone since (`ops/tagging.rs`).
-* Spotlight's answer: quoting, accents, emoji (`nf-search/src/tags.rs`).
+* Spotlight's answer: quoting, accents, emoji, label only
+  (`nf-search/src/tags.rs`).
+* `tag:`: names, wildcards, colour names, the question for Spotlight
+  (`nf-search/src/query/tag.rs`); its answer compared, exclusions over the
+  index (`nf-search/src/operators.rs`); the filter (`listing/filter.rs`).
 * ✓ and the action behind it, Remove All Tags (`workspace/file_ops_tags.rs`);
   a known name in the dialog (`dialogs/new_tag.rs`).
 

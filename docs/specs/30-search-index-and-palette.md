@@ -1,7 +1,7 @@
 # 30 — File index and command palette
 
 Behavioural spec for NotFinder's home-folder file index and the command
-palette (⌘P). Query operators (`kind:`, `ext:`, `size:`, `date:`,
+palette (⌘P). Query operators (`kind:`, `ext:`, `size:`, `date:`, `tag:`,
 `content:`) are specified in `31-filter-and-query-operators.md`; this file only
 says how the palette uses them.
 
@@ -218,7 +218,7 @@ Finally subtract (name length ÷ 8). Integer arithmetic.
 ### 4.3 Operator search (query contains a recognised operator)
 
 * If the query contains any valid `content:`, `kind:`, `ext:`, `size:`,
-  `date:`, `in:` or `name:` operator, a metadata operator (`taken:`,
+  `date:`, `in:`, `name:` or `tag:` operator, a metadata operator (`taken:`,
   `duration:`, `pages:`, `width:`, `height:`), or an exclusion such as
   `!ext:tmp` (grammar in 31), the palette runs a global operator search
   instead of fuzzy file search. Details in section 4.5.
@@ -242,10 +242,17 @@ Finally subtract (name length ÷ 8). Integer arithmetic.
   * with `content:`: Spotlight full-text search scoped to the home folder
     (first 4,000 hits; Spotlight's scope means hidden/Library files can appear
     here even though the index skips them);
+  * with `tag:`: Spotlight again, scoped to the home folder (first 20,000
+    hits), as the index doesn't know tags. Together with `content:` it is one
+    query for both. Spotlight answers with each item's tags, so no file is
+    opened. It is less strict than NotFinder ("Grun" finds "Grün"), so its
+    hits are compared once more, by the rules of the filter;
   * otherwise: every index entry (if the index is not built yet, there are no
     results).
-* Cheap predicates first (no disk I/O): `kind:`, `ext:`, `name:`, the
-  name terms below and the exclusions; then, if free text remains, the
+* `!tag:` drops what Spotlight knows to have the tag, from any of these
+  candidates.
+* Cheap predicates first (no disk I/O): `kind:`, `ext:`, `name:`, the tags,
+  the name terms below and the exclusions; then, if free text remains, the
   in-place-filter name score of 31 §2 against the basename (non-matches
   dropped); then `in:` and `!in:`, so the paths these need are built only
   for the items left.
