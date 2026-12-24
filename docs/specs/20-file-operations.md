@@ -598,7 +598,10 @@ trash (fixed).
   are left in place: "Couldn't undo Copy of 2 items — changed since, so left in
   place", or "Undid …; left N items changed since in place" when only some
   changed. A tree that could not be fully read when fingerprinted can never
-  authorize an undo (it is treated as changed).
+  authorize an undo (it is treated as changed). What macOS itself still has to
+  write on an item that was in the Trash (`com.apple.macl`, on the first
+  listing of its attributes) is done before the fingerprint is taken, so it
+  doesn't count as a change.
 - **Moves and Trash** are undone by moving each item back, but only when the
   item is still where the operation put it **and** its original spot is free.
   Items that moved on, or whose original name has been taken, are skipped.
