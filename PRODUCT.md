@@ -55,7 +55,7 @@ The app itself is out of scope for Impeccable: it is a native GPUI (Metal) app w
 
 ## Evidence on Hand
 
-- Real app screenshots, in PNG and WebP, light and dark where the site shows both: `website/public/img/hero-*` (two panes, sidebar with the folder tree), `sidebar-*` (a crop of that sidebar), `screenshot-palette.*` (command palette), `screenshot-terminal-*` (terminal bar) and `screenshot-disk-usage.*` (Disk Usage map). The README's List view with the inspector is `assets/screenshot.png`; `assets/` also holds the full palette and Disk Usage shots.
+- Real app screenshots, in PNG and WebP, light and dark where the site shows both: `website/public/img/hero-*` (two panes, sidebar with the folder tree), `sidebar-*` (a crop of that sidebar), `screenshot-palette.*` (command palette), `screenshot-terminal-*` (terminal bar), `screenshot-disk-usage.*` (Disk Usage map) and `screenshot-tags-*` (tag dots, the Tags column, alternate row colors and a reordered sidebar). `screenshot-columns-*` (Column view) and `screenshot-network.*` are for blog posts. The README's List view with the inspector is `assets/screenshot.png`; `assets/` also holds the full palette and Disk Usage shots.
 - Social card `website/public/img/og-image.png`, plus app icons and a favicon.
 - Feature facts and the keyboard shortcut table in `README.md`. Behavior specs in `docs/specs/`.
 - Project facts: MIT license, more than 700 unit tests, 30 built-in themes, notarized releases, verifiable build provenance (`gh attestation verify`).

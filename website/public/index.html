@@ -172,6 +172,7 @@
             <li><kbd>⇧↩</kbd> opens <b>all hits in a results tab</b> with sortable columns</li>
             <li><kbd>⌘K</kbd> shows actions for the highlighted result</li>
             <li>Save any search to the sidebar and get back to it in one click</li>
+            <li><b>Find Files</b> (<kbd>⌥⌘F</kbd>) searches a folder without Spotlight: by name pattern, text, date, size, even photo dimensions</li>
           </ul>
         </div>
         <picture class="shot shot-strip">
@@ -222,6 +223,7 @@
           <li>The <b>largest files</b> inside, with where they are and when you last opened them</li>
           <li><kbd>⌘⌫</kbd> moves one to the Trash and the map shrinks at once; <kbd>⌘Z</kbd> brings it back</li>
           <li>Right-click any folder or drive: <b>Show Disk Usage</b></li>
+          <li><b>Find Duplicates</b> lists identical files and selects all but one copy of each for you</li>
         </ul>
       </div>
     </section>
@@ -276,6 +278,26 @@
           </div>
         </div>
 
+        <div class="yours">
+          <div class="leads">
+            <article class="lead-item">
+              <h3>Your Finder tags come along</h3>
+              <p>They're the same tags Finder uses, with their colors next to every name. Add several to a file, create your own, sort by them, and undo it all with <kbd>⌘Z</kbd>.</p>
+            </article>
+            <article class="lead-item">
+              <h3>Arrange it your way</h3>
+              <p>Drag columns, Favorites and whole sidebar sections into your own order. Add columns for tags, the date a photo was taken, dimensions, duration or pages, and let Column view fit the longest name.</p>
+            </article>
+          </div>
+          <picture class="shot shot-tags">
+            <source srcset="/img/screenshot-tags-dark.webp" type="image/webp" media="(prefers-color-scheme: dark)">
+            <source srcset="/img/screenshot-tags-light.webp" type="image/webp">
+            <img src="/img/screenshot-tags-light.png" width="1440" height="700" loading="lazy"
+                 alt="NotFinder showing a folder of client files with colored tag dots next to the names and a Tags column right after Name, every second row shaded, and Bookmarks moved above Favorites in the sidebar">
+          </picture>
+          <p class="shot-note">Bookmarks first, Tags next to Name, every second row shaded. You set the order by dragging; the shading is a switch in Settings.</p>
+        </div>
+
         <div class="groups">
           <article class="group">
             <h3>Fast by design</h3>
@@ -299,7 +321,7 @@
             <p>A preview pane and inspector for images, PDFs, code, Markdown, CSV, archives, audio and video, plus Get Info and Quick Look.</p>
           </article>
         </div>
-        <p class="more">Also built in: list, icon, column and gallery views, script actions, Quick Actions, saved searches and two-finger swipes. <a href="https://github.com/PendelinP/NotFinder#-features">Every feature in the README</a></p>
+        <p class="more">Also built in: list, icon, column and gallery views, the Trash in the sidebar, the sounds you know from Finder, script actions, Quick Actions, saved searches and two-finger swipes. <a href="https://github.com/PendelinP/NotFinder#-features">Every feature in the README</a></p>
       </div>
     </section>
 
@@ -307,7 +329,7 @@
       <div class="wrap themes-stage">
         <div class="section-head section-head-center">
           <h2 id="themes-title">30 themes. Try them right here.</h2>
-          <p class="sub">Catppuccin, Dracula, Nord, Gruvbox, Solarized, Tokyo Night, Finder Light and Dark and many more, each with per-color customization. NotFinder can follow macOS appearance with one theme for light mode and one for dark.</p>
+          <p class="sub">Catppuccin, Dracula, Nord, Gruvbox, Solarized, Tokyo Night, Finder Light and Dark and many more, each with per-color customization. NotFinder can follow macOS appearance with one theme for light mode and one for dark, and shade every second row in the theme's colors or your own.</p>
         </div>
         <div class="mock" data-mock aria-label="Preview of NotFinder in the selected theme" role="img">
           <div class="mock-title"><i></i><i></i><i></i><span>/Users/you/Documents</span></div>
@@ -384,6 +406,7 @@
         </div>
         <dl class="promises">
           <div><dt>Every idea gets an answer</dt><dd>New ideas are triaged regularly and labelled accepted, needs-discussion or not-planned, with a reason. Nothing disappears into silence.</dd></div>
+          <div><dt>Some are built the same day</dt><dd>Five requests from December 2026, each released the day it was made: <a href="https://github.com/PendelinP/NotFinder/issues/20">column widths</a>, <a href="https://github.com/PendelinP/NotFinder/issues/23">column order</a>, <a href="https://github.com/PendelinP/NotFinder/issues/25">your own order for Favorites</a>, <a href="https://github.com/PendelinP/NotFinder/issues/33">alternate row colors</a> and <a href="https://github.com/PendelinP/NotFinder/issues/37">Finder's sounds</a>.</dd></div>
           <div><dt>Pull requests are welcome</dt><dd>Small, focused PRs get reviewed quickly, and if yours is close, maintainers may push the last fixups for you.</dd></div>
           <div><dt>👍 decides what's next</dt><dd>The roadmap is whatever the community upvotes. Add a reaction to the ideas you want most.</dd></div>
         </dl>
