@@ -74,6 +74,10 @@ Files dragged from NotFinder itself or from another app can be dropped on:
 - The drop target is computed from the pointer position on every drag movement
   (one source of truth for the whole window), so the highlight cannot flicker
   between the source pane and the destination pane.
+- While a drag NotFinder started is running, only the drag itself reports where
+  the pointer is. (GPUI repeats the last mouse move while a button is down.
+  These repeats must stop when the drag begins, or they put the highlight back
+  to where the drag started, again and again.)
 - The horizontal hit test of a pane uses the visible viewport, not the full
   (possibly wider) column width, so a scrolled-sideways list never captures
   drops meant for the neighbouring pane.
@@ -138,7 +142,8 @@ here.)
   - anywhere else in a List/Icon pane: the whole pane body gets an accent tint
     (about 13 % opacity), meaning "drop into this folder".
 - Highlights appear only while a file drag is in progress and disappear when it
-  ends (drop, cancel, or leaving the window).
+  ends (drop, cancel, or leaving the window). They go right when the pointer
+  leaves the window, not with the next thing that redraws it.
 - File-drop highlights are never shown while a **tab** is being dragged.
 
 ---

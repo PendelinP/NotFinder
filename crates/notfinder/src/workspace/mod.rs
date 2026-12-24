@@ -197,6 +197,19 @@ impl Workspace {
         out
     }
 
+    /// Developer tool: what each pane highlights for a file drag, left to
+    /// right (`Listing::drop_highlight`).
+    pub fn drop_highlights(&self, cx: &gpui::App) -> Vec<&'static str> {
+        self.panes
+            .iter()
+            .map(|pane| {
+                let tab = pane.read(cx).active_tab().read(cx);
+                tab.listing()
+                    .map_or("", |listing| listing.read(cx).drop_highlight(cx))
+            })
+            .collect()
+    }
+
     fn on_sidebar_event(
         &mut self,
         _sidebar: &Entity<Sidebar>,

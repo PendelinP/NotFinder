@@ -6,7 +6,7 @@
 //! Everything here runs on the main thread with a valid `NSView` pointer
 //! (the window's content view, from raw-window-handle).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -33,7 +33,7 @@ const STACK_OFFSET: f64 = 6.0;
 struct SourceIvars {
     on_end: RefCell<Option<Box<dyn FnOnce()>>>,
     /// The view the drag started in (it never sees the mouse-up).
-    view: std::cell::Cell<usize>,
+    view: Cell<usize>,
 }
 
 define_class!(
@@ -70,14 +70,20 @@ define_class!(
             _point: NSPoint,
             _operation: NSDragOperation,
         ) {
-            release_mouse(self.ivars().view.get() as *mut c_void);
-            if let Some(on_end) = self.ivars().on_end.borrow_mut().take() {
-                on_end();
-            }
-            CURRENT_SOURCE.with(|current| current.borrow_mut().take());
+            self.finish();
         }
     }
 );
+
+impl FileDragSource {
+    fn finish(&self) {
+        release_mouse(self.ivars().view.get() as *mut c_void);
+        if let Some(on_end) = self.ivars().on_end.borrow_mut().take() {
+            on_end();
+        }
+        CURRENT_SOURCE.with(|current| current.borrow_mut().take());
+    }
+}
 
 /// The drag session swallowed the mouse-up the view was waiting for: give
 /// it one far outside the window, so nothing stays pressed and nothing is
@@ -111,6 +117,26 @@ fn release_mouse(view: *mut c_void) {
 thread_local! {
     /// The source of the running drag, kept alive until it ends.
     static CURRENT_SOURCE: RefCell<Option<Retained<FileDragSource>>> = const { RefCell::new(None) };
+    /// See [`simulating`].
+    static SIMULATING: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Run `send`, which sends the app a made-up mouse event: a file drag it
+/// begins has no native session, which would follow the real pointer. All
+/// else is the same, until [`end_simulated`].
+pub(crate) fn simulating(send: impl FnOnce()) {
+    SIMULATING.set(true);
+    send();
+    SIMULATING.set(false);
+}
+
+/// End the drag begun while [`simulating`]. Returns false if there is none.
+pub(crate) fn end_simulated() -> bool {
+    let source = CURRENT_SOURCE.with(|current| current.borrow().clone());
+    if let Some(source) = &source {
+        source.finish();
+    }
+    source.is_some()
 }
 
 /// Whether a native file drag started by NotFinder is running.
@@ -139,57 +165,78 @@ pub unsafe fn begin_file_drag(
         return false;
     }
     autoreleasepool(|_| {
-        // SAFETY: the caller guarantees a live NSView.
-        let view: &NSView = unsafe { &*(ns_view as *const NSView) };
-        let Some(event) = NSApplication::sharedApplication(mtm).currentEvent() else {
-            return false;
-        };
-        if !matches!(
-            event.r#type(),
-            NSEventType::LeftMouseDragged | NSEventType::LeftMouseDown
-        ) {
-            return false;
-        }
-        let at = view.convertPoint_fromView(event.locationInWindow(), None);
-        let down = if view.isFlipped() { 1.0 } else { -1.0 };
-        let workspace = NSWorkspace::sharedWorkspace();
-        let items: Vec<Retained<NSDraggingItem>> = paths
-            .iter()
-            .enumerate()
-            .map(|(i, path)| {
-                let writer = ProtocolObject::from_retained(file_url(path));
-                let item =
-                    NSDraggingItem::initWithPasteboardWriter(NSDraggingItem::alloc(), &writer);
-                let icon = workspace.iconForFile(&NSString::from_str(&path.to_string_lossy()));
-                let offset = (i.min(8)) as f64 * STACK_OFFSET;
-                let frame = NSRect::new(
-                    NSPoint::new(
-                        at.x - ICON_SIZE / 2.0 + offset,
-                        at.y - ICON_SIZE / 2.0 + down * offset,
-                    ),
-                    NSSize::new(ICON_SIZE, ICON_SIZE),
-                );
-                let contents: &AnyObject = &icon;
-                // SAFETY: an NSImage is valid dragging contents.
-                unsafe { item.setDraggingFrame_contents(frame, Some(contents)) };
-                item
-            })
-            .collect();
         let source = FileDragSource::alloc(mtm).set_ivars(SourceIvars {
             on_end: RefCell::new(Some(on_end)),
-            view: std::cell::Cell::new(ns_view as usize),
+            view: Cell::new(ns_view as usize),
         });
         // SAFETY: NSObject's init.
         let source: Retained<FileDragSource> = unsafe { msg_send![super(source), init] };
-        let session = view.beginDraggingSessionWithItems_event_source(
-            &NSArray::from_retained_slice(&items),
-            &event,
-            ProtocolObject::from_ref(&*source),
-        );
-        session.setAnimatesToStartingPositionsOnCancelOrFail(true);
+        // SAFETY: the caller guarantees a live NSView.
+        let view: &NSView = unsafe { &*(ns_view as *const NSView) };
+        if !SIMULATING.get() && !begin_session(view, paths, &source, mtm) {
+            return false;
+        }
         CURRENT_SOURCE.with(|current| *current.borrow_mut() = Some(source));
+        // While the button is down, GPUI repeats the last mouse move every
+        // 16 ms (to scroll while selecting), until the mouse-up that the
+        // session swallows. The repeats would claim the pointer is still
+        // where the drag began, and the drop highlight would flicker between
+        // there and where it really is. GPUI is still handling the mouse
+        // move, so this one only stops the repeats; the app gets its own
+        // when the session ends.
+        release_mouse(ns_view);
         true
     })
+}
+
+/// The native part of [`begin_file_drag`]. Returns false if the app isn't
+/// handling a mouse event that can become a drag.
+fn begin_session(
+    view: &NSView,
+    paths: &[PathBuf],
+    source: &FileDragSource,
+    mtm: MainThreadMarker,
+) -> bool {
+    let Some(event) = NSApplication::sharedApplication(mtm).currentEvent() else {
+        return false;
+    };
+    if !matches!(
+        event.r#type(),
+        NSEventType::LeftMouseDragged | NSEventType::LeftMouseDown
+    ) {
+        return false;
+    }
+    let at = view.convertPoint_fromView(event.locationInWindow(), None);
+    let down = if view.isFlipped() { 1.0 } else { -1.0 };
+    let workspace = NSWorkspace::sharedWorkspace();
+    let items: Vec<Retained<NSDraggingItem>> = paths
+        .iter()
+        .enumerate()
+        .map(|(i, path)| {
+            let writer = ProtocolObject::from_retained(file_url(path));
+            let item = NSDraggingItem::initWithPasteboardWriter(NSDraggingItem::alloc(), &writer);
+            let icon = workspace.iconForFile(&NSString::from_str(&path.to_string_lossy()));
+            let offset = (i.min(8)) as f64 * STACK_OFFSET;
+            let frame = NSRect::new(
+                NSPoint::new(
+                    at.x - ICON_SIZE / 2.0 + offset,
+                    at.y - ICON_SIZE / 2.0 + down * offset,
+                ),
+                NSSize::new(ICON_SIZE, ICON_SIZE),
+            );
+            let contents: &AnyObject = &icon;
+            // SAFETY: an NSImage is valid dragging contents.
+            unsafe { item.setDraggingFrame_contents(frame, Some(contents)) };
+            item
+        })
+        .collect();
+    let session = view.beginDraggingSessionWithItems_event_source(
+        &NSArray::from_retained_slice(&items),
+        &event,
+        ProtocolObject::from_ref(source),
+    );
+    session.setAnimatesToStartingPositionsOnCancelOrFail(true);
+    true
 }
 
 /// Modifier keys held right now (for drops: ⌥ copies, ⌘ moves).

@@ -227,7 +227,13 @@ Environment variables (grep the code for `env::var("NF_` to find them):
   `action:file::ShowContextMenu`). `press:x:y`, `drag:x:y` and
   `release:x:y` make a drag, one step each so frames are drawn in between
   (`press:450:400,drag:480:400,drag:520:400,release:520:400`); `opt-` in
-  front of any mouse step holds ⌥ (`opt-dblclick:450:400`). `f19` is
+  front of any mouse step holds ⌥ (`opt-dblclick:450:400`).
+  `file-enter:x:y`, `file-move:x:y` and `file-leave:x:y` drag a file over
+  the window without dropping it; after `press:` and `drag:` on a name they
+  continue that drag, which has no native session here. `file-move` rests
+  for half a second and logs how often the drop highlight changed: once or
+  never is right, more is a flicker. Keep the real pointer still
+  meanwhile, its moves count too. `f19` is
   bound to nothing, so it works as a pause (for example to take a
   screenshot between steps).
 * `NF_SETTINGS_PAGE=<page>[:<section>]` opens Settings on that page at

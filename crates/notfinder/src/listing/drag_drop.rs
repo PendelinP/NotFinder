@@ -19,8 +19,9 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use gpui::{
-    prelude::*, px, Context, Div, DragMoveEvent, ExternalPaths, InteractiveElement, MouseButton,
-    MouseMoveEvent, Pixels, Point, Stateful, Styled, Window,
+    canvas, prelude::*, px, Context, DispatchPhase, Div, DragMoveEvent, ExternalPaths,
+    FileDropEvent, InteractiveElement, MouseButton, MouseMoveEvent, Pixels, Point, Stateful,
+    Styled, Window,
 };
 use nf_macos::drag::DropBadge;
 
@@ -418,6 +419,17 @@ impl Listing {
         tinted.then(|| cx.theme().accent.opacity(0.13))
     }
 
+    /// Developer tool (`app/smoke.rs`): what a file drag lights up here.
+    pub fn drop_highlight(&self, cx: &gpui::App) -> &'static str {
+        if self.drop_row(cx).is_some() {
+            "row"
+        } else if self.body_drop_tint(cx).is_some() {
+            "pane"
+        } else {
+            "-"
+        }
+    }
+
     /// Hook the pane body: drags start here once the pointer moved far
     /// enough, and drops anywhere else land in the pane's folder (the
     /// whole body is tinted while a drag is over it).
@@ -437,5 +449,34 @@ impl Listing {
             .on_drop::<ExternalPaths>(
                 cx.listener(|this, paths, window, cx| this.drop_paths(None, paths, window, cx)),
             )
+            .child(Self::drag_leave_watcher(cx))
+    }
+
+    /// Takes the highlight down when a file drag leaves the window. GPUI
+    /// ends the drag then, but neither tells the elements nor redraws them.
+    fn drag_leave_watcher(cx: &mut Context<Self>) -> impl IntoElement {
+        let listing = cx.weak_entity();
+        canvas(
+            |_, _, _| {},
+            move |_, _, window, _| {
+                window.on_mouse_event(move |event: &FileDropEvent, phase, _, cx| {
+                    if phase != DispatchPhase::Bubble || !matches!(event, FileDropEvent::Exited) {
+                        return;
+                    }
+                    listing
+                        .update(cx, |this, cx| {
+                            let drag = &mut this.file_ops.drag;
+                            if drag.over_body || drag.over_row.is_some() {
+                                drag.over_body = false;
+                                drag.over_row = None;
+                                cx.notify();
+                            }
+                        })
+                        .ok();
+                });
+            },
+        )
+        .absolute()
+        .size_0()
     }
 }

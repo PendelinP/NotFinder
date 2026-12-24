@@ -19,10 +19,17 @@
 //! step each, so a drag is drawn like a real one. `opt-` in front of a
 //! mouse step holds ⌥ (`opt-dblclick:x:y`). `f19` is bound to nothing, so
 //! it works as a pause.
+//!
+//! `file-enter:x:y`, `file-move:x:y` and `file-leave:x:y` drag a file over
+//! the window without dropping it, as the native drag does that a `press:`
+//! and `drag:` on a name would have started. `file-move` rests there for
+//! half a second and logs how often the drop highlight changed: more than
+//! once is a flicker.
 
 use std::time::Duration;
 
 use gpui::{App, AppContext, Keystroke};
+use nf_macos::synthetic::FileDrag;
 
 use crate::workspace::Workspace;
 
@@ -79,6 +86,14 @@ pub fn run_if_requested(cx: &mut App) {
                         }
                     }
                 }
+            } else if let Some((kind, x, y)) = parse_file_drag(key) {
+                drag_file(window, kind, x, y, cx).await;
+                // No redraw: it would hide a highlight that is left behind.
+                cx.background_executor()
+                    .timer(Duration::from_millis(delay))
+                    .await;
+                log_state(key, cx);
+                continue;
             } else if let Some(size) = parse_size(key) {
                 // "size:700x500" resizes the window (narrow-pane layouts).
                 cx.update_window(window, |_, window, _| window.resize(size))
@@ -168,6 +183,62 @@ fn parse_mouse(key: &str) -> Option<MouseStep> {
     Some(MouseStep { kind, x, y, option })
 }
 
+/// `file-enter:x:y`, `file-move:x:y`, `file-leave:x:y`.
+fn parse_file_drag(key: &str) -> Option<(FileDrag, f64, f64)> {
+    let (kind, point) = key.strip_prefix("file-")?.split_once(':')?;
+    let (x, y) = point.split_once(':')?;
+    let kind = match kind {
+        "enter" => FileDrag::Enter,
+        "move" => FileDrag::Move,
+        "leave" => FileDrag::Leave,
+        _ => return None,
+    };
+    Some((kind, x.parse().ok()?, y.parse().ok()?))
+}
+
+/// One step of a file drag over `window`. A move is repeated for half a
+/// second, as AppKit does while the pointer rests, and the panes' drop
+/// highlights are read before and after each repetition.
+async fn drag_file(
+    window: gpui::AnyWindowHandle,
+    kind: FileDrag,
+    x: f64,
+    y: f64,
+    cx: &mut gpui::AsyncApp,
+) {
+    // Any file will do: the steps never drop it.
+    let paths: Vec<_> = std::env::current_exe().into_iter().collect();
+    let highlights = |cx: &mut gpui::AsyncApp| {
+        window
+            .downcast::<Workspace>()
+            .and_then(|ws| ws.read_with(cx, |ws, cx| ws.drop_highlights(cx)).ok())
+            .unwrap_or_default()
+    };
+    let mut seen = vec![highlights(cx)];
+    let mut operation = 0;
+    for _ in 0..if kind == FileDrag::Move { 30 } else { 1 } {
+        let view = cx
+            .update_window(window, |_, window, _| crate::ops::ns_view(window))
+            .ok()
+            .flatten();
+        if let Some(view) = view {
+            // SAFETY: the main window's own view, on the main thread.
+            operation = unsafe { nf_macos::synthetic::file_drag(view, kind, x, y, &paths) };
+        }
+        seen.push(highlights(cx));
+        cx.background_executor()
+            .timer(Duration::from_millis(16))
+            .await;
+        seen.push(highlights(cx));
+    }
+    let changes = seen.windows(2).filter(|w| w[0] != w[1]).count();
+    seen.dedup();
+    seen.truncate(4);
+    log::info!(
+        "smoke file drag {kind:?}: {changes} highlight changes: {seen:?}, operation {operation}"
+    );
+}
+
 /// `size:WxH` → a window content size.
 fn parse_size(key: &str) -> Option<gpui::Size<gpui::Pixels>> {
     let (w, h) = key.strip_prefix("size:")?.split_once('x')?;
@@ -225,6 +296,20 @@ mod tests {
             parse_mouse("release:500:400"),
             step(MouseKind::Button(Mouse::Release), 500.0, 400.0, false)
         );
+    }
+
+    #[test]
+    fn file_drag_steps_parse() {
+        assert_eq!(
+            parse_file_drag("file-enter:10:20.5"),
+            Some((FileDrag::Enter, 10.0, 20.5))
+        );
+        assert_eq!(
+            parse_file_drag("file-leave:0:0"),
+            Some((FileDrag::Leave, 0.0, 0.0))
+        );
+        assert_eq!(parse_file_drag("file-drop:1:2"), None);
+        assert_eq!(parse_file_drag("drag:1:2"), None);
     }
 
     #[test]
