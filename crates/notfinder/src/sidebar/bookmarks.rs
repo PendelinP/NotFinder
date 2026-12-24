@@ -2,17 +2,19 @@
 //! pins the active tab's folder (in the rail it is a row of its own);
 //! the listing's context menu adds any item (`menus::item_entries`).
 //! Folder bookmarks navigate, file bookmarks open with their app.
-//! Right-click: Move Up / Move Down / Remove Bookmark. Drag a row onto
-//! another to reorder.
+//! Right-click: Move Up / Move Down / Remove Bookmark. Drag a row up or
+//! down to reorder (`reorder.rs`).
 
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use gpui::{
-    div, prelude::*, px, App, Context, EventEmitter, IntoElement, ParentElement, Render,
-    SharedString, Styled, Window,
+    div, prelude::*, App, Context, EventEmitter, IntoElement, ParentElement, Render, SharedString,
+    Styled, Window,
 };
 
 use super::places::path_label;
+use super::reorder::{self, movable, Reorder, Reorderable};
 use super::store;
 use super::tree::{rows, RowAction, RowSpec};
 use super::{
@@ -20,39 +22,11 @@ use super::{
     SidebarTarget,
 };
 use crate::pane::TabLocation;
-use crate::theme::ActiveTheme;
-
-/// What is dragged when a bookmark row is dragged.
-#[derive(Clone)]
-pub struct DraggedBookmark {
-    pub index: usize,
-    pub label: SharedString,
-}
-
-/// The floating chip with the bookmark's name that follows the pointer.
-struct BookmarkChip {
-    label: SharedString,
-}
-
-impl Render for BookmarkChip {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = cx.theme();
-        div()
-            .px(px(8.))
-            .py(px(3.))
-            .rounded(px(6.))
-            .bg(theme.surface)
-            .border_1()
-            .border_color(theme.border_strong)
-            .shadow_md()
-            .text_size(px(12.))
-            .text_color(theme.text)
-            .child(self.label.clone())
-    }
-}
 
 pub struct Bookmarks {
     context: SectionContext,
+    /// The row being dragged to another place.
+    reorder: Reorder<PathBuf>,
 }
 
 impl EventEmitter<SidebarEvent> for Bookmarks {}
@@ -61,6 +35,7 @@ impl Bookmarks {
     pub fn new(_cx: &mut Context<Self>) -> Self {
         Bookmarks {
             context: SectionContext::default(),
+            reorder: Reorder::default(),
         }
     }
 }
@@ -100,12 +75,23 @@ impl SidebarSection for Bookmarks {
     }
 }
 
+impl Reorderable for Bookmarks {
+    type Key = PathBuf;
+
+    fn reorder(&mut self) -> &mut Reorder<PathBuf> {
+        &mut self.reorder
+    }
+
+    fn dropped(&mut self, path: PathBuf, edge: usize, _: &[PathBuf], cx: &mut Context<Self>) {
+        store::update_bookmarks(cx, |b| b.move_to_edge(&path, edge));
+    }
+}
+
 impl Render for Bookmarks {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let emit = emitter(cx);
-        let theme = cx.theme().clone();
         let paths = store::store(cx).bookmarks.paths.clone();
-        let mut children = Vec::new();
+        let mut plus_row = Vec::new();
         if self.context.rail {
             let context = self.context.clone();
             let plus = SidebarItem {
@@ -119,9 +105,10 @@ impl Render for Bookmarks {
             let spec = RowSpec::new("bookmarks", plus, RowAction::Run(run))
                 .never_current()
                 .with_tooltip("Pin current folder");
-            children.extend(rows(spec, &self.context, &emit, cx, |row| row));
+            plus_row = rows(spec, &self.context, &emit, cx, |row| row);
         }
-        for (index, path) in paths.iter().enumerate() {
+        let mut blocks = Vec::new();
+        for path in &paths {
             let label: SharedString = path_label(path, cx).into();
             let item = SidebarItem {
                 id: SharedString::from(format!("bookmark-{}", path.display())).into(),
@@ -135,27 +122,18 @@ impl Render for Bookmarks {
             if store::is_folder(cx, path) == Some(true) {
                 spec.folder = Some(path.clone());
             }
-            let tint = theme.accent_tint;
-            let dragged = DraggedBookmark { index, label };
-            children.extend(rows(spec, &self.context, &emit, cx, move |row| {
-                row.on_drag(dragged, |dragged, _, _, cx| {
-                    cx.new(|_| BookmarkChip {
-                        label: dragged.label.clone(),
-                    })
-                })
-                .drag_over::<DraggedBookmark>(move |style, _, _, _| style.bg(tint))
-                .on_drop(move |dragged: &DraggedBookmark, _, cx| {
-                    let from = dragged.index;
-                    store::update_bookmarks(cx, |b| b.move_to(from, index));
-                })
-            }));
+            let movable = movable(path.clone(), label, cx);
+            let rows = rows(spec, &self.context, &emit, cx, movable);
+            let block = div().flex().flex_col().gap_px().children(rows);
+            blocks.push((path.clone(), block));
         }
         let empty = paths.is_empty() && !self.context.rail;
         div()
             .flex()
             .flex_col()
             .gap_px()
-            .children(children)
+            .children(plus_row)
+            .children((!empty).then(|| reorder::rows(self, blocks, cx)))
             .when(empty, |d| {
                 d.child(super::empty_hint("Click + to pin a folder", cx))
             })

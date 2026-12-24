@@ -146,7 +146,8 @@ duplicates/                the Duplicates tab (F29): the session's searches
                              virtualized list of sets (list.rs, rows.rs), menus
 sidebar/                   one file per section behind the SidebarSection trait;
   mod.rs  item.rs  …         tree/ (F01), store/ (bookmarks, groups, recents),
-                             width.rs (F02), eject, menus
+                             width.rs (F02), dragging Favorites (F37) and
+                             bookmarks into order (reorder.rs), eject, menus
 settings/                  the Settings window or tab: General, Keybinds and
   mod.rs  general.rs  …      Customization pages; devtools.rs (NF_SETTINGS_*)
 cloud/                     cloud drives: badges, sync, the nf-cloud helper (spec 23)

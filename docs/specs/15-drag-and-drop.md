@@ -185,10 +185,10 @@ here.)
 
 ---
 
-## Reordering bookmarks [nice]
+## Reordering bookmarks and Favorites [nice]
 
 ### Behaviour
-- A bookmark row in the sidebar can be dragged onto another bookmark row; a
-  floating chip with its name follows the pointer and the hovered row tints
-  accent (about 20 %). Dropping moves the dragged bookmark to the hovered row's
-  position. Details in spec 13.
+- A row of Bookmarks or Favorites in the sidebar can be dragged up or down
+  within its section; a floating chip with its name follows the pointer and a
+  2 px line in the accent colour shows where it lands. Details in spec 40 F37;
+  Bookmarks also in spec 13.

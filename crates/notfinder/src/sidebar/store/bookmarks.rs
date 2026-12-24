@@ -48,9 +48,19 @@ impl Bookmarks {
         self.move_to(from, to as usize)
     }
 
-    /// Drag and drop: the bookmark at `from` takes the place of the one at
-    /// `to` (the others shift).
-    pub fn move_to(&mut self, from: usize, to: usize) -> bool {
+    /// Drag and drop: `path` goes to edge `edge` of the list (0 is above the
+    /// first bookmark, `len` below the last).
+    pub fn move_to_edge(&mut self, path: &Path, edge: usize) -> bool {
+        let Some(from) = self.position(path) else {
+            return false;
+        };
+        // Those below it move up when it leaves.
+        self.move_to(from, if edge > from { edge - 1 } else { edge })
+    }
+
+    /// The bookmark at `from` takes the place of the one at `to` (the
+    /// others shift).
+    fn move_to(&mut self, from: usize, to: usize) -> bool {
         if from == to || from >= self.paths.len() || to >= self.paths.len() {
             return false;
         }
@@ -104,14 +114,19 @@ mod tests {
     }
 
     #[test]
-    fn drag_to_a_row() {
+    fn drag_to_an_edge() {
         let mut b = marks(&["/a", "/b", "/c", "/d"]);
-        assert!(b.move_to(0, 2));
+        assert!(b.move_to_edge(Path::new("/a"), 3));
         assert_eq!(names(&b), vec!["/b", "/c", "/a", "/d"]);
-        assert!(b.move_to(3, 0));
+        assert!(b.move_to_edge(Path::new("/d"), 0));
         assert_eq!(names(&b), vec!["/d", "/b", "/c", "/a"]);
-        assert!(!b.move_to(1, 1));
-        assert!(!b.move_to(9, 0));
+        assert!(b.move_to_edge(Path::new("/b"), 4));
+        assert_eq!(names(&b), vec!["/d", "/c", "/a", "/b"]);
+        // The edges above and below itself.
+        assert!(!b.move_to_edge(Path::new("/c"), 1));
+        assert!(!b.move_to_edge(Path::new("/c"), 2));
+        assert!(!b.move_to_edge(Path::new("/gone"), 0));
+        assert!(!b.move_to_edge(Path::new("/c"), 9));
     }
 
     #[test]
