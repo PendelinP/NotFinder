@@ -15,7 +15,9 @@
 //! `menus.rs` (right-click menus as data), `actions.rs` (their handlers),
 //! `eject.rs`, `extra.rs` (rows added by other areas: phones, SFTP
 //! servers), `width.rs` (F02 width rules), `group_dialog.rs`, `network.rs`
-//! (F34, computers on the local network).
+//! (F34, computers on the local network), `reorder.rs`
+//! (dragging Favorites, F37, and Bookmarks into another order),
+//! `favorite_order.rs` (F37, the saved order).
 
 pub mod actions;
 mod bookmarks;
@@ -23,6 +25,7 @@ mod cloud;
 mod devices;
 pub mod eject;
 pub mod extra;
+mod favorite_order;
 mod favorites;
 mod group_dialog;
 mod groups;
@@ -32,6 +35,7 @@ pub mod menus;
 mod network;
 mod places;
 mod recents;
+mod reorder;
 mod saved_searches;
 mod servers;
 pub mod store;
@@ -52,7 +56,9 @@ use gpui::{
 
 pub use devices::boot_volume_name;
 #[allow(unused_imports)] // Settings › General › Sidebar lists them
-pub use favorites::{default_favorites, DEFAULT_FAVORITES, DISK_USAGE_ID, RECENTS_ID, TRASH_ID};
+pub use favorites::{
+    default_favorites, favorite_folders, DEFAULT_FAVORITES, DISK_USAGE_ID, RECENTS_ID, TRASH_ID,
+};
 pub use header::{empty_hint, HeaderAccessory};
 #[allow(unused_imports)] // the simple row for new sections (saved searches)
 pub use item::render_item;
@@ -107,11 +113,11 @@ pub enum SidebarTarget {
         id: &'static str,
         path: PathBuf,
     },
-    /// The Recents row at the top of Favorites (F27).
+    /// The Recents row in Favorites (F27).
     Recents,
-    /// The Trash row below it (F33).
+    /// The Trash row in Favorites (F33).
     Trash,
-    /// The Disk Usage row above Recents (F28).
+    /// The Disk Usage row in Favorites (F28).
     DiskUsage,
     Bookmark(PathBuf),
     GroupHeader(String),

@@ -1,5 +1,5 @@
 //! Sidebar preferences (docs/specs/13-sidebar.md, 34-settings.md §4.4,
-//! 40-extended-features.md F01, F02, F25).
+//! 40-extended-features.md F01, F02, F25, F37).
 
 use serde::{Deserialize, Deserializer, Serialize};
 
@@ -28,6 +28,9 @@ pub struct SidebarPrefs {
     /// Default Favorites the user removed (F25), by stable id
     /// (`sidebar::favorites::DEFAULT_FAVORITES`).
     pub hidden_favorites: Vec<String>,
+    /// The order the user dragged Favorites into (F37), top to bottom, by
+    /// the same ids. Empty for the default order; unknown ids are ignored.
+    pub favorite_order: Vec<String>,
     /// "Show computers on the network" (F34): the Network section.
     pub network: bool,
     /// The user clicked Find Computers… once (F34): look for computers at
@@ -46,6 +49,7 @@ impl Default for SidebarPrefs {
             waterfall_tree: false,
             explorer_tree: false,
             hidden_favorites: Vec::new(),
+            favorite_order: Vec::new(),
             network: true,
             find_computers: false,
         }
@@ -150,6 +154,22 @@ mod tests {
         };
         let back: SidebarPrefs = serde_json::from_str(&serde_json::to_string(&p).unwrap()).unwrap();
         assert_eq!(back.width, 333.0);
+    }
+
+    #[test]
+    fn favorite_order_round_trip() {
+        let p = SidebarPrefs {
+            favorite_order: vec!["trash".into(), "home".into()],
+            ..SidebarPrefs::default()
+        };
+        let mut back: SidebarPrefs =
+            serde_json::from_str(&serde_json::to_string(&p).unwrap()).unwrap();
+        // The order survives the tidying done after loading.
+        back.clamp();
+        assert_eq!(back.favorite_order, p.favorite_order);
+        // Older files have none.
+        let old: SidebarPrefs = serde_json::from_str(r#"{ "width": 300 }"#).unwrap();
+        assert!(old.favorite_order.is_empty());
     }
 
     #[test]

@@ -102,6 +102,7 @@ design work of [marcelkb](https://github.com/marcelkb).
 | F34 | Network: computers on the local network | P1 | sidebar, servers, mounting, Settings › General |
 | F35 | Column widths and names shortened in the middle | P1 | Column view, List and Icon view names, Settings › General |
 | F36 | Reorder the List view's columns | P1 | List view header, prefs |
+| F37 | Reorder Favorites | P1 | sidebar, folder picker, prefs |
 
 ### Combined sidebar order
 
@@ -110,7 +111,8 @@ reads top to bottom:
 
 1. collapse / expand toggle
 2. **Favorites**: Disk Usage (F28), Recents (F27), Trash (F33), then the
-   default folders the user hasn't removed (F25)
+   default folders the user hasn't removed (F25), or the order the user
+   dragged them into (F37)
 3. **Devices**: boot disk, local drives, then plugged-in phones (F11, doc 41)
 4. **Bookmarks**
 5. **Groups** (when that feature is on)
@@ -1291,7 +1293,8 @@ Movies were always listed under Favorites (each only if the folder exists).
 * Settings › General › Sidebar gets one switch per default folder, **Show
   <Name> in Favorites**, with the folder's friendly path as its description.
   Turning a switch back on shows the row again.
-* The order of Favorites is fixed; a re-shown folder returns to its place.
+* A re-shown folder returns to its place, also in an order of the user's own
+  (F37).
 * Changes apply immediately in the main window and the Settings window.
 
 ### Details & edge cases
@@ -2382,6 +2385,60 @@ them into the order you read them in. (Asked for in
   (`listing/view_actions.rs`).
 * Fitting and resizing with Name in the middle and at the end
   (`listing/columns.rs`).
+
+---
+
+## F37 · Reorder Favorites
+
+**Priority:** P1
+
+**Baseline.** Favorites had a fixed order: Disk Usage, Recents, Trash, then
+the folders. Finder lets you drag them into your own. (Asked for in
+[#25](https://github.com/PendelinP/NotFinder/issues/25).)
+
+### Behaviour
+
+* **Drag a row of Favorites up or down** to move it. A chip with its name
+  follows the pointer, the row itself fades, and a 2 px line in the accent
+  colour shows where it would land. No line means it stays where it is.
+* A row moves past another one once the pointer passes that one's middle.
+* **Every row can move**, Disk Usage, Recents and the Trash included.
+* A press that moves less than 6 px is still a click and opens the row. A
+  drag never opens anything.
+* **Esc**, or letting go more than 24 px outside the section, leaves the
+  order alone. The first Esc only ends the drag: it doesn't clear the
+  listing's selection.
+* It works the same in the icon rail.
+* The order is remembered in `prefs.json` (`sidebar.favorite_order`: the ids
+  of F25 plus `disk-usage`, `recents` and `trash`, top to bottom; empty for
+  the default order). Unknown ids are ignored; Favorites it doesn't name come
+  last, in the default order.
+* A removed Favorite (F25) keeps its place and comes back there.
+* The folder picker (F31) lists the folders in the same order. The switches
+  in Settings › General › Sidebar keep the default one.
+* "Reset General to Default" restores the default order.
+
+### Details & edge cases
+
+* With the Explorer folder tree on (F01), a folder moves together with its
+  expanded subfolders; the line runs above or below all of them. Subfolder
+  rows themselves can't be dragged.
+* While a row is dragged nothing under the pointer lights up; the wheel still
+  scrolls the sidebar.
+* Files dragged onto the Trash row (F33) still go to the Trash.
+* Bookmarks (spec 13) are dragged the same way, each section within itself: a
+  Favorite can't be dropped in Bookmarks, nor a bookmark in Favorites.
+
+### Tests
+
+* The saved order: default, unknown, missing and repeated ids, moving to
+  every kind of edge, moving a row back by hand, a removed Favorite coming
+  back (`sidebar/favorite_order.rs`).
+* Where a row lands for a pointer position, next to an expanded folder and
+  outside the section; where the line runs (`sidebar/reorder.rs`).
+* A bookmark dropped on every kind of edge (`sidebar/store/bookmarks.rs`).
+* The rows shown: hidden ones, folders that don't exist; the folder picker's
+  order (`sidebar/favorites.rs`).
 
 ---
 

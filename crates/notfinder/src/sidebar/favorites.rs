@@ -1,29 +1,33 @@
 //! Favorites (spec 13, spec 40 F25): Disk Usage (F28), Recents (F27), the
 //! Trash (F33), then Home and the standard folders, each shown only if it
 //! exists and the user hasn't removed it. Right-click: Open, Remove from
-//! Favorites. The order is fixed; a re-shown row returns to its place.
+//! Favorites. The user can drag the rows into another order (F37,
+//! `favorite_order.rs`, `reorder.rs`); a re-shown row returns to its place.
 //!
-//! Home is listed first, as on main before this section was extended (the
-//! specs disagree on it; it can be removed like the others).
+//! Home is the first folder, as on main before this section was extended
+//! (the specs disagree on it; it can be removed like the others).
 
 use std::cell::Cell;
 use std::path::PathBuf;
 use std::rc::Rc;
 
 use gpui::{
-    div, prelude::*, AnyElement, App, Context, DragMoveEvent, EventEmitter, ExternalPaths,
-    IntoElement, MouseButton, ParentElement, Render, SharedString, Styled, Window,
+    div, prelude::*, App, Context, Div, DragMoveEvent, EventEmitter, ExternalPaths, IntoElement,
+    MouseButton, ParentElement, Render, SharedString, Stateful, Styled, Window,
 };
 use nf_core::places::StandardPlace;
 use nf_macos::drag::{set_drop_badge, DropBadge};
 
+use super::favorite_order::{moved, ordered};
 use super::item::{render_row, Disclosure, RowStyle};
+use super::reorder::{self, movable, Reorder, Reorderable};
 use super::tree::{rows, RowSpec};
 use super::{
     emitter, Emit, SectionContext, SidebarEvent, SidebarItem, SidebarSection, SidebarTarget,
 };
 use crate::actions::file_ops::TrashFiles;
 use crate::pane::TabLocation;
+use crate::prefs::SidebarPrefs;
 use crate::theme::ActiveTheme;
 use crate::ui::glyphs::Glyph;
 
@@ -32,16 +36,17 @@ use crate::ui::glyphs::Glyph;
 pub const RECENTS_ID: &str = "recents";
 
 /// The Disk Usage row's id in `sidebar.hidden_favorites` (spec 40 F28).
-/// It comes first, above Recents.
+/// It comes first by default, above Recents.
 pub const DISK_USAGE_ID: &str = "disk-usage";
 
 /// The Trash row's id in `sidebar.hidden_favorites` (spec 40 F33). It
-/// comes below Recents.
+/// comes below Recents by default.
 pub const TRASH_ID: &str = "trash";
 
-/// The default Favorites in their fixed order, with the stable ids stored
-/// in `prefs.json` (`sidebar.hidden_favorites`). Settings › General ›
-/// Sidebar lists one "Show <Name> in Favorites" switch per entry.
+/// The default Favorites in their default order, with the stable ids stored
+/// in `prefs.json` (`sidebar.hidden_favorites`, `sidebar.favorite_order`).
+/// Settings › General › Sidebar lists one "Show <Name> in Favorites" switch
+/// per entry.
 pub const DEFAULT_FAVORITES: [(&str, StandardPlace); 8] = [
     ("home", StandardPlace::Home),
     ("applications", StandardPlace::Applications),
@@ -61,15 +66,27 @@ pub fn default_favorites() -> Vec<(&'static str, String, PathBuf)> {
         .collect()
 }
 
-/// The ids and paths shown, in order, given which exist and which are
-/// hidden (pure, see the tests).
-pub fn visible_favorites<'a>(
-    existing: &'a [(&'static str, PathBuf)],
-    hidden: &[String],
-) -> Vec<&'a (&'static str, PathBuf)> {
-    existing
-        .iter()
-        .filter(|(id, _)| !hidden.iter().any(|h| h == id))
+/// The Favorites folders the user hasn't removed, top to bottom: label and
+/// path, whether they exist or not (the folder picker, F31).
+pub fn favorite_folders(prefs: &SidebarPrefs) -> Vec<(String, PathBuf)> {
+    let all = DEFAULT_FAVORITES.map(|(id, place)| (id, place.path()));
+    shown_ids(&all, prefs)
+        .into_iter()
+        .filter_map(|id| all.iter().find(|(i, _)| *i == id))
+        .map(|(id, path)| (label(Favorites::place(id), path), path.clone()))
+        .collect()
+}
+
+/// The ids of the rows shown, top to bottom, given the folders that exist
+/// (pure, see the tests).
+fn shown_ids(existing: &[(&'static str, PathBuf)], prefs: &SidebarPrefs) -> Vec<&'static str> {
+    ordered(&prefs.favorite_order)
+        .into_iter()
+        .filter(|id| {
+            let folder = DEFAULT_FAVORITES.iter().any(|(i, _)| i == id);
+            !folder || existing.iter().any(|(i, _)| i == id)
+        })
+        .filter(|id| !prefs.is_favorite_hidden(id))
         .collect()
 }
 
@@ -81,11 +98,13 @@ fn label(place: StandardPlace, path: &std::path::Path) -> String {
 }
 
 pub struct Favorites {
-    /// Defaults whose folders exist, in the fixed order.
+    /// Defaults whose folders exist.
     existing: Vec<(&'static str, PathBuf)>,
     context: SectionContext,
     /// A file drag is over the Trash row (it shows the move badge).
     over_trash: Rc<Cell<bool>>,
+    /// The row being dragged to another place (F37).
+    reorder: Reorder<&'static str>,
 }
 
 impl EventEmitter<SidebarEvent> for Favorites {}
@@ -114,7 +133,13 @@ impl Favorites {
             existing: all,
             context: SectionContext::default(),
             over_trash: Rc::default(),
+            reorder: Reorder::default(),
         }
+    }
+
+    /// The ids of the rows shown, top to bottom.
+    fn shown(&self, cx: &App) -> Vec<&'static str> {
+        shown_ids(&self.existing, &crate::prefs::prefs(cx).sidebar)
     }
 
     fn place(id: &str) -> StandardPlace {
@@ -141,18 +166,14 @@ impl SidebarSection for Favorites {
     }
 
     fn is_visible(&self, cx: &App) -> bool {
-        let hidden = &crate::prefs::prefs(cx).sidebar.hidden_favorites;
-        !hidden.iter().any(|h| h == RECENTS_ID)
-            || !hidden.iter().any(|h| h == DISK_USAGE_ID)
-            || !hidden.iter().any(|h| h == TRASH_ID)
-            || !visible_favorites(&self.existing, hidden).is_empty()
+        !self.shown(cx).is_empty()
     }
 }
 
 impl Favorites {
     /// The Disk Usage row: a treemap glyph, "Disk Usage", the home
     /// folder's disk usage on click.
-    fn disk_usage_row(&self, emit: &Emit, cx: &mut App) -> AnyElement {
+    fn disk_usage_row(&self, emit: &Emit, cx: &mut App) -> Stateful<Div> {
         let location = TabLocation::disk_usage(nf_core::places::home_dir());
         let item = SidebarItem {
             id: "fav-disk-usage".into(),
@@ -185,11 +206,10 @@ impl Favorites {
                 cx,
             );
         })
-        .into_any_element()
     }
 
     /// The Recents row: a clock, "Recents", the Recents list on click.
-    fn recents_row(&self, emit: &Emit, cx: &mut App) -> AnyElement {
+    fn recents_row(&self, emit: &Emit, cx: &mut App) -> Stateful<Div> {
         let item = SidebarItem {
             id: "fav-recents".into(),
             label: "Recents".into(),
@@ -221,14 +241,13 @@ impl Favorites {
                 cx,
             );
         })
-        .into_any_element()
     }
 }
 
 impl Favorites {
     /// The Trash row: opens the Trash on click; files dropped on it go to
     /// the Trash.
-    fn trash_row(&self, emit: &Emit, cx: &mut App) -> AnyElement {
+    fn trash_row(&self, emit: &Emit, cx: &mut App) -> Stateful<Div> {
         let item = SidebarItem {
             id: "fav-trash".into(),
             label: nf_core::trash::TRASH_LABEL.into(),
@@ -281,41 +300,73 @@ impl Favorites {
             let paths = paths.paths().to_vec();
             window.dispatch_action(Box::new(TrashFiles { paths }), cx);
         })
-        .into_any_element()
+    }
+}
+
+impl Favorites {
+    /// The row of Favorite `id`, and its expanded subfolders (F01).
+    fn block(&self, id: &'static str, emit: &Emit, cx: &mut Context<Self>) -> Div {
+        let block = div().flex().flex_col().gap_px();
+        // Disk Usage, Recents and the Trash aren't folders.
+        let row = match id {
+            DISK_USAGE_ID => Some((self.disk_usage_row(emit, cx), "Disk Usage")),
+            RECENTS_ID => Some((self.recents_row(emit, cx), "Recents")),
+            TRASH_ID => Some((self.trash_row(emit, cx), nf_core::trash::TRASH_LABEL)),
+            _ => None,
+        };
+        if let Some((row, label)) = row {
+            return block.child(movable(id, label.into(), cx)(row));
+        }
+        let Some((_, path)) = self.existing.iter().find(|(i, _)| *i == id) else {
+            return block;
+        };
+        let label: SharedString = label(Self::place(id), path).into();
+        let item = SidebarItem {
+            id: SharedString::from(format!("fav-{id}")).into(),
+            label: label.clone(),
+            path: Some(path.clone()),
+            glyph: None,
+            location: TabLocation::Local(path.clone()),
+        };
+        let spec =
+            RowSpec::folder("favorites", item, path.clone()).with_menu(SidebarTarget::Favorite {
+                id,
+                path: path.clone(),
+            });
+        let movable = movable(id, label, cx);
+        block.children(rows(spec, &self.context, emit, cx, movable))
+    }
+}
+
+impl Reorderable for Favorites {
+    type Key = &'static str;
+
+    fn reorder(&mut self) -> &mut Reorder<&'static str> {
+        &mut self.reorder
+    }
+
+    fn dropped(
+        &mut self,
+        id: &'static str,
+        edge: usize,
+        shown: &[&'static str],
+        cx: &mut Context<Self>,
+    ) {
+        let saved = &crate::prefs::prefs(cx).sidebar.favorite_order;
+        let order = moved(saved, shown, id, edge);
+        crate::prefs::update(cx, move |p| p.sidebar.favorite_order = order);
     }
 }
 
 impl Render for Favorites {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let emit = emitter(cx);
-        let hidden = crate::prefs::prefs(cx).sidebar.hidden_favorites.clone();
-        let shown: Vec<(&'static str, PathBuf)> = visible_favorites(&self.existing, &hidden)
+        let blocks = self
+            .shown(cx)
             .into_iter()
-            .cloned()
+            .map(|id| (id, self.block(id, &emit, cx)))
             .collect();
-        let mut children = Vec::new();
-        if !hidden.iter().any(|h| h == DISK_USAGE_ID) {
-            children.push(self.disk_usage_row(&emit, cx));
-        }
-        if !hidden.iter().any(|h| h == RECENTS_ID) {
-            children.push(self.recents_row(&emit, cx));
-        }
-        if !hidden.iter().any(|h| h == TRASH_ID) {
-            children.push(self.trash_row(&emit, cx));
-        }
-        for (id, path) in shown {
-            let item = SidebarItem {
-                id: SharedString::from(format!("fav-{id}")).into(),
-                label: label(Self::place(id), &path).into(),
-                path: Some(path.clone()),
-                glyph: None,
-                location: TabLocation::Local(path.clone()),
-            };
-            let spec = RowSpec::folder("favorites", item, path.clone())
-                .with_menu(SidebarTarget::Favorite { id, path });
-            children.extend(rows(spec, &self.context, &emit, cx, |row| row));
-        }
-        div().flex().flex_col().gap_px().children(children)
+        reorder::rows(self, blocks, cx)
     }
 }
 
@@ -330,16 +381,14 @@ mod tests {
             .collect()
     }
 
-    fn ids(list: Vec<&(&'static str, PathBuf)>) -> Vec<&'static str> {
-        list.into_iter().map(|(id, _)| *id).collect()
-    }
-
     #[test]
     fn all_show_in_order_when_nothing_is_hidden() {
-        let all = existing();
         assert_eq!(
-            ids(visible_favorites(&all, &[])),
+            shown_ids(&existing(), &SidebarPrefs::default()),
             vec![
+                "disk-usage",
+                "recents",
+                "trash",
                 "home",
                 "applications",
                 "desktop",
@@ -355,16 +404,49 @@ mod tests {
     #[test]
     fn hidden_ones_are_left_out_and_come_back_in_place() {
         let all = existing();
-        let mut prefs = crate::prefs::SidebarPrefs::default();
+        let mut prefs = SidebarPrefs::default();
         prefs.set_favorite_hidden("music", true);
         prefs.set_favorite_hidden("movies", true);
         prefs.set_favorite_hidden("music", true);
         assert_eq!(prefs.hidden_favorites.len(), 2);
-        let shown = ids(visible_favorites(&all, &prefs.hidden_favorites));
+        let shown = shown_ids(&all, &prefs);
         assert!(!shown.contains(&"music") && !shown.contains(&"movies"));
         assert_eq!(shown.last(), Some(&"pictures"));
         prefs.set_favorite_hidden("music", false);
-        let shown = ids(visible_favorites(&all, &prefs.hidden_favorites));
-        assert_eq!(shown.last(), Some(&"music"));
+        assert_eq!(shown_ids(&all, &prefs).last(), Some(&"music"));
+    }
+
+    #[test]
+    fn folders_that_do_not_exist_are_left_out() {
+        let mut some = existing();
+        some.retain(|(id, _)| *id != "home");
+        let shown = shown_ids(&some, &SidebarPrefs::default());
+        assert_eq!(
+            shown[..4],
+            ["disk-usage", "recents", "trash", "applications"]
+        );
+    }
+
+    #[test]
+    fn the_folder_picker_follows_the_order() {
+        let mut prefs = SidebarPrefs {
+            favorite_order: vec!["downloads".into(), "trash".into(), "desktop".into()],
+            ..SidebarPrefs::default()
+        };
+        prefs.set_favorite_hidden("home", true);
+        let folders = favorite_folders(&prefs);
+        let labels: Vec<&str> = folders.iter().map(|(label, _)| label.as_str()).collect();
+        assert_eq!(
+            labels,
+            [
+                "Downloads",
+                "Desktop",
+                "Applications",
+                "Documents",
+                "Pictures",
+                "Music",
+                "Movies"
+            ]
+        );
     }
 }

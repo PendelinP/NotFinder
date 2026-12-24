@@ -36,8 +36,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 
 > **Extended by spec 40.** F11 adds a Devices section (boot disk, local
 > drives, phones), F14 Saved Searches, F01 an Explorer-style tree with a
-> This Mac section, F25 removable Favorites, F02 a resizable sidebar, F34 a
-> Network section below Servers. The
+> This Mac section, F25 removable Favorites, F37 Favorites in the user's own
+> order, F02 a resizable sidebar, F34 a Network section below Servers. The
 > combined order is listed in spec 40 ("Combined sidebar order") and wins over
 > the baseline order below.
 
@@ -106,10 +106,10 @@ Baseline order, top to bottom:
 ## Favorites [core]
 
 ### Behaviour
-- Baseline: a fixed list (spec 40 F25 lets the user remove and restore
-  entries), in this order, each shown only if that folder exists:
-  Applications (`/Applications`), Desktop, Documents, Downloads, Pictures,
-  Music, Movies (the latter six in the home folder).
+- Baseline: a fixed list (spec 40 F25 lets the user remove and restore entries,
+  F37 drag them into another order), in this order, each shown only if that
+  folder exists: Applications (`/Applications`), Desktop, Documents, Downloads,
+  Pictures, Music, Movies (the latter six in the home folder).
 - Icons are the real macOS special-folder icons for those paths (an icon pack
   may override them).
 - Click navigates. No right-click menu, no add/remove/reorder.
@@ -141,9 +141,11 @@ Baseline order, top to bottom:
   - Remove Bookmark.
 - The listing's context menu shows "Remove Bookmark" instead of "Add to
   Bookmarks" for an item that is already pinned.
-- **Reorder by drag:** drag a bookmark row; a floating chip with its name
-  follows the pointer; the row under the pointer tints accent (about 20 %);
-  dropping moves the dragged bookmark to that row's position.
+- **Reorder by drag:** drag a bookmark row up or down; a floating chip with
+  its name follows the pointer and a line in the accent colour shows where it
+  lands. It works exactly like dragging Favorites (spec 40 F37): the 6 px
+  before a press becomes a drag, Esc, letting go outside the section, folders
+  moving with their expanded subfolders, the icon rail.
 
 ### Details & edge cases
 - In the rail, the **+** appears as its own centred row under the divider

@@ -127,8 +127,9 @@ installer and the bloated `node_modules` stand out at a glance.
   sideways to put the columns in your own order.
 * **Flat view:** every file in all subfolders in one sortable list.
 * Back and forward, go up, and **two-finger swipes** on the trackpad.
-* A resizable sidebar with Favorites (hide the ones you never use), Devices,
-  cloud drives, bookmarks, recent folders, and **saved searches**.
+* A resizable sidebar with Favorites (drag them into your own order, hide the
+  ones you never use), Devices, cloud drives, bookmarks, recent folders, and
+  **saved searches**.
 
 **Find anything**
 * **Command palette** (`⌘P` / `⌘F`): millisecond fuzzy search over your home

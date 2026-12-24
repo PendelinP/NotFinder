@@ -310,12 +310,12 @@ pub fn show(picker: Entity<FolderPicker>, window: &mut Window, cx: &mut App) {
 
 /// Favorites, Bookmarks and Recent folders; Devices come later.
 fn places(cx: &App) -> Vec<(&'static str, Vec<Place>)> {
-    // The sidebar's Favorites folders, without those hidden there.
-    let hidden = &crate::prefs::prefs(cx).sidebar.hidden_favorites;
-    let favorites = crate::sidebar::default_favorites()
+    // The sidebar's Favorites folders, in their order there and without
+    // those hidden there.
+    let favorites = crate::sidebar::favorite_folders(&crate::prefs::prefs(cx).sidebar)
         .into_iter()
-        .filter(|(id, _, path)| !hidden.iter().any(|h| h == id) && path.is_dir())
-        .map(|(_, label, path)| Place { label, path })
+        .filter(|(_, path)| path.is_dir())
+        .map(|(label, path)| Place { label, path })
         .collect();
     let store = crate::sidebar::store::store(cx);
     let named = |path: &PathBuf| Place {
