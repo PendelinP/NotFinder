@@ -105,7 +105,7 @@ impl Listing {
             .filter_map(|ix| self.column_entry(col, ix))
             .map(|e| {
                 let chevron = if e.is_navigable_dir() { CHEVRON } else { 0.0 };
-                (e.name.as_str(), chevron)
+                (e.name.as_str(), chevron + super::tag_dots::room(e))
             });
         let widest = name_fit::widest(names, FIT_MAX - ROW_CHROME, text_size, window);
         let width = column_widths::fitted(widest);

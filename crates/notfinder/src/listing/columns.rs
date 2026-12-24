@@ -3,7 +3,7 @@
 //! Name has no width of its own: it fills what the others leave, but never
 //! gets narrower than 180 px. Kind, Date Modified, Size and the optional
 //! columns (spec 40 F30: Date Created, Date Taken, Dimensions, Duration,
-//! Pages) have a preferred width (per listing, changed by dragging the
+//! Pages; F38: Tags) have a preferred width (per listing, changed by dragging the
 //! header handles) and shrink proportionally toward their minimums when the
 //! pane is narrow. When even the minimums don't fit, the columns overflow
 //! and the list scrolls sideways. The user can put the columns in another
@@ -31,6 +31,8 @@ pub enum Column {
     Dimensions,
     Duration,
     Pages,
+    /// The names of the Finder tags (spec 40 F38).
+    Tags,
 }
 
 /// Columns of the List view, left to right unless the user moved them.
@@ -58,12 +60,13 @@ pub const RECENTS_COLUMNS: [Column; 4] = [
 ];
 
 /// The optional columns, in the order they follow Size (spec 40 F30).
-pub const OPTIONAL_COLUMNS: [Column; 5] = [
+pub const OPTIONAL_COLUMNS: [Column; 6] = [
     Column::DateCreated,
     Column::DateTaken,
     Column::Dimensions,
     Column::Duration,
     Column::Pages,
+    Column::Tags,
 ];
 
 /// The List view columns for a location with the optional columns in
@@ -97,7 +100,7 @@ pub const ROW_PADDING: f32 = 12.0;
 pub const MIN_PREFERRED: f32 = 50.0;
 /// Width slots: every column but Name has one; columns that stand in for
 /// each other (Kind and Found in, the two dates) share theirs.
-pub const SLOTS: usize = 8;
+pub const SLOTS: usize = 9;
 
 impl Column {
     pub fn label(self) -> &'static str {
@@ -113,6 +116,7 @@ impl Column {
             Column::Dimensions => "Dimensions",
             Column::Duration => "Duration",
             Column::Pages => "Pages",
+            Column::Tags => "Tags",
         }
     }
 
@@ -130,6 +134,7 @@ impl Column {
             Column::Dimensions => "dimensions",
             Column::Duration => "duration",
             Column::Pages => "pages",
+            Column::Tags => "tags",
         }
     }
 
@@ -146,6 +151,7 @@ impl Column {
             Column::Dimensions => SortKey::Dimensions,
             Column::Duration => SortKey::Duration,
             Column::Pages => SortKey::Pages,
+            Column::Tags => SortKey::Tags,
         }
     }
 
@@ -172,6 +178,7 @@ impl Column {
             Column::Dimensions => Some((110.0, 70.0)),
             Column::Duration => Some((80.0, 55.0)),
             Column::Pages => Some((60.0, 45.0)),
+            Column::Tags => Some((140.0, 60.0)),
         }
     }
 
@@ -198,6 +205,10 @@ impl Column {
             Column::Dimensions => or_dash(media.and_then(|m| m.dimensions_text())),
             Column::Duration => or_dash(media.and_then(|m| m.duration_text())),
             Column::Pages => or_dash(media.and_then(|m| m.pages).map(|p| p.to_string())),
+            Column::Tags => or_dash((!entry.tags.is_empty()).then(|| {
+                let names: Vec<&str> = entry.tags.iter().map(|t| t.name.as_str()).collect();
+                names.join(", ")
+            })),
             Column::Size => match entry.size {
                 Some(size) => format::format_size(size).into(),
                 None => "--".into(),
@@ -223,6 +234,7 @@ impl Column {
             Column::Dimensions => Some(5),
             Column::Duration => Some(6),
             Column::Pages => Some(7),
+            Column::Tags => Some(8),
         }
     }
 }
@@ -238,6 +250,7 @@ const SLOT_COLUMNS: [Column; SLOTS] = [
     Column::Dimensions,
     Column::Duration,
     Column::Pages,
+    Column::Tags,
 ];
 
 fn slot_widths(slot: usize) -> (f32, f32) {
@@ -470,6 +483,17 @@ mod tests {
         assert_ne!(Column::DateTaken.text(&clip), "--");
         assert!(Column::Duration.is_media() && !Column::DateCreated.is_media());
         assert_eq!(Column::Dimensions.sort_key(), SortKey::Dimensions);
+    }
+
+    #[test]
+    fn the_tags_column_lists_the_names() {
+        use nf_core::tags::Tag;
+        let mut file = Entry::synthetic("a.txt", false);
+        file.tags = vec![Tag::new("Red", 6), Tag::new("Client A", 0)];
+        assert_eq!(Column::Tags.text(&file), "Red, Client A");
+        assert_eq!(Column::Tags.sort_key(), SortKey::Tags);
+        // Every listing has them: nothing to read on demand.
+        assert!(!Column::Tags.is_media() && !Column::Tags.right_aligned());
     }
 
     #[test]

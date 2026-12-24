@@ -103,7 +103,7 @@ design work of [marcelkb](https://github.com/marcelkb).
 | F35 | Column widths and names shortened in the middle | P1 | Column view, List and Icon view names, Settings › General |
 | F36 | Reorder the List view's columns | P1 | List view header, prefs |
 | F37 | Reorder Favorites | P1 | sidebar, folder picker, prefs |
-| F38 | Finder tags: several per item, own names, undo | P1 | context menu, file operations, Spotlight |
+| F38 | Finder tags: several per item, own names, undo, dots, a column | P1 | context menu, file operations, listing views, sorting, Spotlight |
 
 ### Combined sidebar order
 
@@ -1735,6 +1735,7 @@ That is only in Get Info, one file at a time.
   are off by default and remembered in `prefs.json` (`listing.columns`, by
   id: `date_created`, `date_taken`, `dimensions`, `duration`, `pages`;
   unknown ids are ignored).
+* F38 adds **Tags** (`tags`) to them, after Pages.
 * The optional columns follow Size, in that order, unless the user moved
   them (F36). They resize, shrink and overflow like the others (spec 12
   "Column widths and fitting"): preferred / minimum widths Date Created and
@@ -2290,9 +2291,9 @@ version, a date, the extension) looked the same:
   at once.
 * **Names lose their middle, not their end**, as in Finder:
   "Riverside_Libr…Level_1_v4.pdf". This applies to file and folder names in
-  the List, Icon and Column views; the List view's other columns (Kind,
-  dates, …) are still cut at the end. A letter and its accents are never
-  split (macOS often stores "ü" as "u" + "¨"), nor are joined emoji.
+  every view; the List view's other columns (Kind, dates, …) are still cut at
+  the end. A letter and its accents are never split (macOS often stores "ü" as
+  "u" + "¨"), nor are joined emoji.
 * The preview column still fills the rest of the row (at least 320 px).
   When the columns grow, it moves right and the row of columns scrolls
   sideways.
@@ -2352,8 +2353,8 @@ them into the order you read them in. (Asked for in
 * The order applies to **every List view of every window** (folders, search
   results, Recents, the Trash) and is remembered in `prefs.json`
   (`listing.column_order`: `name`, `kind`, `date_modified`, `size` and the
-  ids of F30, left to right; empty for the default order). Unknown ids are
-  ignored; columns it doesn't name come last, in the default order.
+  ids of F30 and F38, left to right; empty for the default order). Unknown
+  ids are ignored; columns it doesn't name come last, in the default order.
 * Columns that stand in for each other share a place, as they share a width:
   Found in takes Kind's, Date Last Opened takes Date Modified's.
 * An optional column that is turned off keeps its place and comes back there.
@@ -2453,8 +2454,8 @@ tags: Finder went on showing the old ones, and None removed nothing. Own tags
 weren't possible. (Asked for in
 [discussion #29](https://github.com/PendelinP/NotFinder/discussions/29).)
 
-This section covers adding and removing tags. Showing them in the listing and
-searching for them are still to come.
+This section covers adding, removing and showing tags. Searching for them is
+still to come.
 
 ### Behaviour
 
@@ -2476,6 +2477,27 @@ searching for them are still to come.
   "Removed all tags". Items that can't be changed are an error toast.
 * **Undo and redo** (⌘Z, "Tag Change of 3 items") give every item back exactly
   the tags it had. An item whose tags changed again since is left alone.
+
+### In the listing
+
+* **Coloured dots beside the name** in every view, as in Finder: at most
+  three, overlapping, those of the tags added last, the newest on the left and
+  on top. A tag without a colour has no dot. They follow the name in List and
+  Column view and stand before it in Icon view and Gallery, where names are
+  centred.
+* The name makes room for the dots and loses its middle earlier (F35). On a
+  selected item the dots have a thin ring in the colour of its name, so blue
+  shows on blue.
+* An optional **Tags** column in List view (right-click the header, F30): the
+  names in the order they were added, separated by commas, `--` without any.
+  Preferred / minimum width 140 / 60; id `tags` in `listing.columns`.
+* **Sorting by Tags** (the column's label, or Sort By while the column shows)
+  compares the first tags' names, then the second ones', and so on. Items
+  without tags stay below the others in both directions.
+* Dots and column follow changes made in Finder or another app right away, like
+  other changes in a folder. On network volumes, which are polled (spec 17),
+  they show with the next refresh.
+* Servers and phones show no dots, and `--` in the column.
 
 ### Names
 
@@ -2499,6 +2521,10 @@ searching for them are still to come.
 * The tags of a symlink are those of its original, as in macOS.
 * A tag list that can't be read is never replaced: the change fails with an
   error.
+* A listing asks once per item which attributes it has, and reads only those:
+  most items have no tags, and asking for an attribute that isn't there costs
+  several times more than the list of names. That one call also answers
+  whether the item has a custom icon.
 * The tags in use come from Spotlight (`mdfind -attr`), asked in the
   background at launch and again when a menu opens and the answer is older
   than a minute. No file is opened for it, so macOS doesn't ask for access to
@@ -2512,7 +2538,11 @@ searching for them are still to come.
 * Adding, removing, choices and their order, colours told by the label
   (`nf-core/src/tags/mod.rs`); names per language (`tags/names.rs`).
 * What is on the file: round trip, label, other Finder info, label only,
-  unreadable list, symlinks (`tags/store.rs`).
+  unreadable list, symlinks, what a listing sees (`tags/store.rs`);
+  attributes that are long, many or missing (`nf-core/src/xattr.rs`).
+* Which dots (`tags/mod.rs`) and their room (`listing/tag_dots.rs`); tags in
+  each pass (`nf-core/src/listing.rs`); the column (`listing/columns.rs`);
+  sorting in both directions (`nf-core/src/sort.rs`).
 * Undo and redo per item, items changed or gone since (`ops/tagging.rs`).
 * Spotlight's answer: quoting, accents, emoji (`nf-search/src/tags.rs`).
 * ✓ and the action behind it, Remove All Tags (`workspace/file_ops_tags.rs`);

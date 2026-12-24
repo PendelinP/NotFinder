@@ -19,18 +19,15 @@ use crate::ui::{MenuEntry, MenuItem};
 use crate::workspace::Workspace;
 
 /// The sort keys a location offers: Recents adds Date Last Opened
-/// (spec 40 F27); the metadata columns shown add theirs (spec 40 F30).
+/// (spec 40 F27); the optional columns shown add theirs (spec 40 F30, F38).
 pub fn sort_keys(location: &TabLocation, optional: &[Column]) -> Vec<SortKey> {
     let mut keys = SortKey::ALL.to_vec();
     if matches!(location, TabLocation::Recents) {
         keys.push(SortKey::DateLastOpened);
     }
-    keys.extend(
-        optional
-            .iter()
-            .filter(|c| c.is_media())
-            .map(|c| c.sort_key()),
-    );
+    // Date Created is always there.
+    let shown = optional.iter().map(|c| c.sort_key());
+    keys.extend(shown.filter(|key| !SortKey::ALL.contains(key)));
     keys
 }
 
@@ -70,9 +67,11 @@ pub fn sort_menu(sort: SortSpec, grouped: bool, keys: &[SortKey]) -> Vec<MenuEnt
                 SortKey::DateCreated => MenuItem::new(key.label(), view::SortByDateCreated),
                 SortKey::Size => MenuItem::new(key.label(), view::SortBySize),
                 SortKey::DateLastOpened => MenuItem::new(key.label(), view::SortByDateLastOpened),
-                SortKey::DateTaken | SortKey::Dimensions | SortKey::Duration | SortKey::Pages => {
-                    MenuItem::new(key.label(), SortByKey { key })
-                }
+                SortKey::DateTaken
+                | SortKey::Dimensions
+                | SortKey::Duration
+                | SortKey::Pages
+                | SortKey::Tags => MenuItem::new(key.label(), SortByKey { key }),
                 // Search results only; not in `SortKey::ALL`.
                 SortKey::Relevance | SortKey::FoundIn => {
                     MenuItem::new(key.label(), view::SortByNone)
@@ -256,9 +255,13 @@ mod tests {
     #[test]
     fn metadata_columns_add_their_sort_keys_and_menu() {
         let folder = crate::pane::TabLocation::local("/tmp");
-        let keys = sort_keys(&folder, &[Column::DateCreated, Column::Duration]);
-        // Date Created is always offered; Duration while its column shows.
-        assert_eq!(&keys[SortKey::ALL.len()..], &[SortKey::Duration]);
+        let shown = [Column::DateCreated, Column::Duration, Column::Tags];
+        let keys = sort_keys(&folder, &shown);
+        // Date Created is always offered; the others while their column shows.
+        assert_eq!(
+            &keys[SortKey::ALL.len()..],
+            &[SortKey::Duration, SortKey::Tags]
+        );
         let items = labels_and_marks(&sort_menu(SortSpec::default(), false, &keys));
         assert_eq!(items[6].0, "Duration");
         let menu = labels_and_marks(&columns_menu(&[Column::Pages], &[]));
@@ -271,6 +274,7 @@ mod tests {
                 "Dimensions",
                 "Duration",
                 "Pages",
+                "Tags",
                 "Reset Column Order"
             ]
         );

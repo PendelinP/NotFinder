@@ -514,6 +514,7 @@ fn entry_for(tree: &Tree, item: Item, path: PathBuf) -> Entry {
         created: None,
         last_opened: None,
         media: None,
+        tags: Vec::new(),
         mode: if is_dir { 0o755 } else { 0o644 },
     }
 }

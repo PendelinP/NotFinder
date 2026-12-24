@@ -34,7 +34,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
      (from the directory entry type; symlinks are resolved with one stat so a
      link to a folder counts as a folder);
   2. a full pass that stats every entry in parallel to fill in size,
-     modification date and creation date (following symlinks).
+     modification date and creation date (following symlinks), and reads its
+     Finder tags (spec 40 F38).
 - When navigating to a **different** folder, NotFinder waits up to **12 ms**
   for the cheap pass so local folders appear in the same frame without
   flashing empty. If it takes longer (slow or network volume), the list shows
@@ -128,7 +129,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 - Each label has a resize handle on its right edge: an 11 px wide grab zone
   centred on a 1 px strong-border line, resize cursor, selection-colour hover.
 - Right-clicking the header offers the optional columns Date Created, Date
-  Taken, Dimensions, Duration and Pages, which follow Size (spec 40 F30).
+  Taken, Dimensions, Duration and Pages (spec 40 F30) and Tags (F38), which
+  follow Size.
 - Dragging a label sideways moves its column; the header's menu puts the
   columns back (spec 40 F36).
 
@@ -158,7 +160,7 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
   persisted (each launch starts from the defaults).
 - Columns are not reorderable and cannot be hidden in the baseline. "Date Created"
   exists as a sort key but not as a column. (Spec 40 F36 makes them
-  reorderable, F30 adds optional columns.)
+  reorderable, F30 and F38 add optional columns.)
 
 ### Horizontal scrolling
 - Only when the columns are wider than the pane. Then a mostly-horizontal
@@ -374,7 +376,9 @@ Apps & Installers and `.pages`/`.numbers`/`.key` documents in Office.)
 
 ### Details & edge cases
 - Always sorted folders-first by natural name; the Sort button is disabled.
-- Columns show names and icons only, so they use the cheap (no-stat) listing.
+- Columns show names, icons and tag dots (spec 40 F38), so they use the cheap
+  (no-stat) listing. The tags follow in a second pass; re-reading a column
+  waits for both, so its dots don't blink.
   Listings are cached for up to 64 folders; a cached column stays visible while
   it is re-read after a change.
 - Every open column folder is watched for live changes (spec 17).

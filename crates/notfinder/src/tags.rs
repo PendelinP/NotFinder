@@ -32,6 +32,8 @@ impl Global for TagsState {}
 
 pub fn init(cx: &mut App) {
     cx.set_global(TagsState::default());
+    // Listings name the tag of a file that has only a colour label.
+    tags::set_names_source(color_names);
     scan(cx);
 }
 

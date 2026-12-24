@@ -499,6 +499,7 @@ pub(super) fn entry_for(path: &Path, len: u64, modified: i64) -> Entry {
         created: None,
         last_opened: None,
         media: None,
+        tags: Vec::new(),
         mode: 0o644,
     }
 }
