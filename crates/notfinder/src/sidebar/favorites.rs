@@ -7,9 +7,7 @@
 //! Home is the first folder, as on main before this section was extended
 //! (the specs disagree on it; it can be removed like the others).
 
-use std::cell::Cell;
 use std::path::PathBuf;
-use std::rc::Rc;
 
 use gpui::{
     div, prelude::*, App, Context, Div, DragMoveEvent, EventEmitter, ExternalPaths, IntoElement,
@@ -101,8 +99,6 @@ pub struct Favorites {
     /// Defaults whose folders exist.
     existing: Vec<(&'static str, PathBuf)>,
     context: SectionContext,
-    /// A file drag is over the Trash row (it shows the move badge).
-    over_trash: Rc<Cell<bool>>,
     /// The row being dragged to another place (F37).
     reorder: Reorder<&'static str>,
 }
@@ -132,7 +128,6 @@ impl Favorites {
         Favorites {
             existing: all,
             context: SectionContext::default(),
-            over_trash: Rc::default(),
             reorder: Reorder::default(),
         }
     }
@@ -266,7 +261,6 @@ impl Favorites {
             ..RowStyle::default()
         };
         let tint = cx.theme().accent.opacity(0.2);
-        let over = self.over_trash.clone();
         let (click, menu) = (emit.clone(), emit.clone());
         render_row(&item, &self.context, style, cx, move |_, _, cx| {
             click(SidebarEvent::Navigate(TabLocation::Trash), cx)
@@ -282,19 +276,10 @@ impl Favorites {
             );
         })
         .drag_over::<ExternalPaths>(move |style, _, _, _| style.bg(tint))
-        .on_drag_move::<ExternalPaths>(move |event: &DragMoveEvent<ExternalPaths>, window, _| {
-            let inside = event.bounds.contains(&event.event.position);
-            if inside {
-                if let Some(view) = crate::ops::ns_view(window) {
-                    // SAFETY: the window's own content view, on the main
-                    // thread.
-                    unsafe { nf_macos::drag::install_drop_badge_hook(view) };
-                }
+        .on_drag_move::<ExternalPaths>(|event: &DragMoveEvent<ExternalPaths>, _, _| {
+            if event.bounds.contains(&event.event.position) {
                 set_drop_badge(DropBadge::Move);
-            } else if over.get() {
-                set_drop_badge(DropBadge::Copy);
             }
-            over.set(inside);
         })
         .on_drop::<ExternalPaths>(|paths, window, cx| {
             let paths = paths.paths().to_vec();

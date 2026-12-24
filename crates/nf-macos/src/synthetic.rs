@@ -15,7 +15,9 @@ use std::path::PathBuf;
 
 use objc2::rc::Retained;
 use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass};
-use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSEventType, NSPasteboard, NSView};
+use objc2_app_kit::{
+    NSDragOperation, NSEvent, NSEventModifierFlags, NSEventType, NSPasteboard, NSView,
+};
 use objc2_foundation::{NSArray, NSObject, NSPoint, NSString};
 
 use crate::drag;
@@ -115,7 +117,7 @@ struct InfoIvars {
 }
 
 define_class!(
-    // The part of NSDraggingInfo that the window asks for.
+    // The part of NSDraggingInfo that the window and `drag.rs` ask for.
     // SAFETY: NSObject has no subclassing requirements; no Drop impl.
     #[unsafe(super = NSObject)]
     #[ivars = InfoIvars]
@@ -130,6 +132,11 @@ define_class!(
         #[unsafe(method(draggingLocation))]
         fn location(&self) -> NSPoint {
             self.ivars().location
+        }
+
+        #[unsafe(method(draggingSourceOperationMask))]
+        fn allowed(&self) -> NSDragOperation {
+            NSDragOperation::Copy | NSDragOperation::Move | NSDragOperation::Generic
         }
     }
 );

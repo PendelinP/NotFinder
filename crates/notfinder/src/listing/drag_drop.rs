@@ -159,28 +159,20 @@ impl Listing {
             .flatten()
     }
 
-    fn body_drag_move(
-        &mut self,
-        event: &DragMoveEvent<ExternalPaths>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if let Some(view) = crate::ops::ns_view(window) {
-            // SAFETY: the window's own content view, on the main thread.
-            unsafe { nf_macos::drag::install_drop_badge_hook(view) };
-        }
+    fn body_drag_move(&mut self, event: &DragMoveEvent<ExternalPaths>, cx: &mut Context<Self>) {
         let inside = event.bounds.contains(&event.event.position);
         let was = (self.file_ops.drag.over_body, self.file_ops.drag.over_row);
         self.file_ops.drag.over_body = inside;
         self.file_ops.drag.over_row = None;
         if inside && self.is_trash() {
             nf_macos::drag::set_drop_badge(DropBadge::Move);
+        } else if inside && matches!(self.location, TabLocation::Remote(_)) {
+            // An upload.
+            nf_macos::drag::set_drop_badge(DropBadge::Copy);
         } else if inside && self.takes_drops() {
             let paths = event.drag(cx).paths().to_vec();
             let dest = self.drop_target_path(None);
             self.update_badge(&paths, dest);
-        } else if was.0 && !inside {
-            nf_macos::drag::set_drop_badge(DropBadge::Copy);
         }
         if inside || was != (inside, None) {
             cx.notify();
@@ -445,7 +437,9 @@ impl Listing {
                 MouseButton::Left,
                 cx.listener(|this, _, _, _| this.file_ops.drag.press = None),
             )
-            .on_drag_move::<ExternalPaths>(cx.listener(Self::body_drag_move))
+            .on_drag_move::<ExternalPaths>(
+                cx.listener(|this, event, _, cx| this.body_drag_move(event, cx)),
+            )
             .on_drop::<ExternalPaths>(
                 cx.listener(|this, paths, window, cx| this.drop_paths(None, paths, window, cx)),
             )

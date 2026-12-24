@@ -92,8 +92,9 @@ convention:
 - source and destination on the **same volume** → **move**;
 - on **different volumes** → **copy**;
 - **⌥** held at the moment of the drop → always copy; **⌘** held → always move;
-- the drag shows the standard macOS cursor badge (+ while it will copy), and it
-  updates as modifiers are pressed or released during the drag.
+- the drag shows the standard macOS cursor badge (+ while it will copy, the
+  plain arrow otherwise), and it updates as modifiers are pressed or released
+  during the drag.
 
 (The simpler baseline, "every drop moves, no modifiers", is not acceptable
 here.)
@@ -114,7 +115,14 @@ here.)
   with ⌘Z.
 
 ### Details & edge cases
-- Drops onto a remote pane upload (copy) instead.
+- Drops onto a remote pane upload (copy) instead, and show the +.
+- The + shows only over a place that would copy. Where a drop does nothing or is
+  refused with a notice (the space around search results, the toolbar), the
+  arrow stays plain, and the drop still arrives, so the notice can appear.
+- What the window answers macOS is always something the drag's source allows:
+  while ⌘ is held that is only the "generic" operation, not "move", and macOS
+  doesn't deliver a drop after any other answer. An app that lets its files only
+  be copied always gets the +.
 - A drop whose items come from several volumes decides per item (same volume
   as the destination → move, else copy) unless a modifier forces one mode.
 

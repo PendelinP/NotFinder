@@ -43,6 +43,10 @@ pub fn open_main_window(location: impl Into<Option<TabLocation>>, cx: &mut App) 
         ..Default::default()
     };
     let result = cx.open_window(options, |window, cx| {
+        if let Some(view) = crate::ops::ns_view(window) {
+            // SAFETY: the window's own content view, on the main thread.
+            unsafe { nf_macos::drag::install_drop_badge_hook(view) };
+        }
         let workspace = cx.new(|cx| Workspace::new(location, window, cx));
         workspace
             .read(cx)
