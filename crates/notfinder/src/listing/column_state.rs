@@ -347,7 +347,9 @@ impl Listing {
         self.watch_column(id, cx);
     }
 
-    /// Read a column's folder (names only) off the main thread.
+    /// Read a column's folder off the main thread: the names, then what
+    /// Finder keeps on the items (tags, custom icons). A new column shows
+    /// the names while the rest is read; a refresh changes both at once.
     fn load_column(&mut self, id: u64, cx: &mut Context<Self>) {
         let show_hidden = crate::prefs::prefs(cx).listing.show_hidden_files;
         let Some(column) = self
@@ -363,6 +365,7 @@ impl Listing {
             return;
         }
         column.loading = true;
+        let is_new = !matches!(column.state, ColumnLoad::Ready);
         let path = column.path.clone();
         let read = cx.background_executor().spawn(async move {
             nf_core::list_names(&path).map(|entries| {
@@ -371,23 +374,42 @@ impl Listing {
             })
         });
         column.load_task = Some(cx.spawn(async move |this, cx| {
-            let result = read.await;
-            this.update(cx, |this, cx| this.install_column(id, result, cx))
+            let mut result = read.await;
+            if let Ok((names, order)) = &result {
+                let names = names.clone();
+                if is_new {
+                    let first = Ok((names.clone(), order.clone()));
+                    this.update(cx, |this, cx| this.install_column(id, first, false, cx))
+                        .ok();
+                }
+                let complete = cx
+                    .background_executor()
+                    .spawn(async move { nf_core::listing::with_finder_attributes(&names) })
+                    .await;
+                if let Some(entries) = complete {
+                    // A new order, for what is cached by it (fitted widths).
+                    let order = Arc::new(order.to_vec());
+                    result = Ok((Arc::new(entries), order));
+                }
+            }
+            this.update(cx, |this, cx| this.install_column(id, result, true, cx))
                 .ok();
         }));
     }
 
+    /// Show what was read. `last` is false while more follows.
     fn install_column(
         &mut self,
         id: u64,
         result: Result<ColumnListing, ListError>,
+        last: bool,
         cx: &mut Context<Self>,
     ) {
         let Some(index) = self.views.columns.position(id) else {
             return;
         };
         let column = &mut self.views.columns.list[index];
-        column.loading = false;
+        column.loading = !last;
         match result {
             Ok((entries, order)) => {
                 column.selection = remap(column, &entries, &order);
@@ -410,11 +432,12 @@ impl Listing {
                 self.close_columns_after(index + 1);
             }
         }
-        let queued = self
-            .views
-            .columns
-            .position(id)
-            .is_some_and(|i| std::mem::take(&mut self.views.columns.list[i].reload_queued));
+        let queued = last
+            && self
+                .views
+                .columns
+                .position(id)
+                .is_some_and(|i| std::mem::take(&mut self.views.columns.list[i].reload_queued));
         if queued {
             self.load_column(id, cx);
         }

@@ -272,7 +272,7 @@ impl Listing {
             .children(fitted.columns().iter().map(|&column| match column {
                 Column::Name => {
                     let (icon, color) = (icon.clone(), theme.file_name);
-                    let cell = name_cell(icon, None, "..".into(), color, fitted, window, cx);
+                    let cell = name_cell(icon, None, "..".into(), color, None, fitted, window, cx);
                     self.file_drop_parent_cell(cell, cx)
                 }
                 Column::Kind => {
@@ -320,6 +320,8 @@ impl Listing {
         let name_color = super::views::name_color(entry, selected, theme);
         let muted = text_override.unwrap_or(theme.text_muted);
         let name: SharedString = entry.name.clone().into();
+        let dots = super::tag_dots::render(entry, selected, theme)
+            .map(|dots| (dots, super::tag_dots::room(entry)));
         let size_text = match total {
             Some(total) => nf_core::format::format_size(total).into(),
             None => Column::Size.text(entry),
@@ -344,7 +346,7 @@ impl Listing {
         // Inline rename replaces the name; the name cell drags and takes drops.
         let name_cell = match self.rename_field(ix, cx) {
             Some(field) => name_cell_with(icon, badge, field, fitted),
-            None => name_cell(icon, badge, name, name_color, fitted, window, cx),
+            None => name_cell(icon, badge, name, name_color, dots, fitted, window, cx),
         };
         let mut name_cell = Some(self.file_drag_name_cell(ix, name_cell, cx));
         let menu_target = self.is_menu_target(ix);
@@ -394,28 +396,41 @@ fn shaded(row: impl IntoElement, background: Option<gpui::Hsla>, fitted: &Fitted
 }
 
 /// The Name cell: an 18 px icon slot with a 16 px icon (and its cloud
-/// badge), then the name.
+/// badge), then the name and its tags' `dots`, given with their room.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn name_cell(
     icon: Option<std::sync::Arc<gpui::RenderImage>>,
     badge: Option<AnyElement>,
     name: SharedString,
     color: gpui::Hsla,
+    dots: Option<(AnyElement, f32)>,
     fitted: &Fitted,
     window: &Window,
     cx: &gpui::App,
 ) -> Div {
-    let width = fitted.name - f32::from(name_inset(fitted) + ICON_SLOT + NAME_GAP);
+    let (dots, dots_room) = dots.unzip();
+    let width = fitted.name
+        - f32::from(name_inset(fitted) + ICON_SLOT + NAME_GAP)
+        - dots_room.unwrap_or(0.0);
     // Long names lose their middle (spec 40 F35).
     let name = super::name_fit::fit_name(name, width, text_size(cx), window);
     let text = div()
-        .flex_1()
         .min_w_0()
         .overflow_hidden()
         .whitespace_nowrap()
         .text_color(color)
         .font_weight(FontWeight::NORMAL)
         .child(name);
-    name_cell_with(icon, badge, text.into_any_element(), fitted)
+    let content = div()
+        .flex_1()
+        .min_w_0()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(super::tag_dots::GAP))
+        .child(text)
+        .children(dots);
+    name_cell_with(icon, badge, content.into_any_element(), fitted)
 }
 
 /// The Name cell with any content after the icon (the rename field).

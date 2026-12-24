@@ -120,7 +120,8 @@ listing/                   the folder content of one tab (its mod.rs lists the
                              the filter (spec 31), flat view (F22), results (F19),
                              Recents (F27, polled Spotlight query), the Trash
                              (F33), metadata columns (F30, media.rs), the
-                             columns' order (F36, header_order.rs)
+                             columns' order (F36, header_order.rs), the dots of
+                             Finder tags (F38, tag_dots.rs)
 palette/                   ⌘P / ⌘F command palette, file index service, frecency
 preview/                   preview types (text, markdown, table, image, PDF, media,
                              listings), the preview pane, Information, Quick Look
@@ -194,7 +195,8 @@ area's own file plus at most one registration line elsewhere.
 | A notice or error toast | `notices::show(cx, "…")`, `notices::show_sticky` (returns an id: progress via `notices::update_sticky`, take it down with `notices::clear`), `notices::show_error` (`show_owned_error` + `dismiss_error` for one you take down yourself). |
 | A status-bar flash ("Copied 3 items") | `status_bar::flash(cx, "…", status_bar::FLASH_DURATION)`. |
 | Menu contents | Build a `Vec<ui::MenuEntry>` (see `ui/menu_model.rs`) in your own module; the shared menu widget (`ui/menu.rs`, opened with `Workspace::show_menu`) renders it with one level of flyouts and keyboard navigation, shows each action's current shortcut (or the item's `hint`), and dispatches the chosen action to the element that had focus. |
-| Finder tags | Read with `nf_core::tags::load(path)?.tags(&names)`, change with `nf_core::ops::tagging::change_tags` (blocking, gives the undo record); `names` is `crate::tags::color_names()`, never "Red" by hand: Finder stores tags in its own language (spec 40 F38). |
+| Finder tags | In a listing: `Entry::tags`; their dots beside a name: `listing/tag_dots.rs`. Elsewhere read with `nf_core::tags::load(path)?.tags(&names)`, change with `nf_core::ops::tagging::change_tags` (blocking, gives the undo record); `names` is `crate::tags::color_names()`, never "Red" by hand: Finder stores tags in its own language (spec 40 F38). |
+| An extended attribute | `nf_core::xattr` (blocking). For many items ask `names` first: getting an attribute an item hasn't got is several times slower. |
 | Folder totals | `nf_core::dir_size::dir_size(path, DEFAULT_WALK_CAP, &cancel)` (blocking, capped). |
 | Everything below a folder, by size | `nf_core::disk_usage::Scan::start(path)` (its own threads; read `scan.tree()`); in the app, `disk_usage::store::scan_for(path, cx)` shares scans between tabs. |
 | Files with the same contents below a folder | `nf_core::duplicates::Search::start(path)` (its own threads; read `search.sets()`); in the app, `duplicates::store::search_for(path, cx)` shares searches between tabs. Report deleted paths with `duplicates::store::note_removed`. |

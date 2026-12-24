@@ -13,8 +13,8 @@ use std::collections::HashMap;
 
 use unicode_normalization::UnicodeNormalization;
 
-pub use names::{color_of, ColorNames};
-pub use store::{load, save, Stored};
+pub use names::{color_of, set_names_source, ColorNames};
+pub use store::{load, save, shown, Shown, Stored};
 
 /// Finder's colours are numbered 1 to 7; 0 is no colour.
 pub const COLORS: usize = 7;
@@ -22,6 +22,9 @@ pub const COLORS: usize = 7;
 /// The colours in the order Finder lists them: red, orange, yellow, green,
 /// blue, purple, gray.
 pub const COLOR_ORDER: [u8; COLORS] = [6, 7, 5, 2, 4, 3, 1];
+
+/// Dots shown at most for one item, as in Finder.
+pub const MAX_DOTS: usize = 3;
 
 /// Own tags offered at most, besides those the files already have.
 pub const MAX_OWN_TAGS: usize = 12;
@@ -66,6 +69,14 @@ pub fn same_name(a: &str, b: &str) -> bool {
 
 pub fn has(tags: &[Tag], name: &str) -> bool {
     tags.iter().any(|t| same_name(&t.name, name))
+}
+
+/// The colours of the dots an item shows, left to right: those of the tags
+/// added last, the newest first, as in Finder. A tag without a colour has
+/// no dot.
+pub fn dots(tags: &[Tag]) -> Vec<u8> {
+    let newest_first = tags.iter().rev().map(|t| t.color);
+    newest_first.filter(|&c| c != 0).take(MAX_DOTS).collect()
 }
 
 /// The tag every one of `files` has gets a tick.
@@ -232,6 +243,17 @@ mod tests {
         assert_eq!(names(&removed), ["Invoice"]);
         assert_eq!(TagChange::Remove("Blue".into()).apply(&tags), tags);
         assert!(TagChange::RemoveAll.apply(&tags).is_empty());
+    }
+
+    #[test]
+    fn dots_are_the_newest_colours() {
+        assert!(dots(&[]).is_empty());
+        assert!(dots(&[tag("Later", 0)]).is_empty());
+        assert_eq!(dots(&[tag("Red", 6), tag("Blue", 4)]), [4, 6]);
+        // Two tags of one colour are two dots; colourless ones don't count.
+        assert_eq!(dots(&[tag("Red", 6), tag("Work", 6), tag("X", 0)]), [6, 6]);
+        let many = [6, 4, 2, 5, 3].map(|c| tag(&c.to_string(), c));
+        assert_eq!(dots(&many), [3, 5, 2]);
     }
 
     #[test]

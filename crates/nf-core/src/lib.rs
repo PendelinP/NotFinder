@@ -33,6 +33,7 @@ pub mod truncate;
 pub mod vfs;
 pub mod volumes;
 pub mod watch;
+pub mod xattr;
 
 pub use entry::Entry;
 pub use listing::{list_dir, list_names, ListError};

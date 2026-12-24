@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::entry::Entry;
 use crate::natural::natural_cmp;
+use crate::tags::{same_name, Tag};
 
 /// What a listing is sorted by. Add a variant here and a comparison arm in
 /// [`compare_key`] to support a new key.
@@ -39,6 +40,9 @@ pub enum SortKey {
     Dimensions,
     Duration,
     Pages,
+    /// By the tags' names, items without tags last (spec 40 F38). Offered
+    /// while the Tags column is shown.
+    Tags,
 }
 
 impl SortKey {
@@ -66,6 +70,7 @@ impl SortKey {
             SortKey::Dimensions => "Dimensions",
             SortKey::Duration => "Duration",
             SortKey::Pages => "Pages",
+            SortKey::Tags => "Tags",
         }
     }
 }
@@ -136,6 +141,14 @@ pub fn compare(a: &Entry, b: &Entry, spec: &SortSpec, folders_first: bool) -> Or
             return group;
         }
     }
+    // Sorting by tags is for finding the tagged items: those without stay
+    // below them in both directions.
+    if spec.key == SortKey::Tags {
+        let group = a.tags.is_empty().cmp(&b.tags.is_empty());
+        if group != Ordering::Equal {
+            return group;
+        }
+    }
     let primary = compare_key(a, b, spec.key);
     let primary = match spec.direction {
         SortDirection::Descending if spec.key != SortKey::None => primary.reverse(),
@@ -166,7 +179,20 @@ fn compare_key(a: &Entry, b: &Entry, key: SortKey) -> Ordering {
         SortKey::Dimensions => media_key(a, |m| m.pixels()).cmp(&media_key(b, |m| m.pixels())),
         SortKey::Duration => media_key(a, |m| m.duration_ms).cmp(&media_key(b, |m| m.duration_ms)),
         SortKey::Pages => media_key(a, |m| m.pages).cmp(&media_key(b, |m| m.pages)),
+        SortKey::Tags => compare_tags(&a.tags, &b.tags),
     }
+}
+
+/// Tag by tag, in the order they were added. "red" and "Red" are one tag.
+fn compare_tags(a: &[Tag], b: &[Tag]) -> Ordering {
+    a.iter()
+        .zip(b)
+        .map(|(a, b)| match same_name(&a.name, &b.name) {
+            true => Ordering::Equal,
+            false => natural_cmp(&a.name, &b.name),
+        })
+        .find(|order| order.is_ne())
+        .unwrap_or_else(|| a.len().cmp(&b.len()))
 }
 
 /// A metadata value of `entry`, `None` when not read or not known.
@@ -554,5 +580,45 @@ mod tests {
         );
         assert_eq!(entries[order[0] as usize].name, "f0");
         assert_eq!(entries[order[49_999] as usize].name, "f49999");
+    }
+
+    #[test]
+    fn tagged_items_come_first_in_both_directions() {
+        let with = |name: &str, tags: &[&str]| {
+            let mut e = file(name, 1, 1);
+            e.tags = tags.iter().map(|t| Tag::new(*t, 6)).collect();
+            e
+        };
+        let entries = vec![
+            file("b.txt", 1, 1),
+            with("work.txt", &["Work"]),
+            with("red-work.txt", &["Red", "Work"]),
+            with("red.txt", &["red"]),
+            file("a.txt", 1, 1),
+            with("also-red.txt", &["Red"]),
+        ];
+        let by = |direction| arranged(&entries, spec(SortKey::Tags, direction), false);
+        assert_eq!(
+            by(SortDirection::Ascending),
+            [
+                "also-red.txt",
+                "red.txt",
+                "red-work.txt",
+                "work.txt",
+                "a.txt",
+                "b.txt"
+            ]
+        );
+        assert_eq!(
+            by(SortDirection::Descending),
+            [
+                "work.txt",
+                "red-work.txt",
+                "also-red.txt",
+                "red.txt",
+                "a.txt",
+                "b.txt"
+            ]
+        );
     }
 }

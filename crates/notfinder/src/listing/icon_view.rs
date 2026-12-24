@@ -159,10 +159,12 @@ impl Listing {
         let name_color = super::views::name_color(entry, selected, theme);
         let name: SharedString = super::name_fit::fit_name(
             entry.name.clone(),
-            CELL_WIDTH - 2.0 * CELL_PADDING,
+            CELL_WIDTH - 2.0 * CELL_PADDING - super::tag_dots::room(entry),
             12.0,
             window,
         );
+        // Before the name, as in Finder: it is centred.
+        let dots = super::tag_dots::render(entry, selected, theme);
         let hover = theme.row_hover;
         let pressed = theme.pressed;
         let selected_bg = if listing_focused {
@@ -199,11 +201,15 @@ impl Listing {
             None => div()
                 .w_full()
                 .h(px(LABEL_HEIGHT))
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_center()
+                .gap(px(super::tag_dots::GAP))
                 .text_size(px(12.))
-                .text_center()
-                .truncate()
                 .text_color(name_color)
-                .child(name),
+                .children(dots)
+                .child(div().min_w_0().truncate().child(name)),
         };
         let menu_target = self.is_menu_target(ix);
         let cell = div()

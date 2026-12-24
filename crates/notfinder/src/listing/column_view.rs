@@ -220,9 +220,10 @@ impl Listing {
         let name_color = super::views::name_color(entry, selected, theme);
         // Padding, icon, gaps and the folder chevron; long names lose their
         // middle (spec 40 F35).
-        let room = name_room(self.column_width(col), is_folder);
+        let room = name_room(self.column_width(col), is_folder) - super::tag_dots::room(entry);
         let text = text_size(cx);
         let name: SharedString = super::name_fit::fit_name(entry.name.clone(), room, text, window);
+        let dots = super::tag_dots::render(entry, selected, theme);
         let hidden = entry.is_hidden;
         // The selected path in columns without the focus is dimmer.
         let selected_bg = if column_focused {
@@ -254,9 +255,18 @@ impl Listing {
             None => div()
                 .flex_1()
                 .min_w_0()
-                .truncate()
-                .text_color(name_color)
-                .child(name)
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(super::tag_dots::GAP))
+                .child(
+                    div()
+                        .min_w_0()
+                        .truncate()
+                        .text_color(name_color)
+                        .child(name),
+                )
+                .children(dots)
                 .into_any_element(),
         };
         let row = div()
