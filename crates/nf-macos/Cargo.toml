@@ -15,7 +15,7 @@ libc.workspace = true
 objc2.workspace = true
 block2.workspace = true
 objc2-foundation = { workspace = true, features = ["NSString", "NSData", "NSURL", "NSArray", "NSError", "NSValue", "NSDictionary", "NSFileManager", "NSUserDefaults", "NSGeometry", "NSDate", "NSMetadata", "NSMetadataAttributes"] }
-objc2-app-kit = { workspace = true, features = ["NSWorkspace", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSGraphics", "NSGraphicsContext", "NSApplication", "NSPasteboard", "NSResponder", "NSView", "NSEvent", "NSWindow", "NSPanel"] }
+objc2-app-kit = { workspace = true, features = ["NSWorkspace", "NSAccessibility", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSGraphics", "NSGraphicsContext", "NSApplication", "NSPasteboard", "NSResponder", "NSView", "NSEvent", "NSWindow", "NSPanel"] }
 # Preview (thumbnails, PDF pages, image headers, Quick Look panel, media player)
 objc2-core-foundation = { workspace = true, features = ["CFURL", "CFString", "CFCGTypes", "CFDictionary"] }
 objc2-core-graphics = { workspace = true, features = ["CGBitmapContext", "CGContext", "CGColorSpace", "CGImage", "CGPDFDocument", "CGPDFPage", "CGAffineTransform"] }

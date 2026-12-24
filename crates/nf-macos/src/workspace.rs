@@ -60,6 +60,12 @@ pub fn is_package(path: &Path) -> bool {
     })
 }
 
+/// "Reduce motion" is on in System Settings › Accessibility. Quick enough
+/// for the main thread.
+pub fn reduce_motion() -> bool {
+    NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -5,10 +5,7 @@
 
 use std::path::PathBuf;
 
-use gpui::{
-    div, App, Context, EventEmitter, IntoElement, ParentElement, Render, SharedString, Styled,
-    Window,
-};
+use gpui::{App, Context, EventEmitter, IntoElement, Render, SharedString, Window};
 
 use super::places::boot_volume_name;
 use super::tree::{rows, RowSpec, THIS_MAC};
@@ -70,8 +67,8 @@ impl Render for ThisMac {
                 location: TabLocation::Local(path.clone()),
             };
             let spec = RowSpec::folder(THIS_MAC, item, path);
-            children.extend(rows(spec, &self.context, &emit, cx, |row| row));
+            children.push(rows(spec, &self.context, &emit, cx, |row| row));
         }
-        div().flex().flex_col().gap_px().children(children)
+        self.context.column(self.id(), children)
     }
 }

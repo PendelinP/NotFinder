@@ -11,6 +11,7 @@
 //! Sections emit [`SidebarEvent`]s; the workspace acts on them.
 //!
 //! Other files: `item.rs` (a row), `header.rs` (headers, rail dividers),
+//! `motion.rs` (how folders and sections open and close),
 //! `tree/` (folder trees, shared subfolder cache), `places.rs` (volumes and
 //! cloud locations, polled), `store/` (bookmarks, groups, recents),
 //! `menus.rs` (right-click menus as data), `actions.rs` (their handlers),
@@ -33,6 +34,7 @@ mod groups;
 mod header;
 mod item;
 pub mod menus;
+mod motion;
 mod network;
 mod order;
 mod places;
@@ -52,7 +54,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    deferred, div, point, prelude::*, px, AnyView, App, ClickEvent, Context, CursorStyle,
+    deferred, div, point, prelude::*, px, AnyView, App, ClickEvent, Context, CursorStyle, Div,
     DragMoveEvent, Entity, EventEmitter, IntoElement, MouseButton, Pixels, Point, Render,
     ScrollHandle, SharedString, Subscription, Task, WeakEntity, Window,
 };
@@ -71,6 +73,7 @@ pub use sections::section_order;
 use crate::pane::TabLocation;
 use crate::theme::ActiveTheme;
 use header::{rail_divider, render_header, Header};
+use motion::{unfold, Fold, Motions};
 use places::Places;
 use reorder::{movable, Reorder};
 use tree::{Tree, THIS_MAC};
@@ -166,9 +169,20 @@ pub struct SectionContext {
     pub show_hidden: bool,
     /// Subfolder cache and expansion state shared by the trees.
     pub tree: Option<Entity<Tree>>,
+    /// The folders and sections that are opening or closing.
+    pub motions: Motions,
     /// The sidebar, which moves a section dragged by its header (F40), for
     /// sections that draw their own headers.
     pub sidebar: Option<WeakEntity<Sidebar>>,
+}
+
+impl SectionContext {
+    /// The rows of the section (or group) `key`, top to bottom. They come
+    /// in one after the other while it opens.
+    pub fn column(&self, key: &str, rows: Vec<Div>) -> Div {
+        let rows = self.motions.cascade(&Fold::section(key), rows);
+        div().flex().flex_col().gap_px().children(rows)
+    }
 }
 
 pub trait SidebarSection: Render + EventEmitter<SidebarEvent> {
@@ -272,13 +286,15 @@ impl Sidebar {
     pub fn new(cx: &mut Context<Self>) -> Self {
         store::ensure_init(cx);
         let places = cx.new(Places::new);
-        let tree = cx.new(Tree::new);
+        let motions = Motions::default();
+        let tree = cx.new(|cx| Tree::new(motions.clone(), cx));
         let observe_prefs =
             cx.observe_global::<crate::prefs::PrefsGlobal>(|this, cx| this.refresh_context(cx));
         let mut sidebar = Sidebar {
             sections: Vec::new(),
             context: SectionContext {
                 tree: Some(tree.clone()),
+                motions,
                 sidebar: Some(cx.weak_entity()),
                 ..SectionContext::default()
             },
@@ -428,7 +444,8 @@ impl Sidebar {
     /// isn't drawn; every redraw (a list arriving) tries again, a limited
     /// number of times.
     fn finish_reveal(&mut self, cx: &mut Context<Self>) {
-        if self.reveal_frames == 0 {
+        // While something above it still moves, the row isn't in its place.
+        if self.reveal_frames == 0 || self.context.motions.any() {
             return;
         }
         let Some(row) = self.tree.read(cx).current_row_bounds.get() else {
@@ -497,7 +514,7 @@ impl Sidebar {
     }
 
     /// The sections shown, top to bottom, in the user's order (F40).
-    fn render_sections(&mut self, cx: &mut Context<Self>) -> gpui::Div {
+    fn render_sections(&mut self, cx: &mut Context<Self>) -> Div {
         let mut blocks = Vec::new();
         for id in section_order(&crate::prefs::prefs(cx).sidebar) {
             let section = self.sections.iter().find(|s| s.id(cx) == id);
@@ -530,7 +547,7 @@ impl Sidebar {
         first: bool,
         can_move: bool,
         cx: &Context<Self>,
-    ) -> gpui::Div {
+    ) -> Div {
         let block = div().flex().flex_col();
         if self.context.rail {
             return block
@@ -550,17 +567,25 @@ impl Sidebar {
                 title: title.clone(),
                 accessory,
                 menu: None,
+                motions: self.context.motions.clone(),
             },
             cx,
         );
-        let folded = crate::prefs::prefs(cx).sidebar.is_collapsed(id);
+        let motion = self.context.motions.get(&Fold::section(id));
+        // A section that is closing still shows its rows.
+        let shown = motion.is_some() || !crate::prefs::prefs(cx).sidebar.is_collapsed(id);
         block
             .child(if can_move {
                 movable(id, title, cx)(header)
             } else {
                 header
             })
-            .when(!folded, |d| d.child(section.view()))
+            .when(shown, |d| {
+                d.child(unfold(
+                    motion,
+                    div().flex().flex_col().child(section.view()),
+                ))
+            })
     }
 }
 

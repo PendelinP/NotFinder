@@ -3,10 +3,7 @@
 //! disk images) with its ⏏ button and Open / Eject menu, then the rows
 //! other areas add (Android phones, see `extra.rs`).
 
-use gpui::{
-    div, App, Context, Entity, EventEmitter, IntoElement, ParentElement, Render, SharedString,
-    Styled, Window,
-};
+use gpui::{App, Context, Entity, EventEmitter, IntoElement, Render, SharedString, Window};
 use nf_core::volumes::Volume;
 
 use super::extra::{self, Slot};
@@ -105,8 +102,8 @@ impl Render for Devices {
         specs.extend(extra::specs(cx, Slot::Devices, "devices"));
         let mut children = Vec::new();
         for spec in specs {
-            children.extend(rows(spec, &self.context, &emit, cx, |row| row));
+            children.push(rows(spec, &self.context, &emit, cx, |row| row));
         }
-        div().flex().flex_col().gap_px().children(children)
+        self.context.column(self.id(), children)
     }
 }

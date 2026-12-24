@@ -7,17 +7,19 @@
 //! The label is the part that shrinks: the leading slot and the trailing
 //! control survive narrow widths (F02).
 
+use std::f32::consts::FRAC_PI_2;
 use std::path::PathBuf;
 use std::rc::Rc;
 
 use gpui::{
-    div, img, prelude::*, px, AnyElement, App, ClickEvent, Div, ElementId, IntoElement,
-    ParentElement, SharedString, Stateful, Styled, Window,
+    div, img, prelude::*, px, radians, AnyElement, App, ClickEvent, Div, ElementId, Hsla,
+    IntoElement, ParentElement, SharedString, Stateful, Styled, Svg, Transformation, Window,
 };
 
 use super::SectionContext;
 use crate::pane::TabLocation;
 use crate::theme::ActiveTheme;
+use crate::ui::glyphs::{glyph, Glyph};
 
 #[derive(Clone)]
 pub struct SidebarItem {
@@ -31,15 +33,16 @@ pub struct SidebarItem {
 }
 
 /// The slot left of the icon in a folder tree (F01, waterfall).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum Disclosure {
     /// No slot at all (tree off).
     #[default]
     None,
     /// An empty slot of the triangle's width, so names line up.
     Spacer,
-    Collapsed,
-    Expanded,
+    /// The triangle, turned this far: 0 closed, 1 open, in between while
+    /// it moves (`motion.rs`).
+    Triangle(f32),
 }
 
 /// Width of the disclosure slot.
@@ -69,7 +72,7 @@ pub struct RowStyle {
     /// Never highlight this row (phones, servers, actions).
     pub never_current: bool,
     /// A monochrome icon instead of a file icon (Recents, spec 40 F27).
-    pub icon: Option<crate::ui::glyphs::Glyph>,
+    pub icon: Option<Glyph>,
     /// A ready-made icon (computers in Network, spec 40 F34).
     pub image: Option<std::sync::Arc<gpui::RenderImage>>,
 }
@@ -142,13 +145,13 @@ pub fn render_row(
     };
     let icon_el = match (style.icon, icon, item.glyph) {
         // Monochrome icons take the accent, like Finder's sidebar symbols.
-        (Some(glyph), _, _) => {
+        (Some(icon), _, _) => {
             let color = if current {
                 theme.sidebar_current_text
             } else {
                 theme.accent
             };
-            crate::ui::glyphs::glyph(glyph, 16., color).into_any_element()
+            glyph(icon, 16., color).into_any_element()
         }
         (None, Some(image), _) => img(image).size(px(16.)).flex_none().into_any_element(),
         (None, None, Some(glyph)) => glyph_element(glyph),
@@ -226,22 +229,21 @@ fn disclosure_slot(
     let slot = div()
         .flex_none()
         .w(px(DISCLOSURE_WIDTH))
+        .h(px(16.))
         .flex()
-        .justify_center()
-        .text_size(px(10.))
-        .text_color(theme.text_dim);
-    let glyph = match disclosure {
+        .items_center()
+        .justify_center();
+    let turned = match disclosure {
         Disclosure::None => return None,
         Disclosure::Spacer => return Some(slot.into_any_element()),
-        Disclosure::Collapsed => "▸",
-        Disclosure::Expanded => "▾",
+        Disclosure::Triangle(turned) => turned,
     };
-    let hover = theme.text;
     let id = SharedString::from(format!("{}-disclosure", element_id_text(&item.id)));
+    let triangle = triangle(turned, theme.text_dim, id.clone(), theme.text);
     Some(
-        slot.id(id)
-            .hover(move |s| s.text_color(hover))
-            .child(glyph)
+        slot.id(id.clone())
+            .group(id)
+            .child(triangle)
             .on_click(move |_, window, cx| {
                 cx.stop_propagation();
                 if let Some(toggle) = &on_toggle {
@@ -250,6 +252,14 @@ fn disclosure_slot(
             })
             .into_any_element(),
     )
+}
+
+/// The disclosure triangle, `turned` from closed (0) to open (1). It takes
+/// the `hover` colour while the pointer is over the element group `group`.
+pub fn triangle(turned: f32, color: Hsla, group: SharedString, hover: Hsla) -> Svg {
+    glyph(Glyph::Disclosure, 10., color)
+        .with_transformation(Transformation::rotate(radians(turned * FRAC_PI_2)))
+        .group_hover(group, move |s| s.text_color(hover))
 }
 
 fn element_id_text(id: &ElementId) -> String {

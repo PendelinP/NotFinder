@@ -4,10 +4,7 @@
 
 use std::rc::Rc;
 
-use gpui::{
-    div, Context, Entity, EventEmitter, IntoElement, ParentElement, Render, SharedString, Styled,
-    Window,
-};
+use gpui::{Context, Entity, EventEmitter, IntoElement, Render, SharedString, Window};
 
 use super::devices::volume_spec;
 use super::extra::{self, Slot};
@@ -74,8 +71,8 @@ impl Render for Servers {
         );
         let mut children = Vec::new();
         for spec in specs {
-            children.extend(rows(spec, &self.context, &emit, cx, |row| row));
+            children.push(rows(spec, &self.context, &emit, cx, |row| row));
         }
-        div().flex().flex_col().gap_px().children(children)
+        self.context.column(self.id(), children)
     }
 }

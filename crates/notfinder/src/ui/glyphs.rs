@@ -36,6 +36,9 @@ pub enum Glyph {
     Calendar,
     /// Find Computers… in the sidebar's Network section (spec 40 F34).
     Network,
+    /// The triangle of a closed folder or section in the sidebar, which
+    /// turns as it opens (spec 13). Filled, unlike the others.
+    Disclosure,
 }
 
 macro_rules! icon {
@@ -48,7 +51,7 @@ macro_rules! icon {
 }
 
 impl Glyph {
-    pub const ALL: [Glyph; 18] = [
+    pub const ALL: [Glyph; 19] = [
         Glyph::NewFolder,
         Glyph::Share,
         Glyph::Trash,
@@ -67,6 +70,7 @@ impl Glyph {
         Glyph::Duplicates,
         Glyph::Calendar,
         Glyph::Network,
+        Glyph::Disclosure,
     ];
 
     /// The asset path and the SVG source.
@@ -90,6 +94,7 @@ impl Glyph {
             Glyph::Duplicates => icon!("duplicates.svg"),
             Glyph::Calendar => icon!("calendar.svg"),
             Glyph::Network => icon!("network.svg"),
+            Glyph::Disclosure => icon!("disclosure.svg"),
         }
     }
 

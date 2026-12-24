@@ -154,6 +154,8 @@ the active pane, and the row of the folder currently shown is highlighted.
     the spacer.
   * Clicking the triangle only expands or collapses; it never navigates.
     Clicking the icon or name opens the folder, as before.
+  * Folders expand and collapse with the cascade (spec 13 "Opening and
+    closing").
   * An expanded folder lists its subfolders directly below it as indented rows
     (one indent step of about 16 px per level), recursively. Each child row has
     its own triangle or spacer, a folder icon, its name on one line, and a

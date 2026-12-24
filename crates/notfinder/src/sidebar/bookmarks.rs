@@ -9,10 +9,11 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use gpui::{
-    div, prelude::*, App, Context, EventEmitter, IntoElement, ParentElement, Render, SharedString,
-    Styled, Window,
+    div, App, Context, EventEmitter, IntoElement, ParentElement, Render, SharedString, Styled,
+    Window,
 };
 
+use super::motion::Fold;
 use super::places::path_label;
 use super::reorder::{self, movable, Reorder, Reorderable};
 use super::store;
@@ -91,7 +92,7 @@ impl Render for Bookmarks {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let emit = emitter(cx);
         let paths = store::store(cx).bookmarks.paths.clone();
-        let mut plus_row = Vec::new();
+        let mut plus_row = None;
         if self.context.rail {
             let context = self.context.clone();
             let plus = SidebarItem {
@@ -105,7 +106,7 @@ impl Render for Bookmarks {
             let spec = RowSpec::new("bookmarks", plus, RowAction::Run(run))
                 .never_current()
                 .with_tooltip("Pin current folder");
-            plus_row = rows(spec, &self.context, &emit, cx, |row| row);
+            plus_row = Some(rows(spec, &self.context, &emit, cx, |row| row));
         }
         let mut blocks = Vec::new();
         for path in &paths {
@@ -123,19 +124,25 @@ impl Render for Bookmarks {
                 spec.folder = Some(path.clone());
             }
             let movable = movable(path.clone(), label, cx);
-            let rows = rows(spec, &self.context, &emit, cx, movable);
-            let block = div().flex().flex_col().gap_px().children(rows);
-            blocks.push((path.clone(), block));
+            blocks.push(rows(spec, &self.context, &emit, cx, movable));
         }
-        let empty = paths.is_empty() && !self.context.rail;
+        if paths.is_empty() && !self.context.rail {
+            let hint = super::empty_hint("Click + to pin a folder", cx);
+            return self.context.column(self.id(), vec![hint]);
+        }
+        let blocks = self
+            .context
+            .motions
+            .cascade(&Fold::section(self.id()), blocks);
         div()
             .flex()
             .flex_col()
             .gap_px()
             .children(plus_row)
-            .children((!empty).then(|| reorder::rows(self, blocks, cx)))
-            .when(empty, |d| {
-                d.child(super::empty_hint("Click + to pin a folder", cx))
-            })
+            .child(reorder::rows(
+                self,
+                paths.into_iter().zip(blocks).collect(),
+                cx,
+            ))
     }
 }

@@ -1,5 +1,5 @@
 //! Section headers (spec 13 "Section order and headers"): a disclosure
-//! arrow, the upper-case title, an optional trailing control (Bookmarks'
+//! triangle, the upper-case title, an optional trailing control (Bookmarks'
 //! **+**); a click folds the section, dragging it moves the section
 //! (spec 40 F40, `sections.rs`). In the icon rail headers become 1 px
 //! dividers. Shared by the sidebar frame and by Groups, which draws one
@@ -7,7 +7,8 @@
 
 use gpui::{div, prelude::*, px, App, Div, FontWeight, MouseButton, SharedString, Stateful};
 
-use super::item::Handler;
+use super::item::{triangle, Handler};
+use super::motion::{Fold, Motions};
 use super::{Emit, SidebarEvent, SidebarTarget};
 use crate::theme::ActiveTheme;
 
@@ -28,6 +29,8 @@ pub struct Header {
     pub accessory: Option<(HeaderAccessory, Handler)>,
     /// Right-click target (group headers).
     pub menu: Option<(SidebarTarget, Emit)>,
+    /// Where a click starts folding.
+    pub motions: Motions,
 }
 
 pub fn render_header(header: Header, cx: &App) -> Stateful<Div> {
@@ -56,9 +59,17 @@ pub fn render_header(header: Header, cx: &App) -> Stateful<Div> {
                 on_click(window, cx);
             })
     });
+    let (motions, fold) = (header.motions, Fold::Section(header.key.clone()));
+    let turned = match motions.get(&fold) {
+        Some(motion) => motion.triangle(),
+        None if collapsed => 0.0,
+        None => 1.0,
+    };
     let toggle_key = header.key.clone();
+    let id = SharedString::from(format!("sidebar-header-{}", header.key));
     let mut el = div()
-        .id(SharedString::from(format!("sidebar-header-{}", header.key)))
+        .id(id.clone())
+        .group(id.clone())
         .flex()
         .flex_row()
         .items_center()
@@ -71,12 +82,12 @@ pub fn render_header(header: Header, cx: &App) -> Stateful<Div> {
         .text_color(theme.sidebar_heading)
         .cursor_pointer()
         .hover(|s| s.text_color(theme.text))
-        .child(
-            div()
-                .flex_none()
-                .w(px(10.))
-                .child(if collapsed { "▸" } else { "▾" }),
-        )
+        .child(div().flex_none().w(px(10.)).child(triangle(
+            turned,
+            theme.sidebar_heading,
+            id,
+            theme.text,
+        )))
         .child(
             div()
                 .flex_1()
@@ -86,8 +97,8 @@ pub fn render_header(header: Header, cx: &App) -> Stateful<Div> {
         )
         .children(accessory)
         .on_click(move |_, _, cx| {
-            let key = toggle_key.clone();
-            crate::prefs::update(cx, |p| p.sidebar.toggle_collapsed(&key));
+            crate::prefs::update(cx, |p| p.sidebar.toggle_collapsed(&toggle_key));
+            motions.start(fold.clone(), collapsed);
         });
     if let Some((target, emit)) = header.menu {
         el = el.on_mouse_down(MouseButton::Right, move |event, _, cx| {
