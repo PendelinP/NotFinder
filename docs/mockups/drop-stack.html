@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Drop Stack mockups</title>
+<!-- Issue #34. Variant A (sidebar) was chosen; B and C are the alternatives. -->
+<link rel="stylesheet" href="app.css">
+<style>
+  .stack { flex: none; padding-bottom: 10px; border-top: 1px solid var(--border); }
+  .stack .section-header { padding-top: 10px; }
+  .stack .clear { margin-left: auto; font-weight: 400; font-size: 11.5px; color: var(--muted); }
+  .stack .hint {
+    margin: 4px 12px 2px; padding: 11px 8px; text-align: center; font-size: 12px; line-height: 17px;
+    border: 1px dashed var(--strong-border); border-radius: 7px; color: var(--dim);
+  }
+  .stack.drop-target { background: #7aa2f726; box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .stack.drop-target .hint { border-color: var(--accent); color: var(--text); }
+  .stack .destination {
+    margin: 8px 13px 6px; font-size: 11.5px; line-height: 15px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .stack .destination b { font-weight: 500; color: var(--text); }
+  .stack .buttons { margin: 0 12px; }
+
+  .group { display: flex; align-items: center; gap: 7px; min-width: 0; margin: 0 8px 1px; padding: 4px 7px 4px 5px; }
+  .group .arrow { flex: none; width: 9px; font-size: 9px; color: var(--dim); }
+  .group .remove { font-size: 11px; color: var(--muted); }
+  .group.dragging { opacity: .4; }
+  .group.missing .icons { opacity: .45; }
+  .group.missing .names { text-decoration: line-through; color: var(--muted); }
+  .group.missing .origin { color: var(--warning); }
+  .icons { position: relative; flex: none; width: 22px; height: 22px; }
+  .icons img { position: absolute; left: 0; top: 0; width: 18px; height: 18px; }
+  .icons img + img { left: 4px; top: 4px; }
+  .text { flex: 1; min-width: 0; }
+  .text div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .names { font-size: 12.5px; line-height: 16px; }
+  .origin { font-size: 11px; line-height: 14px; color: var(--dim); }
+  .group-file {
+    display: flex; align-items: center; gap: 6px; margin: 0 8px 0 29px; padding: 2px 7px 2px 4px;
+    font-size: 12px; line-height: 17px; color: var(--muted); border-radius: 5px; white-space: nowrap;
+  }
+  .group-file img { width: 14px; height: 14px; }
+  .group-file .remove { margin-left: auto; font-size: 11px; color: var(--dim); }
+  .group-file.hovered { background: var(--hover); color: var(--text); }
+
+  /* As a popover: from the collapsed sidebar, or variant C */
+  .stack.popover {
+    position: absolute; z-index: 20; width: 290px; padding-bottom: 12px;
+    background: var(--surface); border: 1px solid var(--strong-border); border-radius: 10px; box-shadow: 0 14px 40px #0009;
+  }
+  .stack.popover::after {
+    content: ""; position: absolute; width: 10px; height: 10px; transform: rotate(45deg);
+    background: var(--surface); border: solid var(--strong-border);
+  }
+  .stack.popover .section-header { padding-top: 12px; }
+  .stack.popover .badge { background: #ffffff14; }
+  .stack.popover .button:not(.primary) { background: #ffffff0f; }
+  .from-rail { left: 60px; bottom: 34px; }
+  .from-rail::after { left: -6px; bottom: 18px; border-width: 0 0 1px 1px !important; }
+  .from-status-bar { right: 104px; bottom: 32px; }
+  .from-status-bar::after { right: 44px; bottom: -6px; border-width: 0 1px 1px 0 !important; }
+  .rail .rail-item.stack-button {
+    position: relative; height: 36px; margin: auto 0 8px; background: var(--surface); color: var(--text);
+  }
+  .stack-button b {
+    position: absolute; right: 2px; top: 1px; min-width: 14px; padding: 0 3px; border-radius: 8px;
+    background: var(--accent); color: var(--sidebar); font-size: 10px; line-height: 14px; text-align: center;
+  }
+  .status-pill {
+    display: flex; align-items: center; gap: 5px; padding: 0 8px; border-radius: 9px; line-height: 18px;
+    background: #7aa2f733; color: var(--text);
+  }
+
+  /* Variant B */
+  .tray {
+    flex: none; height: 86px; padding: 0 14px; display: flex; align-items: center; gap: 10px;
+    background: var(--sidebar); border-top: 1px solid var(--strong-border);
+  }
+  .tray .summary { flex: none; width: 104px; font-size: 11.5px; line-height: 16px; color: var(--muted); }
+  .tray .summary b { display: block; font-size: 12.5px; line-height: 18px; font-weight: 600; color: var(--text); }
+  .tray .card {
+    width: 192px; height: 54px; min-width: 0; padding: 0 10px; display: flex; align-items: center; gap: 9px;
+    background: var(--bg); border: 1px solid var(--strong-border); border-radius: 8px;
+  }
+  .tray .icons { width: 30px; height: 30px; }
+  .tray .icons img { width: 25px; height: 25px; }
+  .tray .icons img + img { left: 5px; top: 5px; }
+  .tray .buttons { width: 168px; margin-left: auto; flex-direction: column; gap: 5px; }
+</style>
+<body>
+<script src="build/glyphs.js"></script>
+<script src="app.js"></script>
+<script>
+  // Not in the app yet: three stacked sheets.
+  GLYPHS.stack = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2l6 2.9-6 2.9-6-2.9z"/><path d="M2 8.1l6 2.9 6-2.9"/><path d="M2 11l6 2.9 6-2.9"/></svg>`;
+
+  // The files: receipts from three folders go to "Taxes 2026".
+  const invoices = [
+    file("insurance-2026.pdf", "pdf", "Dec 14, 2026 9:20 AM", "412.6 KB"),
+    file("Invoice 0425.pdf", "pdf", "Dec 9, 2026 11:05 AM", "122.9 KB"),
+    file("invoice-11.pdf", "pdf", "Dec 1, 2026 8:44 AM", "98.3 KB"),
+  ];
+  const scans = [
+    file("Scan 2026-12-02.pdf", "pdf", "Dec 2, 2026 5:02 PM", "1.1 MB"),
+    file("Scan 2026-12-09.pdf", "pdf", "Dec 9, 2026 5:40 PM", "1.4 MB"),
+  ];
+  const photos = [
+    file("IMG_3281.jpg", "jpg", "Dec 8, 2026 6:22 PM", "3.9 MB"),
+    file("IMG_3282.jpg", "jpg", "Dec 8, 2026 6:23 PM", "3.7 MB"),
+    file("IMG_3283.jpg", "jpg", "Dec 8, 2026 6:23 PM", "4.1 MB"),
+    file("IMG_3284.jpg", "jpg", "Dec 8, 2026 6:25 PM", "3.8 MB"),
+  ];
+  const downloads = [
+    file("Fonts", "folder", "Dec 3, 2026 10:12 AM", "43.0 MB"),
+    file("Firefox 133.0.dmg", "dmg", "Dec 2, 2026 2:12 PM", "138.4 MB"),
+    ...invoices,
+    file("NotFinder.dmg", "dmg", "Dec 12, 2026 10:02 AM", "21.0 MB"),
+    file("Photos export.zip", "zip", "Dec 6, 2026 6:20 PM", "880.8 MB"),
+    file("setup-notes.txt", "txt", "Dec 1, 2026 12:00 PM", "1.3 KB"),
+    file("Trailer.mov", "mov", "Nov 28, 2026 7:31 PM", "251.7 MB"),
+  ];
+  const receipts = [
+    file("IMG_3278.jpg", "jpg", "Dec 5, 2026 1:18 PM", "3.6 MB"),
+    ...photos,
+    file("IMG_3301.jpg", "jpg", "Dec 16, 2026 8:02 PM", "4.4 MB"),
+  ];
+  const taxes = [
+    file("2025", "folder", "Jan 30, 2026 4:10 PM", "18.2 MB"),
+    file("Bank", "folder", "Dec 1, 2026 9:00 AM", "2.6 MB"),
+    file("Travel", "folder", "Nov 20, 2026 5:45 PM", "5.1 MB"),
+    file("checklist.md", "md", "Dec 10, 2026 8:15 AM", "2.1 KB"),
+    file("expenses-2026.csv", "csv", "Dec 11, 2026 7:52 PM", "14.8 KB"),
+  ];
+  const names = (files) => files.map((f) => f.name);
+
+  // The Drop Stack.
+  const groups = [
+    { origin: "Downloads", files: invoices },
+    { origin: "Desktop", files: scans },
+    { origin: "Pictures › Receipts", files: photos },
+  ];
+  const [fromDownloads, fromDesktop, fromReceipts] = groups;
+  const expanded = [{ ...fromDownloads, open: true, hovered: 1 }, fromDesktop, fromReceipts];
+
+  const groupIcons = ({ files }) => `<span class="icons">${each(files.slice(0, 2), (f) => icon(f.kind))}</span>`;
+  const groupText = ({ files, origin }) =>
+    `<div class="text"><div class="names">${names(files.slice(0, 2)).join(", ")}</div><div class="origin">${origin}</div></div>`;
+  const group = (g) => `
+    <div class="${classes("group", g.missing && "missing", g.dragging && "dragging")}">
+      <span class="arrow">${g.missing ? "" : g.open ? "▾" : "▸"}</span>
+      ${groupIcons(g)}${groupText(g)}
+      ${g.missing ? '<span class="remove">✕</span>' : `<span class="badge">${g.files.length}</span>`}
+    </div>
+    ${g.open ? each(g.files, (f, i) => `
+      <div class="${classes("group-file", i === g.hovered && "hovered")}">
+        ${icon(f.kind)}<span>${f.name}</span>${i === g.hovered ? '<span class="remove">✕</span>' : ""}
+      </div>`) : ""}`;
+
+  /** `to`: the folder the buttons deliver to. `as`: popover classes. */
+  function stack(groups, { to, hovered, dropping, as = "" } = {}) {
+    const count = groups.reduce((sum, g) => sum + g.files.length, 0);
+    const header = sectionHeader("DROP STACK", {
+      arrow: as ? "" : "▾",
+      accessory: count ? `<span class="badge">${count}</span><span class="clear">Clear</span>` : "",
+    });
+    const hint = `<div class="hint">${dropping ? `Add ${dropping} items` : "Drop files here<br>or press ⌘S"}</div>`;
+    const deliver = `
+      <div class="destination">${count} items → <b>${to}</b></div>
+      <div class="buttons">${button("Move here", "primary", hovered && "hovered")}${button("Copy here")}</div>`;
+    return `
+      <div class="${classes("stack", as, dropping && "drop-target")}">
+        ${header}${count ? each(groups, group) : hint}${count && to ? deliver : ""}
+      </div>`;
+  }
+
+  // The window around it.
+  const tabs = ["Downloads", "Receipts", "Taxes 2026"];
+  const bookmarks = ["Taxes 2026", "Projects"];
+  const home = ["Macintosh HD", "Users", "anna"];
+  const taxesPane = (options) =>
+    pane({ tabs, tab: 2, path: [...home, "Documents", "Taxes 2026"], files: taxes, ...options });
+  const inTaxes = {
+    title: "/Users/anna/Documents/Taxes 2026",
+    side: sidebar({ current: "Taxes 2026", bookmarks }),
+    panes: taxesPane(),
+    status: "5 items",
+  };
+  const taxesSidebar = (footer) => sidebar({ current: "Taxes 2026", bookmarks, footer });
+
+  show({
+    "A1-collect-by-drag": () => appWindow({
+      title: "/Users/anna/Downloads",
+      side: sidebar({ current: "Downloads", bookmarks, footer: stack([], { dropping: 3 }) }),
+      panes: pane({ tabs, tab: 0, path: [...home, "Downloads"], files: downloads, selected: names(invoices) }),
+      status: "3 files selected (633.8 KB) of 9",
+      over: draggedFiles(172, 650, "pdf", 3),
+    }),
+    "A2-collect-by-menu": () => appWindow({
+      title: "/Users/anna/Pictures/Receipts",
+      side: sidebar({ bookmarks, footer: stack([fromDownloads, fromDesktop], { to: "Receipts" }) }),
+      panes: pane({ tabs, tab: 1, path: [...home, "Pictures", "Receipts"], files: receipts, selected: names(photos) }),
+      status: "4 files selected (15.5 MB) of 6",
+      over: contextMenu(420, 222, [
+        ["Open"], ["Quick Look", "⇧Space"], "-",
+        ["Copy 4 Items"], ["Add 4 Items to Drop Stack", "⌘S", "hovered"], ["Copy Paths"], "-",
+        ["Duplicate 4 Items"], ["Compress 4 Items"], ["Share…"], ["Rename 4 Items…"], "-",
+        ["Tags", "›"], "-",
+        ["Move 4 Items to Trash", "⌦", "destructive"],
+      ]) + pointer(560, 330),
+    }),
+    "A3-deliver-one-group": () => appWindow({
+      ...inTaxes,
+      side: taxesSidebar(stack([fromDownloads, fromDesktop, { ...fromReceipts, dragging: true }], { to: "Taxes 2026" })),
+      panes: split(
+        pane({ narrow: true, active: true, tabs: ["Taxes 2026"], path: ["Documents", "Taxes 2026"], files: taxes, dropRow: "Travel" }),
+        pane({ narrow: true, tabs: ["Downloads"], path: ["anna", "Downloads"], files: downloads }),
+      ),
+      over: draggedFiles(330, 214, "jpg", 4),
+    }),
+    "A4-deliver-all": () => appWindow({
+      ...inTaxes,
+      side: taxesSidebar(stack(expanded, { to: "Taxes 2026", hovered: true })),
+      over: pointer(74, 692),
+    }),
+    "A5-result": () => {
+      const [missing, delivered] = [photos.slice(3), [...photos.slice(0, 3), ...invoices, ...scans]];
+      return appWindow({
+        ...inTaxes,
+        side: taxesSidebar(stack([{ origin: "Missing · was in Receipts", files: missing, missing: true }])),
+        panes: taxesPane({ files: [...taxes, ...delivered], selected: names(delivered), filter: false }),
+        status: "Moved 8 items",
+        toast: toast("Moved 8 of 9 items. “IMG_3284.jpg” isn’t in “Receipts” any more, so it stayed on the Drop Stack.", { error: true }),
+      });
+    },
+    "A6-collapsed-sidebar": () => appWindow({
+      ...inTaxes,
+      side: rail({
+        current: "Taxes 2026", bookmarks,
+        footer: `<div class="rail-item stack-button">${glyph("stack", 18)}<b>9</b></div>`,
+      }),
+      over: stack(groups, { as: "popover from-rail", to: "Taxes 2026" }) + pointer(30, 694),
+    }),
+    "B-tray": () => appWindow({
+      ...inTaxes,
+      below: `
+        <div class="tray">
+          <div class="summary"><b>Drop Stack</b>3 groups<br>9 items · Clear</div>
+          ${each(groups, (g) => `<div class="card">${groupIcons(g)}${groupText(g)}<span class="badge">${g.files.length}</span></div>`)}
+          <div class="buttons">${button("Move to “Taxes 2026”", "primary", "hovered")}${button("Copy to “Taxes 2026”")}</div>
+        </div>`,
+      over: pointer(1142, 657),
+    }),
+    "C-status-bar": () => appWindow({
+      ...inTaxes,
+      panes: taxesPane({ filter: false }),
+      statusExtra: `<span class="status-pill">${glyph("stack", 12)}9 on the stack</span>`,
+      over: stack(expanded, { as: "popover from-status-bar", to: "Taxes 2026", hovered: true }) + pointer(870, 690),
+    }),
+  });
+</script>
+</body>
+</html>
