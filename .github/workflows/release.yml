@@ -1,6 +1,7 @@
 # Release: push a tag vX.Y.Z (equal to the workspace version) and this builds a
 # universal NotFinder.app, packs it as a DMG and a zip, attests build provenance
-# and publishes a GitHub release. See docs/RELEASING.md.
+# and publishes a GitHub release. Then it points the Homebrew cask in
+# PendelinP/homebrew-tap at the new version. See docs/RELEASING.md.
 #
 # Run it manually (Actions › Release › Run workflow) for a dry run: everything is
 # built and uploaded as a workflow artifact, but nothing is published or attested.
@@ -25,6 +26,10 @@
 #       NOTARY_APPLE_ID            Apple ID e-mail
 #       NOTARY_APP_PASSWORD        app-specific password (appleid.apple.com)
 #       NOTARY_TEAM_ID             team id
+#
+#   Homebrew cask (skipped if unset):
+#     HOMEBREW_TAP_DEPLOY_KEY      private SSH key of a deploy key with write
+#                                  access to PendelinP/homebrew-tap
 
 name: Release
 
@@ -54,6 +59,11 @@ jobs:
       contents: write # create the release and upload assets
       id-token: write # Sigstore certificate for the attestation
       attestations: write # store the attestation
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      dmg_sha256: ${{ steps.checksums.outputs.dmg_sha256 }}
     steps:
       - uses: actions/checkout@v7
 
@@ -224,6 +234,7 @@ jobs:
           ./packaging/make_dmg.sh
 
       - name: Zip the app and write checksums
+        id: checksums
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
@@ -233,6 +244,7 @@ jobs:
           ditto -c -k --norsrc --keepParent NotFinder.app "NotFinder-$VERSION.zip"
           shasum -a 256 "NotFinder-$VERSION.dmg" NotFinder.dmg "NotFinder-$VERSION.zip" >checksums.txt
           cat checksums.txt
+          echo "dmg_sha256=$(awk -v f="NotFinder-$VERSION.dmg" '$2 == f { print $1 }' checksums.txt)" >>"$GITHUB_OUTPUT"
 
       - name: Verify the artifacts
         id: verify
@@ -291,6 +303,10 @@ jobs:
             echo
             echo "**[NotFinder-$VERSION.dmg](https://github.com/$repo/releases/download/$tag/NotFinder-$VERSION.dmg)**: universal (Apple silicon and Intel), macOS 12 Monterey or later. Open it and drag NotFinder to Applications."
             echo
+            if [ "$PRERELEASE" != true ]; then
+              echo "Or with [Homebrew](https://brew.sh): \`brew install --cask pendelinp/tap/notfinder\`"
+              echo
+            fi
             if [ "$NOTARIZED" = true ]; then
               echo "Signed with a Developer ID and notarized by Apple. NotFinder installs later updates itself."
               echo
@@ -351,3 +367,55 @@ jobs:
         env:
           KEYCHAIN: ${{ steps.keychain.outputs.keychain }}
         run: security delete-keychain "$KEYCHAIN" || true
+
+  # A job of its own: if it fails, the release is out already, and "Re-run
+  # failed jobs" repeats only this.
+  homebrew:
+    name: Update the Homebrew cask
+    needs: release
+    if: needs.release.outputs.publish == 'true' && needs.release.outputs.prerelease == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HAS_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY != '' }}
+      VERSION: ${{ needs.release.outputs.version }}
+      DMG_SHA256: ${{ needs.release.outputs.dmg_sha256 }}
+    steps:
+      - name: Check that this is the latest release
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest="$(gh release view -R "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
+          if [ "$HAS_KEY" != true ]; then
+            echo "::notice::HOMEBREW_TAP_DEPLOY_KEY is not set; leaving the Homebrew cask alone."
+          elif [ "$latest" != "v$VERSION" ]; then
+            echo "::notice::The latest release is $latest, not v$VERSION; leaving the Homebrew cask alone."
+          else
+            echo "update=true" >>"$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.check.outputs.update == 'true'
+
+      - uses: actions/checkout@v7
+        if: steps.check.outputs.update == 'true'
+        with:
+          repository: PendelinP/homebrew-tap
+          ssh-key: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+          path: homebrew-tap
+
+      - name: Update the cask
+        if: steps.check.outputs.update == 'true'
+        run: |
+          ./packaging/update_cask.sh homebrew-tap/Casks/notfinder.rb "$VERSION" "$DMG_SHA256"
+          cd homebrew-tap
+          if git diff --quiet; then
+            echo "The cask is already at $VERSION"
+            exit 0
+          fi
+          git diff
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "NotFinder $VERSION"
+          git push

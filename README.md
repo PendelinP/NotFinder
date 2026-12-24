@@ -186,6 +186,12 @@ from the [latest release](https://github.com/PendelinP/NotFinder/releases/latest
 and drag NotFinder into Applications. It's a universal app for Apple Silicon
 and Intel Macs running macOS 12 or later.
 
+Or install it with [Homebrew](https://brew.sh):
+
+```sh
+brew install --cask pendelinp/tap/notfinder
+```
+
 Releases are signed with a Developer ID and notarized by Apple, so NotFinder
 opens like any other app. It also keeps itself up to date: when a new version
 is out, a toast offers to install it and relaunch.
