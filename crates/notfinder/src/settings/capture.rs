@@ -15,6 +15,9 @@ pub enum HexTarget {
     Background,
     Text,
     Hover,
+    /// The plain and the alternate rows of the List view (spec 40 F39).
+    Row,
+    AlternateRow,
     MenuBackground,
     MenuText,
 }

@@ -1,9 +1,9 @@
 //! Customization › Colors (docs/specs/33-themes.md §3): Background, Text
 //! and Mouseover as hex field + swatch grid, and the hex fields' typing
-//! rules (shared with the Menu section).
+//! rules (shared with the List Rows and Menu sections).
 
 use gpui::{div, prelude::*, px, AnyElement, Context, Keystroke};
-use nf_theme::{Customization, Rgba};
+use nf_theme::{Customization, Rgba, RowShades};
 
 use super::super::capture::{self, Capture, HexKey, HexTarget, HEX_MAX};
 use super::super::widgets::{self, card};
@@ -17,13 +17,16 @@ pub fn current(target: HexTarget, c: &Customization) -> Rgba {
         HexTarget::Background => p.background,
         HexTarget::Text => p.text,
         HexTarget::Hover => p.hover,
+        HexTarget::Row => RowShades::new(&c.theme, &c.row_colors).plain.background,
+        HexTarget::AlternateRow => RowShades::new(&c.theme, &c.row_colors).alternate.background,
         HexTarget::MenuBackground => c.menu.background,
         HexTarget::MenuText => c.menu.text,
     }
 }
 
 /// Set one colour. A palette edit changes only that role; the theme then
-/// no longer equals a preset. A menu colour makes the menu custom.
+/// no longer equals a preset. A row colour counts for the themes as light
+/// or dark as this one. A menu colour makes the menu custom.
 pub fn apply(target: HexTarget, color: Rgba, c: &mut Customization) {
     let color = color.opaque();
     let mut theme = c.theme.clone();
@@ -32,6 +35,14 @@ pub fn apply(target: HexTarget, color: Rgba, c: &mut Customization) {
         HexTarget::Background => p.background = color,
         HexTarget::Text => p.text = color,
         HexTarget::Hover => p.hover = color,
+        HexTarget::Row => {
+            c.row_colors.picked_mut(&theme).plain = Some(color);
+            return;
+        }
+        HexTarget::AlternateRow => {
+            c.row_colors.picked_mut(&theme).alternate = Some(color);
+            return;
+        }
         HexTarget::MenuBackground => return c.menu.set_background(color),
         HexTarget::MenuText => return c.menu.set_text(color),
     }
@@ -186,6 +197,19 @@ mod tests {
         assert_eq!(c.theme.palette.surface, before.surface);
         assert_eq!(c.theme.name, "Custom");
         assert_eq!(presets::matching(&c.theme), None);
+    }
+
+    #[test]
+    fn row_colours_leave_the_theme_alone() {
+        let mut c = Customization::default();
+        c.set_theme(presets::by_name("Nord").unwrap());
+        apply(HexTarget::AlternateRow, Rgba::hex(0x223344), &mut c);
+        assert_eq!(current(HexTarget::AlternateRow, &c), Rgba::hex(0x223344));
+        assert_eq!(current(HexTarget::Row, &c), c.theme.palette.background);
+        assert_eq!(presets::matching(&c.theme), Some("Nord"));
+        // A light theme has its own.
+        c.set_theme(presets::by_name("Mint").unwrap());
+        assert_ne!(current(HexTarget::AlternateRow, &c), Rgba::hex(0x223344));
     }
 
     #[test]

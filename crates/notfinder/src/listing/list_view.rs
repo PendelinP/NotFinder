@@ -14,7 +14,7 @@ use gpui::{
 use super::columns::{Column, Fitted, NAME_MIN_WIDTH, ROW_PADDING};
 use super::rows::Row;
 use super::{states, Listing, LoadState};
-use crate::theme::{ActiveTheme, Colors};
+use crate::theme::{ActiveTheme, Colors, RowShade};
 
 pub(super) const ICON_SLOT: Pixels = px(18.);
 const ICON_SIZE: Pixels = px(16.);
@@ -195,15 +195,24 @@ impl Listing {
         let focused = self.focus_handle.contains_focused(window, cx);
         let runs = self.section_runs();
         let (row_h, text) = (row_height(cx), text_size(cx));
-        let kinds: Vec<Row> =
-            self.with_rows(cx, |rows| range.clone().map(|r| rows.row(r)).collect());
+        let (plain, alternate) = self.row_shades(&theme, cx);
+        let kinds: Vec<(Row, RowShade)> = self.with_rows(cx, |rows| {
+            let shade = |r| {
+                if rows.is_alternate(r) {
+                    alternate
+                } else {
+                    plain
+                }
+            };
+            range.clone().map(|r| (rows.row(r), shade(r))).collect()
+        });
         range
             .zip(kinds)
-            .map(|(row, kind)| match kind {
-                Row::Parent => self.render_parent_row(row, &fitted, &theme, window, cx),
-                Row::Item(ix) => {
-                    self.render_item_row(row, ix, is_local, focused, &fitted, &theme, window, cx)
-                }
+            .map(|(row, (kind, shade))| match kind {
+                Row::Parent => self.render_parent_row(row, shade, &fitted, &theme, window, cx),
+                Row::Item(ix) => self.render_item_row(
+                    row, ix, shade, is_local, focused, &fitted, &theme, window, cx,
+                ),
                 Row::Header(k) => {
                     let run = runs.as_ref().and_then(|r| r.get(k).copied());
                     render_section_header(run, &fitted, row_h, text, &theme)
@@ -211,6 +220,25 @@ impl Listing {
                 Row::Spacer => row_frame(&fitted).h(row_h).into_any_element(),
             })
             .collect()
+    }
+
+    /// How plain and alternate rows are painted: alike, on the list's own
+    /// background, unless "Alternate row colors" is on (spec 40 F39).
+    fn row_shades(&self, theme: &Colors, cx: &gpui::App) -> (RowShade, RowShade) {
+        if !crate::prefs::prefs(cx).listing.alternate_row_colors {
+            let plain = RowShade {
+                background: None,
+                hover: theme.row_hover,
+            };
+            return (plain, plain);
+        }
+        let (mut plain, mut alternate) = crate::theme::row_shades(cx);
+        if let Some(tint) = self.body_drop_tint(cx) {
+            for shade in [&mut plain, &mut alternate] {
+                shade.background = shade.background.map(|color| color.blend(tint));
+            }
+        }
+        (plain, alternate)
     }
 
     fn row_base(
@@ -230,14 +258,16 @@ impl Listing {
     fn render_parent_row(
         &mut self,
         row: usize,
+        shade: RowShade,
         fitted: &Fitted,
         theme: &Colors,
         window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let icon = crate::icons::folder_icon(cx);
-        let row_hover = theme.row_hover;
-        self.row_base(("listing-parent", row), fitted, theme, cx)
+        let row_hover = shade.hover;
+        let parent_row = self
+            .row_base(("listing-parent", row), fitted, theme, cx)
             .hover(move |s| s.bg(row_hover))
             .children(fitted.columns().iter().map(|&column| match column {
                 Column::Name => {
@@ -250,8 +280,8 @@ impl Listing {
                 }
                 _ => cell(column, fitted),
             }))
-            .on_click(cx.listener(Listing::on_parent_row_click))
-            .into_any_element()
+            .on_click(cx.listener(Listing::on_parent_row_click));
+        shaded(parent_row, shade.background, fitted)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -259,6 +289,7 @@ impl Listing {
         &mut self,
         row: usize,
         ix: usize,
+        shade: RowShade,
         is_local: bool,
         listing_focused: bool,
         fitted: &Fitted,
@@ -304,7 +335,7 @@ impl Listing {
                 _ => (column, column.text(entry)),
             })
             .collect();
-        let row_hover = theme.row_hover;
+        let row_hover = shade.hover;
         let selected_bg = if listing_focused {
             theme.row_selected
         } else {
@@ -318,7 +349,8 @@ impl Listing {
         let mut name_cell = Some(self.file_drag_name_cell(ix, name_cell, cx));
         let menu_target = self.is_menu_target(ix);
 
-        self.row_base(("listing-row", row), fitted, theme, cx)
+        let item_row = self
+            .row_base(("listing-row", row), fitted, theme, cx)
             .when(selected, |d| d.bg(selected_bg))
             .when(hidden, |d| d.opacity(0.6))
             .when(!selected, |d| d.hover(move |s| s.bg(row_hover)))
@@ -338,8 +370,26 @@ impl Listing {
                 cx.listener(move |this, event, window, cx| {
                     this.on_secondary_mouse_down(Some(ix), event, window, cx)
                 }),
-            )
-            .into_any_element()
+            );
+        // The selection colour is translucent while the list isn't focused:
+        // nothing behind it, so it looks the same on every row.
+        let background = shade.background.filter(|_| !selected);
+        shaded(item_row, background, fitted)
+    }
+}
+
+/// A row on its `background` (spec 40 F39). The colour lies behind the row
+/// instead of being the row's own, so the rows of hidden files, which are
+/// faded as a whole, have the same one as the others.
+fn shaded(row: impl IntoElement, background: Option<gpui::Hsla>, fitted: &Fitted) -> AnyElement {
+    match background {
+        Some(color) => div()
+            .w_full()
+            .min_w(px(fitted.row_width()))
+            .bg(color)
+            .child(row)
+            .into_any_element(),
+        None => row.into_any_element(),
     }
 }
 

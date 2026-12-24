@@ -26,6 +26,9 @@ pub struct ListingPrefs {
     /// Column view: fit each column to its longest name (spec 40 F35,
     /// "Resize columns to fit filenames").
     pub fit_column_widths: bool,
+    /// List view: shade every second row (spec 40 F39, "Alternate row
+    /// colors").
+    pub alternate_row_colors: bool,
 }
 
 impl Default for ListingPrefs {
@@ -38,6 +41,7 @@ impl Default for ListingPrefs {
             columns: Vec::new(),
             column_order: Vec::new(),
             fit_column_widths: false,
+            alternate_row_colors: false,
         }
     }
 }
@@ -86,6 +90,15 @@ impl ListingPrefs {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn row_colors_alternate_only_when_turned_on() {
+        // Files from before the setting existed don't name it.
+        let old: ListingPrefs = serde_json::from_str(r#"{"text_size": 14}"#).unwrap();
+        assert!(!old.alternate_row_colors);
+        let on: ListingPrefs = serde_json::from_str(r#"{"alternate_row_colors": true}"#).unwrap();
+        assert!(on.alternate_row_colors);
+    }
 
     #[test]
     fn default_text_size_keeps_24_px_rows() {

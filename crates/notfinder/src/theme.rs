@@ -4,10 +4,11 @@
 //! add it to `nf_theme::roles::ThemeColors` and to the list in [`colors!`].
 //!
 //! The global also holds the rest of Settings › Customization
-//! ([`nf_theme::Customization`]): pop-up menu style ([`menu_style`]), the
-//! Dock icon (`theme/dock_icon.rs`), the icon pack and "Match macOS
-//! appearance" (`theme/appearance.rs`). Change the theme with [`set_theme`]
-//! and the rest with [`update`]; both apply live and persist `theme.json`.
+//! ([`nf_theme::Customization`]): the List view's row colours
+//! ([`row_shades`]), pop-up menu style ([`menu_style`]), the Dock icon
+//! (`theme/dock_icon.rs`), the icon pack and "Match macOS appearance"
+//! (`theme/appearance.rs`). Change the theme with [`set_theme`] and the rest
+//! with [`update`]; both apply live and persist `theme.json`.
 
 mod appearance;
 mod dock_icon;
@@ -177,6 +178,26 @@ pub fn update(cx: &mut App, change: impl FnOnce(&mut Customization)) {
         dock_icon::apply_dock_icon(cx);
     }
     cx.refresh_windows();
+}
+
+/// How a row of the List view is painted (spec 40 F39).
+#[derive(Clone, Copy, Debug)]
+pub struct RowShade {
+    /// `None` leaves the list's own background.
+    pub background: Option<Hsla>,
+    pub hover: Hsla,
+}
+
+/// The plain and the alternate rows of the List view: the user's colours,
+/// or shades of the theme's.
+pub fn row_shades(cx: &App) -> (RowShade, RowShade) {
+    let custom = customization(cx);
+    let shades = nf_theme::RowShades::new(&custom.theme, &custom.row_colors);
+    let shade = |s: nf_theme::RowShade| RowShade {
+        background: Some(hsla(s.background)),
+        hover: hsla(s.hover),
+    };
+    (shade(shades.plain), shade(shades.alternate))
 }
 
 /// How NotFinder's own pop-up menus look (spec 33 §4). The shared menu

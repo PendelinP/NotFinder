@@ -32,7 +32,7 @@ bridge in `theme.rs`; Dock icon call in `nf-macos`.
 | **Selected** | Selected rows (list, icons, columns, palette, menu keyboard highlight), pressed buttons, the highlighted ⌘K action |
 | **Border** | Hairlines: pane/inspector edges, card borders and row dividers in Settings, column separators, table grid lines, Markdown rules, swatch outlines |
 | **Strong border** | Heavier dividers: palette outline and its internal separators, menu outlines and separators, dialog outlines, filter pill outline, Markdown quote bar |
-| **Text** | Primary text and text carets; also the base of faint tints (scrollbar thumbs ~20–40 %, code-block and PDF-view backgrounds ~6 %) |
+| **Text** | Primary text and text carets; also the base of faint tints (scrollbar thumbs ~20–40 %, code-block and PDF-view backgrounds ~6 %, alternate List view rows 5 %, spec 40 F39) |
 | **Muted text** | Secondary text: Kind/Date/Size columns, palette subtitles, Settings row descriptions, status bar summary |
 | **Dim text** | Tertiary text: section headers, placeholders, line numbers, footer hints, "Unbound", inactive rail glyphs |
 | **Accent** | Folder names in listings, prompt glyph `›` and carets of focus, focused/active borders (filter box, recording chip, editing fields, selected preset/swatch), the active pane's tab top border when split, toggle "on" track, palette match highlights, Markdown links, text-selection highlight (~40 %), drop-target tint (~13–20 %), update and notice toasts, inspector grip (tinted) |

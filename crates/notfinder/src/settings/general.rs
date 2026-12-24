@@ -178,6 +178,15 @@ fn explorer_card(cx: &App) -> AnyElement {
         ),
         text_size_row(cx),
         toggle_row(
+            "settings-alternate-rows",
+            "Alternate row colors",
+            "List view shades every second row, as in Finder. The colors follow the theme; \
+             pick your own in Customization › List Rows.",
+            prefs::prefs(cx).listing.alternate_row_colors,
+            |p, v| p.listing.alternate_row_colors = v,
+            cx,
+        ),
+        toggle_row(
             "settings-fit-columns",
             "Resize columns to fit filenames",
             "In Column view, each column gets as wide as its longest name (140–460 px). \

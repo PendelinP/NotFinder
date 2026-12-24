@@ -63,6 +63,14 @@ impl Rgba {
         ]
     }
 
+    /// The largest difference to `other` in any of R, G and B.
+    pub fn distance(self, other: Rgba) -> u8 {
+        self.r
+            .abs_diff(other.r)
+            .max(self.g.abs_diff(other.g))
+            .max(self.b.abs_diff(other.b))
+    }
+
     /// Relative luminance (0 = black, 1 = white), ignoring alpha.
     pub fn luminance(self) -> f32 {
         let [r, g, b, _] = self.to_f32();

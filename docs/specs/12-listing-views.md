@@ -109,7 +109,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 - Row states: hover → hover background; selected → selection background;
   pressed → selection background immediately (the action happens on release);
   the row targeted by an open right-click menu keeps the hover look while the
-  menu is open.
+  menu is open. With **Alternate row colors** on, every second row has
+  another colour (spec 40 F39).
 - **".." row:** when the setting "Show '..'" is on (default), the folder has a
   parent, and no filter is active, the first row is "..": parent-folder icon,
   Kind "Directory", no size. Clicking it once goes up to the parent (always a

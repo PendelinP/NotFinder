@@ -188,6 +188,8 @@ installer and the bloated `node_modules` stand out at a glance.
 * 30 built-in themes (Catppuccin, Dracula, Nord, Gruvbox, Solarized, Tokyo
   Night, Finder Light/Dark, …) with per-color customization.
 * **Matches macOS appearance:** one theme for light mode, one for dark.
+* **Alternate row colors** in List view, following your theme or in two
+  colors you pick.
 * Every shortcut is rebindable, with macOS and Windows Explorer presets.
 * Apps and bundles behave like files, the way you expect.
 

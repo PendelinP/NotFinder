@@ -408,6 +408,16 @@ impl Listing {
             }))
     }
 
+    /// The tint of the pane body while a drag over it would drop into the
+    /// pane's folder. Rows with a background of their own paint it too.
+    pub(super) fn body_drop_tint(&self, cx: &gpui::App) -> Option<gpui::Hsla> {
+        let tinted = cx.has_active_drag()
+            && self.file_ops.drag.over_body
+            && self.file_ops.drag.over_row.is_none()
+            && (self.location.local_path().is_some() || self.is_trash());
+        tinted.then(|| cx.theme().accent.opacity(0.13))
+    }
+
     /// Hook the pane body: drags start here once the pointer moved far
     /// enough, and drops anywhere else land in the pane's folder (the
     /// whole body is tinted while a drag is over it).
@@ -417,12 +427,7 @@ impl Listing {
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let body = crate::remote::drag::body(self, body, cx);
-        let tinted = cx.has_active_drag()
-            && self.file_ops.drag.over_body
-            && self.file_ops.drag.over_row.is_none()
-            && (self.location.local_path().is_some() || self.is_trash());
-        let tint = cx.theme().accent.opacity(0.13);
-        body.when(tinted, |d| d.bg(tint))
+        body.when_some(self.body_drop_tint(cx), |d, tint| d.bg(tint))
             .on_mouse_move(cx.listener(Self::body_mouse_move))
             .on_mouse_up(
                 MouseButton::Left,
