@@ -20,3 +20,21 @@ for a star, whenever it fits. For example, from the discussion about tags:
   licensing.
 * **Ask once per thread.** Check the earlier replies first, and skip it if the
   person says they already left a star.
+
+## Mockups for feature ideas
+
+When an idea changes the UI, show it as mockups before building it. Issue #34
+(Drop Stack) is the example.
+
+* **First for the maintainer:** a few variants with a recommendation, plus the
+  workflow of the recommended one step by step. Point out where the idea
+  clashes with the specs, `00-decisions.md` or existing shortcuts.
+* **Then in the reply:** once a variant is chosen, put its mockups into the
+  answer and say clearly that nothing is built yet.
+* **They look like the real app:** start from the template in `docs/mockups/`
+  (see its README) and render with `docs/mockups/shoot.sh <page>`. Keep the UI
+  in English and use made-up files and folders, never real names or paths.
+* **Attach the images yourself:** reference them in the text as
+  `![Mockup: what it shows](./name.png)` and post with
+  `gh issue comment <number> --body-file reply.md --attach ./name.png` (one
+  `--attach` per image). `gh` uploads them and replaces the paths.
