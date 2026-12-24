@@ -245,7 +245,7 @@ impl Listing {
                 } else {
                     theme.text_muted
                 };
-                let dots = super::tag_dots::render(&entry, selected, &theme);
+                let dots = super::tag_dots::render(&entry, selected, theme.background, &theme);
                 let name: SharedString = super::name_fit::fit_name(
                     entry.name.clone(),
                     ITEM_WIDTH - 2.0 * ITEM_PADDING - super::tag_dots::room(&entry),

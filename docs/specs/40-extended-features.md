@@ -2487,7 +2487,8 @@ still to come.
   centred.
 * The name makes room for the dots and loses its middle earlier (F35). On a
   selected item the dots have a thin ring in the colour of its name, so blue
-  shows on blue.
+  shows on blue. Otherwise overlapping dots are kept apart by a ring in the
+  colour of the row behind them (F39).
 * An optional **Tags** column in List view (right-click the header, F30): the
   names in the order they were added, separated by commas, `--` without any.
   Preferred / minimum width 140 / 60; id `tags` in `listing.columns`.

@@ -2,7 +2,7 @@
 //! F38), the same in every view: at most three, overlapping, the newest
 //! tag's on the left and on top.
 
-use gpui::{div, prelude::*, px, AnyElement};
+use gpui::{div, prelude::*, px, AnyElement, Hsla};
 use nf_core::{tags, Entry};
 
 use crate::theme::Colors;
@@ -32,15 +32,21 @@ pub(super) fn room(entry: &Entry) -> f32 {
     }
 }
 
-/// The dots of `entry`, if it has any.
-pub(super) fn render(entry: &Entry, selected: bool, theme: &Colors) -> Option<AnyElement> {
+/// The dots of `entry`, if it has any. `behind` is the color they lie on
+/// while the item isn't selected.
+pub(super) fn render(
+    entry: &Entry,
+    selected: bool,
+    behind: Hsla,
+    theme: &Colors,
+) -> Option<AnyElement> {
     let colors = tags::dots(&entry.tags);
     if colors.is_empty() {
         return None;
     }
     let ring = match selected {
         true => Some(super::views::name_color(entry, true, theme)),
-        false => (colors.len() > 1).then_some(theme.background),
+        false => (colors.len() > 1).then_some(behind),
     };
     let size = px(DOT + 2.0 * RING);
     let row = div()

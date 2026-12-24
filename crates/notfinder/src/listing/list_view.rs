@@ -320,7 +320,8 @@ impl Listing {
         let name_color = super::views::name_color(entry, selected, theme);
         let muted = text_override.unwrap_or(theme.text_muted);
         let name: SharedString = entry.name.clone().into();
-        let dots = super::tag_dots::render(entry, selected, theme)
+        let behind = shade.background.unwrap_or(theme.background);
+        let dots = super::tag_dots::render(entry, selected, behind, theme)
             .map(|dots| (dots, super::tag_dots::room(entry)));
         let size_text = match total {
             Some(total) => nf_core::format::format_size(total).into(),
