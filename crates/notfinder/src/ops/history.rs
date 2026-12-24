@@ -62,6 +62,7 @@ pub fn step(direction: Direction, cx: &mut App, refresh: impl FnOnce(&mut App) +
             crate::disk_usage::store::note_changed(&touched, cx);
             crate::duplicates::store::note_changed(&touched, cx);
             let (text, is_error) = message(direction, &record.label, &reversal);
+            let sound = super::sounds::for_reversal(&reversal.inverse);
             ops.update(cx, |ops, _| match direction {
                 Direction::Undo => ops.journal.push_redo(reversal.inverse),
                 Direction::Redo => ops.journal.push_undo(reversal.inverse),
@@ -70,6 +71,9 @@ pub fn step(direction: Direction, cx: &mut App, refresh: impl FnOnce(&mut App) +
                 crate::notices::show_error(cx, text);
             } else {
                 crate::notices::show(cx, text);
+                if let Some(sound) = sound {
+                    super::sounds::play(sound, cx);
+                }
             }
             refresh(cx);
         },

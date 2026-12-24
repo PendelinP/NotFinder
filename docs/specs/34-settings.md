@@ -145,6 +145,7 @@ Header: "General" — how the explorer behaves and what the side panels show.
 | **Open folders in NotFinder** | toggle | reflects the system | Makes NotFinder the default handler for folders (see below) |
 | **Filter button** | toggle | on | Shows the always-visible "Filter" pill in each pane's bottom-right corner; "/" opens the filter either way |
 | **Ask before moving to Trash** | toggle | off | Move to Trash shows a confirmation first, from every place it can be chosen (spec 20). Off: it acts at once and ⌘Z undoes it |
+| **Sounds** | toggle | on | Plays Finder's sounds when items go to the Trash, are deleted, or are done copying or moving (spec 20 "Sounds"). macOS's own "Play user interface sound effects" switch silences them too |
 | **Terminal mode** | toggle | off | Shows the command bar at the bottom of the window (terminal bar spec) |
 | **Terminal history** | toggle | off | Shows the scrollback (typed commands and output) above the terminal input; otherwise only the input line |
 
@@ -316,6 +317,7 @@ Sections and their behaviour are in `33-themes.md`:
 | Return opens items | off | General › Explorer |
 | Filter button | on | General › Explorer |
 | Ask before moving to Trash | off | General › Explorer |
+| Sounds | on | General › Explorer |
 | Terminal mode | off | General › Explorer |
 | Terminal history | off | General › Explorer |
 | Preview | off | General › Inspector; Space in the file list |

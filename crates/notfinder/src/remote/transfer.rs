@@ -27,6 +27,7 @@ use gpui::{App, Task};
 use nf_core::format::format_size;
 use nf_core::vfs::{Vfs, VfsKind};
 
+use crate::ops::sounds::{self, Sound};
 use crate::pane::location::RemoteLocation;
 use crate::pane::TabLocation;
 
@@ -133,6 +134,7 @@ pub fn download(items: RemoteItems, local_dir: PathBuf, cx: &mut App) -> Task<Ve
         cx,
         move |cx, placed: &Vec<PathBuf>, error| match error {
             None => {
+                sounds::play(Sound::Transferred, cx);
                 crate::notices::show(cx, format!("Downloaded {what} to \u{201c}{folder}\u{201d}"))
             }
             Some(e) => {
@@ -186,6 +188,7 @@ pub fn upload(local_paths: Vec<PathBuf>, dest: RemoteLocation, cx: &mut App) -> 
     run_job(job, bytes, label, cx, move |cx, _, error| match error {
         None => {
             super::errors::clear(cx);
+            sounds::play(Sound::Transferred, cx);
             crate::notices::show(cx, format!("Uploaded {what} to \u{201c}{place}\u{201d}"));
         }
         Some(e) => {

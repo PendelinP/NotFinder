@@ -17,6 +17,8 @@ pub struct ExplorerPrefs {
     pub filter_button: bool,
     /// Ask before Move to Trash (00-decisions #3).
     pub confirm_trash: bool,
+    /// Play Finder's sounds after file operations (spec 20 "Sounds").
+    pub sounds: bool,
 }
 
 impl Default for ExplorerPrefs {
@@ -28,6 +30,7 @@ impl Default for ExplorerPrefs {
             open_settings_in_tab: false,
             filter_button: true,
             confirm_trash: false,
+            sounds: true,
         }
     }
 }

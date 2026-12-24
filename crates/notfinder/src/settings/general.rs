@@ -233,6 +233,16 @@ fn explorer_card(cx: &App) -> AnyElement {
             cx,
         ),
         toggle_row(
+            "settings-sounds",
+            "Sounds",
+            "Plays Finder's sounds when items go to the Trash, are deleted, or are done \
+             copying or moving. macOS can turn off all interface sounds in System Settings › \
+             Sound.",
+            p.sounds,
+            |p, v| p.explorer.sounds = v,
+            cx,
+        ),
+        toggle_row(
             "settings-terminal-mode",
             "Terminal mode",
             "Shows the command bar at the bottom of the window.",
