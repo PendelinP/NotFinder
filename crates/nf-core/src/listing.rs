@@ -97,8 +97,8 @@ pub fn list_dir(dir: &Path) -> Result<Vec<Entry>, ListError> {
 
 /// The cheap first pass (spec 12 "Reading a folder"): names and whether
 /// each entry is a folder, from the directory entry type. Symlinks are
-/// resolved with one stat. Sizes and dates are left empty (shown as `--`)
-/// until [`list_dir`] fills them in.
+/// resolved with one stat. Sizes, dates and tags are left empty (shown as
+/// `--`) until [`list_dir`] fills them in.
 pub fn list_names(dir: &Path) -> Result<Vec<Entry>, ListError> {
     let read = fs::read_dir(dir).map_err(|e| ListError::from_io(&e))?;
     let kinds = KindInterner::default();
@@ -126,6 +126,7 @@ pub fn list_names(dir: &Path) -> Result<Vec<Entry>, ListError> {
                 mode: 0,
                 kind: kinds.get(&name, is_dir, is_package),
                 media: None,
+                tags: Vec::new(),
                 is_dir,
                 is_symlink,
                 is_package,
@@ -135,6 +136,24 @@ pub fn list_names(dir: &Path) -> Result<Vec<Entry>, ListError> {
         })
         .collect();
     Ok(entries)
+}
+
+/// `entries` of [`list_names`] with their Finder attributes: tags and the
+/// custom-icon flag. `None` if no item has any.
+pub fn with_finder_attributes(entries: &[Entry]) -> Option<Vec<Entry>> {
+    let shown: Vec<_> = entries
+        .par_iter()
+        .map(|e| crate::tags::shown(&e.path, e.is_symlink))
+        .collect();
+    if shown.iter().all(|s| *s == Default::default()) {
+        return None;
+    }
+    let mut entries = entries.to_vec();
+    for (entry, shown) in entries.iter_mut().zip(shown) {
+        entry.has_custom_icon = shown.custom_icon;
+        entry.tags = shown.tags;
+    }
+    Some(entries)
 }
 
 /// Read a single item (for example to refresh one row or to resolve a path
@@ -164,10 +183,11 @@ fn build_entry(path: PathBuf, name: String, meta: &Metadata, kinds: &KindInterne
     let is_package = is_dir && crate::package::is_package_dir(&path, &name);
     let mode = unix_mode(effective);
     let kind = kinds.get(&name, is_dir, is_package);
+    let finder = crate::tags::shown(&path, is_symlink);
 
     Entry {
         is_hidden: name.starts_with('.') || has_hidden_flag(meta),
-        has_custom_icon: has_custom_icon(&path),
+        has_custom_icon: finder.custom_icon,
         size: if is_dir { None } else { Some(effective.len()) },
         modified: effective.modified().ok(),
         created: effective.created().ok(),
@@ -178,6 +198,7 @@ fn build_entry(path: PathBuf, name: String, meta: &Metadata, kinds: &KindInterne
         is_package,
         kind,
         media: None,
+        tags: finder.tags,
         name,
         path,
     }
@@ -203,36 +224,6 @@ fn has_hidden_flag(meta: &Metadata) -> bool {
 
 #[cfg(not(target_os = "macos"))]
 fn has_hidden_flag(_meta: &Metadata) -> bool {
-    false
-}
-
-/// Check the FinderInfo extended attribute for the `kHasCustomIcon` flag.
-#[cfg(target_os = "macos")]
-pub fn has_custom_icon(path: &Path) -> bool {
-    use std::ffi::CString;
-    use std::os::unix::ffi::OsStrExt;
-    const K_HAS_CUSTOM_ICON: u16 = 0x0400;
-    let Ok(cpath) = CString::new(path.as_os_str().as_bytes()) else {
-        return false;
-    };
-    let name = c"com.apple.FinderInfo";
-    let mut buf = [0u8; 32];
-    // SAFETY: both strings are NUL-terminated and `buf` is 32 writable bytes.
-    let n = unsafe {
-        libc::getxattr(
-            cpath.as_ptr(),
-            name.as_ptr(),
-            buf.as_mut_ptr().cast(),
-            buf.len(),
-            0,
-            libc::XATTR_NOFOLLOW,
-        )
-    };
-    n >= 10 && u16::from_be_bytes([buf[8], buf[9]]) & K_HAS_CUSTOM_ICON != 0
-}
-
-#[cfg(not(target_os = "macos"))]
-pub fn has_custom_icon(_path: &Path) -> bool {
     false
 }
 
@@ -308,6 +299,29 @@ mod tests {
         assert_eq!(entries.len(), 2);
         assert!(entries[0].is_dir && entries[0].name == "Sub");
         assert!(!entries[1].is_dir && entries[1].size.is_none() && entries[1].modified.is_none());
+    }
+
+    #[test]
+    fn tags_come_with_the_full_pass() {
+        use crate::tags::{save, Stored, Tag};
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["plain.txt", "tagged.txt"] {
+            fs::write(dir.path().join(name), b"x").unwrap();
+        }
+        let names = list_names(dir.path()).unwrap();
+        assert_eq!(with_finder_attributes(&names), None);
+        let tags = [Tag::new("Red", 6), Tag::new("Later", 0)];
+        let tagged = dir.path().join("tagged.txt");
+        save(&tagged, &Stored::from_tags(&tags)).unwrap();
+        let names = list_names(dir.path()).unwrap();
+        assert!(names.iter().all(|e| e.tags.is_empty()));
+        let completed = with_finder_attributes(&names).unwrap();
+        for entries in [completed, list_dir(dir.path()).unwrap()] {
+            let of = |name: &str| &entries.iter().find(|e| e.name == name).unwrap().tags;
+            assert_eq!(of("tagged.txt")[..], tags);
+            assert!(of("plain.txt").is_empty());
+        }
+        assert_eq!(stat_entry(&tagged).unwrap().tags, tags);
     }
 
     #[test]

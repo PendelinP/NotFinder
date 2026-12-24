@@ -14,11 +14,14 @@ use std::io;
 use std::path::Path;
 
 use super::{ColorNames, Tag};
-use crate::ops::sys::c_path;
+use crate::xattr::{self, Links};
 
 const USER_TAGS: &CStr = c"com.apple.metadata:_kMDItemUserTags";
 const FINDER_INFO: &CStr = c"com.apple.FinderInfo";
 const FINDER_INFO_LEN: usize = 32;
+/// `kHasCustomIcon` in the Finder flags.
+const CUSTOM_ICON_BYTE: usize = 8;
+const CUSTOM_ICON: u8 = 0x04;
 /// The colour's bits in the low byte of the Finder flags (big-endian, at
 /// 8 and 9).
 const LABEL_BYTE: usize = 9;
@@ -34,6 +37,18 @@ pub struct Stored {
 }
 
 impl Stored {
+    /// From the two attributes, each `None` if the item hasn't got it.
+    fn from_attributes(tags: Option<&[u8]>, info: Option<&[u8]>) -> io::Result<Stored> {
+        let entries = match tags {
+            Some(bytes) if !bytes.is_empty() => decode(bytes)?,
+            _ => Vec::new(),
+        };
+        let label = info
+            .and_then(|info| info.get(LABEL_BYTE))
+            .map_or(0, |b| (b & LABEL_MASK) >> 1);
+        Ok(Stored { entries, label })
+    }
+
     /// `tags` with the label macOS gives them.
     pub fn from_tags(tags: &[Tag]) -> Stored {
         Stored {
@@ -71,33 +86,64 @@ fn parse(entry: &str) -> Tag {
 /// The tags stored on the item at `path`. A disk that can't keep any has
 /// none; a list that can't be read is an error, so it's never replaced.
 pub fn load(path: &Path) -> io::Result<Stored> {
-    let entries = match get(path, USER_TAGS)? {
-        Some(bytes) if !bytes.is_empty() => decode(&bytes)?,
-        _ => Vec::new(),
+    let tags = xattr::get(path, USER_TAGS, Links::Follow)?;
+    let info = xattr::get(path, FINDER_INFO, Links::Follow)?;
+    Stored::from_attributes(tags.as_deref(), info.as_deref())
+}
+
+/// What a listing shows of an item's Finder attributes.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Shown {
+    pub custom_icon: bool,
+    pub tags: Vec<Tag>,
+}
+
+/// The custom-icon flag and the tags, for listings of many items: it asks
+/// which attributes there are first, and most items have neither. That is
+/// one call instead of two, and several times faster than asking for an
+/// attribute an item hasn't got. What can't be read counts as not there.
+pub fn shown(path: &Path, is_symlink: bool) -> Shown {
+    let Ok(own) = xattr::names(path, Links::Keep) else {
+        return Shown::default();
     };
-    let label = match get(path, FINDER_INFO)? {
-        Some(info) if info.len() > LABEL_BYTE => (info[LABEL_BYTE] & LABEL_MASK) >> 1,
-        _ => 0,
+    let read = |name: &CStr| match own.has(name) {
+        true => xattr::get(path, name, Links::Keep).ok().flatten(),
+        false => None,
     };
-    Ok(Stored { entries, label })
+    let info = read(FINDER_INFO);
+    // A symlink has its own icon but its original's tags.
+    let stored = if is_symlink {
+        load(path)
+    } else {
+        Stored::from_attributes(read(USER_TAGS).as_deref(), info.as_deref())
+    };
+    Shown {
+        custom_icon: info
+            .and_then(|info| info.get(CUSTOM_ICON_BYTE).copied())
+            .is_some_and(|b| b & CUSTOM_ICON != 0),
+        tags: match stored {
+            Ok(stored) if stored != Stored::default() => stored.tags(ColorNames::of_this_mac()),
+            _ => Vec::new(),
+        },
+    }
 }
 
 /// Replace the tags on the item at `path`; the rest of its Finder info
 /// (custom icon, hidden extension, …) stays.
 pub fn save(path: &Path, stored: &Stored) -> io::Result<()> {
     if stored.entries.is_empty() {
-        remove(path, USER_TAGS)?;
+        xattr::remove(path, USER_TAGS)?;
     } else {
-        set(path, USER_TAGS, &encode(&stored.entries)?)?;
+        xattr::set(path, USER_TAGS, &encode(&stored.entries)?)?;
     }
-    let old = get(path, FINDER_INFO)?.unwrap_or_default();
+    let old = xattr::get(path, FINDER_INFO, Links::Follow)?.unwrap_or_default();
     let mut info = old.clone();
     info.resize(FINDER_INFO_LEN, 0);
     info[LABEL_BYTE] = (info[LABEL_BYTE] & !LABEL_MASK) | ((stored.label << 1) & LABEL_MASK);
     if info.iter().all(|&b| b == 0) {
-        remove(path, FINDER_INFO)
+        xattr::remove(path, FINDER_INFO)
     } else if info != old {
-        set(path, FINDER_INFO, &info)
+        xattr::set(path, FINDER_INFO, &info)
     } else {
         Ok(())
     }
@@ -118,88 +164,22 @@ fn encode(entries: &[String]) -> io::Result<Vec<u8>> {
     Ok(bytes)
 }
 
-/// An extended attribute; `None` if the item hasn't got it or its disk
-/// doesn't have any.
-fn get(path: &Path, name: &CStr) -> io::Result<Option<Vec<u8>>> {
-    let path = c_path(path)?;
-    let mut buf = vec![0u8; 512];
-    loop {
-        // SAFETY: both strings end in NUL and `buf` has `buf.len()` bytes.
-        let n = unsafe {
-            libc::getxattr(
-                path.as_ptr(),
-                name.as_ptr(),
-                buf.as_mut_ptr().cast(),
-                buf.len(),
-                0,
-                0,
-            )
-        };
-        if n >= 0 {
-            buf.truncate(n as usize);
-            return Ok(Some(buf));
-        }
-        let err = io::Error::last_os_error();
-        match err.raw_os_error() {
-            Some(libc::ENOATTR) | Some(libc::ENOTSUP) => return Ok(None),
-            Some(libc::ERANGE) => {
-                // SAFETY: as above; without a buffer it answers the size.
-                let size = unsafe {
-                    libc::getxattr(path.as_ptr(), name.as_ptr(), std::ptr::null_mut(), 0, 0, 0)
-                };
-                // It may have grown or gone since: look again.
-                buf.resize((size.max(0) as usize).max(buf.len() + 1), 0);
-            }
-            _ => return Err(err),
-        }
-    }
-}
-
-fn set(path: &Path, name: &CStr, value: &[u8]) -> io::Result<()> {
-    let path = c_path(path)?;
-    // SAFETY: both strings end in NUL and `value` has `value.len()` bytes.
-    let rc = unsafe {
-        libc::setxattr(
-            path.as_ptr(),
-            name.as_ptr(),
-            value.as_ptr().cast(),
-            value.len(),
-            0,
-            0,
-        )
-    };
-    if rc == 0 {
-        Ok(())
-    } else {
-        Err(io::Error::last_os_error())
-    }
-}
-
-/// Take an attribute off; not having it is fine.
-fn remove(path: &Path, name: &CStr) -> io::Result<()> {
-    let path = c_path(path)?;
-    // SAFETY: both strings end in NUL.
-    if unsafe { libc::removexattr(path.as_ptr(), name.as_ptr(), 0) } == 0 {
-        return Ok(());
-    }
-    let err = io::Error::last_os_error();
-    match err.raw_os_error() {
-        Some(libc::ENOATTR) | Some(libc::ENOTSUP) => Ok(()),
-        _ => Err(err),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::tags::TagChange;
     use std::fs;
     use std::path::PathBuf;
+    use xattr::set;
 
     fn file(dir: &tempfile::TempDir, name: &str) -> PathBuf {
         let path = dir.path().join(name);
         fs::write(&path, "x").unwrap();
         path
+    }
+
+    fn get(path: &Path, name: &CStr) -> io::Result<Option<Vec<u8>>> {
+        xattr::get(path, name, Links::Follow)
     }
 
     fn change(path: &Path, change: TagChange) -> Vec<Tag> {
@@ -312,5 +292,53 @@ mod tests {
         );
         let gone = load(&dir.path().join("gone")).unwrap_err();
         assert_eq!(gone.kind(), io::ErrorKind::NotFound);
+    }
+
+    #[test]
+    fn listings_see_the_icon_flag_and_the_tags() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = file(&dir, "a.txt");
+        assert_eq!(shown(&path, false), Shown::default());
+        // Another attribute changes nothing.
+        set(&path, c"com.apple.quarantine", b"0081;0;x;").unwrap();
+        assert_eq!(shown(&path, false), Shown::default());
+        let tags = [Tag::new("Later", 0), Tag::new("Red", 6)];
+        save(&path, &Stored::from_tags(&tags)).unwrap();
+        let with = |custom_icon, tags: &[Tag]| Shown {
+            custom_icon,
+            tags: tags.to_vec(),
+        };
+        assert_eq!(shown(&path, false), with(false, &tags));
+        // The flag and the label share an attribute.
+        let mut info = [0u8; FINDER_INFO_LEN];
+        info[CUSTOM_ICON_BYTE] = CUSTOM_ICON;
+        info[LABEL_BYTE] = 4 << 1;
+        set(&path, FINDER_INFO, &info).unwrap();
+        assert_eq!(shown(&path, false), with(true, &tags));
+        // Only a label: that colour's tag.
+        xattr::remove(&path, USER_TAGS).unwrap();
+        assert_eq!(shown(&path, false), with(true, &[Tag::new("Blue", 4)]));
+        // An unreadable list and an item that is gone have none.
+        set(&path, USER_TAGS, b"not a list").unwrap();
+        assert_eq!(shown(&path, false), with(true, &[]));
+        assert_eq!(shown(&dir.path().join("gone"), false), Shown::default());
+    }
+
+    #[test]
+    fn a_symlink_shows_its_originals_tags_but_its_own_icon() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = file(&dir, "a.txt");
+        let mut info = [0u8; FINDER_INFO_LEN];
+        info[CUSTOM_ICON_BYTE] = CUSTOM_ICON;
+        info[LABEL_BYTE] = 6 << 1;
+        set(&path, FINDER_INFO, &info).unwrap();
+        let link = dir.path().join("link");
+        std::os::unix::fs::symlink(&path, &link).unwrap();
+        let link = shown(&link, true);
+        assert_eq!(link.tags, [Tag::new("Red", 6)]);
+        assert!(!link.custom_icon);
+        let broken = dir.path().join("broken");
+        std::os::unix::fs::symlink(dir.path().join("gone"), &broken).unwrap();
+        assert_eq!(shown(&broken, true), Shown::default());
     }
 }

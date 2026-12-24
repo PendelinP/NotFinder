@@ -39,6 +39,9 @@ pub struct Entry {
     /// Date taken, dimensions, duration and pages (the metadata columns,
     /// spec 40 F30). `None` until read; listings fill it in on demand.
     pub media: Option<Arc<crate::media::MediaMeta>>,
+    /// Finder tags in the order they were added (spec 40 F38). Empty in the
+    /// cheap first pass and for remote items.
+    pub tags: Vec<crate::tags::Tag>,
 }
 
 impl Entry {
@@ -78,6 +81,7 @@ impl Entry {
             mode: 0o644,
             kind: Arc::from(if is_dir { "Directory" } else { "Document" }),
             media: None,
+            tags: Vec::new(),
         }
     }
 }

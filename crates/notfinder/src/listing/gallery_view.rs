@@ -26,6 +26,7 @@ use crate::theme::ActiveTheme;
 const MAX_ITEMS: usize = 400;
 const STRIP_HEIGHT: f32 = 108.0;
 const ITEM_WIDTH: f32 = 80.0;
+const ITEM_PADDING: f32 = 4.0;
 const STRIP_ICON: f32 = 44.0;
 const FALLBACK_ICON: f32 = 128.0;
 /// The preview image fits in this box; the white card adds 8 px around it.
@@ -244,12 +245,19 @@ impl Listing {
                 } else {
                     theme.text_muted
                 };
+                let dots = super::tag_dots::render(&entry, selected, &theme);
+                let name: SharedString = super::name_fit::fit_name(
+                    entry.name.clone(),
+                    ITEM_WIDTH - 2.0 * ITEM_PADDING - super::tag_dots::room(&entry),
+                    11.0,
+                    window,
+                );
                 let menu_target = self.is_menu_target(ix);
                 let item = div()
                     .flex_none()
                     .w(px(ITEM_WIDTH))
                     .h_full()
-                    .p(px(4.))
+                    .p(px(ITEM_PADDING))
                     .flex()
                     .flex_col()
                     .items_center()
@@ -268,11 +276,15 @@ impl Listing {
                     .child(
                         div()
                             .w_full()
-                            .truncate()
-                            .text_center()
+                            .flex()
+                            .flex_row()
+                            .items_center()
+                            .justify_center()
+                            .gap(px(super::tag_dots::GAP))
                             .text_size(px(11.))
                             .text_color(text)
-                            .child(SharedString::from(entry.name.clone())),
+                            .children(dots)
+                            .child(div().min_w_0().truncate().child(name)),
                     );
                 // Items drag and, for folders, take drops (drag_drop.rs).
                 Some(

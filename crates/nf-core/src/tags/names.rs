@@ -6,6 +6,8 @@
 //! list ([`ColorNames::detect`]) does, and this table says which of its
 //! names is which colour. No name stands for two colours.
 
+use std::sync::OnceLock;
+
 use super::{same_name, Tag, COLORS};
 
 /// Language, then the names of colours 1 to 7: gray, green, purple, blue,
@@ -51,6 +53,15 @@ const NAMES: &[(&str, [&str; COLORS])] = &[
     ("zh_HK", ["灰色", "綠色", "紫色", "藍色", "黃色", "紅色", "橙色"]),
 ];
 
+/// Asks Finder for the names; the app sets it ([`set_names_source`]).
+static SOURCE: OnceLock<fn() -> ColorNames> = OnceLock::new();
+
+/// Say how [`ColorNames::of_this_mac`] finds out. Call it once at launch,
+/// before the first listing.
+pub fn set_names_source(source: fn() -> ColorNames) {
+    let _ = SOURCE.set(source);
+}
+
 /// What the seven colour tags are called on this Mac.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ColorNames([String; COLORS]);
@@ -62,6 +73,13 @@ impl Default for ColorNames {
 }
 
 impl ColorNames {
+    /// This Mac's names, asked for once, when a listing first needs them.
+    /// Blocks briefly then.
+    pub fn of_this_mac() -> &'static ColorNames {
+        static NAMES: OnceLock<ColorNames> = OnceLock::new();
+        NAMES.get_or_init(|| SOURCE.get().map(|ask| ask()).unwrap_or_default())
+    }
+
     /// The names Finder uses: the language most of `favorites` (Finder's
     /// tag list) are in, which stays the one it was set up in when the
     /// Mac's language changes. Without a hint there, the first of

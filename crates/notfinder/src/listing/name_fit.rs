@@ -106,7 +106,7 @@ pub(super) fn fit_name(
 }
 
 /// The widest of `names` at `font_size`, each with its extra width added
-/// (the folder chevron). Stops early once one reaches `cap`.
+/// (the folder chevron, the tags' dots). Stops early once one reaches `cap`.
 pub(super) fn widest<'a>(
     names: impl Iterator<Item = (&'a str, f32)>,
     cap: f32,
