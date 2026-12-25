@@ -488,6 +488,18 @@ duplicate, other-pane copy/move, and undo/redo of those).
   `.txz`, `.tar`, `.zip`. Creates a folder named after the archive without the
   suffix (`proj.tar.gz` → `proj`, numbered if taken) beside it and unpacks into
   it (`ditto` for zip, `tar` for the tar family).
+- **Encrypted zips** ask for their password before anything is extracted:
+  "“Invoices.zip” needs a password", with a password field, **Cancel** and
+  **Extract**. Return extracts, Esc cancels. After a wrong password it asks
+  again and says "That password didn't work. Try again." Both kinds of
+  encryption work, the old one (ZipCrypto) and WinZip's AES. The password is
+  used once, never stored, and handed to `tar` through its standard input,
+  not its arguments, which every user of the Mac can read. A zip with
+  symlinks in the old encryption is refused with a message, because `tar`
+  would restore them broken.
+- **Downloads stay quarantined:** what comes out of an archive with macOS's
+  download mark (`com.apple.quarantine`) gets the same mark, so Gatekeeper
+  still checks it. If that fails, nothing is extracted.
 - Both run in the background; the pane refreshes when they finish. The created
   archive/folder is recorded as a created item for undo (undo trashes it if
   unchanged). Failures (tool exit status non-zero) are reported in the error

@@ -127,8 +127,8 @@ palette/                   ⌘P / ⌘F command palette, file index service, frec
 preview/                   preview types (text, markdown, table, image, PDF, media,
                              listings), the preview pane, Information, Quick Look
 dialogs/                   conflict (F10), confirm, batch rename, Get Info, New Tag,
-                             the tag picker (F38, tag_picker/), Connect to Server
-                             (+ the first-run SSH choice)
+                             the tag picker (F38, tag_picker/), a zip's password,
+                             Connect to Server (+ the first-run SSH choice)
 remote/                    servers (SFTP) and phones (MTP) in tabs: guard.rs and
   mod.rs  guard.rs  …        intercept.rs route every file command in a remote tab
                              to a remote operation or a refusal; transfer, paste,

@@ -7,12 +7,15 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use gpui::{Context, WeakEntity};
+use gpui::{App, AppContext, Context, WeakEntity};
+use nf_core::ops::archive::ExtractError;
 use nf_core::ops::create;
 use nf_core::ops::journal::{items, new_label};
 use nf_core::ops::{naming, sys, Record};
 
+use super::overlays::Placement;
 use super::Workspace;
+use crate::dialogs::archive_password::ArchivePasswordDialog;
 use crate::ops::sounds::{self, Sound};
 use crate::ops::{history, messages, run_job};
 use crate::pane::tab::Tab;
@@ -176,16 +179,38 @@ impl Workspace {
         );
     }
 
+    /// Extract Here.
     pub(super) fn extract(&mut self, archive: PathBuf, cx: &mut Context<Self>) {
+        self.extract_with(archive, None, cx);
+    }
+
+    fn extract_with(&mut self, archive: PathBuf, password: Option<String>, cx: &mut Context<Self>) {
         let name = nf_core::entry::display_name(&archive);
-        self.create_items(
-            format!("Extracting “{name}”"),
-            move || match nf_core::ops::archive::extract(&archive) {
-                Ok(path) => (vec![path], Vec::new()),
-                Err(e) => (Vec::new(), vec![format!("Couldn't extract “{name}”: {e}")]),
-            },
-            None,
+        let ws = cx.entity().downgrade();
+        let work_archive = archive.clone();
+        run_job(
             cx,
+            format!("Extracting “{name}”"),
+            move |_, _| extract_blocking(&work_archive, password.as_deref()),
+            move |extracted, cx| match extracted {
+                Ok((folder, record)) => {
+                    history::record(cx, record);
+                    ws.update(cx, |ws, cx| {
+                        ws.select_in_panes(&[folder], cx);
+                        ws.refresh_panes(cx);
+                    })
+                    .ok();
+                }
+                Err(ExtractError::Failed(e)) => {
+                    crate::notices::show_error(cx, format!("Couldn't extract “{name}”: {e}"))
+                }
+                Err(e) => ask_archive_password(
+                    &name,
+                    e == ExtractError::WrongPassword,
+                    move |ws, password, cx| ws.extract_with(archive, Some(password), cx),
+                    cx,
+                ),
+            },
         );
     }
 }
@@ -201,7 +226,18 @@ impl Workspace {
         origin: WeakEntity<Tab>,
         cx: &mut Context<Self>,
     ) {
-        if !self.archive_opens.begin(&archive, Instant::now()) {
+        self.open_archive_with(archive, None, origin, cx);
+    }
+
+    fn open_archive_with(
+        &mut self,
+        archive: PathBuf,
+        password: Option<String>,
+        origin: WeakEntity<Tab>,
+        cx: &mut Context<Self>,
+    ) {
+        // A password was typed for this very open, so it is no repeat.
+        if !self.archive_opens.begin(&archive, Instant::now()) && password.is_none() {
             return;
         }
         let name = nf_core::entry::display_name(&archive);
@@ -210,7 +246,7 @@ impl Workspace {
         run_job(
             cx,
             format!("Extracting “{name}”"),
-            move |_, _| open_archive_blocking(&work_archive),
+            move |_, _| open_archive_blocking(&work_archive, password.as_deref()),
             move |opened, cx| {
                 ws.update(cx, |ws, _| {
                     ws.archive_opens.finish(&archive, Instant::now())
@@ -226,9 +262,17 @@ impl Workspace {
                         .ok();
                     }
                     Ok(ArchiveOpened::InApp) => {}
-                    Err(e) => {
+                    Err(ExtractError::Failed(e)) => {
                         crate::notices::show_error(cx, format!("Couldn't open “{name}”: {e}"))
                     }
+                    Err(e) => ask_archive_password(
+                        &name,
+                        e == ExtractError::WrongPassword,
+                        move |ws, password, cx| {
+                            ws.open_archive_with(archive, Some(password), origin, cx)
+                        },
+                        cx,
+                    ),
                 }
             },
         );
@@ -261,28 +305,70 @@ impl Workspace {
     }
 }
 
+/// Ask for the password of the archive called `name` in the main window,
+/// then go on with `then`. `wrong`: the last one didn't open it.
+fn ask_archive_password(
+    name: &str,
+    wrong: bool,
+    then: impl FnOnce(&mut Workspace, String, &mut Context<Workspace>) + 'static,
+    cx: &mut App,
+) {
+    let Some(window) = cx
+        .windows()
+        .into_iter()
+        .find_map(|w| w.downcast::<Workspace>())
+    else {
+        return;
+    };
+    window
+        .update(cx, |ws, window, cx| {
+            let this = cx.entity().downgrade();
+            let dialog = cx.new(|cx| {
+                let on_password = move |password, cx: &mut App| {
+                    this.update(cx, |ws, cx| then(ws, password, cx)).ok();
+                };
+                ArchivePasswordDialog::new(name, wrong, on_password, window, cx)
+            });
+            ws.show_overlay(dialog, Placement::Modal, window, cx);
+        })
+        .ok();
+}
+
+/// Blocking: extract `archive` beside it, with the record for undo.
+fn extract_blocking(
+    archive: &Path,
+    password: Option<&str>,
+) -> Result<(PathBuf, Record), ExtractError> {
+    let folder = nf_core::ops::archive::extract(archive, password)?;
+    let name = nf_core::entry::display_name(&folder);
+    let record = Record::new(new_label(&[name])).created(&folder);
+    Ok((folder, record))
+}
+
 /// Blocking: extract `archive` beside it when Archive Utility (or no app)
-/// would open it; otherwise, or when extracting fails (an encrypted zip,
-/// a read-only folder), open it in its default app.
-fn open_archive_blocking(archive: &Path) -> Result<ArchiveOpened, String> {
+/// would open it; otherwise, or when extracting fails (a read-only
+/// folder), open it in its default app. An encrypted zip asks for its
+/// password instead.
+fn open_archive_blocking(
+    archive: &Path,
+    password: Option<&str>,
+) -> Result<ArchiveOpened, ExtractError> {
     let app = nf_macos::workspace::default_app(archive);
     if app
         .as_deref()
         .is_none_or(nf_macos::workspace::is_archive_utility)
     {
-        match nf_core::ops::archive::extract(archive) {
-            Ok(folder) => {
-                let record = Record::new(new_label(&[nf_core::entry::display_name(&folder)]))
-                    .created(&folder);
-                return Ok(ArchiveOpened::Extracted(folder, record));
+        match extract_blocking(archive, password) {
+            Ok((folder, record)) => return Ok(ArchiveOpened::Extracted(folder, record)),
+            Err(ExtractError::Failed(e)) if app.is_some() => {
+                log::info!("extracting {archive:?} failed ({e}); opening it in its app")
             }
-            Err(e) if app.is_none() => return Err(e),
-            Err(e) => log::info!("extracting {archive:?} failed ({e}); opening it in its app"),
+            Err(e) => return Err(e),
         }
     }
     nf_macos::open_path(archive)
         .map(|()| ArchiveOpened::InApp)
-        .map_err(|e| e.to_string())
+        .map_err(|e| ExtractError::Failed(e.to_string()))
 }
 
 /// A Finder alias beside `target`, named "<name> alias" (numbered if

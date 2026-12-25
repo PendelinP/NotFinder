@@ -19,12 +19,14 @@ pub mod journal;
 pub mod naming;
 pub mod plan;
 pub mod progress;
+mod quarantine;
 pub mod rename;
 pub mod sys;
 pub mod tagging;
 pub mod transfer;
 pub mod trash;
 pub mod undo;
+mod zip_scan;
 
 pub use journal::{Journal, Record, Step};
 pub use progress::{CancelToken, Progress, ProgressSnapshot};
