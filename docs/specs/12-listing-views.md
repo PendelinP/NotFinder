@@ -629,8 +629,9 @@ keyboard:
   selected wherever a pane shows the archive's folder (in Column view, in
   the column that lists it). From Recents or search results, when no pane
   shows that folder, the tab goes to it with the new folder selected
-  (Back returns). If extracting fails (an encrypted zip, a read-only
-  folder), the archive goes to its default app after all. Another default
+  (Back returns). An encrypted zip asks for its password (spec 20). If
+  extracting fails (a read-only folder), the archive goes to its default
+  app after all. Another default
   app (Keka, The Unarchiver, …) opens it as before. File › Open in the
   menu bar is the same as ⌘↓; Context menu › Open always uses the default
   app. Opening the same archive again while it is extracted, or within a

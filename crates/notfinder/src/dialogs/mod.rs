@@ -1,6 +1,7 @@
 //! Modal dialogs shown through `Workspace::show_overlay`. One module per
 //! dialog; add yours with one line.
 
+pub mod archive_password;
 pub mod batch_rename;
 pub mod common;
 pub mod confirm;

@@ -3,11 +3,16 @@
 //! published exclusively, so nothing is ever overwritten. Blocking; run
 //! in the background.
 
+use std::io::{Read, Write};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
-use super::naming;
-use super::sys;
+use super::zip_scan::{self, Encryption};
+use super::{naming, quarantine, sys};
+
+/// What `tar` writes each time it wants the password.
+const TAR_PROMPT: &str = "Enter passphrase:";
 
 /// Archive formats Extract Here understands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -50,22 +55,101 @@ pub fn zip_args(archive: &Path, base: &Path, items: &[PathBuf]) -> Vec<std::ffi:
     args
 }
 
+/// Why an archive wasn't extracted.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ExtractError {
+    /// It is encrypted: ask for the password and try again with it.
+    NeedsPassword,
+    /// The password doesn't open it: ask again.
+    WrongPassword,
+    /// The reason, for the error toast.
+    Failed(String),
+}
+
+impl From<String> for ExtractError {
+    fn from(reason: String) -> Self {
+        ExtractError::Failed(reason)
+    }
+}
+
+fn not_started(command: &Command, e: std::io::Error) -> String {
+    format!("couldn't start {:?}: {e}", command.get_program())
+}
+
 fn run(command: &mut Command) -> Result<(), String> {
-    let output = command
-        .output()
-        .map_err(|e| format!("couldn't start {:?}: {e}", command.get_program()))?;
+    let output = command.output().map_err(|e| not_started(command, e))?;
     if output.status.success() {
         return Ok(());
     }
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    let last = stderr
+    Err(last_line(&String::from_utf8_lossy(&output.stderr)))
+}
+
+/// The last line a tool wrote, as the reason why it failed.
+fn last_line(stderr: &str) -> String {
+    stderr
         .lines()
         .rev()
         .find(|l| !l.trim().is_empty())
         .unwrap_or("it failed")
         .trim()
-        .to_string();
-    Err(last)
+        .to_string()
+}
+
+/// Extract an encrypted zip into `into` with `tar`, which knows both kinds
+/// of encryption (`ditto` takes passwords only from a terminal). The
+/// password goes through its standard input, never its arguments, which
+/// every user of the Mac can read.
+fn run_with_password(archive: &Path, into: &Path, password: &str) -> Result<(), ExtractError> {
+    let mut command = Command::new("/usr/bin/tar");
+    command
+        .arg("-xf")
+        .arg(archive)
+        .arg("-C")
+        .arg(into)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped());
+    // Without a terminal of its own (NotFinder started from one), `tar`
+    // would ask there instead of reading its standard input.
+    // SAFETY: setsid is async-signal-safe and touches no memory.
+    unsafe {
+        command.pre_exec(|| {
+            libc::setsid();
+            Ok(())
+        });
+    }
+    let mut child = command.spawn().map_err(|e| not_started(&command, e))?;
+    // Kept open until the end: `tar` then waits when it asks again.
+    let mut stdin = child.stdin.take().expect("stdin is piped");
+    let mut stderr = child.stderr.take().expect("stderr is piped");
+    // A `tar` that has already given up says why on stderr.
+    let _ = stdin.write_all(format!("{password}\n").as_bytes());
+    let mut said = Vec::new();
+    let mut buf = [0u8; 4096];
+    let mut asked_again = false;
+    while let Ok(n @ 1..) = stderr.read(&mut buf) {
+        said.extend_from_slice(&buf[..n]);
+        // It asks again after a wrong password, ten thousand times.
+        if String::from_utf8_lossy(&said).matches(TAR_PROMPT).count() > 1 {
+            asked_again = true;
+            let _ = child.kill();
+            break;
+        }
+    }
+    let status = child.wait().map_err(|e| sys::reason(&e))?;
+    if asked_again {
+        return Err(ExtractError::WrongPassword);
+    }
+    if status.success() {
+        return Ok(());
+    }
+    let said = String::from_utf8_lossy(&said).replace(TAR_PROMPT, "");
+    // The old encryption has a check of one byte, so one wrong password in
+    // 256 gets past it and what comes out is garbage.
+    if said.contains("ZIP bad CRC") || said.contains("ZIP decompression failed") {
+        return Err(ExtractError::WrongPassword);
+    }
+    Err(ExtractError::Failed(last_line(&said)))
 }
 
 fn publish(
@@ -114,29 +198,64 @@ pub fn compress(items: &[PathBuf]) -> Result<PathBuf, String> {
 }
 
 /// Extract `archive` into a new folder named after it, beside it.
-/// Returns the new folder's path.
-pub fn extract(archive: &Path) -> Result<PathBuf, String> {
+/// Returns the new folder's path. An encrypted zip needs its `password`.
+pub fn extract(archive: &Path, password: Option<&str>) -> Result<PathBuf, ExtractError> {
+    let failed = |reason: &str| ExtractError::Failed(reason.to_string());
     let name = crate::entry::display_name(archive);
-    let (kind, stem) = archive_kind(&name).ok_or("not a supported archive")?;
-    let dir = archive.parent().ok_or("no parent folder")?;
+    let (kind, stem) = archive_kind(&name).ok_or_else(|| failed("not a supported archive"))?;
+    let dir = archive.parent().ok_or_else(|| failed("no parent folder"))?;
+    let encryption = match kind {
+        // What can't be read here is for `ditto` to report.
+        ArchiveKind::Zip => zip_scan::scan(archive).unwrap_or_default(),
+        ArchiveKind::Tar => Encryption::default(),
+    };
+    if encryption.old_links {
+        return Err(failed(
+            "it has encrypted symlinks. Open it with Archive Utility instead",
+        ));
+    }
+    let password = match (encryption.encrypted, password) {
+        (true, None) => return Err(ExtractError::NeedsPassword),
+        (true, password) => password,
+        (false, _) => None,
+    };
     let staging = dir.join(naming::staging_name(stem));
     std::fs::create_dir(&staging).map_err(|e| sys::reason(&e))?;
-    let result = match kind {
-        ArchiveKind::Zip => run(Command::new("/usr/bin/ditto")
-            .args(["-x", "-k"])
-            .arg(archive)
-            .arg(&staging)),
-        ArchiveKind::Tar => run(Command::new("/usr/bin/tar")
-            .arg("-xf")
-            .arg(archive)
-            .arg("-C")
-            .arg(&staging)),
-    };
+    let result = extract_into(archive, kind, &staging, password);
     if let Err(e) = result {
         let _ = sys::remove_tree(&staging);
         return Err(e);
     }
-    publish(&staging, dir, naming::whole_candidates(stem))
+    Ok(publish(&staging, dir, naming::whole_candidates(stem))?)
+}
+
+fn extract_into(
+    archive: &Path,
+    kind: ArchiveKind,
+    staging: &Path,
+    password: Option<&str>,
+) -> Result<(), ExtractError> {
+    match (kind, password) {
+        // `ditto` passes the quarantine on itself.
+        (ArchiveKind::Zip, None) => {
+            return Ok(run(Command::new("/usr/bin/ditto")
+                .args(["-x", "-k"])
+                .arg(archive)
+                .arg(staging))?)
+        }
+        (ArchiveKind::Zip, Some(password)) => run_with_password(archive, staging, password)?,
+        (ArchiveKind::Tar, _) => run(Command::new("/usr/bin/tar")
+            .arg("-xf")
+            .arg(archive)
+            .arg("-C")
+            .arg(staging))?,
+    }
+    quarantine::pass_on(archive, staging).map_err(|e| {
+        ExtractError::Failed(format!(
+            "its download protection couldn't be passed on: {}",
+            sys::reason(&e)
+        ))
+    })
 }
 
 #[cfg(test)]
@@ -181,11 +300,107 @@ mod tests {
         assert_eq!(zip.file_name().unwrap(), "proj.zip");
         let again = compress(std::slice::from_ref(&folder)).unwrap();
         assert_eq!(again.file_name().unwrap(), "proj 2.zip");
-        let out = extract(&zip).unwrap();
+        let out = extract(&zip, None).unwrap();
         assert_eq!(out.file_name().unwrap(), "proj 2");
         assert_eq!(fs::read_to_string(out.join("proj/a.txt")).unwrap(), "alpha");
         let many = compress(&[folder.clone(), dir.path().join("-m")]).unwrap();
         assert_eq!(many.file_name().unwrap(), "Archive.zip");
         assert!(dir.path().join("-m").exists());
+    }
+
+    fn tool(program: &str, dir: &Path, args: &[&str]) {
+        let status = Command::new(program).current_dir(dir).args(args).status();
+        assert!(status.unwrap().success(), "{program} {args:?}");
+    }
+
+    /// A folder with "proj" in it: a file and a folder with a file.
+    fn sample() -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir_all(dir.path().join("proj/sub")).unwrap();
+        fs::write(dir.path().join("proj/a.txt"), "alpha ".repeat(50)).unwrap();
+        fs::write(dir.path().join("proj/sub/größe.txt"), "beta").unwrap();
+        dir
+    }
+
+    fn left_over(dir: &Path) -> Vec<String> {
+        let entries = fs::read_dir(dir).unwrap().flatten();
+        entries
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.starts_with('.'))
+            .collect()
+    }
+
+    #[test]
+    fn what_comes_out_of_a_download_is_quarantined() {
+        use crate::xattr::{get, set, Links};
+        let name = c"com.apple.quarantine";
+        let dir = sample();
+        tool("/usr/bin/tar", dir.path(), &["-czf", "t.tar.gz", "proj"]);
+        tool("/usr/bin/zip", dir.path(), &["-qr", "z.zip", "proj"]);
+        let args = ["-qr", "-P", "secret", "p.zip", "proj"];
+        tool("/usr/bin/zip", dir.path(), &args);
+        for archive in ["t.tar.gz", "z.zip", "p.zip"] {
+            let archive = dir.path().join(archive);
+            let password = archive.ends_with("p.zip").then_some("secret");
+            let plain = extract(&archive, password).unwrap();
+            let file = plain.join("proj/sub/größe.txt");
+            assert_eq!(get(&file, name, Links::Keep).unwrap(), None);
+            set(&archive, name, b"0081;65000000;Safari;").unwrap();
+            let marked = extract(&archive, password).unwrap();
+            for inner in ["proj", "proj/a.txt", "proj/sub/größe.txt"] {
+                let value = get(&marked.join(inner), name, Links::Keep).unwrap();
+                assert!(value.is_some_and(|v| v.starts_with(b"0081;")), "{inner}");
+            }
+        }
+    }
+
+    #[test]
+    fn encrypted_zips_need_the_right_password() {
+        let dir = sample();
+        // The old encryption, and WinZip's AES.
+        let args = ["-qr", "-P", "secret ü", "old.zip", "proj"];
+        tool("/usr/bin/zip", dir.path(), &args);
+        let aes = "zip:encryption=aes256";
+        let args = ["--format", "zip", "--options", aes, "--passphrase"];
+        let args = [&args[..], &["secret ü", "-cf", "aes.zip", "proj"]].concat();
+        tool("/usr/bin/tar", dir.path(), &args);
+        for archive in ["old.zip", "aes.zip"] {
+            let archive = dir.path().join(archive);
+            let needs = extract(&archive, None);
+            assert_eq!(needs, Err(ExtractError::NeedsPassword));
+            for wrong in ["Secret ü", ""] {
+                let result = extract(&archive, Some(wrong));
+                assert_eq!(result, Err(ExtractError::WrongPassword), "{archive:?}");
+            }
+            assert_eq!(left_over(dir.path()), Vec::<String>::new());
+            let out = extract(&archive, Some("secret ü")).unwrap();
+            let text = fs::read_to_string(out.join("proj/a.txt")).unwrap();
+            assert_eq!(text, "alpha ".repeat(50));
+            let text = fs::read_to_string(out.join("proj/sub/größe.txt")).unwrap();
+            assert_eq!(text, "beta");
+        }
+    }
+
+    #[test]
+    fn a_wrong_password_past_the_check_is_wrong_too() {
+        let dir = sample();
+        let args = ["-q", "-P", "secret", "old.zip", "proj/a.txt"];
+        tool("/usr/bin/zip", dir.path(), &args);
+        let archive = dir.path().join("old.zip");
+        // About one in 256 gets past the check.
+        for i in 0..400 {
+            let result = extract(&archive, Some(&format!("x{i}")));
+            assert_eq!(result, Err(ExtractError::WrongPassword), "x{i}");
+        }
+    }
+
+    #[test]
+    fn encrypted_links_are_refused_not_broken() {
+        let dir = sample();
+        std::os::unix::fs::symlink("a.txt", dir.path().join("proj/link")).unwrap();
+        let args = ["-qry", "-P", "secret", "old.zip", "proj"];
+        tool("/usr/bin/zip", dir.path(), &args);
+        let result = extract(&dir.path().join("old.zip"), Some("secret"));
+        assert!(matches!(result, Err(ExtractError::Failed(e)) if e.contains("symlinks")));
     }
 }
