@@ -8,7 +8,8 @@
 
 use gpui::{
     anchored, deferred, div, prelude::*, px, AnyElement, AnyView, Context, DismissEvent, Entity,
-    FocusHandle, Focusable, ManagedView, MouseButton, Pixels, Point, Subscription, Window,
+    FocusHandle, Focusable, ManagedView, MouseButton, MouseDownEvent, Pixels, Point, Subscription,
+    Window,
 };
 
 use super::Workspace;
@@ -110,6 +111,12 @@ impl Workspace {
             .absolute()
             .inset_0()
             .when_some(backdrop, |d, color| d.bg(color))
+            // No going back or forward behind an open dialog or menu.
+            .on_any_mouse_down(|event: &MouseDownEvent, _, cx| {
+                if matches!(event.button, MouseButton::Navigate(_)) {
+                    cx.stop_propagation();
+                }
+            })
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(|this, _, window, cx| this.dismiss_overlay(window, cx)),

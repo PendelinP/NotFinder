@@ -243,6 +243,11 @@ Clicking outside the menu closes it.
 - **Back** / **Forward** move one step through the list. The back/forward
   arrows in the path bar are dimmed and inert when there is nothing in that
   direction.
+- The **back and forward buttons of a mouse** (buttons 4 and 5) do the same
+  as the arrows, on press, for the active tab of the pane under the pointer,
+  which becomes the active pane and gets the keyboard. Anywhere else in the
+  window (sidebar, title strip, status bar) they act on the active pane.
+  While a dialog, a menu or the palette is open they do nothing.
 - **Enclosing folder** (⌘↑ or ⌫) navigates to the parent and then selects the
   folder you came from and scrolls it into the middle of the view. Clicking the
   ".." row navigates to the parent without that reveal.
@@ -262,7 +267,11 @@ Clicking outside the menu closes it.
   known pitfall of reusing one scroll state per tab.)
 - Two-finger trackpad swipes (left = up to the parent, right = back down into
   the folder you came up from) are specified in spec 40 F21.
-- *Not in the baseline, recommended [nice]:* mouse buttons 4/5 for back/forward.
+- Some mice (Logitech's MX Master, for example) send their back and forward
+  buttons as swipe gestures. These count as the buttons, and so does a real
+  three-finger swipe between pages, if that is turned on in System Settings.
+- A Settings tab has no arrows and ignores ⌘[ and ⌘] (spec 34 §2), but the
+  mouse buttons still move through its tab's history.
 - The breadcrumb's "forward tail" (spec 14) is derived from the deepest folder
   visited along the current path, not from the history list.
 - Local navigation also records the folder in Recent Folders (spec 13), in the

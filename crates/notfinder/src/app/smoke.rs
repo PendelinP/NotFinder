@@ -17,7 +17,8 @@
 //! `action:file::ShowContextMenu`). `press:x:y`, `drag:x:y` and
 //! `release:x:y` press the left button, move with it held and let go, one
 //! step each, so a drag is drawn like a real one. `move:x:y` moves the
-//! pointer there without a button (hover). `opt-` in front of a
+//! pointer there without a button (hover). `back:x:y` and `forward:x:y`
+//! press the back and forward buttons of a mouse. `opt-` in front of a
 //! mouse step holds ⌥ (`opt-dblclick:x:y`). `f19` is bound to nothing, so
 //! it works as a pause.
 //!
@@ -158,12 +159,13 @@ struct MouseStep {
 enum MouseKind {
     /// That many clicks.
     Click(isize),
-    /// A move, or one press, move or release of a drag.
+    /// A move, one press, move or release of a drag, or a side button.
     Button(nf_macos::synthetic::Mouse),
 }
 
 /// `click:x:y`, `dblclick:x:y`, `move:x:y`, `press:x:y`, `drag:x:y`,
-/// `release:x:y`, each optionally with `opt-` in front (⌥ held).
+/// `release:x:y`, `back:x:y`, `forward:x:y`, each optionally with `opt-` in
+/// front (⌥ held; the side buttons ignore it).
 fn parse_mouse(key: &str) -> Option<MouseStep> {
     use nf_macos::synthetic::Mouse;
     let (option, key) = match key.strip_prefix("opt-") {
@@ -178,6 +180,8 @@ fn parse_mouse(key: &str) -> Option<MouseStep> {
         "press" => MouseKind::Button(Mouse::Press),
         "drag" => MouseKind::Button(Mouse::Drag),
         "release" => MouseKind::Button(Mouse::Release),
+        "back" => MouseKind::Button(Mouse::Back),
+        "forward" => MouseKind::Button(Mouse::Forward),
         _ => return None,
     };
     let x = parts.next()?.trim().parse().ok()?;
@@ -301,6 +305,14 @@ mod tests {
         assert_eq!(
             parse_mouse("release:500:400"),
             step(MouseKind::Button(Mouse::Release), 500.0, 400.0, false)
+        );
+        assert_eq!(
+            parse_mouse("back:500:400"),
+            step(MouseKind::Button(Mouse::Back), 500.0, 400.0, false)
+        );
+        assert_eq!(
+            parse_mouse("forward:500:400"),
+            step(MouseKind::Button(Mouse::Forward), 500.0, 400.0, false)
         );
     }
 

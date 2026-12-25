@@ -9,7 +9,7 @@ use std::time::Instant;
 
 use gpui::{
     div, prelude::*, px, relative, AnyElement, ClickEvent, Context, DragMoveEvent, Entity,
-    IntoElement, Render, Window,
+    IntoElement, MouseDownEvent, Render, Window,
 };
 
 use super::Workspace;
@@ -61,6 +61,13 @@ impl Render for Workspace {
             .bg(theme.background)
             .text_color(theme.text)
             .text_size(px(13.))
+            // Outside the panes (sidebar, title strip, status bar), a mouse's
+            // back and forward buttons act on the active pane (spec 11).
+            .on_any_mouse_down(cx.listener(|ws, event: &MouseDownEvent, window, cx| {
+                ws.active_pane()
+                    .clone()
+                    .update(cx, |pane, cx| pane.on_history_button(event, window, cx));
+            }))
             .child(crate::title_strip::render(&location, window, cx))
             .child(main_row)
             .child(self.status_bar.clone())
