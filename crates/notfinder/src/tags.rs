@@ -130,8 +130,10 @@ pub struct TagFacts {
     pub on_targets: Option<Vec<Vec<Tag>>>,
 }
 
-/// Gather the menu's facts. Blocks: run it in the background.
-pub fn gather(targets: &[PathBuf], in_use: &[Tag]) -> TagFacts {
+/// Gather the facts for a menu or the tag picker, with at most `max_own` of
+/// the user's own tags besides those of the targets. Blocks: run it in the
+/// background.
+pub fn gather(targets: &[PathBuf], in_use: &[Tag], max_own: usize) -> TagFacts {
     let favorites = nf_macos::finder::favorite_tags();
     let names = ColorNames::detect(&favorites, &nf_macos::finder::preferred_languages());
     let on_targets = read_all(targets, &names, READ_BUDGET);
@@ -141,6 +143,7 @@ pub fn gather(targets: &[PathBuf], in_use: &[Tag]) -> TagFacts {
             &favorites,
             in_use,
             on_targets.as_deref().unwrap_or_default(),
+            max_own,
         ),
         on_targets,
     }

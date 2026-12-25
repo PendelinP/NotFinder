@@ -8,7 +8,7 @@ use gpui::{
 };
 use nf_core::tags::{Choices, Tag, COLOR_ORDER};
 
-use super::common::{button, button_row, card, note, title, ButtonKind};
+use super::common::{button, button_row, card, note, tag_swatch, title, ButtonKind};
 use crate::theme::ActiveTheme;
 use crate::ui::{TextInput, TextInputEvent};
 
@@ -90,29 +90,13 @@ impl NewTagDialog {
             .gap(px(6.))
             .when(fixed, |d| d.opacity(0.6))
             .children(std::iter::once(0).chain(COLOR_ORDER).map(|color| {
-                let circle = div().size(px(16.)).rounded_full();
-                let circle = match crate::tags::rgb(color) {
-                    Some(rgb) => circle.bg(gpui::rgb(rgb)),
-                    None => circle.border_1().border_color(theme.text_muted),
-                };
-                div()
-                    .id(("tag-color", usize::from(color)))
-                    .p(px(3.))
-                    .rounded_full()
-                    .border_2()
-                    .border_color(if color == selected {
-                        theme.accent
-                    } else {
-                        gpui::transparent_black()
-                    })
-                    .child(circle)
-                    .when(!fixed, |d| {
-                        d.cursor_pointer()
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.color = color;
-                                cx.notify();
-                            }))
-                    })
+                tag_swatch(color, color == selected, 16., &theme).when(!fixed, |d| {
+                    d.cursor_pointer()
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.color = color;
+                            cx.notify();
+                        }))
+                })
             }))
     }
 }
@@ -177,7 +161,7 @@ mod tests {
     #[test]
     fn a_known_name_means_that_tag() {
         let in_use = [Tag::new("Client A", 4)];
-        let choices = Choices::new(&ColorNames::default(), &[], &in_use, &[]);
+        let choices = Choices::new(&ColorNames::default(), &[], &in_use, &[], usize::MAX);
         let tag = |text, color| tag_for(text, color, &choices);
         assert_eq!(tag(" client a ", 2), Some(Tag::new("Client A", 4)));
         assert_eq!(tag("red", 0), Some(Tag::new("Red", 6)));

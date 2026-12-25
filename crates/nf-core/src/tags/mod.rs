@@ -29,7 +29,7 @@ pub const COLOR_ORDER: [u8; COLORS] = [6, 7, 5, 2, 4, 3, 1];
 /// Dots shown at most for one item, as in Finder.
 pub const MAX_DOTS: usize = 3;
 
-/// Own tags offered at most, besides those the files already have.
+/// Own tags a menu offers at most, besides those the files already have.
 pub const MAX_OWN_TAGS: usize = 12;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -61,8 +61,22 @@ impl Tag {
 
 /// Equal for names of the same tag: lowercase, accents composed (files
 /// have "ö" as one character, Spotlight answers with two).
-fn name_key(name: &str) -> String {
+pub fn name_key(name: &str) -> String {
     name.to_lowercase().nfc().collect()
+}
+
+/// How well the tag called `name` fits what was typed to find it, the best
+/// first: 0 it is the name, 1 the name starts with it, 2 a later word does,
+/// 3 it is anywhere in the name. `None` if it isn't in there.
+pub fn match_rank(name: &str, typed: &str) -> Option<u8> {
+    let (name, typed) = (name_key(name), name_key(typed));
+    let word_start = |at: usize| !name[..at].ends_with(char::is_alphanumeric);
+    match name.find(&typed)? {
+        0 if name == typed => Some(0),
+        0 => Some(1),
+        _ if name.match_indices(&typed).any(|(at, _)| word_start(at)) => Some(2),
+        _ => Some(3),
+    }
 }
 
 /// Whether two names are the same tag.
@@ -92,21 +106,50 @@ pub enum TagChange {
     Add(Tag),
     Remove(String),
     RemoveAll,
+    /// Several at once, from the tag picker: one change to undo.
+    Edit {
+        add: Vec<Tag>,
+        remove: Vec<String>,
+    },
 }
 
 impl TagChange {
+    /// Adding the tags in `add` and removing those called as in `remove`;
+    /// `None` when both are empty.
+    pub fn edit(mut add: Vec<Tag>, mut remove: Vec<String>) -> Option<TagChange> {
+        match (add.len(), remove.len()) {
+            (0, 0) => None,
+            (1, 0) => add.pop().map(TagChange::Add),
+            (0, 1) => remove.pop().map(TagChange::Remove),
+            _ => Some(TagChange::Edit { add, remove }),
+        }
+    }
+
+    /// The tags it adds.
+    pub fn added(&self) -> &[Tag] {
+        match self {
+            TagChange::Add(tag) => std::slice::from_ref(tag),
+            TagChange::Edit { add, .. } => add,
+            TagChange::Remove(_) | TagChange::RemoveAll => &[],
+        }
+    }
+
     /// The tags after the change. A new tag goes last; one the file has
     /// already stays as it is.
     pub fn apply(&self, tags: &[Tag]) -> Vec<Tag> {
         let mut out = tags.to_vec();
         match self {
-            TagChange::Add(tag) => {
-                if !has(&out, &tag.name) {
-                    out.push(tag.clone());
-                }
-            }
+            TagChange::Add(_) => {}
             TagChange::Remove(name) => out.retain(|t| !same_name(&t.name, name)),
             TagChange::RemoveAll => out.clear(),
+            TagChange::Edit { remove, .. } => {
+                out.retain(|t| !remove.iter().any(|name| same_name(&t.name, name)))
+            }
+        }
+        for tag in self.added() {
+            if !has(&out, &tag.name) {
+                out.push(tag.clone());
+            }
         }
         out
     }
@@ -196,16 +239,18 @@ pub struct Choices {
     /// The seven colour tags under Finder's names, in its order.
     pub colors: Vec<Tag>,
     /// The user's own: those on the files first, then Finder's favorites,
-    /// then the most used, up to [`MAX_OWN_TAGS`].
+    /// then the most used.
     pub own: Vec<Tag>,
 }
 
 impl Choices {
+    /// At most `max_own` of the user's own tags besides those on the files.
     pub fn new(
         names: &ColorNames,
         favorites: &[String],
         in_use: &[Tag],
         on_files: &[Vec<Tag>],
+        max_own: usize,
     ) -> Choices {
         let colors: Vec<Tag> = COLOR_ORDER.iter().filter_map(|&c| names.tag(c)).collect();
         let mut own: Vec<Tag> = Vec::new();
@@ -224,10 +269,10 @@ impl Choices {
                 .find(|t| same_name(&t.name, name))
                 .map(|t| t.color)
                 .or_else(|| color_of(name));
-            offer(Tag::new(name.clone(), color.unwrap_or(0)), MAX_OWN_TAGS);
+            offer(Tag::new(name.clone(), color.unwrap_or(0)), max_own);
         }
         for tag in in_use {
-            offer(tag.clone(), MAX_OWN_TAGS);
+            offer(tag.clone(), max_own);
         }
         Choices { colors, own }
     }
@@ -263,6 +308,37 @@ mod tests {
         assert_eq!(names(&removed), ["Invoice"]);
         assert_eq!(TagChange::Remove("Blue".into()).apply(&tags), tags);
         assert!(TagChange::RemoveAll.apply(&tags).is_empty());
+    }
+
+    #[test]
+    fn an_edit_removes_and_adds_in_one_change() {
+        let edit = TagChange::edit(
+            vec![tag("Blue", 4), tag("invoice", 0)],
+            vec!["RED".into(), "Nope".into()],
+        )
+        .unwrap();
+        let tags = [tag("Invoice", 0), tag("Red", 6)];
+        assert_eq!(names(&edit.apply(&tags)), ["Invoice", "Blue"]);
+        assert_eq!(names(&edit.apply(&[])), ["Blue", "invoice"]);
+        assert_eq!(names(edit.added()), ["Blue", "invoice"]);
+        // One alone is the plain change, none is no change.
+        let one = TagChange::edit(vec![tag("Blue", 4)], vec![]);
+        assert_eq!(one, Some(TagChange::Add(tag("Blue", 4))));
+        let one = TagChange::edit(vec![], vec!["Red".into()]);
+        assert_eq!(one, Some(TagChange::Remove("Red".into())));
+        assert_eq!(TagChange::edit(vec![], vec![]), None);
+    }
+
+    #[test]
+    fn typed_text_finds_tags_the_closest_first() {
+        assert_eq!(match_rank("Active", "active"), Some(0));
+        assert_eq!(match_rank("Active", "AC"), Some(1));
+        assert_eq!(match_rank("To review", "rev"), Some(2));
+        // The first place is inside a word, a later one starts one.
+        assert_eq!(match_rank("Preview, rev 2", "rev"), Some(2));
+        assert_eq!(match_rank("Inactive", "act"), Some(3));
+        assert_eq!(match_rank("Gr\u{fc}n", "gru\u{308}"), Some(1));
+        assert_eq!(match_rank("Active", "x"), None);
     }
 
     #[test]
@@ -351,7 +427,13 @@ mod tests {
         let favorites = ["", "Red", "Client A", "Later"].map(String::from);
         let in_use = [tag("Client A", 4), tag("Taxes", 2), tag("Red", 6)];
         let on_files = [vec![tag("taxes", 2)], vec![tag("Blue", 4)]];
-        let choices = Choices::new(&ColorNames::default(), &favorites, &in_use, &on_files);
+        let choices = Choices::new(
+            &ColorNames::default(),
+            &favorites,
+            &in_use,
+            &on_files,
+            MAX_OWN_TAGS,
+        );
         assert_eq!(
             names(&choices.colors),
             ["Red", "Orange", "Yellow", "Green", "Blue", "Purple", "Gray"]
@@ -368,12 +450,13 @@ mod tests {
     fn many_own_tags_are_cut_but_never_those_on_the_files() {
         let in_use: Vec<Tag> = (0..40).map(|i| tag(&format!("u{i}"), 0)).collect();
         let on_files = [(0..20).map(|i| tag(&format!("f{i}"), 0)).collect()];
-        let choices = |files: &[Vec<Tag>]| {
-            Choices::new(&ColorNames::default(), &[], &in_use, files)
+        let choices = |files: &[Vec<Tag>], max| {
+            Choices::new(&ColorNames::default(), &[], &in_use, files, max)
                 .own
                 .len()
         };
-        assert_eq!(choices(&[]), MAX_OWN_TAGS);
-        assert_eq!(choices(&on_files), 20);
+        assert_eq!(choices(&[], MAX_OWN_TAGS), MAX_OWN_TAGS);
+        assert_eq!(choices(&on_files, MAX_OWN_TAGS), 20);
+        assert_eq!(choices(&on_files, usize::MAX), 60);
     }
 }

@@ -91,7 +91,7 @@ pub(super) fn name_color(_entry: &Entry, selected: bool, theme: &crate::theme::C
 /// UI font. GPUI's own ellipsis doesn't kick in for the listing's cells
 /// (a no-wrap text keeps the size of its first, unconstrained measurement),
 /// so the views shorten their texts themselves.
-pub(super) fn fit_text(
+pub fn fit_text(
     text: impl Into<gpui::SharedString>,
     width: f32,
     font_size: f32,

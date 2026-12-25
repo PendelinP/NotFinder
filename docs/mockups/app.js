@@ -16,24 +16,48 @@ const glyph = (name, size = 16) =>
 /** A macOS file icon: a KINDS key or a place from icons.swift. */
 const icon = (name) => `<img src="build/icons/${name}.png">`;
 
-/** A file or folder for `pane({ files })`. */
-const file = (name, kind, date, size) => ({ name, kind, date, size });
+/** Finder's tag colors (crates/notfinder/src/tags.rs). */
+const TAG_COLORS = {
+  red: "#ff3b30", orange: "#ff9500", yellow: "#ffcc00", green: "#34c759", blue: "#007aff", purple: "#af52de", gray: "#8e8e93",
+};
+
+/** A tag's dot in menus: its color, or an outline without one. */
+const tagDot = (color) =>
+  `<i class="${classes("tag-dot", !color && "hollow")}"${color ? ` style="background:${TAG_COLORS[color]}"` : ""}></i>`;
+
+/** The dots beside a name: at most three, the newest tag's on the left and on top. */
+function nameDots(tags) {
+  const colors = tags.map((t) => t.color).filter(Boolean).reverse().slice(0, 3);
+  return colors.length === 0 ? "" : `
+    <div class="${classes("name-dots", colors.length > 1 && "several")}" style="width:${10 + 5 * (colors.length - 1)}px">
+      ${each(colors, (c, i) => `<i style="left:${5 * i}px;z-index:${3 - i};background:${TAG_COLORS[c]}"></i>`)}
+    </div>`;
+}
+
+/** A file or folder for `pane({ files })`. `tags`: [{ name, color }], the newest last. */
+const file = (name, kind, date, size, tags = []) => ({ name, kind, date, size, tags });
 
 /**
  * A pane in List view. `path`: the breadcrumb's folders. `selected`: file
  * names. Optional: `active` (accent line, only while split), `narrow` (no
  * Kind column, for split panes), `dropRow` (a folder's name) or `dropBody`
- * while files are dragged over it, `filter: false` hides the Filter pill.
+ * while files are dragged over it, `filter: false` hides the Filter pill,
+ * `hovered` (a file name), `tagsColumn`: shows the Tags column after Name;
+ * a function gets the file and returns the cell's HTML (nothing: as today).
  */
-function pane({ tabs, tab = 0, path, files, selected = [], active, narrow, dropRow, dropBody, filter = true }) {
+function pane({
+  tabs, tab = 0, path, files, selected = [], active, narrow, dropRow, dropBody, filter = true, hovered, tagsColumn,
+}) {
   const tool = (name, state) => `<span class="${classes("tool", state)}">${glyph(name)}</span>`;
+  const tagNames = (f) => (f.name === ".." ? "" : f.tags.map((t) => t.name).join(", ") || "--");
+  const tagsCell = (f) => (typeof tagsColumn === "function" && tagsColumn(f)) || `<div>${tagNames(f)}</div>`;
   const row = (f) => `
-    <div class="${classes("row", selected.includes(f.name) && "selected", dropRow === f.name && "drop-target")}">
-      <div class="name">${icon(f.kind)}<span>${f.name}</span></div>
-      ${narrow ? "" : `<div>${KINDS[f.kind]}</div>`}<div>${f.date}</div><div>${f.size}</div>
+    <div class="${classes("row", selected.includes(f.name) && "selected", hovered === f.name && "hovered", dropRow === f.name && "drop-target")}">
+      <div class="name">${icon(f.kind)}<span>${f.name}</span>${nameDots(f.tags)}</div>
+      ${tagsColumn ? tagsCell(f) : ""}${narrow ? "" : `<div>${KINDS[f.kind]}</div>`}<div>${f.date}</div><div>${f.size}</div>
     </div>`;
   return `
-    <div class="${classes("pane", active && "active", narrow && "narrow")}">
+    <div class="${classes("pane", active && "active", narrow && "narrow", tagsColumn && "with-tags")}">
       <div class="tabs">
         ${each(tabs, (t, i) => `<div class="${classes("tab", i === tab && "current")}">${t}<span class="close">✕</span></div>`)}
         <span class="new-tab">+</span>
@@ -44,7 +68,7 @@ function pane({ tabs, tab = 0, path, files, selected = [], active, narrow, dropR
         ${each(["new-folder", "share", "trash", "search"], (n) => tool(n))}${tool("view-list", "on")}
         ${narrow ? "" : each(["view-icons", "view-columns", "view-gallery"], (n) => tool(n))}${tool("sort")}
       </div>
-      <div class="columns"><span>Name</span>${narrow ? "" : "<span>Kind</span>"}<span>Date Modified</span><span>Size</span></div>
+      <div class="columns"><span>Name</span>${tagsColumn ? "<span>Tags</span>" : ""}${narrow ? "" : "<span>Kind</span>"}<span>Date Modified</span><span>Size</span></div>
       <div class="${classes("listing", dropBody && "drop-target")}">
         ${each([file("..", "folder", "", ""), ...files], row)}
         ${filter ? `<div class="filter">${glyph("search", 11)}Filter</div>` : ""}
@@ -116,11 +140,14 @@ function appWindow({ title, side, panes, below = "", toast = "", status, statusE
 /** `primary` and `hovered` are the only states: button("Move here", "primary", "hovered"). */
 const button = (label, ...states) => `<div class="${classes("button", ...states)}">${label}</div>`;
 
-/** Entries: "-" (separator) or [label, hint, state]; state: "hovered" or "destructive". */
+/** Entries: "-" (separator) or [label, hint, state]; state: "hovered", "disabled" or "destructive". `label` may be tagLabel(). */
 const contextMenu = (x, y, entries) => `
   <div class="context-menu" style="left:${x}px;top:${y}px">
     ${each(entries, (e) => (e === "-" ? "<hr>" : `<div class="${e[2] || ""}">${e[0]}<span>${e[1] || ""}</span></div>`))}
   </div>`;
+
+/** A row of the Tags menu: its mark ("✓"), dot and name. */
+const tagLabel = (tag, mark = "") => `<b class="tag-label"><i class="mark">${mark}</i>${tagDot(tag.color)}${tag.name}</b>`;
 
 const toast = (text, { error } = {}) => `
   <div class="${classes("toast", error && "error")}">

@@ -65,6 +65,13 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
             let target = ws.focused_target(cx).into_iter().collect();
             ws.compress(target, cx)
         }))
+        .on_action(cx.listener(|ws, _: &fa::EditTags, window, cx| {
+            let targets = ws.targets(cx);
+            let focused = ws.focused_target(cx).filter(|path| targets.contains(path));
+            if let Some(at) = focused.or_else(|| targets.first().cloned()) {
+                ws.edit_tags(targets, at, window, cx)
+            }
+        }))
         .on_action(cx.listener(|ws, _: &fa::MoveToTrash, window, cx| {
             let targets = ws.targets(cx);
             ws.request_trash(targets, window, cx)
@@ -96,17 +103,7 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
                 .and_then(|l| l.read(cx).context_focus());
             let disk_usage = ws.active_tab(cx).read(cx).disk_usage().cloned();
             let duplicates = ws.active_tab(cx).read(cx).duplicates().cloned();
-            let size = window.viewport_size();
-            let at = window.mouse_position();
-            let inside = at.x > gpui::px(0.)
-                && at.y > gpui::px(0.)
-                && at.x < size.width
-                && at.y < size.height;
-            let at = if inside {
-                at
-            } else {
-                gpui::point(gpui::px(260.), gpui::px(160.))
-            };
+            let at = pointer_position(window);
             match (disk_usage, duplicates) {
                 (Some(view), _) => view.update(cx, |v, cx| v.show_selection_menu(at, cx)),
                 (None, Some(view)) => view.update(cx, |v, cx| v.show_selection_menu(at, cx)),
@@ -126,6 +123,20 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
             };
             ws.drop_files(action.paths.clone(), action.dest.clone(), force, window, cx)
         }))
+}
+
+/// Where a menu opened from the keyboard goes: at the pointer, or near the
+/// top left when that is outside the window.
+pub(super) fn pointer_position(window: &Window) -> gpui::Point<gpui::Pixels> {
+    let size = window.viewport_size();
+    let at = window.mouse_position();
+    let inside =
+        at.x > gpui::px(0.) && at.y > gpui::px(0.) && at.x < size.width && at.y < size.height;
+    if inside {
+        at
+    } else {
+        gpui::point(gpui::px(260.), gpui::px(160.))
+    }
 }
 
 /// Locations whose items are files on this Mac: local folders (flat view
@@ -522,6 +533,7 @@ impl Workspace {
             Command::RevealInFinder => reveal(targets, cx),
             Command::Tag(change) => self.change_tags(targets, change, cx),
             Command::NewTag => self.show_new_tag(targets, window, cx),
+            Command::EditTags { at } => self.edit_tags(targets, at, window, cx),
             Command::MoveToTrash => self.request_trash(targets, window, cx),
             Command::DeleteImmediately => self.confirm_delete(targets, window, cx),
             Command::NewFolder | Command::NewFile => {

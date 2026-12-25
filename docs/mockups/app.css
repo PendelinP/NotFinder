@@ -114,6 +114,8 @@ svg { display: block; }
 /* List view */
 .pane { --columns: minmax(0, 1fr) 150px 190px 100px; }
 .pane.narrow { --columns: minmax(0, 1fr) 170px 82px; }
+.pane.with-tags { --columns: minmax(0, 1fr) 200px 130px 180px 92px; }
+.pane.narrow.with-tags { --columns: minmax(0, 1fr) 76px 128px 76px; }
 .columns, .row { display: grid; grid-template-columns: var(--columns); align-items: center; }
 .columns { flex: none; height: 28px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 12.5px; }
 .columns > * { height: 28px; padding: 0 8px; line-height: 28px; border-right: 1px solid var(--border); }
@@ -128,6 +130,11 @@ svg { display: block; }
 .row .name { display: flex; align-items: center; gap: 8px; padding-left: 14px; color: var(--text); }
 .row .name img { flex: none; width: 16px; height: 16px; }
 .row .name span { overflow: hidden; text-overflow: ellipsis; }
+.row .name .name-dots { position: relative; flex: none; height: 10px; margin-left: -3px; }
+.name-dots i { position: absolute; top: 0; width: 10px; height: 10px; border-radius: 50%; border: 1px solid transparent; }
+.name-dots.several i { border-color: var(--bg); }
+.row.selected .name-dots i { border-color: var(--text); }
+.row.hovered { background: var(--hover); }
 .row.selected { background: var(--selected); }
 .row.drop-target .name { background: var(--selected); border-radius: 4px; box-shadow: inset 0 0 0 1px var(--accent); }
 .filter {
@@ -167,7 +174,12 @@ svg { display: block; }
 .context-menu span { color: var(--muted); }
 .context-menu .hovered { background: #7aa2f759; }
 .context-menu .hovered span { color: var(--text); }
+.context-menu .disabled { color: var(--dim); }
 .context-menu .destructive { color: #f7768e; }
+.context-menu .tag-label { display: flex; align-items: center; gap: 6px; font-weight: 400; }
+.tag-label .mark { flex: none; width: 16px; margin-left: -3px; text-align: center; font-style: normal; }
+.tag-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.tag-dot.hollow { border: 1px solid currentColor; }
 .context-menu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--strong-border); }
 .toast {
   position: absolute; z-index: 20; right: 12px; bottom: 12px; width: 340px; padding: 12px;

@@ -16,7 +16,8 @@
 //!   F35); `name_fit.rs` — names shortened in the middle; `marquee.rs` —
 //!   rubber-band selection; `sizes.rs` —
 //!   folder totals; `tag_dots.rs` — the dots of Finder tags (spec 40
-//!   F38); `views.rs` — their per-listing state and hooks;
+//!   F38), `tag_edit.rs` — editing them in the Tags column; `views.rs` —
+//!   their per-listing state and hooks;
 //!   `view_keys.rs`, `view_actions.rs` — their keys and commands
 //! * `filter.rs`, `filter_bar.rs` — the in-place filter (spec 31)
 //! * `flat.rs` — flat view (spec 40 F22); `results.rs` — search results
@@ -55,6 +56,7 @@ mod sizes;
 mod states;
 pub mod swipe;
 mod tag_dots;
+mod tag_edit;
 mod toast_room;
 mod trash;
 pub mod view_actions;
@@ -76,6 +78,7 @@ pub use marquee::autoscroll_step;
 pub use results::refuse_in_results;
 use selection::Selection;
 pub use view_mode::ViewMode;
+pub use views::fit_text;
 
 /// What the listing is doing.
 #[derive(Clone, Debug, PartialEq)]

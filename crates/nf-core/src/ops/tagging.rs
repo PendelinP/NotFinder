@@ -135,6 +135,22 @@ mod tests {
     }
 
     #[test]
+    fn an_edit_is_undone_in_one_step() {
+        let f = files(&["a", "b"]);
+        run(&f.paths[..1], red());
+        let edit = TagChange::edit(
+            vec![Tag::new("Blue", 4), Tag::new("Work", 0)],
+            vec!["Red".into()],
+        );
+        let done = run(&f.paths, edit.unwrap());
+        assert_eq!(names(&f.paths[0]), ["Blue", "Work"]);
+        assert_eq!(names(&f.paths[1]), ["Blue", "Work"]);
+        assert_eq!(undo(&f, &done.record).done, 2);
+        assert_eq!(names(&f.paths[0]), ["Red"]);
+        assert!(names(&f.paths[1]).is_empty());
+    }
+
+    #[test]
     fn items_that_have_it_already_are_not_recorded() {
         let f = files(&["a", "b"]);
         run(&f.paths[..1], red());

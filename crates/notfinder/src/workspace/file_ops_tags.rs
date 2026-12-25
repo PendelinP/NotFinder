@@ -1,19 +1,24 @@
-//! Finder tags (spec 21 group 5, spec 40 F38): the Tags submenu, and
-//! adding and removing tags as an undoable job.
+//! Finder tags (spec 21 group 5, spec 40 F38): the Tags submenu, the tag
+//! picker of the Tags column, and changing tags as an undoable job.
 
 use std::path::PathBuf;
 
-use gpui::{AppContext, Context, Window};
+use gpui::{AppContext, Bounds, Context, Entity, Point, Window};
+use nf_core::entry::display_name;
 use nf_core::ops::journal::items;
 use nf_core::ops::tagging;
 use nf_core::tags::{on_all, Tag, TagChange};
 
+use super::file_ops::pointer_position;
 use super::file_ops_menu::{command, item, MenuFacts};
 use super::overlays::Placement;
 use super::Workspace;
 use crate::actions::file_ops::Command;
 use crate::dialogs::new_tag::NewTagDialog;
+use crate::dialogs::tag_picker::TagPicker;
+use crate::listing::Listing;
 use crate::ops::{history, messages, run_job};
+use crate::tags::TagFacts;
 use crate::ui::menu_model::Dot;
 use crate::ui::{MenuEntry, MenuItem};
 
@@ -71,8 +76,8 @@ impl Workspace {
             move |done, cx| {
                 let changed = done.record.steps.len();
                 history::record(cx, done.record);
-                if let TagChange::Add(tag) = &change {
-                    if changed > 0 {
+                if changed > 0 {
+                    for tag in change.added() {
                         crate::tags::note_added(tag, cx);
                     }
                 }
@@ -99,13 +104,13 @@ impl Workspace {
         let in_use = crate::tags::in_use(cx);
         let gather = cx
             .background_executor()
-            .spawn(async move { crate::tags::gather(&[], &in_use).choices });
+            .spawn(async move { crate::tags::gather(&[], &in_use, usize::MAX).choices });
         cx.spawn_in(window, async move |this, cx| {
             let choices = gather.await;
             this.update_in(cx, |ws, window, cx| {
                 let this = cx.entity().downgrade();
                 let label = match targets.as_slice() {
-                    [one] => messages::quoted(&nf_core::entry::display_name(one)),
+                    [one] => messages::quoted(&display_name(one)),
                     _ => items(targets.len()),
                 };
                 let add = move |tag, cx: &mut gpui::App| {
@@ -121,13 +126,105 @@ impl Workspace {
         })
         .detach();
     }
+
+    /// The tag picker for `targets`, at the Tags cell of `at` (the cell's
+    /// button, or ⌃T). The listing shows what the ticks change; the files
+    /// change when the picker closes.
+    pub(super) fn edit_tags(
+        &mut self,
+        targets: Vec<PathBuf>,
+        at: PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if super::trash_menu::is_for(&targets) {
+            crate::notices::show(cx, "Tags can't be changed in the Trash");
+            return;
+        }
+        let mut in_use = crate::tags::in_use(cx);
+        let listing = self.active_listing(cx);
+        if let Some(listing) = &listing {
+            listing.update(cx, |l, cx| {
+                l.cancel_rename(cx);
+                l.show_for_tag_edit(&at, cx);
+                in_use.extend(l.tags_in_listing());
+            });
+        }
+        let gather = cx.background_executor().spawn(async move {
+            let facts = crate::tags::gather(&targets, &in_use, usize::MAX);
+            (targets, facts)
+        });
+        cx.spawn_in(window, async move |this, cx| {
+            let (targets, facts) = gather.await;
+            this.update_in(cx, |ws, window, cx| {
+                if ws.active_listing(cx) != listing {
+                    return; // Another tab came to the front meanwhile.
+                }
+                ws.show_tag_picker(targets, at, facts, listing, window, cx);
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn show_tag_picker(
+        &mut self,
+        targets: Vec<PathBuf>,
+        at: PathBuf,
+        facts: TagFacts,
+        listing: Option<Entity<Listing>>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (mut cell, mut listed) = (None, vec![Vec::new(); targets.len()]);
+        if let Some(listing) = &listing {
+            listing.update(cx, |l, cx| {
+                cell = l.tag_edit_bounds(&at, cx);
+                if facts.on_targets.is_none() {
+                    listed = l.listed_tags(&targets);
+                }
+                l.start_tag_edit(at, &targets, cx);
+            });
+        }
+        let cell =
+            cell.unwrap_or_else(|| Bounds::new(pointer_position(window), Default::default()));
+        let files = facts.on_targets.unwrap_or(listed);
+        let label = match targets.as_slice() {
+            [one] => display_name(one),
+            _ => items(targets.len()),
+        };
+        let listing = listing.map(|l| l.downgrade());
+        let preview = {
+            let listing = listing.clone();
+            move |change, cx: &mut gpui::App| {
+                if let Some(listing) = &listing {
+                    listing.update(cx, |l, cx| l.preview_tags(change, cx)).ok();
+                }
+            }
+        };
+        let ws = cx.entity().downgrade();
+        let save = move |change: Option<TagChange>, cx: &mut gpui::App| {
+            if let Some(listing) = &listing {
+                listing
+                    .update(cx, |l, cx| l.end_tag_edit(change.as_ref(), cx))
+                    .ok();
+            }
+            if let Some(change) = change {
+                ws.update(cx, |ws, cx| ws.change_tags(targets, change, cx))
+                    .ok();
+            }
+        };
+        let choices = facts.choices;
+        let picker =
+            cx.new(|cx| TagPicker::new(label, &files, choices, cell, preview, save, window, cx));
+        self.show_overlay(picker, Placement::At(Point::default()), window, cx);
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::actions::file_ops::FileCommand;
-    use crate::tags::TagFacts;
     use crate::workspace::file_ops_menu::tests::facts;
     use nf_core::tags::{Choices, ColorNames};
 
@@ -140,6 +237,7 @@ mod tests {
                 &[],
                 &in_use,
                 on_targets.as_deref().unwrap_or_default(),
+                nf_core::tags::MAX_OWN_TAGS,
             ),
             on_targets,
         };

@@ -55,6 +55,7 @@ fn file_menu() -> Menu {
             MenuItem::action("Make Alias", file_ops::MakeAlias),
             MenuItem::action("Make Symlink", file_ops::MakeSymlink),
             MenuItem::action("Compress", file_ops::Compress),
+            MenuItem::action("Edit Tags…", file_ops::EditTags),
             MenuItem::action("Share…", file_ops::Share),
             MenuItem::action("Reveal in Finder", file_ops::RevealInFinder),
             MenuItem::separator(),

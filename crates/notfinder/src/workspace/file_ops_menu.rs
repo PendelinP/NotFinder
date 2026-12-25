@@ -19,6 +19,7 @@ use crate::pane::{Pane, TabLocation};
 use crate::tags::TagFacts;
 use crate::ui::menu::ContextMenu;
 use crate::ui::{MenuEntry, MenuItem};
+use nf_core::tags::MAX_OWN_TAGS;
 use nf_macos::open_with::AppChoice;
 
 /// Everything the menus depend on, gathered when the menu opens.
@@ -422,7 +423,7 @@ impl Workspace {
                     })
                 })
                 .unwrap_or_default();
-            let tags = crate::tags::gather(&tag_targets, &tags_in_use);
+            let tags = crate::tags::gather(&tag_targets, &tags_in_use, MAX_OWN_TAGS);
             (apps, nf_macos::pasteboard::read_files().len(), tags)
         });
         cx.spawn_in(window, async move |this, cx| {

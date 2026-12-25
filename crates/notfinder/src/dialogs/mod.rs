@@ -11,3 +11,4 @@ pub mod date_picker;
 pub mod folder_picker;
 pub mod get_info;
 pub mod new_tag;
+pub mod tag_picker;

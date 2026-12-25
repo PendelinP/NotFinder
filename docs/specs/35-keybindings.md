@@ -118,6 +118,7 @@ Keybinds page groups rows under the category headings in this order.
 | `file.alias` | Make alias | — | |
 | `file.symlink` | Make symlink (in the other pane when split) | — | Links for the selection |
 | `file.compress` | Compress | — | Zip of the focused item |
+| `file.edit_tags` | Edit tags | ⌃T | The tag picker for the selection (40 F38) |
 | `file.trash` | Move to Trash | ⌘⌫ | Hint: "Also ⌦ (forward delete, fn⌫)"; in the Trash: delete immediately, after asking |
 | `file.delete_now` | Delete immediately… | ⌥⌘⌫ | Asks for confirmation, then deletes permanently |
 | `file.empty_trash` | Empty Trash… | ⇧⌘⌫ | Asks for confirmation, then deletes everything in the Trash (spec 40 F33) |
