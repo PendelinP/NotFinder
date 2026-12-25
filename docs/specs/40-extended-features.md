@@ -985,7 +985,7 @@ everything a search finds, as a Commander-style search window does.
 ### Details & edge cases
 
 * Hit sources: queries with operators (`content:`, `kind:`, `ext:`, `size:`,
-  `date:`) go through the existing operator search; plain queries use the
+  `date:`, `tag:`) go through the existing operator search; plain queries use the
   fuzzy name match over the file index, or Spotlight's name search before the
   index is built. Fuzzy name matches are capped at **2,000** hits. The results
   tab should use that same cap for operator and Spotlight results (the
@@ -2460,8 +2460,10 @@ tags: Finder went on showing the old ones, and None removed nothing. Own tags
 weren't possible. (Asked for in
 [discussion #29](https://github.com/PendelinP/NotFinder/discussions/29).)
 
-This section covers adding, removing and showing tags. Searching for them is
-still to come.
+This section covers adding, removing and showing tags. Searching for them
+(`tag:`, asked for in
+[#48](https://github.com/PendelinP/NotFinder/issues/48)) is an operator of
+the filter and the palette: spec 31 §3.
 
 ### Behaviour
 
@@ -2516,6 +2518,8 @@ still to come.
   matched against a table of Finder's names in every language
   (`nf_core::tags::ColorNames`). Without a list, the Mac's preferred language
   decides.
+* Searching takes the English name as well: `tag:red` finds "Rot" (spec 31
+  §3).
 
 ### Details & edge cases
 
@@ -2525,6 +2529,23 @@ still to come.
   of the Finder info stays.
 * An item with only a colour label (older macOS, or tagged by NotFinder up to
   0.1.19) has that colour's tag.
+* **iCloud Drive turns every stored colour gray**, in the list and in the
+  label, seconds after it was set; a copy outside iCloud stays gray. It is a
+  bug in macOS (Apple's FB21946632, see the
+  [developer forum](https://developer.apple.com/forums/thread/815556)).
+  Finder shows the right colours, because it goes by its own list. So a gray
+  tag, and only a gray one, is looked up (`nf_core::tags::colors`):
+  1. **Finder's colour.** macOS writes it when an app sets a tag by name, so
+     an empty temporary file gets the tag and tells it. An answer is good for
+     a minute.
+  2. For a colour tag, **the colour it is named after**, in any language.
+  3. For the user's own, the colour **it was added with in NotFinder**
+     (`tags.colors` in `prefs.json`), then the one other files still have
+     (Spotlight). Both also count more than gray from Finder, which may have
+     it from a file in iCloud Drive.
+
+  If nothing tells it, the tag is gray. Changing an item's tags writes the
+  right colours, and undo doesn't take the gray for a change made since.
 * The tags of a symlink are those of its original, as in macOS.
 * A tag list that can't be read is never replaced: the change fails with an
   error.
@@ -2546,12 +2567,17 @@ still to come.
   (`nf-core/src/tags/mod.rs`); names per language (`tags/names.rs`).
 * What is on the file: round trip, label, other Finder info, label only,
   unreadable list, symlinks, what a listing sees (`tags/store.rs`);
+  gray from iCloud Drive (`tags/colors.rs`, undo in `ops/tagging.rs`);
   attributes that are long, many or missing (`nf-core/src/xattr.rs`).
 * Which dots (`tags/mod.rs`) and their room (`listing/tag_dots.rs`); tags in
   each pass (`nf-core/src/listing.rs`); the column (`listing/columns.rs`);
   sorting in both directions (`nf-core/src/sort.rs`).
 * Undo and redo per item, items changed or gone since (`ops/tagging.rs`).
-* Spotlight's answer: quoting, accents, emoji (`nf-search/src/tags.rs`).
+* Spotlight's answer: quoting, accents, emoji, label only
+  (`nf-search/src/tags.rs`).
+* `tag:`: names, wildcards, colour names, the question for Spotlight
+  (`nf-search/src/query/tag.rs`); its answer compared, exclusions over the
+  index (`nf-search/src/operators.rs`); the filter (`listing/filter.rs`).
 * ✓ and the action behind it, Remove All Tags (`workspace/file_ops_tags.rs`);
   a known name in the dialog (`dialogs/new_tag.rs`).
 

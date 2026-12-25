@@ -13,6 +13,7 @@ mod listing;
 mod palette;
 mod scripts;
 mod sidebar;
+mod tags;
 mod terminal;
 
 pub use connections::ConnectionsPrefs;
@@ -23,6 +24,7 @@ pub use listing::ListingPrefs;
 pub use palette::PalettePrefs;
 pub use scripts::ScriptsPrefs;
 pub use sidebar::SidebarPrefs;
+pub use tags::TagsPrefs;
 pub use terminal::TerminalPrefs;
 
 use gpui::{App, Global};
@@ -50,6 +52,8 @@ pub struct Prefs {
     pub scripts: ScriptsPrefs,
     /// General › Developer: the frame rate meter.
     pub developer: DeveloperPrefs,
+    /// The colours of own Finder tags (no Settings control).
+    pub tags: TagsPrefs,
 }
 
 impl Prefs {

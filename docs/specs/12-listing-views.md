@@ -603,7 +603,7 @@ keyboard:
 - Navigating to another folder closes the filter.
 
 ### Details & edge cases
-- Query syntax (operators such as kind:, ext:, size:, date:, content:),
+- Query syntax (operators such as kind:, ext:, size:, date:, tag:, content:),
   matching and ranking are in the filter spec. Ranking: with the default sort
   and plain text, results are ordered by match quality; with a column sort or
   operators only, the list order is kept.

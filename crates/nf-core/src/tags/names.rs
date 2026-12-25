@@ -111,6 +111,24 @@ impl ColorNames {
     pub fn tag(&self, color: u8) -> Option<Tag> {
         self.name(color).map(|name| Tag::new(name, color))
     }
+
+    /// If `name` is a colour tag's, in English or on this Mac: all the
+    /// names it has in these two. Names in other languages don't count,
+    /// because they are also words and people ("Viola", "Cam").
+    pub fn also_called(&self, name: &str) -> Vec<&str> {
+        let english = NAMES.iter().filter(|(l, _)| l.starts_with("en"));
+        let names_of = |ix: usize| {
+            let own = self.0[ix].as_str();
+            english
+                .clone()
+                .map(move |(_, names)| names[ix])
+                .chain([own])
+        };
+        (0..COLORS)
+            .find(|&ix| names_of(ix).any(|n| same_name(n, name)))
+            .map(|ix| names_of(ix).collect())
+            .unwrap_or_default()
+    }
 }
 
 /// The colour a tag name stands for in any language, if it does.
@@ -201,5 +219,15 @@ mod tests {
         }
         assert_eq!(color_of("rot"), Some(6));
         assert_eq!(color_of("Invoice"), None);
+    }
+
+    #[test]
+    fn other_names_of_a_colour_tag() {
+        let german = ColorNames::detect(&[], &strings(&["de"]));
+        assert_eq!(german.also_called("red"), ["Red", "Red", "Rot"]);
+        assert_eq!(german.also_called("ROT"), ["Red", "Red", "Rot"]);
+        assert_eq!(german.also_called("grey"), ["Gray", "Grey", "Grau"]);
+        assert!(german.also_called("Rouge").is_empty());
+        assert!(german.also_called("Client A").is_empty());
     }
 }

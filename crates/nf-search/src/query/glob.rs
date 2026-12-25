@@ -13,6 +13,23 @@ impl NameGlob {
         (!pattern.is_empty()).then(|| NameGlob(pattern.chars().collect()))
     }
 
+    /// The pattern for Spotlight's `==`, which knows only `*`. It matches
+    /// at least what this one does.
+    pub fn spotlight_pattern(&self) -> String {
+        let mut out = String::new();
+        for &c in &self.0 {
+            let c = if matches!(c, '?' | '"' | '\\') {
+                '*'
+            } else {
+                c
+            };
+            if c != '*' || !out.ends_with('*') {
+                out.push(c);
+            }
+        }
+        out
+    }
+
     /// Whether the whole (folded) name matches.
     pub fn matches(&self, name: &str) -> bool {
         let name: Vec<char> = name.chars().collect();

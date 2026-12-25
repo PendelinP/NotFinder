@@ -9,8 +9,10 @@ use chrono::{Local, NaiveDate};
 use gpui::App;
 use nf_search::browse::{self, Browse};
 use nf_search::operators::{operator_search, Candidates, PALETTE_STAT_LIMIT};
-use nf_search::spotlight;
-use nf_search::{FrecencySnapshot, Index, ParsedQuery, PALETTE_LIMIT, RESULTS_TAB_LIMIT};
+use nf_search::tags::{self, TaggedItem};
+use nf_search::{
+    spotlight, FrecencySnapshot, Index, ParsedQuery, PALETTE_LIMIT, RESULTS_TAB_LIMIT,
+};
 
 use super::rows::Row;
 
@@ -90,19 +92,30 @@ fn operator_hits(
     let mut parsed = parsed.clone();
     parsed.take_name_syntax();
     let matcher = parsed.matcher(&Local);
-    let candidates = if parsed.content.is_some() {
+    if parsed.content.is_some() && parsed.content_term().is_none() {
         // An empty term after trimming returns no hits.
-        let Some(term) = parsed.content_term() else {
+        return Vec::new();
+    }
+    let ask = |query: String, max: usize| -> Vec<TaggedItem> {
+        tags::items(&inputs.home, &query, max).unwrap_or_else(|e| {
+            log::warn!("can't ask Spotlight for {query}: {e}");
+            Vec::new()
+        })
+    };
+    // The index knows neither contents nor tags.
+    let candidates = if let Some(query) = parsed.spotlight_query() {
+        let max = match parsed.tags.is_empty() {
+            true => spotlight::MAX_LINES,
+            false => tags::MAX_FILES,
+        };
+        Candidates::Spotlight(ask(query, max))
+    } else {
+        let Some(index) = &inputs.index else {
             return Vec::new();
         };
-        let hits = spotlight::content_search(&inputs.home, &term, spotlight::MAX_LINES)
-            .unwrap_or_default();
-        Candidates::Paths(hits)
-    } else {
-        match &inputs.index {
-            Some(index) => Candidates::Index(index),
-            None => return Vec::new(),
-        }
+        let excluded = parsed.excluded_tags_query();
+        let tagged = excluded.map(|query| ask(query, tags::MAX_FILES));
+        Candidates::Index(index, tagged.unwrap_or_default())
     };
     operator_search(
         candidates,

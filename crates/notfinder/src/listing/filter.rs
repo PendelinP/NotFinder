@@ -7,20 +7,21 @@
 //! on the filtered rows. The box itself is drawn by `filter_bar.rs`.
 
 use std::collections::HashSet;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use chrono::Local;
 use gpui::{AppContext, Context, Entity, Focusable, Subscription, Task, Window};
 use nf_core::{Entry, SortKey};
-use nf_search::{Facts, ParsedQuery, QueryMatcher};
+use nf_search::{spotlight, Facts, ParsedQuery, QueryMatcher};
 
 use super::Listing;
 use crate::pane::TabLocation;
 use crate::ui::{TextInput, TextInputEvent};
 
-/// Placeholder that advertises the operators.
-const PLACEHOLDER: &str = "filter…  kind: ext: size: date: content:";
+/// Placeholder that advertises the operators. Longer ones are cut off when
+/// the folder has many items: the count beside it needs room, too.
+const PLACEHOLDER: &str = "kind: ext: size: date: tag: content:";
 
 /// What `content:` contributes to a filter.
 #[derive(Clone, Debug, Default)]
@@ -91,6 +92,7 @@ impl FilterSpec {
                     modified: entry.modified,
                     media: entry.media.as_deref(),
                     path: Some(&entry.path),
+                    tags: &entry.tags,
                 };
                 self.matcher.score(&facts).map(|score| (i, score))
             })
@@ -145,16 +147,6 @@ impl FilterState {
             (Some(_), Some(hits)) => ContentMatch::Hits(hits.clone()),
         }
     }
-}
-
-/// Re-root Spotlight hits (canonical paths) onto `folder` as listed.
-fn rerooted_hits(hits: Vec<PathBuf>, folder: &Path, canonical: &Path) -> HashSet<PathBuf> {
-    hits.into_iter()
-        .map(|hit| match hit.strip_prefix(canonical) {
-            Ok(rel) if canonical != folder => folder.join(rel),
-            _ => hit,
-        })
-        .collect()
 }
 
 impl Listing {
@@ -296,14 +288,15 @@ impl Listing {
         let generation = self.filter.content_generation;
         let search = cx.background_executor().spawn(async move {
             let canonical = std::fs::canonicalize(&folder).unwrap_or_else(|_| folder.clone());
-            let hits = nf_search::spotlight::content_search(&canonical, &term, usize::MAX)
-                .unwrap_or_default();
+            let hits = spotlight::content_search(&canonical, &term, usize::MAX).unwrap_or_default();
             log::debug!(
                 "content:{term:?} in {}: {} hits",
                 canonical.display(),
                 hits.len()
             );
-            rerooted_hits(hits, &folder, &canonical)
+            hits.into_iter()
+                .map(|hit| spotlight::reroot(hit, &folder, &canonical))
+                .collect::<HashSet<PathBuf>>()
         });
         self.filter.content_task = Some(cx.spawn(async move |this, cx| {
             let hits = search.await;
@@ -432,13 +425,26 @@ mod tests {
     }
 
     #[test]
-    fn hits_are_rerooted() {
-        let hits = vec![
-            PathBuf::from("/private/var/x/a.txt"),
-            PathBuf::from("/elsewhere/b.txt"),
-        ];
-        let set = rerooted_hits(hits, Path::new("/var/x"), Path::new("/private/var/x"));
-        assert!(set.contains(Path::new("/var/x/a.txt")));
-        assert!(set.contains(Path::new("/elsewhere/b.txt")));
+    fn tags_of_the_entries() {
+        use nf_core::tags::Tag;
+        let mut entries = entries();
+        let (red, client) = (Tag::new("Red", 6), Tag::new("Client A", 0));
+        entries[0].tags = vec![client.clone(), red.clone()];
+        entries[2].tags = vec![red];
+        entries[3].tags = vec![client];
+        let names = |query: &str| -> Vec<String> {
+            let order = (0..entries.len() as u32).collect();
+            FilterSpec::new(query, ContentMatch::None)
+                .apply(&entries, order, SortKey::Name)
+                .into_iter()
+                .map(|i| entries[i as usize].name.clone())
+                .collect()
+        };
+        assert_eq!(names("tag:red"), ["report.pdf", "notes.txt"]);
+        assert_eq!(names("tag:\"client a\""), ["report.pdf", "Projects"]);
+        assert_eq!(names("tag:red tag:client*"), ["report.pdf"]);
+        assert_eq!(names("!tag:red tag:*"), ["Projects"]);
+        assert_eq!(names("tag:red ext:pdf rep"), ["report.pdf"]);
+        assert_eq!(names("!tag:* ext:md"), ["doc-notes.md"]);
     }
 }

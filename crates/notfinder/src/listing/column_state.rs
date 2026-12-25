@@ -103,6 +103,11 @@ impl DeepColumn {
             .collect()
     }
 
+    /// Every item in the column's folder, hidden ones included.
+    pub fn entries(&self) -> impl Iterator<Item = &Entry> {
+        self.entries.iter()
+    }
+
     /// Every name in the column's folder, hidden ones included.
     pub fn names(&self) -> impl Iterator<Item = &str> {
         self.entries.iter().map(|e| e.name.as_str())
