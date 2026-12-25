@@ -16,7 +16,8 @@
 //! points, from its top left; right clicks can't be simulated, use
 //! `action:file::ShowContextMenu`). `press:x:y`, `drag:x:y` and
 //! `release:x:y` press the left button, move with it held and let go, one
-//! step each, so a drag is drawn like a real one. `opt-` in front of a
+//! step each, so a drag is drawn like a real one. `move:x:y` moves the
+//! pointer there without a button (hover). `opt-` in front of a
 //! mouse step holds ⌥ (`opt-dblclick:x:y`). `f19` is bound to nothing, so
 //! it works as a pause.
 //!
@@ -157,12 +158,12 @@ struct MouseStep {
 enum MouseKind {
     /// That many clicks.
     Click(isize),
-    /// One press, move or release of a drag.
+    /// A move, or one press, move or release of a drag.
     Button(nf_macos::synthetic::Mouse),
 }
 
-/// `click:x:y`, `dblclick:x:y`, `press:x:y`, `drag:x:y`, `release:x:y`,
-/// each optionally with `opt-` in front (⌥ held).
+/// `click:x:y`, `dblclick:x:y`, `move:x:y`, `press:x:y`, `drag:x:y`,
+/// `release:x:y`, each optionally with `opt-` in front (⌥ held).
 fn parse_mouse(key: &str) -> Option<MouseStep> {
     use nf_macos::synthetic::Mouse;
     let (option, key) = match key.strip_prefix("opt-") {
@@ -173,6 +174,7 @@ fn parse_mouse(key: &str) -> Option<MouseStep> {
     let kind = match parts.next()? {
         "click" => MouseKind::Click(1),
         "dblclick" => MouseKind::Click(2),
+        "move" => MouseKind::Button(Mouse::Move),
         "press" => MouseKind::Button(Mouse::Press),
         "drag" => MouseKind::Button(Mouse::Drag),
         "release" => MouseKind::Button(Mouse::Release),
@@ -287,6 +289,10 @@ mod tests {
         assert_eq!(
             parse_mouse("press:1.5:2"),
             step(MouseKind::Button(Mouse::Press), 1.5, 2.0, false)
+        );
+        assert_eq!(
+            parse_mouse("move:30:40"),
+            step(MouseKind::Button(Mouse::Move), 30.0, 40.0, false)
         );
         assert_eq!(
             parse_mouse("opt-drag:500:400"),

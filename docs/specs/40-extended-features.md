@@ -2508,6 +2508,40 @@ the filter and the palette: spec 31 §3.
   they show with the next refresh.
 * Servers and phones show no dots, and `--` in the column.
 
+### Editing in the Tags column
+
+Asked for in [#49](https://github.com/PendelinP/NotFinder/issues/49): tagging
+file after file took the context menu each time.
+
+* The row under the pointer shows a **▾ button** in its Tags cell, also without
+  tags. A click opens the **tag picker** at the cell. If the row is part of the
+  selection, the picker is for the whole selection, else for that item, as with
+  the context menu. The selection stays, and the press neither starts a marquee
+  nor opens a folder.
+* **⌃T** (`file.edit_tags`, in both presets, File › Edit Tags…) opens it for the
+  selection, else for the focused item: at the Tags cell of the focused item,
+  without the column at its name, in Icon view at its icon, elsewhere at the
+  pointer.
+* The list: the tags on the items, then the user's own (all of them, not only
+  12 as in the menu, and those in the listing, which Spotlight may not know),
+  then the other colour tags. **✓** all items have it, **–** some do ("1 of
+  3"). A click on – gives it to all, the next one takes it off all. Tags that
+  aren't clicked stay as they are on every item.
+* **Typing filters** the list, names that start with the text first. A text that
+  is no tag's name adds a **New Tag “…”** row with the colours (none at first).
+  Tab goes to them, ← and → choose, a click does too.
+* **Return** ticks the highlighted tag after typing or ↑ / ↓, and empties the
+  field. Otherwise it closes the picker. The foot of the panel says which.
+* **Return and a click elsewhere keep the changes, only Esc drops them.** Inline
+  rename does the opposite on a click elsewhere: there a half-typed name is
+  lost, here ticks that were already made.
+* The List view shows every tick right away, in the cell and as dots. **The
+  files are written once, when the picker closes**: so one ⌘Z takes back
+  everything, and a list sorted by Tags moves only then.
+* The panel opens below the cell, or above it when there is no room, and stays
+  inside the window.
+* Not in the Trash (⌃T says so), and not on servers and phones.
+
 ### Names
 
 * Names are the same tag regardless of case and of how accents are stored, as
@@ -2580,6 +2614,9 @@ the filter and the palette: spec 31 §3.
   index (`nf-search/src/operators.rs`); the filter (`listing/filter.rs`).
 * ✓ and the action behind it, Remove All Tags (`workspace/file_ops_tags.rs`);
   a known name in the dialog (`dialogs/new_tag.rs`).
+* The picker's rows, ticks and the change they make
+  (`dialogs/tag_picker/model.rs`), its place (`dialogs/tag_picker/place.rs`);
+  several tags in one undo step (`ops/tagging.rs`).
 
 ---
 

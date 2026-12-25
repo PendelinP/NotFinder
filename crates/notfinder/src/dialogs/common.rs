@@ -2,7 +2,7 @@
 
 use gpui::{div, prelude::*, px, App, Div, ElementId, FontWeight, SharedString, Stateful};
 
-use crate::theme::ActiveTheme;
+use crate::theme::{ActiveTheme, Colors};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ButtonKind {
@@ -82,6 +82,28 @@ pub fn note(text: impl Into<SharedString>, cx: &App) -> Div {
         .text_size(px(12.))
         .text_color(cx.theme().text_muted)
         .child(text.into())
+}
+
+/// The circle to choose a tag's colour with (0 is none), `diameter` wide
+/// without the ring of the selected one; add `.on_click(…)`.
+pub fn tag_swatch(color: u8, selected: bool, diameter: f32, theme: &Colors) -> Stateful<Div> {
+    let circle = div().size(px(diameter)).rounded_full();
+    let circle = match crate::tags::rgb(color) {
+        Some(rgb) => circle.bg(gpui::rgb(rgb)),
+        None => circle.border_1().border_color(theme.text_muted),
+    };
+    div()
+        .id(("tag-color", usize::from(color)))
+        .flex_none()
+        .p(px(3.))
+        .rounded_full()
+        .border_2()
+        .border_color(if selected {
+            theme.accent
+        } else {
+            gpui::transparent_black()
+        })
+        .child(circle)
 }
 
 /// A right-aligned row of buttons.

@@ -167,9 +167,10 @@ installer and the bloated `node_modules` stand out at a glance.
   out, delete single items, or empty it (`⇧⌘⌫`).
 * **Finder tags** (right-click › **Tags**): add several to a file, create your
   own with a name and a color, and undo it all with `⌘Z`. Colored dots sit next
-  to the names in every view, a **Tags** column sorts by them, and `tag:red`
-  or `tag:"Client A"` finds them, in a folder or everywhere. They're the same
-  tags Finder uses.
+  to the names in every view, and `tag:red` or `tag:"Client A"` finds them, in a
+  folder or everywhere. A **Tags** column sorts by them and lets you edit them
+  right there, for one file or the whole selection (`⌃T`). They're the same tags
+  Finder uses.
 * Pasting a copy into the same folder names it "name copy", the way it should.
 * **The sounds you know from Finder** when files go to the Trash, are deleted,
   or are done copying. One switch in Settings turns them off.

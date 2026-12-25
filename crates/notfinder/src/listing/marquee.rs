@@ -98,7 +98,7 @@ impl Listing {
     }
 
     /// The list's bounds on screen and its scroll offset (last frame).
-    fn list_geometry(&self) -> (Bounds<Pixels>, Point<Pixels>) {
+    pub(super) fn list_geometry(&self) -> (Bounds<Pixels>, Point<Pixels>) {
         let state = self.scroll.0.borrow();
         (state.base_handle.bounds(), state.base_handle.offset())
     }

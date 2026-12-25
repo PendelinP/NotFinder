@@ -121,12 +121,14 @@ listing/                   the folder content of one tab (its mod.rs lists the
                              Recents (F27, polled Spotlight query), the Trash
                              (F33), metadata columns (F30, media.rs), the
                              columns' order (F36, header_order.rs), the dots of
-                             Finder tags (F38, tag_dots.rs)
+                             Finder tags (F38, tag_dots.rs) and editing them in the
+                             Tags column (tag_edit.rs)
 palette/                   ⌘P / ⌘F command palette, file index service, frecency
 preview/                   preview types (text, markdown, table, image, PDF, media,
                              listings), the preview pane, Information, Quick Look
 dialogs/                   conflict (F10), confirm, batch rename, Get Info, New Tag,
-                             Connect to Server (+ the first-run SSH choice)
+                             the tag picker (F38, tag_picker/), Connect to Server
+                             (+ the first-run SSH choice)
 remote/                    servers (SFTP) and phones (MTP) in tabs: guard.rs and
   mod.rs  guard.rs  …        intercept.rs route every file command in a remote tab
                              to a remote operation or a refusal; transfer, paste,
@@ -229,7 +231,8 @@ Environment variables (grep the code for `env::var("NF_` to find them):
   `action:sort-menu` / `action:view-menu` (open the toolbar's menus) or
   `click:x:y`, `dblclick:x:y` (left clicks at a point of the window, in
   points from its top left; for a right-click menu use
-  `action:file::ShowContextMenu`). `press:x:y`, `drag:x:y` and
+  `action:file::ShowContextMenu`). `move:x:y` moves the pointer there without
+  a button (hover). `press:x:y`, `drag:x:y` and
   `release:x:y` make a drag, one step each so frames are drawn in between
   (`press:450:400,drag:480:400,drag:520:400,release:520:400`); `opt-` in
   front of any mouse step holds ⌥ (`opt-dblclick:450:400`).

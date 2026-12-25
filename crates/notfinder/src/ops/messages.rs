@@ -95,6 +95,7 @@ pub fn copy_path_notice(n: usize) -> String {
 /// tag “Red”", "Removed all tags from 3 items".
 pub fn tag_flash(change: &TagChange, n: usize) -> String {
     let (what, to) = match change {
+        TagChange::Edit { .. } => ("Changed the tags".to_string(), "of"),
         TagChange::Add(tag) => (format!("Added the tag {}", quoted(&tag.name)), "to"),
         TagChange::Remove(name) => (format!("Removed the tag {}", quoted(name)), "from"),
         TagChange::RemoveAll => ("Removed all tags".to_string(), "from"),
@@ -119,6 +120,12 @@ mod tests {
         let remove = TagChange::Remove("Work".into());
         assert_eq!(tag_flash(&remove, 2), "Removed the tag “Work” from 2 items");
         assert_eq!(tag_flash(&TagChange::RemoveAll, 1), "Removed all tags");
+        let edit = TagChange::Edit {
+            add: vec![nf_core::tags::Tag::new("Red", 6)],
+            remove: vec!["Work".into()],
+        };
+        assert_eq!(tag_flash(&edit, 1), "Changed the tags");
+        assert_eq!(tag_flash(&edit, 3), "Changed the tags of 3 items");
     }
 
     #[test]

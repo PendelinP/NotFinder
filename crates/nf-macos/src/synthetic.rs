@@ -22,9 +22,11 @@ use objc2_foundation::{NSArray, NSObject, NSPoint, NSString};
 
 use crate::drag;
 
-/// What the left button does.
+/// What the mouse does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mouse {
+    /// Move without a button.
+    Move,
     Press,
     /// Move with the button held.
     Drag,
@@ -46,7 +48,7 @@ pub unsafe fn click(ns_view: *mut c_void, x: f64, y: f64, clicks: isize, option:
     }
 }
 
-/// One left-button event at `(x, y)` (points from the top left of the
+/// One mouse event at `(x, y)` (points from the top left of the
 /// view's window), as the `click_count`th click, with ⌥ held if `option`.
 /// A drag is a `Press`, `Drag`s and a `Release`, sent as separate steps so
 /// the app draws frames in between, as it would for a real drag.
@@ -72,6 +74,7 @@ pub unsafe fn mouse(
         .unwrap_or(0.0);
     let location = NSPoint::new(x, height - y);
     let kind = match kind {
+        Mouse::Move => NSEventType::MouseMoved,
         Mouse::Press => NSEventType::LeftMouseDown,
         Mouse::Drag => NSEventType::LeftMouseDragged,
         Mouse::Release => NSEventType::LeftMouseUp,
@@ -97,7 +100,11 @@ pub unsafe fn mouse(
     if kind == NSEventType::LeftMouseUp && drag::end_simulated() {
         return;
     }
-    if let Some(event) = event {
+    let Some(event) = event else { return };
+    if kind == NSEventType::MouseMoved {
+        // The window would drop it: AppKit sends moves by tracking areas.
+        view.mouseMoved(&event);
+    } else {
         drag::simulating(|| window.sendEvent(&event));
     }
 }

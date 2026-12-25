@@ -316,6 +316,8 @@ impl Listing {
         let Some(entry) = self.entry(ix) else {
             return div().h(row_height(cx)).into_any_element();
         };
+        let edited = self.with_edited_tags(entry);
+        let entry = edited.as_ref().unwrap_or(entry);
         let text_override = selected.then_some(theme.row_selected_text).flatten();
         let name_color = super::views::name_color(entry, selected, theme);
         let muted = text_override.unwrap_or(theme.text_muted);
@@ -360,8 +362,10 @@ impl Listing {
             .when(menu_target && !selected, |d| d.bg(row_hover))
             .children(texts.into_iter().filter_map(|(column, text)| match column {
                 Column::Name => name_cell.take(),
+                Column::Tags => Some(self.tags_cell(ix, text, muted, fitted, theme, cx)),
                 _ => Some(text_cell(column, fitted, text, cx).text_color(muted)),
             }))
+            .group(super::tag_edit::ROW_GROUP)
             .on_click(
                 cx.listener(move |this, event, window, cx| {
                     this.on_row_click(ix, event, window, cx)

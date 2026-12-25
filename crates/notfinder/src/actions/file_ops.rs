@@ -43,6 +43,8 @@ actions!(
         Undo,
         /// Redo the last undone file operation.
         Redo,
+        /// The tag picker for the selection (spec 40 F38).
+        EditTags,
         RevealInFinder,
         /// The system share picker for the selection.
         Share,
@@ -88,6 +90,10 @@ pub enum Command {
     Tag(TagChange),
     /// Ask for a name and a colour, then add that tag.
     NewTag,
+    /// The tag picker, at the cell of `at`.
+    EditTags {
+        at: PathBuf,
+    },
     /// Items that are in the Trash already are deleted, after asking.
     MoveToTrash,
     /// Asks, then deletes permanently.
@@ -143,6 +149,7 @@ pub fn key_actions() -> Vec<KeyAction> {
             c,
         ),
         KeyAction::new::<Compress>("file.compress", "Compress", c),
+        KeyAction::new::<EditTags>("file.edit_tags", "Edit tags", c).mac(&["ctrl-t"]),
         KeyAction::new::<MoveToTrash>("file.trash", "Move to Trash", c)
             .mac(&["cmd-backspace"])
             .hint("Also ⌦ (forward delete, fn⌫)"),
