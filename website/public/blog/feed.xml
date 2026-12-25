@@ -5,8 +5,51 @@
   <link>https://notfinder.app/blog/</link>
   <description>Moving from Windows to the Mac, getting more out of your files, and what&#x27;s new in NotFinder. Written by Philipp Pendelin, who builds it.</description>
   <language>en</language>
-  <lastBuildDate>Mon, 21 Dec 2026 07:00:00 +0100</lastBuildDate>
+  <lastBuildDate>Fri, 25 Dec 2026 07:00:00 +0100</lastBuildDate>
   <atom:link href="https://notfinder.app/blog/feed.xml" rel="self" type="application/rss+xml"/>
+  <item>
+    <title>25 GitHub stars in a day, and I had no idea why</title>
+    <link>https://notfinder.app/blog/where-the-github-stars-came-from/</link>
+    <guid isPermaLink="true">https://notfinder.app/blog/where-the-github-stars-came-from/</guid>
+    <pubDate>Fri, 25 Dec 2026 07:00:00 +0100</pubDate>
+    <dc:creator>Philipp Pendelin</dc:creator>
+    <description>On December 24, NotFinder suddenly got more stars and feature requests than ever. X knew nothing. Then John mentioned a YouTube video in an issue.</description>
+    <content:encoded><![CDATA[<p>NotFinder collected 13 stars on GitHub in its first 16 days. Eight of them came on launch day, and after that most days brought none at all. Then, between midday on December 24 and the next morning, it got 25 more.</p>
+<p>For a big project that&rsquo;s nothing. For mine it was three times launch day, on Christmas Eve, and I had no idea what had set it off.</p>
+<p>The stars came with feature requests. Someone wanted to drag Favorites into their own order. Someone else asked for Homebrew. Then it was Finder tags, striped rows, a Drop Stack and Finder&rsquo;s sounds: five issues and a discussion from six people, in under three hours. In the 16 days before, there had been four issues from other people in total.</p>
+<p>I answered, built what I could, and still didn&rsquo;t know where everyone was coming from.</p>
+<h2 id="x-knew-nothing">X knew nothing</h2>
+<p>I figured someone must have posted about NotFinder, so I searched X. Nothing.</p>
+<p>The answer turned up in <a href="https://github.com/PendelinP/NotFinder/issues/25">an issue about reordering Favorites</a>. John, who had opened it that afternoon, <a href="https://github.com/PendelinP/NotFinder/issues/25#issuecomment-8041712404">wrote back in the evening</a> to say some very kind things about the app, and then added:</p>
+<blockquote>
+<p>By the way, i learned about your app from a youtube video this morning.</p>
+</blockquote>
+<p>After that came the video&rsquo;s title and the name of the channel. The comment came in by mail, and the link itself didn&rsquo;t survive the trip to GitHub. The title did, and that&rsquo;s how I finally found it.</p>
+<h2 id="the-video">The video</h2>
+<p>It&rsquo;s called <a href="https://www.youtube.com/watch?v=aW8aXYxDZtg">A Mac File Manager That Gets It Right?</a>, and it&rsquo;s by Mike, who runs the YouTube channel <a href="https://www.youtube.com/@LetMikeHelp">Let Mike Help</a>. It had gone online at 11:45 that morning, Vienna time. The first of those requests arrived a good three hours later.</p>
+<p>In a little over eight minutes, Mike installs NotFinder and goes through the folder tree, the Windows shortcuts, split panes, Disk Usage, the filter and the themes. The video isn&rsquo;t sponsored, and I didn&rsquo;t know it existed. In the description he calls NotFinder &ldquo;a relatively young app under active development&rdquo; and says he&rsquo;s &ldquo;encouraged by what its developers have accomplished so far&rdquo;. The plural is generous: it&rsquo;s mostly me, plus a few contributors.</p>
+<p>He also noticed something that was missing. At <a href="https://www.youtube.com/watch?v=aW8aXYxDZtg&amp;t=140s">2:20</a> he says:</p>
+<blockquote>
+<p>While I wish there were a brief animation when opening a folder tree, having the folder tree is really nice.</p>
+</blockquote>
+<p>He&rsquo;s right. The subfolders just popped in, and everything below them jumped. So I turned his sentence into <a href="https://github.com/PendelinP/NotFinder/issues/44">an issue</a>, and the animation shipped the same evening in version 0.1.25: folders in the sidebar now open as a short cascade. There&rsquo;s a recording of it in the issue.</p>
+<h2 id="what-became-of-the-requests">What became of the requests</h2>
+<p>Seven versions of NotFinder came out on December 24. Most of what&rsquo;s in them started with somebody&rsquo;s message that day:</p>
+<ul>
+<li><a href="https://github.com/PendelinP/NotFinder/issues/25">Dragging Favorites</a> into your own order, and later whole sidebar sections. Both were John&rsquo;s ideas.</li>
+<li><a href="https://github.com/PendelinP/NotFinder/issues/26">Installing with Homebrew</a>, from our own tap for now: <code>brew install --cask pendelinp/tap/notfinder</code>.</li>
+<li><a href="https://github.com/PendelinP/NotFinder/discussions/29">Finder tags</a> as colored dots next to the names, with a Tags column and tags of your own.</li>
+<li><a href="https://github.com/PendelinP/NotFinder/issues/33">Alternating row colors</a> in List view.</li>
+<li><a href="https://github.com/PendelinP/NotFinder/issues/37">Finder&rsquo;s sounds</a> when you trash or copy something.</li>
+</ul>
+<p>Not everything goes that fast. The <a href="https://github.com/PendelinP/NotFinder/issues/34">Drop Stack</a>, a place to collect files from several folders, exists only as mockups so far. Two more requests came in later that evening, for <a href="https://github.com/PendelinP/NotFinder/issues/45">a sidebar you can set up from a file</a> and for <a href="https://github.com/PendelinP/NotFinder/issues/52">comparing two folders</a>, and both are still open.</p>
+<h2 id="thank-you-mike">Thank you, Mike</h2>
+<p>I can&rsquo;t prove that all of this came from one video. John is the only one who mentioned it, and that same afternoon I&rsquo;d made the request for a star easier to see on the website, which may have helped too. But I have no better explanation for that afternoon.</p>
+<p>So, Mike: thank you very much. You gave an app that was 16 days old eight minutes of your channel, showed people what it can do, and told them what you were missing. That brought me more ideas in one day than the two weeks before.</p>
+<p>To everyone else: if you want practical help with your Mac, have a look at <a href="https://www.youtube.com/@LetMikeHelp">Mike&rsquo;s channel</a>.</p>
+<p>Thank you to John as well, for that &ldquo;by the way&rdquo;. And to everyone who left a star or wrote down an idea on Christmas Eve.</p>
+<p>If you ever mention NotFinder somewhere, whether you like it or not, <a href="https://github.com/PendelinP/NotFinder/discussions">tell me about it</a>. My detective work on X clearly isn&rsquo;t good enough.</p>]]></content:encoded>
+  </item>
   <item>
     <title>Finder alternatives in 2026, compared by someone who makes one</title>
     <link>https://notfinder.app/blog/finder-alternatives-mac/</link>
