@@ -194,7 +194,7 @@ pub fn copy_file(from: &Path, to: &Path, on_bytes: &mut dyn FnMut(u64) -> bool) 
 }
 
 /// Copy a folder's own metadata (mode, flags, extended attributes, ACLs)
-/// onto an existing folder, then its access and modification dates.
+/// onto an existing folder, then its dates.
 pub fn copy_dir_metadata(from: &Path, to: &Path, meta: &std::fs::Metadata) -> io::Result<()> {
     let (f, t) = (c_path(from)?, c_path(to)?);
     // SAFETY: valid paths, no state.
@@ -207,7 +207,9 @@ pub fn copy_dir_metadata(from: &Path, to: &Path, meta: &std::fs::Metadata) -> io
         )
     };
     check(rc)?;
-    set_times(to, meta)
+    set_times(to, meta)?;
+    set_created(to, meta);
+    Ok(())
 }
 
 /// Set the access and modification dates of `path` (not following a
@@ -233,6 +235,71 @@ pub fn set_times(path: &Path, meta: &std::fs::Metadata) -> io::Result<()> {
             libc::AT_SYMLINK_NOFOLLOW,
         )
     })
+}
+
+/// Give a copy (a symlink itself, not its original) the creation date in
+/// `meta`: `copyfile` keeps the other dates but not this one. Comes after
+/// [`set_times`], because a modification date older than the creation date
+/// moves that back too. Not every disk can store it, so a copy without it
+/// is still a good copy.
+pub fn set_created(path: &Path, meta: &std::fs::Metadata) {
+    use std::os::macos::fs::MetadataExt as _;
+    let created = libc::timespec {
+        tv_sec: meta.st_birthtime(),
+        tv_nsec: meta.st_birthtime_nsec(),
+    };
+    // What a disk without creation dates reports.
+    if matches!(created.tv_sec, 0 | -1) && created.tv_nsec == 0 {
+        return;
+    }
+    let result = match set_created_raw(path, created) {
+        // The copy of a locked file is locked as well.
+        Err(e) if e.raw_os_error() == Some(libc::EPERM) => {
+            unlocked(path, || set_created_raw(path, created))
+        }
+        other => other,
+    };
+    if let Err(e) = result {
+        log::debug!("can't set the creation date of {}: {e}", path.display());
+    }
+}
+
+pub(super) fn set_created_raw(path: &Path, created: libc::timespec) -> io::Result<()> {
+    let p = c_path(path)?;
+    // SAFETY: an all-zero attrlist is a valid, empty one.
+    let mut attrs: libc::attrlist = unsafe { std::mem::zeroed() };
+    attrs.bitmapcount = libc::ATTR_BIT_MAP_COUNT;
+    attrs.commonattr = libc::ATTR_CMN_CRTIME;
+    let mut created = created;
+    // SAFETY: a valid path, and the buffer is the one timespec that
+    // ATTR_CMN_CRTIME asks for.
+    check(unsafe {
+        libc::setattrlist(
+            p.as_ptr(),
+            (&mut attrs as *mut libc::attrlist).cast(),
+            (&mut created as *mut libc::timespec).cast(),
+            std::mem::size_of::<libc::timespec>(),
+            libc::FSOPT_NOFOLLOW,
+        )
+    })
+}
+
+/// Run `change` on a locked file or folder with its lock taken off for the
+/// moment. Fails like `change` did when something else is in the way.
+fn unlocked(path: &Path, change: impl FnOnce() -> io::Result<()>) -> io::Result<()> {
+    use std::os::macos::fs::MetadataExt as _;
+    let meta = std::fs::symlink_metadata(path)?;
+    let flags = meta.st_flags();
+    if flags & libc::UF_IMMUTABLE == 0 || meta.is_symlink() {
+        return Err(io::Error::from_raw_os_error(libc::EPERM));
+    }
+    let p = c_path(path)?;
+    // SAFETY: a valid path.
+    check(unsafe { libc::chflags(p.as_ptr(), flags & !libc::UF_IMMUTABLE) })?;
+    let result = change();
+    // SAFETY: as above.
+    check(unsafe { libc::chflags(p.as_ptr(), flags) })?;
+    result
 }
 
 /// fsync a file or folder.
@@ -566,6 +633,25 @@ mod tests {
         let err = copy_file(&src, &dst, &mut |_| true).unwrap_err();
         assert_eq!(err.raw_os_error(), Some(libc::EEXIST));
         assert!(seen <= 3_000_000);
+    }
+
+    #[test]
+    fn a_creation_date_can_be_passed_on() {
+        use std::os::macos::fs::MetadataExt as _;
+        let dir = tempfile::tempdir().unwrap();
+        let (old, new) = (dir.path().join("old"), dir.path().join("new"));
+        fs::write(&old, "x").unwrap();
+        // Written anew, not cloned: as after a copy to another disk.
+        fs::write(&new, "x").unwrap();
+        let date = libc::timespec {
+            tv_sec: 1_500_000_000,
+            tv_nsec: 5,
+        };
+        set_created_raw(&old, date).unwrap();
+        set_created(&new, &fs::metadata(&old).unwrap());
+        let meta = fs::metadata(&new).unwrap();
+        assert_eq!(meta.st_birthtime(), 1_500_000_000);
+        assert_eq!(meta.st_birthtime_nsec(), 5);
     }
 
     #[test]

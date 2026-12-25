@@ -219,11 +219,12 @@ duplicate, other-pane copy/move, and undo/redo of those).
 - **Fast copies on APFS.** Copying a folder first tries one `clonefile` of the
   whole tree (instant, shares storage, keeps all metadata). Because cloned
   folders get "now" as their dates, NotFinder then restores every cloned
-  folder's access and modification dates from the source, children before
-  parents. Individual files are copied with `copyfile` with the clone flag, so
+  folder's dates from the source, children before parents. Individual files are copied with `copyfile` with the clone flag, so
   they clone where possible and fall back to a byte copy otherwise.
 - **Metadata is preserved**: extended attributes, ACLs, permission bits, file
-  flags, resource forks, and access/modification dates, for files and folders.
+  flags, resource forks, and access, modification and creation dates, for
+  files and folders. `copyfile` leaves the creation date out, so it is set
+  afterwards, on locked items too; a disk that can't store it is no error.
   A folder's own metadata and dates are applied after its children are
   written, so writing the children doesn't bump its date and a read-only folder
   can still be filled.
