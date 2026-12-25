@@ -232,7 +232,8 @@ Environment variables (grep the code for `env::var("NF_` to find them):
   `click:x:y`, `dblclick:x:y` (left clicks at a point of the window, in
   points from its top left; for a right-click menu use
   `action:file::ShowContextMenu`). `move:x:y` moves the pointer there without
-  a button (hover). `press:x:y`, `drag:x:y` and
+  a button (hover). `back:x:y` and `forward:x:y` press the back and forward
+  buttons of a mouse. `press:x:y`, `drag:x:y` and
   `release:x:y` make a drag, one step each so frames are drawn in between
   (`press:450:400,drag:480:400,drag:520:400,release:520:400`); `opt-` in
   front of any mouse step holds ⌥ (`opt-dblclick:450:400`).

@@ -135,7 +135,8 @@ installer and the bloated `node_modules` stand out at a glance.
   (`duration:>10m`, `width:>=1920`, `taken:>2024-01-01`). Drag a header
   sideways to put the columns in your own order.
 * **Flat view:** every file in all subfolders in one sortable list.
-* Back and forward, go up, and **two-finger swipes** on the trackpad.
+* Back and forward, also with the **side buttons of your mouse**, go up, and
+  **two-finger swipes** on the trackpad.
 * A resizable sidebar with Favorites (drag them into your own order, hide the
   ones you never use), Devices, cloud drives, bookmarks, recent folders, and
   **saved searches**. Drag a section by its title to move it, say Bookmarks

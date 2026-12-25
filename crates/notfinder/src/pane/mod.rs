@@ -22,8 +22,8 @@ pub mod trail;
 mod trash_header;
 
 use gpui::{
-    div, prelude::*, Context, Entity, EventEmitter, IntoElement, Pixels, Point, Render,
-    ScrollWheelEvent, Subscription, Window,
+    div, prelude::*, Context, Entity, EventEmitter, IntoElement, MouseButton, MouseDownEvent,
+    NavigationDirection, Pixels, Point, Render, ScrollWheelEvent, Subscription, Window,
 };
 
 use crate::listing::swipe::{Swipe, SwipeDetector};
@@ -366,6 +366,41 @@ impl Pane {
             Swipe::Right => tab.go_back_down(cx),
         });
     }
+
+    /// The back and forward buttons of a mouse move through the active
+    /// tab's history, like the path bar's arrows (spec 11). GPUI also
+    /// reports true swipe gestures as these buttons: some mice send them.
+    pub fn on_history_button(
+        &mut self,
+        event: &MouseDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let MouseButton::Navigate(direction) = event.button else {
+            return;
+        };
+        // The workspace handles presses outside the panes: not this one too.
+        cx.stop_propagation();
+        if self.tabs.is_empty() {
+            return;
+        }
+        cx.emit(PaneEvent::Activated);
+        let tab = self.active_tab().clone();
+        let moved = tab.update(cx, |tab, cx| match direction {
+            NavigationDirection::Back if tab.can_go_back() => {
+                tab.go_back(cx);
+                true
+            }
+            NavigationDirection::Forward if tab.can_go_forward() => {
+                tab.go_forward(cx);
+                true
+            }
+            _ => false,
+        });
+        if moved {
+            self.focus_active(window, cx);
+        }
+    }
 }
 
 fn set_listing_active(tab: &Entity<Tab>, active: bool, cx: &mut gpui::App) {
@@ -380,7 +415,13 @@ impl Render for Pane {
             .size_full()
             .flex()
             .flex_col()
-            .capture_any_mouse_down(cx.listener(|_, _, _, cx| cx.emit(PaneEvent::Activated)))
+            .capture_any_mouse_down(cx.listener(|_, event: &MouseDownEvent, _, cx| {
+                // `on_history_button` does it for these: not behind a dialog.
+                if !matches!(event.button, MouseButton::Navigate(_)) {
+                    cx.emit(PaneEvent::Activated);
+                }
+            }))
+            .on_any_mouse_down(cx.listener(Self::on_history_button))
             .on_scroll_wheel(cx.listener(Self::on_scroll));
         if self.tabs.is_empty() {
             return root;

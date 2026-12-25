@@ -1,9 +1,10 @@
 //! Synthetic mouse events for the developer smoke test (`NF_SMOKE_KEYS`
-//! steps `click:`, `dblclick:`, `press:`, `drag:` and `release:`): real
-//! AppKit events sent to the app's own window, so they travel the same path
-//! as a trackpad click or drag. No permission is needed for events an app
-//! sends to itself. (Right clicks can't be made this way: AppKit reports
-//! them as button 0.)
+//! steps `click:`, `dblclick:`, `press:`, `drag:`, `release:`, `back:` and
+//! `forward:`): real AppKit events sent to the app's own window, so they
+//! travel the same path as a trackpad click or drag. No permission is needed
+//! for events an app sends to itself. (Right clicks can't be made this way:
+//! AppKit reports them as button 0. The back and forward buttons are made
+//! from a `CGEvent`, which does carry the button.)
 //!
 //! A native file drag follows the real pointer and can't be made this way.
 //! A `drag:` that begins one goes without the native session, and
@@ -18,6 +19,7 @@ use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass};
 use objc2_app_kit::{
     NSDragOperation, NSEvent, NSEventModifierFlags, NSEventType, NSPasteboard, NSView,
 };
+use objc2_core_graphics::{CGDisplayBounds, CGEvent, CGEventType, CGMainDisplayID, CGMouseButton};
 use objc2_foundation::{NSArray, NSObject, NSPoint, NSString};
 
 use crate::drag;
@@ -31,6 +33,10 @@ pub enum Mouse {
     /// Move with the button held.
     Drag,
     Release,
+    /// Press and release the back button of a mouse.
+    Back,
+    /// Press and release the forward button of a mouse.
+    Forward,
 }
 
 /// Click the left button `clicks` times at `(x, y)` (points from the top
@@ -78,6 +84,8 @@ pub unsafe fn mouse(
         Mouse::Press => NSEventType::LeftMouseDown,
         Mouse::Drag => NSEventType::LeftMouseDragged,
         Mouse::Release => NSEventType::LeftMouseUp,
+        Mouse::Back => return side_button(view, 3, location),
+        Mouse::Forward => return side_button(view, 4, location),
     };
     let modifiers = if option {
         NSEventModifierFlags::Option
@@ -106,6 +114,26 @@ pub unsafe fn mouse(
         view.mouseMoved(&event);
     } else {
         drag::simulating(|| window.sendEvent(&event));
+    }
+}
+
+/// Press and release mouse button `number` (3: back, 4: forward) at
+/// `location`, in AppKit's coordinates of the view's window.
+fn side_button(view: &NSView, number: u32, location: NSPoint) {
+    // The event belongs to no window, so AppKit reports its place on the
+    // screen, measured from the bottom, as its place in the window.
+    let screen_height = CGDisplayBounds(CGMainDisplayID()).size.height;
+    let position = NSPoint::new(location.x, screen_height - location.y);
+    for kind in [CGEventType::OtherMouseDown, CGEventType::OtherMouseUp] {
+        let event = CGEvent::new_mouse_event(None, kind, position, CGMouseButton(number));
+        let Some(event) = event.and_then(|e| NSEvent::eventWithCGEvent(&e)) else {
+            return;
+        };
+        if kind == CGEventType::OtherMouseDown {
+            view.otherMouseDown(&event);
+        } else {
+            view.otherMouseUp(&event);
+        }
     }
 }
 

@@ -913,6 +913,7 @@ text field, dialog or menu has the keyboard. "Focused item" = the anchor item.
 | Click column header | Sort by it / flip direction |
 | Drag column header edge | Resize column |
 | Drag column header label sideways | Move the column (spec 40 F36); Esc cancels |
+| Back / forward button of the mouse | Back / forward in the tab's history (spec 11) |
 | Two-finger vertical scroll | Scroll the list |
 | Two-finger horizontal scroll, or ⇧ + wheel | Scroll the columns sideways (List view, only when they overflow) |
 | Drag the scrollbar thumb | Scroll |
