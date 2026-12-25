@@ -26,8 +26,10 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
   **accent while the bar has keyboard focus**).
 - Layout, top to bottom:
   1. **Scrollback** (only when "Terminal history" is on and there is output):
-     at most **140 px** tall, scrolls vertically, 12 px horizontal / 4 px
-     vertical padding, one line per entry in small (12 px) muted text.
+     grows with the output, at most **140 px** tall unless the user dragged it
+     to another height (see "Height"), scrolls vertically (see "Scrolling"),
+     12 px horizontal / 4 px vertical padding, one line per entry in small
+     (12 px) muted text.
   2. **Prompt line**: 12 px horizontal / 8 px vertical padding, hairline border
      on top. On the left, in accent: the active pane's folder name followed by
      " ❯". Then the input.
@@ -40,14 +42,59 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 ### Settings/persistence
 - "Terminal mode": persisted, default off.
 - "Terminal history" (scrollback visible): persisted, default off.
+- The scrollback's height: persisted (`terminal.history_height` in
+  `prefs.json`), default 140 px. On load a height below 60 px becomes 60 px; a
+  missing or invalid one falls back to 140 px. It has no control in Settings.
 - Typed input and scrollback are not persisted.
+
+---
+
+## Height [important]
+
+### Behaviour
+- While the scrollback is shown, drag the bar's **top edge** to make it taller
+  or smaller. The height follows the pointer live. Without a scrollback there
+  is nothing to resize, and no grip.
+- The grip works like the sidebar's (spec 40 F02): a 6 px hit area straddling
+  the border, up-down resize cursor, accent tint on hover and a stronger one
+  while dragging. The hover tint is the inspector's, because the border below
+  it already has the accent colour while the bar has the keyboard. The drag
+  continues until the mouse button is released anywhere in the window.
+- **Limits:** at least 60 px (about three lines). At most so tall that the file
+  list keeps 200 px, column header included, below the tabs and the path bar;
+  in small windows up to 140 px always fit.
+- In a smaller window the scrollback shrinks to respect that limit, but the
+  height the user chose is remembered and comes back when the window grows.
+- **Double-click the edge** to go back to 140 px.
+- **The chosen height is a maximum.** After `clear` and after a restart the
+  scrollback starts small and grows with the output up to that height, so a
+  short command (`mkdir`) doesn't cover the file list with an empty area. From
+  a drag until the next `clear` or double-click it is exactly as tall as
+  dragged, even with less output.
+
+### Details & edge cases
+- Pressing the edge or the scrollbar doesn't give the bar the keyboard.
+- Several windows share the saved height; "exactly as dragged" belongs to the
+  window it was dragged in.
+
+---
+
+## Scrolling [important]
+
+- A scrollbar shows on the right while there is more output than fits: an 8 px
+  thumb, at least 28 px long, that can be dragged. Its length and place show
+  how much of the output is visible, and where.
+- When the last line is visible it stays visible while the height changes, by a
+  drag or with the window. After scrolling up, the text stays where it is.
+- New output always scrolls to the bottom.
 
 ---
 
 ## Focus [important]
 
 ### Behaviour
-- Clicking anywhere on the bar gives it keyboard focus.
+- Clicking anywhere on the bar gives it keyboard focus, except on its top edge
+  (see "Height") and the scrollbar.
 - **Esc** removes focus from the bar (the text stays).
 - Pressing the mouse inside any pane also removes focus from the bar.
 - While focused, all typing goes to the bar, except **⌘P**, which still opens

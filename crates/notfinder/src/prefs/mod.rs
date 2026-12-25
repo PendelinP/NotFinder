@@ -69,6 +69,7 @@ impl Prefs {
     fn clamp(&mut self) {
         self.sidebar.clamp();
         self.palette.clamp();
+        self.terminal.clamp();
     }
 }
 
