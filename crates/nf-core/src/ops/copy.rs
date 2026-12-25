@@ -1,8 +1,8 @@
 //! Copying one item (file, symlink or whole folder tree) into a hidden
 //! staging name (spec 20 "Transfer engine guarantees"): clone the whole
 //! tree on APFS when possible, otherwise copy file by file with `copyfile`
-//! (clone flag, metadata kept), files of a folder in parallel, a folder's
-//! own metadata and dates after its children.
+//! (clone flag, metadata and all dates kept), files of a folder in
+//! parallel, a folder's own metadata and dates after its children.
 
 use std::fs;
 use std::io;
@@ -103,6 +103,7 @@ fn copy_node(src: &Path, dst: &Path, meta: &fs::Metadata, ctx: &CopyContext) -> 
             ctx.progress.add_done(bytes);
             !ctx.cancel.is_cancelled()
         })?;
+        sys::set_created(dst, meta);
         if file_type.is_file() {
             ctx.progress.add_done(meta.len().saturating_sub(reported));
             if ctx.flush {
@@ -162,6 +163,7 @@ fn restore_dir_times(src: &Path, dst: &Path) {
     if let Err(e) = sys::set_times(dst, &meta) {
         log::debug!("can't restore the dates of {}: {e}", dst.display());
     }
+    sys::set_created(dst, &meta);
 }
 
 /// Remove staging items in `dir` that are more than a day old (by
@@ -254,6 +256,59 @@ mod tests {
             assert_eq!(filetime_of(&dst.join("sub")), old, "flush={flush}");
             assert_eq!(p.snapshot().done, 14);
         }
+    }
+
+    #[test]
+    fn copies_keep_the_creation_date() {
+        use std::os::macos::fs::MetadataExt as _;
+        let created = |path: &Path| {
+            let m = fs::symlink_metadata(path).unwrap();
+            (m.st_birthtime(), m.st_birthtime_nsec())
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("src");
+        sample_tree(&src);
+        let locked = |root: &Path, on: bool| {
+            let path = sys::c_path(&root.join("sub/b.txt")).unwrap();
+            let flags = if on { libc::UF_IMMUTABLE } else { 0 };
+            // SAFETY: a valid path.
+            assert_eq!(unsafe { libc::chflags(path.as_ptr(), flags) }, 0);
+        };
+        // Created long before they were last changed.
+        let names = ["", "a.txt", "link", "sub", "sub/b.txt", "sub/deeper"];
+        for (i, name) in names.iter().enumerate() {
+            let old = 1_500_000_000 + i as i64;
+            sys::set_created_raw(
+                &src.join(name),
+                libc::timespec {
+                    tv_sec: old,
+                    tv_nsec: 5,
+                },
+            )
+            .unwrap();
+            assert_eq!(created(&src.join(name)), (old, 5));
+        }
+        locked(&src, true);
+        // Cloned, and copied file by file as to another disk.
+        for flush in [false, true] {
+            let (p, c, s) = (
+                Progress::default(),
+                CancelToken::default(),
+                AtomicUsize::new(0),
+            );
+            let dst = dir.path().join(format!("dst-{flush}"));
+            copy_item(&src, &dst, &ctx(&p, &c, &s, flush)).unwrap();
+            for name in names {
+                let (from, to) = (src.join(name), dst.join(name));
+                assert_eq!(created(&to), created(&from), "{name} flush={flush}");
+                assert_eq!(filetime_of(&to), filetime_of(&from), "{name}");
+            }
+            // The copy of a locked file is still locked.
+            let copy = fs::symlink_metadata(dst.join("sub/b.txt")).unwrap();
+            assert_ne!(copy.st_flags() & libc::UF_IMMUTABLE, 0);
+            locked(&dst, false);
+        }
+        locked(&src, false);
     }
 
     fn filetime_of(path: &Path) -> (i64, i64) {
