@@ -3,32 +3,43 @@
 //! folder. `cd` navigates the pane, `clear` empties the scrollback, Tab
 //! completes, anything else runs through `sh -l -c` in the background
 //! (⌃C or Esc cancels it). Return while a command runs does nothing.
+//! Dragging the top edge makes the scrollback taller or smaller.
 //!
 //! Files: `command.rs` (parsing, `cd` paths, scrollback), `complete.rs`
-//! (Tab completion), `run.rs` (running and cancelling commands).
+//! (Tab completion), `run.rs` (running and cancelling commands),
+//! `height.rs` (how tall the scrollback is), `scrollbar.rs`.
 //!
 //! Turned on with the "Terminal mode" preference (`prefs.terminal`); the
 //! workspace draws it under the status bar and acts on [`TerminalEvent`]s.
 
 mod command;
 mod complete;
+mod height;
 mod run;
+mod scrollbar;
 
 pub use command::normalize as normalize_path;
 
 use std::path::PathBuf;
+use std::time::Duration;
 
 use gpui::{
-    div, prelude::*, px, App, Context, Entity, EventEmitter, Focusable, IntoElement, KeyDownEvent,
-    MouseButton, Render, ScrollHandle, SharedString, Subscription, Task, Window,
+    div, prelude::*, px, App, ClickEvent, Context, CursorStyle, DragMoveEvent, Entity,
+    EventEmitter, Focusable, IntoElement, KeyDownEvent, MouseButton, Render, ScrollHandle,
+    SharedString, Subscription, Task, Window,
 };
 
 use crate::pane::TabLocation;
+use crate::prefs::TerminalPrefs;
 use crate::theme::ActiveTheme;
 use crate::ui::{TextInput, TextInputEvent};
 use command::{Command, Scrollback};
+use height::{Height, HistoryHeight};
 
-const SCROLLBACK_HEIGHT: f32 = 140.0;
+/// Height of the resize grip straddling the top border.
+const GRIP_HEIGHT: f32 = 6.0;
+/// A dragged height is saved this long after the last move.
+const SAVE_HEIGHT_DELAY: Duration = Duration::from_millis(400);
 const PLACEHOLDER: &str = "Type a command · cd changes the folder · Tab completes";
 
 pub enum TerminalEvent {
@@ -45,11 +56,28 @@ pub fn is_enabled(cx: &App) -> bool {
     crate::prefs::prefs(cx).terminal.enabled
 }
 
+/// The drag of the bar's top edge.
+struct ResizeTerminal;
+
+/// The (invisible) view under the pointer while resizing.
+struct ResizeGhost;
+
+impl Render for ResizeGhost {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        gpui::Empty
+    }
+}
+
 pub struct TerminalBar {
     input: Entity<TextInput>,
     location: TabLocation,
     scrollback: Scrollback,
     scroll: ScrollHandle,
+    /// The scrollbar's thumb being dragged.
+    thumb_drag: Option<scrollbar::ThumbDrag>,
+    height: HistoryHeight,
+    save_height: Option<Task<()>>,
+    resizing: bool,
     running: Option<(run::Cancel, Task<()>)>,
     completion: Option<Task<()>>,
     /// Commands run in this session, for ↑ / ↓.
@@ -80,6 +108,10 @@ impl TerminalBar {
             location: TabLocation::local(nf_core::places::home_dir()),
             scrollback: Scrollback::default(),
             scroll: ScrollHandle::new(),
+            thumb_drag: None,
+            height: HistoryHeight::default(),
+            save_height: None,
+            resizing: false,
             running: None,
             completion: None,
             history: Vec::new(),
@@ -132,6 +164,7 @@ impl TerminalBar {
         match command {
             Command::Clear => {
                 self.scrollback.clear();
+                self.height.cleared();
                 cx.notify();
             }
             Command::Cd(arg) => {
@@ -245,6 +278,113 @@ impl TerminalBar {
         self.input.update(cx, |input, cx| input.set_text(text, cx));
     }
 
+    fn drag_to(
+        &mut self,
+        event: &DragMoveEvent<ResizeTerminal>,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.resizing = true;
+        let cap = height::cap(f32::from(window.viewport_size().height));
+        let bottom = f32::from(self.scroll.bounds().bottom());
+        let y = f32::from(event.event.position.y);
+        if !self.height.drag_to(y, bottom, cap) {
+            return;
+        }
+        self.save_height = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(SAVE_HEIGHT_DELAY).await;
+            this.update(cx, |this, cx| {
+                if let Some(height) = this.height.take_unsaved() {
+                    crate::prefs::update(cx, |p| p.terminal.history_height = height);
+                }
+            })
+            .ok();
+        }));
+        cx.notify();
+    }
+
+    fn reset_height(&mut self, cx: &mut Context<Self>) {
+        self.height.reset();
+        self.save_height = None;
+        crate::prefs::update(cx, |p| {
+            p.terminal.history_height = TerminalPrefs::DEFAULT_HEIGHT
+        });
+        cx.notify();
+    }
+
+    /// Developer tool (`NF_SMOKE_KEYS`): how the history is laid out.
+    pub fn debug_state(&self) -> String {
+        format!(
+            "{} lines, {:?}, fixed={}",
+            self.scrollback.lines().count(),
+            scrollbar::Position::of(&self.scroll),
+            self.height.is_fixed(),
+        )
+    }
+
+    /// The scrollback above the prompt, with its scrollbar.
+    fn render_history(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // Whoever reads the last line keeps seeing it when the height
+        // changes; whoever scrolled up stays there.
+        if scrollbar::Position::of(&self.scroll).at_end() {
+            self.scroll.scroll_to_bottom();
+        }
+        let saved = crate::prefs::prefs(cx).terminal.history_height;
+        let cap = height::cap(f32::from(window.viewport_size().height));
+        let height = self.height.get(saved, cap);
+        div()
+            .relative()
+            .min_h_0()
+            .flex()
+            .flex_col()
+            .child(
+                div()
+                    .id("terminal-scrollback")
+                    .min_h_0()
+                    .map(|d| match height {
+                        Height::UpTo(height) => d.max_h(px(height)),
+                        Height::Exactly(height) => d.h(px(height)),
+                    })
+                    .overflow_y_scroll()
+                    .track_scroll(&self.scroll)
+                    .px(px(12.))
+                    .py(px(4.))
+                    .text_size(px(12.))
+                    .text_color(cx.theme().text_muted)
+                    .children(
+                        self.scrollback
+                            .lines()
+                            .map(|line| div().whitespace_nowrap().child(line.to_string())),
+                    ),
+            )
+            .child(scrollbar::render(self, cx))
+    }
+
+    /// The top edge: drag to resize, double-click to reset.
+    fn render_grip(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let accent = cx.theme().accent;
+        div()
+            .id("terminal-grip")
+            .absolute()
+            .left_0()
+            .right_0()
+            .top(px(-GRIP_HEIGHT / 2. - 1.))
+            .h(px(GRIP_HEIGHT))
+            // Pressing it doesn't give the bar the keyboard.
+            .occlude()
+            .cursor(CursorStyle::ResizeUpDown)
+            .when(self.resizing, |d| d.bg(accent.opacity(0.6)))
+            .when(!self.resizing, |d| {
+                d.hover(move |s| s.bg(accent.opacity(0.35)))
+            })
+            .on_drag(ResizeTerminal, |_, _, _, cx| cx.new(|_| ResizeGhost))
+            .on_click(cx.listener(|this, event: &ClickEvent, _, cx| {
+                if event.click_count() >= 2 {
+                    this.reset_height(cx);
+                }
+            }))
+    }
+
     fn on_key_down(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
         let keystroke = &event.keystroke;
         let mods = keystroke.modifiers;
@@ -263,29 +403,21 @@ impl TerminalBar {
 impl Render for TerminalBar {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme().clone();
+        if self.resizing && !cx.has_active_drag() {
+            self.resizing = false;
+        }
         let focused = self.input.focus_handle(cx).contains_focused(window, cx);
         let show_history = crate::prefs::prefs(cx).terminal.history && !self.scrollback.is_empty();
         let prompt: SharedString = format!("{} ❯", self.folder_name(cx)).into();
-        let scrollback = show_history.then(|| {
-            div()
-                .id("terminal-scrollback")
-                .max_h(px(SCROLLBACK_HEIGHT))
-                .overflow_y_scroll()
-                .track_scroll(&self.scroll)
-                .px(px(12.))
-                .py(px(4.))
-                .text_size(px(12.))
-                .text_color(theme.text_muted)
-                .children(
-                    self.scrollback
-                        .lines()
-                        .map(|line| div().whitespace_nowrap().child(line.to_string())),
-                )
-        });
+        let history = show_history.then(|| self.render_history(window, cx).into_any_element());
+        let grip = show_history.then(|| self.render_grip(cx));
         div()
             .id("terminal-bar")
             .key_context("TerminalBar")
-            .flex_none()
+            .relative()
+            // A history taller than the window has room for gives way, so
+            // the prompt stays visible.
+            .min_h_0()
             .w_full()
             .flex()
             .flex_col()
@@ -298,9 +430,15 @@ impl Render for TerminalBar {
                 cx.listener(|this, _, window, cx| this.focus(window, cx)),
             )
             .on_key_down(cx.listener(Self::on_key_down))
-            .children(scrollback)
+            .on_drag_move(
+                cx.listener(|this, event: &DragMoveEvent<ResizeTerminal>, window, cx| {
+                    this.drag_to(event, window, cx)
+                }),
+            )
+            .children(history)
             .child(
                 div()
+                    .flex_none()
                     .flex()
                     .flex_row()
                     .items_center()
@@ -320,5 +458,6 @@ impl Render for TerminalBar {
                         )
                     }),
             )
+            .children(grip)
     }
 }

@@ -194,6 +194,10 @@ impl Workspace {
                 l.view_mode(),
             ));
         }
+        if crate::terminal_bar::is_enabled(cx) {
+            let terminal = self.chrome.terminal.read(cx).debug_state();
+            out.push_str(&format!(" terminal=[{terminal}]"));
+        }
         out
     }
 

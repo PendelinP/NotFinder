@@ -320,6 +320,7 @@ Sections and their behaviour are in `33-themes.md`:
 | Sounds | on | General › Explorer |
 | Terminal mode | off | General › Explorer |
 | Terminal history | off | General › Explorer |
+| Terminal history height | 140 px (from 60) | drag the terminal bar's top edge (no own control, spec 16) |
 | Preview | off | General › Inspector; Space in the file list |
 | Preview page controls (PDF) | on | General › Inspector |
 | Information | off | General › Inspector |

@@ -159,7 +159,8 @@ sidebar/                   one file per section behind the SidebarSection trait;
 settings/                  the Settings window or tab: General, Keybinds and
   mod.rs  general.rs  …      Customization pages; devtools.rs (NF_SETTINGS_*)
 cloud/                     cloud drives: badges, sync, the nf-cloud helper (spec 23)
-terminal_bar/              terminal mode (spec 16)
+terminal_bar/              terminal mode (spec 16): commands and completion, the
+  mod.rs  height.rs  …       scrollback's height and scrollbar
 updater/                   GitHub release check, update toast, self-install (spec 28)
 ```
 
