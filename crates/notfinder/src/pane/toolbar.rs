@@ -31,6 +31,9 @@ const FOLD_VIEWS_BELOW: f32 = 640.0;
 /// Below this pane width New Folder and Search are hidden too.
 const HIDE_EXTRAS_BELOW: f32 = 470.0;
 
+/// Ends the tooltip of a view button marked with [`own_view_dot`].
+const OWN_VIEW: &str = "remembered for this folder";
+
 /// Which buttons a pane of `width` px shows (0 = not measured yet: all).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Layout {
@@ -54,6 +57,8 @@ struct State {
     remote: bool,
     /// Items here are in the Trash already: its button deletes them.
     in_trash: bool,
+    /// The folder has its own view, and it is shown (spec 40 F41).
+    own_view: bool,
 }
 
 pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> impl IntoElement {
@@ -64,6 +69,7 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
             has_target: !l.selection().is_empty() || l.focused_entry().is_some(),
             remote: matches!(tab.location(), TabLocation::Remote(_)),
             in_trash: tab.location().is_in_trash(),
+            own_view: l.has_folder_view() && !l.is_flat(),
         },
         None => State {
             mode: None,
@@ -71,6 +77,7 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
             has_target: false,
             remote: false,
             in_trash: false,
+            own_view: false,
         },
     };
     let theme = cx.theme().clone();
@@ -132,13 +139,18 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
 
     let views = if layout.fold_views {
         let mode = state.mode.unwrap_or_default();
+        let tip = match state.own_view {
+            true => format!("{} view, {OWN_VIEW}", mode.label()),
+            false => "View".to_string(),
+        };
         vec![
             button("toolbar-view-menu", mode.icon(), true, false, &theme)
                 .w_auto()
                 .px(px(4.))
                 .gap(px(1.))
                 .child(glyph(Glyph::ChevronDown, 10., theme.text_dim))
-                .tooltip(tooltip("View"))
+                .when(state.own_view, |d| d.relative().child(own_view_dot(&theme)))
+                .tooltip(tooltip(tip))
                 .on_click(|event: &ClickEvent, window, cx| {
                     window.dispatch_action(
                         Box::new(ShowViewMenu {
@@ -152,6 +164,11 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
     } else {
         let view_button = |mode: ViewMode, action: Box<dyn Action>| {
             let selected = state.mode == Some(mode);
+            let own = selected && state.own_view;
+            let tip = match own {
+                true => format!("{} view, {OWN_VIEW}", mode.label()),
+                false => format!("{} view", mode.label()),
+            };
             button(
                 ("view-mode", mode as usize),
                 mode.icon(),
@@ -159,7 +176,8 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
                 selected,
                 &theme,
             )
-            .tooltip(tooltip(format!("{} view", mode.label())))
+            .when(own, |d| d.relative().child(own_view_dot(&theme)))
+            .tooltip(tooltip(tip))
             .on_click(move |_, window, cx| window.dispatch_action(action.boxed_clone(), cx))
             .into_any_element()
         };
@@ -238,6 +256,18 @@ fn button(
         })
         .when(!enabled, |d| d.opacity(0.4))
         .child(glyph(icon, ICON_SIZE, color))
+}
+
+/// The mark on the current view's button in a folder with its own view.
+fn own_view_dot(theme: &Colors) -> impl IntoElement {
+    div()
+        .absolute()
+        // At the corner of the icon, also while the button holds a ▾.
+        .left(px(16.))
+        .bottom(px(1.))
+        .size(px(6.))
+        .rounded_full()
+        .bg(theme.accent)
 }
 
 /// A button running the action registered under keymap id `id`.

@@ -405,6 +405,7 @@ fn swallow_file_commands(element: Stateful<Div>) -> Stateful<Div> {
     let element = eat::<view::ViewAsIcons>(element);
     let element = eat::<view::ViewAsColumns>(element);
     let element = eat::<view::ViewAsGallery>(element);
+    let element = eat::<view::ToggleFolderView>(element);
     let element = eat::<view::ToggleHiddenFiles>(element);
     eat::<view::ToggleSidebar>(element)
 }

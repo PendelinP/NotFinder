@@ -111,6 +111,21 @@ pub fn view_menu(current: ViewMode) -> Vec<MenuEntry> {
         .collect()
 }
 
+/// The background and path bar menus' entry for a folder on this Mac:
+/// "Remember / Forget This Folder's View" (spec 40 F41); empty elsewhere.
+/// `remembered`: the folder has its own view.
+pub fn folder_view_menu(location: &TabLocation, remembered: bool) -> Vec<MenuEntry> {
+    if location.local_path().is_none() {
+        return Vec::new();
+    }
+    let label = if remembered {
+        "Forget This Folder's View"
+    } else {
+        "Remember This Folder's View"
+    };
+    vec![MenuItem::new(label, view::ToggleFolderView).into()]
+}
+
 /// Item-menu entries for a package ("Show Package Contents", F23); empty
 /// for anything else. The context-menu module adds these to the item menu.
 pub fn package_menu(entry: &Entry) -> Vec<MenuEntry> {
@@ -130,6 +145,11 @@ pub(crate) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
     element
         .on_action(cx.listener(|_, _: &ToggleGroupByKind, _, cx| {
             crate::prefs::update(cx, |p| p.listing.group_by_kind = !p.listing.group_by_kind);
+        }))
+        .on_action(cx.listener(|ws, _: &view::ToggleFolderView, _, cx| {
+            if let Some(listing) = ws.active_listing(cx) {
+                listing.update(cx, |l, cx| l.toggle_folder_view(cx));
+            }
         }))
         .on_action(cx.listener(|ws, action: &ShowPackageContents, window, cx| {
             show_package_contents(ws, action, window, cx)
@@ -300,6 +320,17 @@ mod tests {
         let checked: Vec<_> = items.iter().filter(|i| i.2).map(|i| i.0.as_str()).collect();
         assert_eq!(checked, vec!["as Columns"]);
         assert_eq!(items.len(), 4);
+    }
+
+    #[test]
+    fn only_folders_on_this_mac_have_their_own_view() {
+        assert_eq!(
+            folder_view_menu(&TabLocation::local("/tmp"), false).len(),
+            1
+        );
+        for elsewhere in [TabLocation::Recents, TabLocation::Trash] {
+            assert!(folder_view_menu(&elsewhere, false).is_empty());
+        }
     }
 
     #[test]

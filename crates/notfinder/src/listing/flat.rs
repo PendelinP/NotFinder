@@ -61,6 +61,7 @@ impl Listing {
         self.selection.reset();
         if !self.flat.on {
             self.flat.turn_off();
+            self.restore_folder_view(cx);
         } else {
             self.flat.walked_hidden = crate::prefs::prefs(cx).listing.show_hidden_files;
             self.flat._observe_prefs =

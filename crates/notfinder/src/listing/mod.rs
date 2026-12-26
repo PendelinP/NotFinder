@@ -22,6 +22,7 @@
 //! * `filter.rs`, `filter_bar.rs` — the in-place filter (spec 31)
 //! * `flat.rs` — flat view (spec 40 F22); `results.rs` — search results
 //!   tabs (spec 40 F19) and the search area's navigation hook
+//! * `folder_view.rs` — folders with a view of their own (spec 40 F41)
 
 mod column_preview;
 mod column_resize;
@@ -33,6 +34,7 @@ mod drag_drop;
 mod filter;
 mod filter_bar;
 mod flat;
+mod folder_view;
 mod gallery_view;
 mod header_order;
 mod hscroll;
@@ -149,6 +151,8 @@ pub struct Listing {
     filter: filter::FilterState,
     /// Flat view (spec 40 F22).
     flat: flat::FlatState,
+    /// The folder's own view and the tab's (spec 40 F41).
+    folder_view: folder_view::FolderViewState,
     /// How much the Trash holds (spec 40 F33).
     trash: trash::TrashState,
 }
@@ -204,8 +208,10 @@ impl Listing {
             file_ops: Default::default(),
             filter: Default::default(),
             flat: Default::default(),
+            folder_view: Default::default(),
             trash: Default::default(),
         };
+        listing.observe_folder_views(cx);
         listing.navigate(location, None, cx);
         listing
     }
@@ -236,7 +242,13 @@ impl Listing {
         self.view_mode
     }
 
+    /// The user chose a view mode.
     pub fn set_view_mode(&mut self, mode: ViewMode, cx: &mut Context<Self>) {
+        self.apply_view_mode(mode, cx);
+        self.update_folder_view(cx);
+    }
+
+    fn apply_view_mode(&mut self, mode: ViewMode, cx: &mut Context<Self>) {
         if self.view_mode != mode {
             let old = std::mem::replace(&mut self.view_mode, mode);
             self.on_view_mode_changed(old, cx);
@@ -318,7 +330,13 @@ impl Listing {
         }
     }
 
+    /// The user chose a sort.
     pub fn set_sort(&mut self, sort: SortSpec, cx: &mut Context<Self>) {
+        self.apply_sort(sort, cx);
+        self.update_folder_view(cx);
+    }
+
+    fn apply_sort(&mut self, sort: SortSpec, cx: &mut Context<Self>) {
         if self.sort != sort {
             self.sort = sort;
             self.rearrange(cx);

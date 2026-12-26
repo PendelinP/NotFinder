@@ -15,6 +15,7 @@ use super::location::TabLocation;
 use super::path_editor::PathEditor;
 use crate::disk_usage::{DiskUsageEvent, DiskUsageView};
 use crate::duplicates::{DuplicatesEvent, DuplicatesView};
+use crate::folder_views::FolderView;
 use crate::listing::{Listing, ListingEvent, LoadState};
 use crate::ui::MenuEntry;
 use nf_core::ListError;
@@ -97,20 +98,11 @@ impl Tab {
         tab
     }
 
-    /// A new tab on `location` whose listing uses `view` and `sort` (session
-    /// restore).
-    pub fn restored(
-        location: TabLocation,
-        view: crate::listing::ViewMode,
-        sort: nf_core::SortSpec,
-        cx: &mut Context<Self>,
-    ) -> Self {
+    /// A new tab on `location` with its own `view` (session restore).
+    pub fn restored(location: TabLocation, view: FolderView, cx: &mut Context<Self>) -> Self {
         let tab = Tab::new(location, cx);
         if let Some(listing) = tab.listing() {
-            listing.update(cx, |l, cx| {
-                l.set_view_mode(view, cx);
-                l.set_sort(sort, cx);
-            });
+            listing.update(cx, |l, cx| l.restore_tab_view(view, cx));
         }
         tab
     }

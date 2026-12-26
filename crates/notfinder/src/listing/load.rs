@@ -135,9 +135,12 @@ impl Listing {
         reveal: Option<String>,
         cx: &mut Context<Self>,
     ) {
+        let view_before = self.view_mode;
+        self.leave_folder_view();
         self.location = location;
         self.selection.reset();
         self.on_navigate_search(cx);
+        self.enter_folder_view(view_before, cx);
         self.pending_reveal = reveal;
         self.trash = Default::default();
         self.on_view_navigate();
@@ -376,6 +379,7 @@ impl Listing {
             }
         }
         self.apply_pending_file_ops(cx);
+        self.focus_first_in_gallery(cx);
         self.media_after_install(cx);
         cx.emit(ListingEvent::Changed);
         cx.notify();

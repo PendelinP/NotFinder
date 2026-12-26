@@ -49,6 +49,13 @@ impl Listing {
         }
     }
 
+    /// Column view was left: the preview column goes (and its media player
+    /// with it).
+    pub(super) fn close_column_preview(&mut self, cx: &mut Context<Self>) {
+        self.hide_column_preview(cx);
+        self.views.column_preview = None;
+    }
+
     /// The preview column, when it shows.
     pub(super) fn render_column_preview(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let Some(entry) = self.column_preview_subject(cx) else {
