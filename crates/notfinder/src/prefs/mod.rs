@@ -86,14 +86,28 @@ pub fn prefs(cx: &App) -> &Prefs {
 /// background and refreshes all windows. Observers of [`PrefsGlobal`]
 /// (`cx.observe_global::<PrefsGlobal>`) are notified.
 pub fn update(cx: &mut App, change: impl FnOnce(&mut Prefs)) {
+    if update_unsaved(cx, change) {
+        save(cx);
+    }
+}
+
+/// [`update`] without saving, for a value that changes many times a second
+/// while something is dragged: call [`save`] when it is let go. Returns
+/// whether anything changed.
+pub fn update_unsaved(cx: &mut App, change: impl FnOnce(&mut Prefs)) -> bool {
     let mut prefs = cx.global::<PrefsGlobal>().0.clone();
     change(&mut prefs);
     if prefs == cx.global::<PrefsGlobal>().0 {
-        return;
+        return false;
     }
-    cx.set_global(PrefsGlobal(prefs.clone()));
-    save_in_background(prefs, cx);
+    cx.set_global(PrefsGlobal(prefs));
     cx.refresh_windows();
+    true
+}
+
+/// Save `prefs.json` in the background.
+pub fn save(cx: &App) {
+    save_in_background(prefs(cx).clone(), cx);
 }
 
 fn save_in_background(prefs: Prefs, cx: &App) {

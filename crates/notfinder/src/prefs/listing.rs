@@ -56,6 +56,8 @@ impl ListingPrefs {
     pub const ICON_SIZE_MIN: u16 = 32;
     pub const ICON_SIZE_MAX: u16 = 128;
     pub const ICON_SIZE_DEFAULT: u16 = 52;
+    /// The slider's steps.
+    pub const ICON_SIZE_STEP: u16 = 4;
     /// The row height at the default text size and below.
     const ROW_HEIGHT_MIN: f32 = 24.0;
 

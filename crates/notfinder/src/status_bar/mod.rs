@@ -2,11 +2,12 @@
 //! Shortcuts" on the left; on the right the cut indicator and a summary of
 //! the active pane's active tab: the selection, or the item count with the
 //! folder's total size (spec 40 F12) or, at a drive's root, its free space
-//! (F13).
+//! (F13); in Icon view, then the slider for the icon size.
 //!
 //! Hooks for other areas: [`flash`] ("Copied 3 items"), [`set_cut_count`]
 //! (the ✂ pill while files are cut).
 
+mod icon_size;
 mod text;
 mod totals;
 
@@ -88,6 +89,7 @@ pub struct StatusBar {
     listing: Option<Entity<Listing>>,
     location: Option<TabLocation>,
     totals: totals::Totals,
+    slider: icon_size::Slider,
     _observe: Option<Subscription>,
 }
 
@@ -174,6 +176,7 @@ fn listing_summary(listing: &Listing) -> String {
 impl Render for StatusBar {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let text = self.summary_text(cx);
+        let slider = self.render_slider(cx);
         let theme = cx.theme().clone();
         let cut = cut_count(cx);
         let link_hover = theme.text;
@@ -216,6 +219,13 @@ impl Render for StatusBar {
             .child(shortcuts)
             .child(div().flex_1())
             .children(pill)
-            .child(div().text_color(theme.text_muted).child(text))
+            .child(
+                div()
+                    .min_w_0()
+                    .truncate()
+                    .text_color(theme.text_muted)
+                    .child(text),
+            )
+            .children(slider)
     }
 }

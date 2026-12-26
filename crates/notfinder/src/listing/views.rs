@@ -339,9 +339,16 @@ impl Listing {
         self.views.icon_size
     }
 
-    /// The icon size this listing should have. All folders share one.
+    /// The icon size this listing should have. All folders share one; this
+    /// and [`Self::set_icon_size`] are the places to change for one per folder.
     fn wanted_icon_size(&self, cx: &App) -> u16 {
         crate::prefs::prefs(cx).listing.icon_size()
+    }
+
+    /// Choose another icon size. It is written to disk by
+    /// [`crate::prefs::save`]: the slider calls this many times a second.
+    pub fn set_icon_size(&mut self, size: u16, cx: &mut Context<Self>) {
+        crate::prefs::update_unsaved(cx, |p| p.listing.icon_size = size);
     }
 
     /// Lay Icon view out for the icon size it should have. What the user
