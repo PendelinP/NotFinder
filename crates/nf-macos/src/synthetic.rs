@@ -9,7 +9,8 @@
 //! A native file drag follows the real pointer and can't be made this way.
 //! A `drag:` that begins one goes without the native session, and
 //! [`file_drag`] sends the window what AppKit would send it as the drag's
-//! destination (steps `file-enter:`, `file-move:` and `file-leave:`).
+//! destination (steps `file-enter:`, `file-move:`, `file-leave:` and
+//! `file-drop:`).
 
 use std::ffi::c_void;
 use std::path::PathBuf;
@@ -144,6 +145,8 @@ pub enum FileDrag {
     Move,
     /// Out of the window.
     Leave,
+    /// Let go: the files land, and a simulated drag ends.
+    Drop,
 }
 
 struct InfoIvars {
@@ -177,7 +180,7 @@ define_class!(
 );
 
 /// Tell the view's window that `paths` are dragged over it, at `(x, y)`
-/// (points from its top left). Nothing is dropped. Returns the
+/// (points from its top left), or dropped there. Returns the
 /// `NSDragOperation` the window answers with, which picks the cursor badge.
 ///
 /// # Safety
@@ -221,6 +224,13 @@ pub unsafe fn file_drag(
             FileDrag::Leave => {
                 let _: () = msg_send![&*window, draggingExited: &*info];
                 0
+            }
+            FileDrag::Drop => {
+                let operation = msg_send![&*window, draggingUpdated: &*info];
+                let _: bool = msg_send![&*window, performDragOperation: &*info];
+                let _: () = msg_send![&*window, concludeDragOperation: &*info];
+                drag::end_simulated();
+                operation
             }
         };
         let _: () = msg_send![&*pasteboard, releaseGlobally];
