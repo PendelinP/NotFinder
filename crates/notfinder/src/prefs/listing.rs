@@ -29,6 +29,8 @@ pub struct ListingPrefs {
     /// List view: shade every second row (spec 40 F39, "Alternate row
     /// colors").
     pub alternate_row_colors: bool,
+    /// Icon view: the size of the icons in px (32–128).
+    pub icon_size: u16,
 }
 
 impl Default for ListingPrefs {
@@ -42,6 +44,7 @@ impl Default for ListingPrefs {
             column_order: Vec::new(),
             fit_column_widths: false,
             alternate_row_colors: false,
+            icon_size: ListingPrefs::ICON_SIZE_DEFAULT,
         }
     }
 }
@@ -50,6 +53,9 @@ impl ListingPrefs {
     pub const TEXT_SIZE_MIN: u8 = 11;
     pub const TEXT_SIZE_MAX: u8 = 20;
     pub const TEXT_SIZE_DEFAULT: u8 = 13;
+    pub const ICON_SIZE_MIN: u16 = 32;
+    pub const ICON_SIZE_MAX: u16 = 128;
+    pub const ICON_SIZE_DEFAULT: u16 = 52;
     /// The row height at the default text size and below.
     const ROW_HEIGHT_MIN: f32 = 24.0;
 
@@ -70,6 +76,12 @@ impl ListingPrefs {
     /// with it so larger text keeps the same space around it.
     pub fn row_height(&self) -> f32 {
         (self.text_size() + 11.0).max(Self::ROW_HEIGHT_MIN)
+    }
+
+    /// The icon size, clamped to 32–128.
+    pub fn icon_size(&self) -> u16 {
+        self.icon_size
+            .clamp(Self::ICON_SIZE_MIN, Self::ICON_SIZE_MAX)
     }
 
     /// Turn the optional column `id` on or off.
@@ -98,6 +110,20 @@ mod tests {
         assert!(!old.alternate_row_colors);
         let on: ListingPrefs = serde_json::from_str(r#"{"alternate_row_colors": true}"#).unwrap();
         assert!(on.alternate_row_colors);
+    }
+
+    #[test]
+    fn icon_size_is_clamped_and_defaults_to_52() {
+        let size = |json: &str| {
+            serde_json::from_str::<ListingPrefs>(json)
+                .unwrap()
+                .icon_size()
+        };
+        // Files from before the setting existed don't name it.
+        assert_eq!(size("{}"), 52);
+        assert_eq!(size(r#"{"icon_size": 96}"#), 96);
+        assert_eq!(size(r#"{"icon_size": 4}"#), 32);
+        assert_eq!(size(r#"{"icon_size": 512}"#), 128);
     }
 
     #[test]

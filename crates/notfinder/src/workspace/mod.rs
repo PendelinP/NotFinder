@@ -193,6 +193,9 @@ impl Workspace {
                 l.sort(),
                 l.view_mode(),
             ));
+            if l.view_mode() == crate::listing::ViewMode::Icons {
+                out.push_str(&format!(" icon_size={}", l.icon_size()));
+            }
         }
         if crate::terminal_bar::is_enabled(cx) {
             let terminal = self.chrome.terminal.read(cx).debug_state();
