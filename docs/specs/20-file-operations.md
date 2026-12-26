@@ -590,7 +590,8 @@ trash (fixed).
 - **Undoable**: moves (drag/drop, cut-paste, paste-move, move to other pane),
   copies (paste, copy to other pane, duplicate), renames (single and batch),
   Move to Trash, new folder, new file, make alias, make symlink, compress,
-  extract, tag changes (spec 40 F38).
+  extract, tag changes (spec 40 F38), deliveries of the Drop Stack (one entry
+  each, which also puts the files back on the stack, spec 42).
 - **Not undoable**: Delete Immediately, everything on SFTP servers, image
   quick actions (rotate edits in place), script actions, cloud
   download / free up space.
@@ -725,6 +726,7 @@ skip). If built, it must follow these rules:
 | Cut files | ⌘X |
 | Paste files | ⌘V |
 | Move pasted files here | ⌥⌘V |
+| Add to Drop Stack / Move Drop Stack here (spec 42) | ⌘S / ⇧⌘V |
 | Duplicate | ⌘D |
 | New folder | ⇧⌘N |
 | New file | unbound |

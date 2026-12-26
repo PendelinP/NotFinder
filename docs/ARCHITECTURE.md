@@ -35,7 +35,8 @@ crates/
   notfinder/               the app binary: GPUI views, actions, keymap, settings
   nf-core/                 files & folders: listing, entries, sorting, naming,
                            file operations + undo journal, sizes, disk usage scans
-                           and treemap layout, duplicate search, volumes, vfs trait
+                           and treemap layout, duplicate search, volumes, vfs trait,
+                           the Drop Stack's rules
   nf-search/               file index, fuzzy matching, query operators, frecency
   nf-theme/                theme model (plain RGBA), presets, persistence
   nf-macos/                safe wrappers for AppKit/Foundation/LaunchServices/
@@ -72,6 +73,7 @@ actions/                   every GPUI action, one file per area, each with its
   mod.rs  app.rs  tabs.rs    `key_actions()` list for the keymap registry
   navigation.rs  selection.rs  file_ops.rs  view.rs  listing.rs  preview.rs
   search.rs  sidebar.rs  chrome.rs  cloud.rs  help.rs  network.rs
+  drop_stack.rs
 keymap/                    KeyAction registry, presets, keymap.json overrides, fixed
   mod.rs  registry.rs        keys, keystroke normalize/display, conflict detection
   fixed.rs  keystroke.rs     (pure, tested), GPUI binding registration
@@ -101,6 +103,7 @@ workspace/                 root view of the main window
                              Workspace::show_menu (opens the shared menu widget)
   overlays.rs                overlay layer: Modal / Top (palette) / At(point)
   file_ops*.rs               file commands, copy/move/paste, context menus (spec 21)
+  drop_stack.rs              the Drop Stack's commands and deliveries (spec 42)
   session.rs  about.rs       session.json; About panel (F26)
   go_to_folder.rs            ⇧⌘G dialog (where a tab has no path bar)
   external.rs                folders and files handed over by macOS (Dock, open)
@@ -156,6 +159,11 @@ sidebar/                   one file per section behind the SidebarSection trait;
                              bookmarks and whole sections (F40, sections.rs)
                              into order (reorder.rs), how folders and sections
                              open and close (motion.rs), eject, menus
+drop_stack/                the Drop Stack (spec 42); its rules are in
+  mod.rs  store.rs  add.rs   nf_core::drop_stack. The one stack and
+  panel.rs  rows.rs          drop_stack.json (store.rs), the panel below the
+  drag_out.rs  popover.rs    sidebar's sections, dragging out of it, the rail's
+                             button and popover
 settings/                  the Settings window or tab: General, Keybinds and
   mod.rs  general.rs  …      Customization pages; devtools.rs (NF_SETTINGS_*)
 cloud/                     cloud drives: badges, sync, the nf-cloud helper (spec 23)
@@ -240,7 +248,12 @@ Environment variables (grep the code for `env::var("NF_` to find them):
   front of any mouse step holds ⌥ (`opt-dblclick:450:400`).
   `file-enter:x:y`, `file-move:x:y` and `file-leave:x:y` drag a file over
   the window without dropping it; after `press:` and `drag:` on a name they
-  continue that drag, which has no native session here. `file-move` rests
+  continue that drag, which has no native session here. Use one `drag:` step
+  only: a second one is another drag and looks like a flicker. Without a drag
+  they carry the files in `NF_SMOKE_FILES` (paths separated by `:`), like files
+  from another app. `file-drop:x:y` lets go and **really moves or copies the
+  files**, so use it with invented folders only; without a drag or
+  `NF_SMOKE_FILES` it does nothing. `file-move` rests
   for half a second and logs how often the drop highlight changed: once or
   never is right, more is a flicker. Keep the real pointer still
   meanwhile, its moves count too. `f19` is

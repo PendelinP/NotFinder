@@ -22,6 +22,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
   ("icon rail"): **52 px** wide. Sidebar background colour, 1 px hairline border on the
   right, scrolls vertically when its content is taller than the window, 12 px
   bottom padding.
+- The **Drop Stack** (spec 42) sits below the scrolling part, behind a hairline,
+  and is always in view.
 - The first row is a **collapse / expand chevron**: « right-aligned when
   expanded (tooltip "Collapse sidebar"), » centred when collapsed (tooltip
   "Expand sidebar"). Dim, primary colour on hover.
@@ -365,6 +367,7 @@ The section contains, in order:
   - group member: Remove from Group;
   - volume: Open / Eject;
   - SFTP server: Connect / Edit… / Remove;
+  - group or file on the Drop Stack: spec 42;
   - computer in Network (spec 40 F34): Open / Connect As… / Open over SFTP /
     Copy Address / Add to Servers (spec 21).
 - If a menu would be empty it shows a single disabled "No actions" row.
@@ -384,7 +387,9 @@ The section contains, in order:
   - empty-state hints, eject buttons and the Waterfall tree are hidden;
   - the Bookmarks **+** becomes a centred row of its own (tooltip "Pin current
     folder");
-  - SFTP servers and Connect to Server show just their glyphs.
+  - SFTP servers and Connect to Server show just their glyphs;
+  - the Drop Stack is a button with the number of files on it at the bottom of
+    the rail (spec 42).
 - The current-folder highlight works the same way.
 
 ---

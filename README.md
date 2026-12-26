@@ -172,6 +172,10 @@ installer and the bloated `node_modules` stand out at a glance.
   folder or everywhere. A **Tags** column sorts by them and lets you edit them
   right there, for one file or the whole selection (`⌃T`). They're the same tags
   Finder uses.
+* **Drop Stack** at the bottom of the sidebar: collect files from many folders
+  (`⌘S`, or drag them there), open the destination, and move or copy everything
+  at once (`⇧⌘V`), or drag group after group to where it belongs. One `⌘Z` takes
+  back a whole delivery.
 * Pasting a copy into the same folder names it "name copy", the way it should.
 * **The sounds you know from Finder** when files go to the Trash, are deleted,
   or are done copying. One switch in Settings turns them off.
@@ -258,6 +262,7 @@ explains the layout.
 | Back / Forward | `⌘[` / `⌘]` | `⌫` or `⌥←` / `⌥→` |
 | Move to Trash | `⌘⌫` or `⌦` | `⌦` (fn+⌫) or `⌘⌫` |
 | Copy / Cut / Paste | `⌘C` / `⌘X` / `⌘V` | `⌘C` / `⌘X` / `⌘V` |
+| Add to Drop Stack / Move it here | `⌘S` / `⇧⌘V` | `⌘S` / `⇧⌘V` |
 | Undo / Redo | `⌘Z` / `⇧⌘Z` | `⌘Z` / `⇧⌘Z` |
 | Get Info | `⌘I` | `⌥Return` or `⌘I` |
 | Preview / Quick Look | `Space` / `⇧Space` | `Space` / `⇧Space` |

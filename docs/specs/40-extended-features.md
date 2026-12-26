@@ -127,6 +127,8 @@ reads top to bottom, unless the user dragged the sections into another order
 11. **Network**: the computers on the local network (F34; on by default)
 12. the optional bottom-of-sidebar folder tree, if that preference is on
 
+Below all of these, outside the scrolling part, sits the **Drop Stack** (doc 42).
+
 ---
 
 ## F01 · Explorer-style folder tree in the sidebar

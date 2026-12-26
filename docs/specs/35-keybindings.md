@@ -105,6 +105,10 @@ Keybinds page groups rows under the category headings in this order.
 | `clip.paste` | Paste files | ⌘V | Copies, or moves after a cut |
 | `clip.paste_move` | Move pasted files here | ⌥⌘V | Always moves |
 | `clip.copy_path` | Copy path | — (unbound) | Focused item's absolute path as text |
+| `stack.add` | Add to Drop Stack | ⌘S | Selection (or focused item) onto the Drop Stack (spec 42) |
+| `stack.move_here` | Move Drop Stack here | ⇧⌘V | Everything on the stack into the current folder |
+| `stack.copy_here` | Copy Drop Stack here | — | The same as copies |
+| `stack.clear` | Clear Drop Stack | — | Touches no file |
 
 ### File operations
 
@@ -359,6 +363,10 @@ shortcuts and act on the focused main window's active pane.
 | | Close Tab | `tab.close` | ⌘W |
 | | Move to Trash | `file.trash` | ⌘⌫ |
 | | Empty Trash… | `file.empty_trash` | ⇧⌘⌫ |
+| **Edit** | Add to Drop Stack | `stack.add` | ⌘S |
+| | Move Drop Stack Here | `stack.move_here` | ⇧⌘V |
+| | Copy Drop Stack Here | `stack.copy_here` | — |
+| | Clear Drop Stack | `stack.clear` | — |
 | **View** | as List | `view.list` | ⌘1 |
 | | as Icons | `view.icons` | ⌘2 |
 | | as Columns | `view.columns` | ⌘3 |
