@@ -8,7 +8,7 @@
 //! (`motion.rs`). Clicks follow F01: a click opens, a click on the triangle
 //! only toggles, a double-click toggles the row the first click hit.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use gpui::{
@@ -32,7 +32,7 @@ pub enum RowAction {
     /// Show this location in the active pane.
     Navigate(TabLocation),
     /// A bookmark or group member: navigate if it is a folder, open it
-    /// with its default app otherwise. A missing item does nothing.
+    /// with its default app otherwise. For a missing item a notice says so.
     Open(PathBuf),
     /// Anything else (Connect to Server…, phones, saved servers).
     Run(Handler),
@@ -60,6 +60,8 @@ pub struct RowSpec {
     pub glyph_icon: Option<crate::ui::glyphs::Glyph>,
     /// A ready-made icon (computers in Network).
     pub image: Option<std::sync::Arc<gpui::RenderImage>>,
+    /// Pale: there is nothing at its path (bookmarks).
+    pub dimmed: bool,
 }
 
 impl RowSpec {
@@ -78,6 +80,7 @@ impl RowSpec {
             indent: TREE_INDENT,
             glyph_icon: None,
             image: None,
+            dimmed: false,
         }
     }
 
@@ -240,6 +243,7 @@ fn block(
         never_current: spec.never_current,
         icon: spec.glyph_icon,
         image: spec.image.clone(),
+        dimmed: spec.dimmed,
     };
     let mut row = render_row(&spec.item, context, style, cx, on_click);
     if let Some(target) = spec.menu.clone() {
@@ -285,6 +289,15 @@ fn block(
     block.child(unfold(motion, list.children(children)))
 }
 
+/// The notice for a click on an item that can't be looked at.
+fn cant_open(path: &Path, error: &std::io::Error) -> String {
+    let path = nf_core::places::abbreviate_home(path, &nf_core::places::home_dir());
+    match error.kind() {
+        std::io::ErrorKind::NotFound => format!("“{path}” doesn't exist at the moment"),
+        _ => format!("Couldn't open “{path}”: {error}"),
+    }
+}
+
 /// Run a row's click action.
 pub fn run_action(action: &RowAction, emit: &Emit, window: &mut Window, cx: &mut App) {
     match action {
@@ -297,14 +310,14 @@ pub fn run_action(action: &RowAction, emit: &Emit, window: &mut Window, cx: &mut
                 let check = path.clone();
                 let kind = cx
                     .background_executor()
-                    .spawn(async move { std::fs::metadata(&check).map(|m| m.is_dir()).ok() });
+                    .spawn(async move { std::fs::metadata(&check).map(|m| m.is_dir()) });
                 let (path, emit) = (path.clone(), emit.clone());
                 cx.spawn(async move |cx| {
                     let kind = kind.await;
                     cx.update(|cx| match kind {
-                        Some(true) => emit(SidebarEvent::Navigate(TabLocation::Local(path)), cx),
-                        Some(false) => emit(SidebarEvent::OpenFile(path), cx),
-                        None => log::info!("sidebar item {} is gone", path.display()),
+                        Ok(true) => emit(SidebarEvent::Navigate(TabLocation::Local(path)), cx),
+                        Ok(false) => emit(SidebarEvent::OpenFile(path), cx),
+                        Err(e) => crate::notices::show(cx, cant_open(&path, &e)),
                     })
                     .ok();
                 })
@@ -312,5 +325,22 @@ pub fn run_action(action: &RowAction, emit: &Emit, window: &mut Window, cx: &mut
             }
         },
         RowAction::Run(run) => run(window, cx),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Error, ErrorKind};
+
+    #[test]
+    fn a_click_on_a_missing_item_says_so() {
+        let path = nf_core::places::home_dir().join("Dropbox/Taxes");
+        assert_eq!(
+            cant_open(&path, &Error::from(ErrorKind::NotFound)),
+            "“~/Dropbox/Taxes” doesn't exist at the moment"
+        );
+        let denied = cant_open(Path::new("/a"), &Error::from(ErrorKind::PermissionDenied));
+        assert!(denied.starts_with("Couldn't open “/a”: "), "{denied}");
     }
 }

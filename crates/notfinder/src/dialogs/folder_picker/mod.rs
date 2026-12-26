@@ -330,12 +330,13 @@ fn places(cx: &App) -> Vec<(&'static str, &'static str, Vec<Place>)> {
         label: nf_core::entry::display_name(path),
         path: path.clone(),
     };
-    let bookmarks = store
-        .bookmarks
-        .paths
+    let bookmarks = crate::sidebar::store::bookmarks(cx)
         .iter()
-        .filter(|path| crate::sidebar::store::is_folder(cx, path) == Some(true))
-        .map(named)
+        .filter(|mark| crate::sidebar::store::is_folder(cx, &mark.path) == Some(true))
+        .map(|mark| Place {
+            label: crate::sidebar::bookmark_label(mark, cx),
+            path: mark.path.clone(),
+        })
         .collect();
     let recent = store.recents.shown(RECENT).iter().map(named).collect();
     let mut sections = vec![
