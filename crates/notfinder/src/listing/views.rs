@@ -351,6 +351,17 @@ impl Listing {
         crate::prefs::update_unsaved(cx, |p| p.listing.icon_size = size);
     }
 
+    /// ⌘= / ⌘− / ⌘0 in Icon view: the next larger or smaller of the usual
+    /// icon sizes, or (0) the default. `false` in the other views.
+    pub fn zoom_icons(&mut self, steps: isize, cx: &mut Context<Self>) -> bool {
+        if self.view_mode != ViewMode::Icons {
+            return false;
+        }
+        self.set_icon_size(ListingPrefs::zoomed_icon_size(self.icon_size(), steps), cx);
+        crate::prefs::save(cx);
+        true
+    }
+
     /// Lay Icon view out for the icon size it should have. What the user
     /// looks at stays in its place.
     pub(super) fn sync_icon_size(&mut self, cx: &App) {

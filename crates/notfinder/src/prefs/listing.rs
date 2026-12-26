@@ -58,6 +58,8 @@ impl ListingPrefs {
     pub const ICON_SIZE_DEFAULT: u16 = 52;
     /// The slider's steps.
     pub const ICON_SIZE_STEP: u16 = 4;
+    /// The sizes ⌘= and ⌘− go through.
+    const ICON_SIZES: [u16; 8] = [32, 40, 52, 64, 80, 96, 112, 128];
     /// The row height at the default text size and below.
     const ROW_HEIGHT_MIN: f32 = 24.0;
 
@@ -84,6 +86,22 @@ impl ListingPrefs {
     pub fn icon_size(&self) -> u16 {
         self.icon_size
             .clamp(Self::ICON_SIZE_MIN, Self::ICON_SIZE_MAX)
+    }
+
+    /// The icon size after zooming from `size` by `steps` of the usual sizes
+    /// (0 = back to the default).
+    pub fn zoomed_icon_size(size: u16, steps: isize) -> u16 {
+        let sizes = Self::ICON_SIZES;
+        let at = match steps {
+            0 => return Self::ICON_SIZE_DEFAULT,
+            // The slider may have left it between two of them.
+            1.. => sizes.iter().rposition(|&s| s <= size).unwrap_or(0),
+            _ => sizes
+                .iter()
+                .position(|&s| s >= size)
+                .unwrap_or(sizes.len() - 1),
+        };
+        sizes[at.saturating_add_signed(steps).min(sizes.len() - 1)]
     }
 
     /// Turn the optional column `id` on or off.
@@ -126,6 +144,27 @@ mod tests {
         assert_eq!(size(r#"{"icon_size": 96}"#), 96);
         assert_eq!(size(r#"{"icon_size": 4}"#), 32);
         assert_eq!(size(r#"{"icon_size": 512}"#), 128);
+    }
+
+    #[test]
+    fn zooming_goes_through_the_usual_icon_sizes() {
+        let zoomed = ListingPrefs::zoomed_icon_size;
+        assert_eq!((zoomed(52, 1), zoomed(52, -1)), (64, 40));
+        // From between two of them to the next one, never past it.
+        assert_eq!((zoomed(72, 1), zoomed(72, -1)), (80, 64));
+        // It stops at the ends.
+        assert_eq!((zoomed(128, 1), zoomed(32, -1)), (128, 32));
+        assert_eq!((zoomed(120, 1), zoomed(36, -1)), (128, 32));
+        assert_eq!((zoomed(128, 0), zoomed(36, 0)), (52, 52));
+    }
+
+    #[test]
+    fn the_slider_reaches_every_usual_icon_size() {
+        for size in ListingPrefs::ICON_SIZES {
+            let from_min = size - ListingPrefs::ICON_SIZE_MIN;
+            assert_eq!(from_min % ListingPrefs::ICON_SIZE_STEP, 0, "{size}");
+        }
+        assert!(ListingPrefs::ICON_SIZES.contains(&ListingPrefs::ICON_SIZE_DEFAULT));
     }
 
     #[test]
