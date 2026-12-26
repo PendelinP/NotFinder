@@ -170,8 +170,9 @@ Used for local PDFs when Settings › Inspector › "Preview page controls" is o
   `current / total` page indicator, **−**, the zoom percentage, **+**,
   **Fit**. The current page is the page whose slot (page + gap) contains the
   point lying 0.4 × one slot height below the top edge of the visible area.
-* Keyboard: ⌘= zoom in, ⌘− zoom out, ⌘0 fit (rebindable, 35); ⌥↑/⌥↓ scroll
-  the preview (section 5).
+* Keyboard: ⌘= (or ⌘+) zoom in, ⌘− zoom out, ⌘0 fit (rebindable, 35); ⌥↑/⌥↓
+  scroll the preview (section 5). While no PDF is shown, the zoom keys change
+  the icon size in Icon view (12 "Icon size").
 
 ### 4.3 Text and code [core]
 

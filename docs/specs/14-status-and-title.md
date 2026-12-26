@@ -134,6 +134,16 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
        `1 folder selected of 12`, `3 files selected (12 B) of 3`.
      - More than 5,000 items selected: the breakdown and size are skipped:
        `6000 items selected of 9000`.
+  3. **Icon size slider**, only while the active tab is in Icon view: a 96 px
+     long, 3 px thin track with an 11 px round knob (muted; primary text
+     colour on hover and while dragged). See spec 12 "Icon size".
+     - Dragging the knob changes the size live, also when the pointer leaves
+       the status bar. A press beside the knob brings it there and starts a
+       drag. A double-click goes back to the default size.
+     - The size is saved when the knob is let go.
+     - Tooltip: "Icon size" with the zoom shortcuts.
+- In a narrow window the summary is cut off with an ellipsis; the slider keeps
+  its width.
 
 ### Details & edge cases
 - Folder sizes are not included in the selection total (only files).
