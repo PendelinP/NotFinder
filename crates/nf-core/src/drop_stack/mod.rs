@@ -14,6 +14,7 @@ mod summary;
 
 use std::cmp::Ordering;
 use std::collections::HashSet;
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -31,6 +32,23 @@ pub struct StackItem {
     /// A folder when it was added, for its icon.
     #[serde(default)]
     pub folder: bool,
+}
+
+impl StackItem {
+    /// What is at `path` now (blocks). Not something that is gone, and no
+    /// drive: that can't be moved.
+    pub fn at(path: &Path) -> Option<StackItem> {
+        let meta = std::fs::symlink_metadata(path).ok()?;
+        let parent = std::fs::metadata(path.parent()?).ok()?;
+        if !can_hold(path) || (meta.is_dir() && meta.dev() != parent.dev()) {
+            return None;
+        }
+        let name = path.file_name()?.to_string_lossy();
+        Some(StackItem {
+            path: path.to_path_buf(),
+            folder: meta.is_dir() && !crate::package::is_package_dir(path, &name),
+        })
+    }
 }
 
 /// One selection, in the order of its folder and names.
@@ -93,6 +111,11 @@ impl Group {
 }
 
 impl DropStack {
+    pub const EMPTY: DropStack = DropStack {
+        groups: Vec::new(),
+        next_id: 0,
+    };
+
     /// The groups, oldest first.
     pub fn groups(&self) -> &[Group] {
         &self.groups
@@ -250,9 +273,8 @@ impl DropStack {
     }
 }
 
-/// Whether `path` can be on the stack: a full path with a name, so not a
-/// drive's root on `/`.
-pub fn can_hold(path: &Path) -> bool {
+/// Whether `path` can be on the stack: a full path with a name, so not `/`.
+fn can_hold(path: &Path) -> bool {
     path.is_absolute() && path.file_name().is_some()
 }
 

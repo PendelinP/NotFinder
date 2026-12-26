@@ -152,3 +152,21 @@ fn undo_and_redo_look_where_the_files_are() {
     assert_eq!(paths(redone(&taken, false)), std::slice::from_ref(&gone));
     assert_eq!(paths(redone(&taken, true)).len(), 2);
 }
+
+#[test]
+fn what_can_go_on_the_stack() {
+    let dir = tempfile::tempdir().unwrap();
+    let (file, folder) = (dir.path().join("a.txt"), dir.path().join("folder"));
+    let app = dir.path().join("Tool.app");
+    std::fs::write(&file, "").unwrap();
+    std::fs::create_dir(&folder).unwrap();
+    std::fs::create_dir(&app).unwrap();
+    assert!(!StackItem::at(&file).unwrap().folder);
+    assert!(StackItem::at(&folder).unwrap().folder);
+    // An app is a file to the user.
+    assert!(!StackItem::at(&app).unwrap().folder);
+    assert_eq!(StackItem::at(&dir.path().join("gone")), None);
+    assert_eq!(StackItem::at(Path::new("/")), None);
+    // A drive.
+    assert_eq!(StackItem::at(Path::new("/dev")), None);
+}
