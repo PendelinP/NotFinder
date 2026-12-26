@@ -38,8 +38,8 @@ crates/
   notfinder/               the app binary: GPUI views, actions, keymap, settings
   nf-core/                 files & folders: listing, entries, sorting, naming,
                            file operations + undo journal, sizes, disk usage scans
-                           and treemap layout, duplicate search, volumes, vfs trait,
-                           the Drop Stack's rules
+                           and treemap layout, duplicate search, comparing two
+                           folders, volumes, vfs trait, the Drop Stack's rules
   nf-search/               file index, fuzzy matching, query operators, frecency
   nf-theme/                theme model (plain RGBA), presets, persistence
   nf-macos/                safe wrappers for AppKit/Foundation/LaunchServices/
@@ -234,6 +234,7 @@ area's own file plus at most one registration line elsewhere.
 | Folder totals | `nf_core::dir_size::dir_size(path, DEFAULT_WALK_CAP, &cancel)` (blocking, capped). |
 | Everything below a folder, by size | `nf_core::disk_usage::Scan::start(path)` (its own threads; read `scan.tree()`); in the app, `disk_usage::store::scan_for(path, cx)` shares scans between tabs. |
 | Files with the same contents below a folder | `nf_core::duplicates::Search::start(path)` (its own threads; read `search.sets()`); in the app, `duplicates::store::search_for(path, cx)` shares searches between tabs. Report deleted paths with `duplicates::store::note_removed`. |
+| Two folders side by side | `nf_core::compare`: `Side::read(dir)` for each folder (blocking; it notices a listing that breaks off, `list_dir` doesn't), then `compare(&left, &right, &Options)` for aligned pairs with a status. Nothing uses it yet (issue #52). |
 | Free space, local vs. network, drive roots | `nf_core::space::{space_info, is_volume_root}` (blocking statfs). |
 | Work on the disk or a timer | `cx.background_executor().spawn(…)` plus `cx.spawn(async move \|this, cx\| …)`; never block in `render` or a handler. |
 

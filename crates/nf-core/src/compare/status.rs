@@ -1,0 +1,193 @@
+//! How an item differs from its counterpart.
+
+use std::cmp::Ordering;
+use std::time::{Duration, SystemTime};
+
+use crate::entry::Entry;
+
+/// Dates this close are the same. FAT stores even seconds only, HFS+ and
+/// many copying tools whole ones, and a network drive passes on whatever the
+/// disk behind it can store.
+pub const DATE_TOLERANCE: Duration = Duration::from_secs(2);
+
+/// What decides whether two files are the same.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CompareBy {
+    #[default]
+    DateAndSize,
+    /// Dates don't count: some ways of copying give a file a new one. Files
+    /// of the same size are left [`Status::NotChecked`] until someone has
+    /// compared their contents.
+    Contents,
+}
+
+/// What the comparison says about one item. The sides are the panes; which
+/// of them is the master is up to the UI.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Status {
+    Same,
+    OnlyLeft,
+    OnlyRight,
+    /// Another size, and the left one was changed later.
+    LeftNewer,
+    /// Another size, and the right one was changed later.
+    RightNewer,
+    /// Another size, but the dates don't tell which one is newer.
+    SizeDiffers,
+    /// The same size with another date. It may well be the same file, so it
+    /// isn't called newer.
+    DateDiffers,
+    /// The contents were read and aren't the same; for a folder, something
+    /// inside isn't.
+    ContentsDiffer,
+    /// A folder on one side, a file on the other.
+    KindDiffers,
+    /// Nobody has looked yet: a folder, or a file to be compared by its
+    /// contents.
+    NotChecked,
+    /// It couldn't be found out, because something couldn't be read.
+    Unknown,
+    /// A system file such as `.DS_Store`. It doesn't count.
+    Ignored,
+}
+
+/// The status of two items with the same name.
+///
+/// A link counts as what it leads to, like in the listing. Don't follow
+/// links when looking into folders: they can lead in circles.
+pub(super) fn of_pair(left: &Entry, right: &Entry, by: CompareBy, tolerance: Duration) -> Status {
+    match (left.is_dir, right.is_dir) {
+        (true, true) => return Status::NotChecked,
+        (false, false) => {}
+        _ => return Status::KindDiffers,
+    }
+    let (Some(left_size), Some(right_size)) = (left.size, right.size) else {
+        return Status::Unknown;
+    };
+    let same_size = left_size == right_size;
+    if by == CompareBy::Contents {
+        return match same_size {
+            false => Status::SizeDiffers,
+            true if left_size == 0 => Status::Same,
+            true => Status::NotChecked,
+        };
+    }
+    let dates = left
+        .modified
+        .zip(right.modified)
+        .map(|(l, r)| compare_dates(l, r, tolerance));
+    match (same_size, dates) {
+        (true, Some(Ordering::Equal)) => Status::Same,
+        (true, Some(_)) => Status::DateDiffers,
+        (true, None) => Status::Unknown,
+        (false, Some(Ordering::Greater)) => Status::LeftNewer,
+        (false, Some(Ordering::Less)) => Status::RightNewer,
+        (false, Some(Ordering::Equal) | None) => Status::SizeDiffers,
+    }
+}
+
+fn compare_dates(left: SystemTime, right: SystemTime, tolerance: Duration) -> Ordering {
+    let apart = left
+        .duration_since(right)
+        .unwrap_or_else(|later| later.duration());
+    if apart <= tolerance {
+        Ordering::Equal
+    } else {
+        left.cmp(&right)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A file changed `date` milliseconds after some moment.
+    fn file(size: u64, date: i64) -> Entry {
+        let moment = SystemTime::UNIX_EPOCH + Duration::from_secs(1_790_000_000);
+        let shift = Duration::from_millis(date.unsigned_abs());
+        let mut entry = Entry::synthetic("a", false);
+        entry.size = Some(size);
+        entry.modified = Some(if date < 0 {
+            moment - shift
+        } else {
+            moment + shift
+        });
+        entry
+    }
+
+    fn by_date(left: &Entry, right: &Entry) -> Status {
+        of_pair(left, right, CompareBy::DateAndSize, DATE_TOLERANCE)
+    }
+
+    #[test]
+    fn date_and_size() {
+        let hour = 3_600_000;
+        for (left, right, status) in [
+            (file(5, 0), file(5, 0), Status::Same),
+            (file(5, hour), file(5, 0), Status::DateDiffers),
+            (file(5, 0), file(5, hour), Status::DateDiffers),
+            (file(6, hour), file(5, 0), Status::LeftNewer),
+            (file(5, 0), file(6, hour), Status::RightNewer),
+            (file(6, 0), file(5, 0), Status::SizeDiffers),
+        ] {
+            assert_eq!(by_date(&left, &right), status);
+        }
+    }
+
+    /// Measured on disk images: FAT cuts 1.8 s off this date, HFS+ 0.8 s
+    /// and exFAT 7 ms.
+    #[test]
+    fn coarse_dates_are_the_same() {
+        let original = file(5, 5_777);
+        for stored in [4_000, 5_000, 5_770, 5_777, 7_777, 3_777] {
+            assert_eq!(by_date(&original, &file(5, stored)), Status::Same);
+            assert_eq!(by_date(&file(5, stored), &original), Status::Same);
+            // Too close to call one of them newer.
+            assert_eq!(by_date(&original, &file(6, stored)), Status::SizeDiffers);
+        }
+        for stored in [3_776, 7_778] {
+            assert_eq!(by_date(&original, &file(5, stored)), Status::DateDiffers);
+        }
+        // Dates before 1970 work as well.
+        let mut old = file(5, 0);
+        old.modified = Some(SystemTime::UNIX_EPOCH - Duration::from_secs(10));
+        assert_eq!(by_date(&old, &old), Status::Same);
+        assert_eq!(by_date(&old, &original), Status::DateDiffers);
+    }
+
+    #[test]
+    fn missing_facts_are_unknown() {
+        let known = file(5, 0);
+        let mut no_size = known.clone();
+        no_size.size = None;
+        let mut no_date = known.clone();
+        no_date.modified = None;
+        assert_eq!(by_date(&known, &no_size), Status::Unknown);
+        assert_eq!(by_date(&no_date, &known), Status::Unknown);
+        assert_eq!(by_date(&no_date, &no_date), Status::Unknown);
+        // Another size is a difference, whatever the dates are.
+        assert_eq!(by_date(&no_date, &file(6, 0)), Status::SizeDiffers);
+    }
+
+    #[test]
+    fn contents_ignore_dates_and_wait_for_the_check() {
+        let by_contents = |l: &Entry, r: &Entry| of_pair(l, r, CompareBy::Contents, DATE_TOLERANCE);
+        let mut no_date = file(5, 0);
+        no_date.modified = None;
+        assert_eq!(by_contents(&file(5, 0), &file(5, 0)), Status::NotChecked);
+        assert_eq!(by_contents(&file(5, 0), &no_date), Status::NotChecked);
+        assert_eq!(
+            by_contents(&file(5, 0), &file(6, 9999)),
+            Status::SizeDiffers
+        );
+        assert_eq!(by_contents(&file(0, 0), &file(0, 9999)), Status::Same);
+    }
+
+    #[test]
+    fn folders() {
+        let folder = Entry::synthetic("a", true);
+        assert_eq!(by_date(&folder, &folder), Status::NotChecked);
+        assert_eq!(by_date(&folder, &file(5, 0)), Status::KindDiffers);
+        assert_eq!(by_date(&file(5, 0), &folder), Status::KindDiffers);
+    }
+}
