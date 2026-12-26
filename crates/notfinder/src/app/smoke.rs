@@ -22,11 +22,15 @@
 //! mouse step holds ⌥ (`opt-dblclick:x:y`). `f19` is bound to nothing, so
 //! it works as a pause.
 //!
-//! `file-enter:x:y`, `file-move:x:y` and `file-leave:x:y` drag a file over
-//! the window without dropping it, as the native drag does that a `press:`
-//! and `drag:` on a name would have started. `file-move` rests there for
-//! half a second and logs how often the drop highlight changed: more than
-//! once is a flicker.
+//! `file-enter:x:y`, `file-move:x:y` and `file-leave:x:y` drag files over
+//! the window without dropping them, as the native drag does that a `press:`
+//! and `drag:` on a name would have started. They carry the files of such a
+//! drag, else those of `NF_SMOKE_FILES` (paths separated by `:`, like files
+//! from another app), else some file. `file-move` rests there for half a
+//! second and logs how often the drop highlight changed: more than once is a
+//! flicker. `file-drop:x:y` lets go. It really moves or copies the files, so
+//! use it with throwaway folders only; without a drag or `NF_SMOKE_FILES` it
+//! does nothing.
 
 use std::time::Duration;
 
@@ -189,7 +193,7 @@ fn parse_mouse(key: &str) -> Option<MouseStep> {
     Some(MouseStep { kind, x, y, option })
 }
 
-/// `file-enter:x:y`, `file-move:x:y`, `file-leave:x:y`.
+/// `file-enter:x:y`, `file-move:x:y`, `file-leave:x:y`, `file-drop:x:y`.
 fn parse_file_drag(key: &str) -> Option<(FileDrag, f64, f64)> {
     let (kind, point) = key.strip_prefix("file-")?.split_once(':')?;
     let (x, y) = point.split_once(':')?;
@@ -197,6 +201,7 @@ fn parse_file_drag(key: &str) -> Option<(FileDrag, f64, f64)> {
         "enter" => FileDrag::Enter,
         "move" => FileDrag::Move,
         "leave" => FileDrag::Leave,
+        "drop" => FileDrag::Drop,
         _ => return None,
     };
     Some((kind, x.parse().ok()?, y.parse().ok()?))
@@ -212,8 +217,10 @@ async fn drag_file(
     y: f64,
     cx: &mut gpui::AsyncApp,
 ) {
-    // Any file will do: the steps never drop it.
-    let paths: Vec<_> = std::env::current_exe().into_iter().collect();
+    let Some(paths) = dragged_files(kind) else {
+        log::error!("smoke test: nothing to drop; start a drag or set NF_SMOKE_FILES");
+        return;
+    };
     let highlights = |cx: &mut gpui::AsyncApp| {
         window
             .downcast::<Workspace>()
@@ -243,6 +250,19 @@ async fn drag_file(
     log::info!(
         "smoke file drag {kind:?}: {changes} highlight changes: {seen:?}, operation {operation}"
     );
+}
+
+/// The files a step of a file drag carries. Only a drop needs to know
+/// which: for the others any file will do.
+fn dragged_files(kind: FileDrag) -> Option<Vec<std::path::PathBuf>> {
+    let dragged = nf_macos::drag::dragged_paths();
+    if !dragged.is_empty() {
+        return Some(dragged);
+    }
+    if let Some(files) = std::env::var_os("NF_SMOKE_FILES").filter(|f| !f.is_empty()) {
+        return Some(std::env::split_paths(&files).collect());
+    }
+    (kind != FileDrag::Drop).then(|| std::env::current_exe().into_iter().collect())
 }
 
 /// `size:WxH` → a window content size.
@@ -326,7 +346,11 @@ mod tests {
             parse_file_drag("file-leave:0:0"),
             Some((FileDrag::Leave, 0.0, 0.0))
         );
-        assert_eq!(parse_file_drag("file-drop:1:2"), None);
+        assert_eq!(
+            parse_file_drag("file-drop:1:2"),
+            Some((FileDrag::Drop, 1.0, 2.0))
+        );
+        assert_eq!(parse_file_drag("file-throw:1:2"), None);
         assert_eq!(parse_file_drag("drag:1:2"), None);
     }
 

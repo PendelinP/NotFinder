@@ -34,6 +34,7 @@ struct SourceIvars {
     on_end: RefCell<Option<Box<dyn FnOnce()>>>,
     /// The view the drag started in (it never sees the mouse-up).
     view: Cell<usize>,
+    paths: Vec<PathBuf>,
 }
 
 define_class!(
@@ -130,6 +131,16 @@ pub(crate) fn simulating(send: impl FnOnce()) {
     SIMULATING.set(false);
 }
 
+/// What the running file drag carries (none: no drag is running).
+pub fn dragged_paths() -> Vec<PathBuf> {
+    CURRENT_SOURCE.with(|current| {
+        let source = current.borrow();
+        source
+            .as_ref()
+            .map_or(Vec::new(), |s| s.ivars().paths.clone())
+    })
+}
+
 /// End the drag begun while [`simulating`]. Returns false if there is none.
 pub(crate) fn end_simulated() -> bool {
     let source = CURRENT_SOURCE.with(|current| current.borrow().clone());
@@ -168,6 +179,7 @@ pub unsafe fn begin_file_drag(
         let source = FileDragSource::alloc(mtm).set_ivars(SourceIvars {
             on_end: RefCell::new(Some(on_end)),
             view: Cell::new(ns_view as usize),
+            paths: paths.to_vec(),
         });
         // SAFETY: NSObject's init.
         let source: Retained<FileDragSource> = unsafe { msg_send![super(source), init] };
