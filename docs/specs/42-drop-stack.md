@@ -210,6 +210,9 @@ Network shares that macOS has mounted are ordinary folders and work.
 All can be changed in Settings › Keybinds. Neither default was taken in either
 preset.
 
+Like every file shortcut, they do nothing while a text field has the focus. ⇧⌘V is
+"paste without formatting" in many apps and must never move files there.
+
 ---
 
 ## Later
