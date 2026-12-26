@@ -137,6 +137,7 @@ Keybinds page groups rows under the category headings in this order.
 | `view.columns` | View as Columns | ⌘3 | |
 | `view.gallery` | View as Gallery | ⌘4 | |
 | `view.hidden` | Show / hide hidden files | ⇧⌘. | Toggles the preference, re-lists all panes, shows a transient notice "Showing hidden files" / "Hiding hidden files" |
+| `view.folder_view` | Remember / forget this folder's view | — | Spec 40 F41 |
 
 ### Preview
 
@@ -363,6 +364,7 @@ shortcuts and act on the focused main window's active pane.
 | | as Icons | `view.icons` | ⌘2 |
 | | as Columns | `view.columns` | ⌘3 |
 | | as Gallery | `view.gallery` | ⌘4 |
+| | Remember/Forget This Folder's View | `view.folder_view` | — |
 | | — separator — | | |
 | | Hide/Show Sidebar | toggles the sidebar between full width and the icon-only rail (persisted) | — |
 | | Search… | `palette.search` (opens the palette if closed) | ⌘F |

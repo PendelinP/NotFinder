@@ -22,7 +22,9 @@ Each tab owns:
 - its back/forward history,
 - its view mode (List, Icons, Columns, Gallery) — new tabs start in **List**,
 - its sort key and direction — new tabs start with the default order
-  ("None": folders first, then by name),
+  ("None": folders first, then by name); a folder with its own remembered
+  view shows that one instead, and the tab takes its own up again in the next
+  folder without one (spec 40 F41),
 - its selection and focused item, its active filter, its Column-view chain,
   and its scroll position.
 
@@ -76,8 +78,8 @@ Column widths of the List view are per **pane**, not per tab.
 ### Behaviour
 - **New tab** (⌘T, the + button, the File menu, or the tab/path-bar context
   menu): adds a tab at the end of that pane, opened on the **same folder** the
-  pane currently shows, in List view with default sort, and selects it. The
-  pane becomes active.
+  pane currently shows, in List view with default sort (or in the folder's
+  own view, spec 40 F41), and selects it. The pane becomes active.
 - **Duplicate Tab** (tab context menu): inserts a new tab right after the
   clicked one, on the same folder (and same server for remote tabs), and
   selects it. History, view and sort are not copied.
@@ -257,6 +259,8 @@ Clicking outside the menu closes it.
 - Navigating to something that is not an existing folder is ignored.
 
 ### Details & edge cases
+- The history holds places, not views: going back or forward shows a folder in
+  its own view if it has one (spec 40 F41), else in the tab's current one.
 - History has no length limit in the baseline and is not persisted across launches
   (a restored tab starts with a one-entry history).
 - Back/forward do not restore the previous selection or scroll position in the
@@ -317,7 +321,8 @@ Clicking outside the menu closes it.
   the window is reopened after being closed).
 - Saved: split ratio, which pane is active, inspector width, and for each pane
   the index of its active tab and, per tab, its folder path, view mode, sort
-  key and sort direction.
+  key and sort direction: the tab's own ones, also while it shows a folder
+  with its own view. That view wins on restore (spec 40 F41).
 - Not saved: remote (SFTP) tabs, Settings tabs, history, selection, scroll
   position, filters, Column-view chains, List column widths.
 - The layout is checked about once per second and written only when it

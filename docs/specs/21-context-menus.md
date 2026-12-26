@@ -147,6 +147,10 @@ Groups are separated by separators. Items in the Trash have a shorter menu
 - **Sync Now with <Provider>** — only when the pane's folder is inside a cloud
   store and the cloud helper is installed (spec 23).
 - **New Folder**, **New File**.
+- separator
+- **Remember This Folder's View**, or **Forget This Folder's View** when it has
+  its own (spec 40 F41), below the entries of the filter and flat view (F14,
+  F22).
 
 ---
 
@@ -226,6 +230,9 @@ Right-click on a pane's path/navigation bar:
   tabs).
 - **Reveal in Finder** — opens the current folder in a Finder window (local
   tabs only).
+- separator
+- **Remember This Folder's View** / **Forget This Folder's View** — as in the
+  background menu (local tabs only).
 
 ---
 

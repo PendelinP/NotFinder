@@ -80,6 +80,7 @@ prefs/                     Prefs (prefs.json), one struct per section: explorer,
   mod.rs  …                  listing, sidebar, palette, terminal, inspector,
                              developer; prefs::update() is the one setter
 paths.rs                   Application Support locations, atomic writes, JSON reads
+folder_views.rs            the views remembered for folders (F41), folder_views.json
 theme.rs  theme/           nf_theme roles → gpui colors; ThemeGlobal; cx.theme();
                              appearance (F24), Dock icon, icon packs
 icons.rs                   NSWorkspace file icons rendered off-thread, cached by IconKey
@@ -118,6 +119,7 @@ listing/                   the folder content of one tab (its mod.rs lists the
                              Column (with its preview column) and Gallery views;
                              inline rename, drag and drop, marquee, folder sizes,
                              the filter (spec 31), flat view (F22), results (F19),
+                             a folder's own view and the tab's (F41, folder_view.rs),
                              Recents (F27, polled Spotlight query), the Trash
                              (F33), metadata columns (F30, media.rs), the
                              columns' order (F36, header_order.rs), the dots of
@@ -288,9 +290,9 @@ processes may be running; never capture or kill those.
   and refreshes windows.
 * Persisted files live in `~/Library/Application Support/NotFinder/`
   (`paths.rs`): `prefs.json`, `theme.json`, `keymap.json`, `session.json`,
-  `bookmarks.json`, `saved_searches.json`, and so on. Use serde JSON, tolerate
-  missing or unknown fields (`#[serde(default)]`), and never crash on a broken
-  file: fall back to defaults and log.
+  `bookmarks.json`, `saved_searches.json`, `folder_views.json`, and so on.
+  Use serde JSON, tolerate missing or unknown fields (`#[serde(default)]`),
+  and never crash on a broken file: fall back to defaults and log.
 
 ## Actions and keybindings
 

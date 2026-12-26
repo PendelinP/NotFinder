@@ -105,6 +105,7 @@ design work of [marcelkb](https://github.com/marcelkb).
 | F37 | Reorder Favorites | P1 | sidebar, folder picker, prefs |
 | F38 | Finder tags: several per item, own names, undo, dots, a column | P1 | context menu, file operations, listing views, sorting, Spotlight |
 | F40 | Reorder the sidebar's sections | P1 | sidebar, folder picker, prefs |
+| F41 | Folders with their own view | P1 | tabs, listing views, sorting, toolbar, menus, keymap, session |
 
 ### Combined sidebar order
 
@@ -2741,6 +2742,96 @@ folders live in Bookmarks, below all of Favorites and Devices. (Asked for in
 
 ---
 
+## F41 · Folders with their own view
+
+**Priority:** P1
+
+**Baseline.** View mode and sort belong to the tab and go along into every
+folder (specs 11 and 12). Someone who wants photos in Gallery and Downloads by
+date has to switch each time. (Asked for in
+[#59](https://github.com/PendelinP/NotFinder/issues/59).)
+
+### Behaviour
+
+* **Remember This Folder's View** keeps the view mode, sort key and direction
+  that are on screen for the folder shown. From then on the folder opens like
+  that, in every tab and pane and after a restart. Only folders the user picks
+  have a view of their own; nothing is remembered by itself.
+* It is in the View menu ("Remember/Forget This Folder's View"), in the menus
+  of a pane's empty area and of its path bar, and a rebindable key action
+  without a default key. A notice confirms it: Remembering the view of
+  “Photos”.
+* **The tab keeps its own view** while it shows such a folder, and takes it up
+  again in the next folder without one. Its own view is the one it came with:
+  what was set up in the folder before "Remember" belongs to the folder. So a
+  photo folder's gallery never wanders on to the next folder.
+* **Changes are remembered too.** Another view or sort in a folder with its
+  own view becomes that folder's view, without asking.
+* **Every tab that shows the folder follows** at once: remembering, changing
+  and forgetting.
+* **Forget This Folder's View** takes the place of "Remember" in such a
+  folder. The tab goes back to its own view, and so does every other tab that
+  shows the folder. It isn't called "Reset to Default View": the tab's own
+  view needn't be List.
+* **How to tell:** the current view's button in the toolbar has a small dot in
+  the accent colour, and its tooltip says "Gallery view, remembered for this
+  folder" (spec 10).
+* A folder that opens in Gallery this way focuses its first file, as when
+  switching to Gallery (spec 12).
+
+### Details & edge cases
+
+* **Subfolders don't inherit** the view; they are shown in the tab's own.
+  Columns, their order and Group by Kind stay the same for all folders.
+* **Back and Forward** show each folder as it opens now: in its own view, or
+  in the tab's.
+* **Session:** the tab's own view is saved and restored, not the folder's. On
+  restore the folder's own view wins (spec 11).
+* **New Tab and Duplicate Tab** on such a folder start in the folder's view;
+  the new tab's own is List with the default sort, as ever.
+* **Flat view** (F22) is a passing look at a folder: view and sort chosen in
+  it aren't remembered, the dot is hidden, and turning it off goes back to the
+  folder's view.
+* **Column view:** the folder of the tab counts, which is the first column.
+  Folders opened in further columns don't switch the view.
+* **Folders on this Mac only,** mounted drives and network shares included.
+  In SFTP and phone tabs, search results, Recents and the Trash the menus
+  don't offer it, and the key action says "Only folders on this Mac can have
+  their own view".
+* **Folders are told apart by the path the tab shows.** The disk is never
+  asked. So a symbolic link is a folder of its own; a deleted folder or an
+  ejected drive keeps its view until it is back.
+* Known limit: a folder that is renamed or moved loses its view, as a bookmark
+  does its folder. The entry of the old path stays.
+
+### Settings/persistence
+
+* `folder_views.json`: `folders`, by absolute path, each with `view` and
+  `sort` (`key`, `direction`), written the way the session writes them. It is
+  saved in the background with every change.
+* A missing or broken file means no remembered views. An entry that can't be
+  read is skipped, and is gone with the next save.
+* More settings can join an entry as optional fields; without one, the setting
+  for all folders applies.
+
+### Shortcuts
+
+* "Remember / forget this folder's view" (`view.folder_view`): no default key
+  in either preset; rebindable.
+
+### Tests
+
+* Without remembered views the tab's view goes everywhere; a folder's view
+  stays behind, also from one such folder straight to the next; what was set
+  up before "Remember" belongs to the folder; tabs on the same folder follow,
+  and forgetting brings back the tab's own (`listing/folder_view.rs`).
+* `folder_views.json`: a round trip, unknown fields, unreadable entries, a
+  broken file (`folder_views.rs`).
+* The menu entry and its two labels, and where there is none
+  (`listing/view_actions.rs`, `workspace/file_ops_menu.rs`).
+
+---
+
 ## Cross-feature interactions (summary)
 
 * **Paste pipeline:** F08 (naming beside the original) → F10 (questions for
@@ -2761,5 +2852,7 @@ folders live in Bookmarks, below all of Favorites and Devices. (Asked for in
   phones (doc 41) sit in F11's Devices section.
 * **Title strip (F20)** shows SFTP and phone URLs (doc 41) and the results
   tab's title (F19).
+* **View and sort:** a folder's own view (F41) wins over the tab's; flat view
+  (F22) leaves it alone.
 * **Navigation from outside the listing** (sidebar, palette, F14, F18) while a
   phone or SFTP tab is active turns that tab into a Mac tab (doc 41).
