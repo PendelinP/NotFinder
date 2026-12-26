@@ -121,6 +121,9 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
             } else {
                 None
             };
+            if ws.deliver_dropped(&action.dest, force, window, cx) {
+                return;
+            }
             ws.drop_files(action.paths.clone(), action.dest.clone(), force, window, cx)
         }))
 }
@@ -531,6 +534,7 @@ impl Workspace {
                 }
             }
             Command::RevealInFinder => reveal(targets, cx),
+            Command::AddToDropStack => crate::drop_stack::add(targets, cx),
             Command::Tag(change) => self.change_tags(targets, change, cx),
             Command::NewTag => self.show_new_tag(targets, window, cx),
             Command::EditTags { at } => self.edit_tags(targets, at, window, cx),

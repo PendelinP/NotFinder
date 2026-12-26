@@ -14,6 +14,7 @@
 pub mod about;
 mod actions;
 mod chrome;
+mod drop_stack;
 pub mod external;
 mod file_ops;
 mod file_ops_create;

@@ -1,6 +1,9 @@
 //! "Replace / Keep Both / Skip" (spec 40 F10): asks about taken names one
 //! at a time, in the order the sources were given. Enter = Replace,
 //! Esc = Stop (cancels the whole paste).
+//!
+//! A delivery from the Drop Stack (spec 42) also asks when two of its own
+//! files have the same name ([`Question::rival_from`]).
 
 use gpui::{
     div, prelude::*, px, App, Context, DismissEvent, EventEmitter, FocusHandle, Focusable,
@@ -16,6 +19,29 @@ use crate::ui::text_input;
 pub struct Question {
     pub name: String,
     pub folder: String,
+    /// The name is taken by another file of the same delivery, not by an
+    /// item in the folder: where the asked-about file comes from.
+    pub rival_from: Option<String>,
+}
+
+impl Question {
+    fn title(&self) -> String {
+        let (name, folder) = (&self.name, &self.folder);
+        match self.rival_from {
+            None => format!("An item named “{name}” already exists in “{folder}”."),
+            Some(_) => format!("Another item named “{name}” is on its way to “{folder}”."),
+        }
+    }
+
+    fn note(&self) -> String {
+        match &self.rival_from {
+            None => "Replacing it moves the existing item to the Trash; Undo puts it back.".into(),
+            Some(from) => format!(
+                "This one is from “{from}”. Replace delivers it instead, and the other one \
+                 stays on the Drop Stack."
+            ),
+        }
+    }
 }
 
 /// Called with one answer per question, in order. Stop (or closing the
@@ -39,19 +65,29 @@ impl Focusable for ConflictDialog {
 }
 
 /// Record `answer` for the current question (and with "Apply to all" for
-/// every remaining one). Returns true when all are answered. Pure.
+/// every one up to `alike`). Returns true when all are answered. Pure.
 pub fn record_answer(
     answers: &mut Vec<Answer>,
     total: usize,
     answer: Answer,
     apply_all: bool,
+    alike: usize,
 ) -> bool {
     if apply_all {
-        answers.resize(total, answer);
+        answers.resize(alike.min(total), answer);
     } else if answers.len() < total {
         answers.push(answer);
     }
     answers.len() >= total
+}
+
+/// Up to which question "Apply to all" goes: an answer about items in the
+/// folder isn't one about two files with the same name. Pure.
+fn alike(questions: &[Question], current: usize) -> usize {
+    let kind = |q: &Question| q.rival_from.is_some();
+    let rest = questions.get(current..).unwrap_or(&[]);
+    let same = rest.iter().take_while(|q| kind(q) == kind(&rest[0]));
+    current + same.count()
 }
 
 impl ConflictDialog {
@@ -70,11 +106,13 @@ impl ConflictDialog {
     }
 
     fn answer(&mut self, answer: Answer, window: &mut Window, cx: &mut Context<Self>) {
+        let alike = alike(&self.questions, self.answers.len());
         if record_answer(
             &mut self.answers,
             self.questions.len(),
             answer,
             self.apply_all,
+            alike,
         ) {
             cx.emit(DismissEvent);
             if let Some(on_answered) = self.on_answered.take() {
@@ -99,7 +137,7 @@ impl Render for ConflictDialog {
             .answers
             .len()
             .min(self.questions.len().saturating_sub(1));
-        let remaining = self.questions.len() - current;
+        let remaining = alike(&self.questions, current) - current;
         let Some(question) = self.questions.get(current) else {
             return div().into_any_element();
         };
@@ -152,14 +190,8 @@ impl Render for ConflictDialog {
             .on_key_down(cx.listener(|_, _: &KeyDownEvent, _, cx| cx.stop_propagation()))
             .child(
                 card(460., cx)
-                    .child(title(format!(
-                        "An item named “{}” already exists in “{}”.",
-                        question.name, question.folder
-                    )))
-                    .child(note(
-                        "Replacing it moves the existing item to the Trash; Undo puts it back.",
-                        cx,
-                    ))
+                    .child(title(question.title()))
+                    .child(note(question.note(), cx))
                     .children(checkbox)
                     .child(
                         button_row()
@@ -199,12 +231,12 @@ mod tests {
     #[test]
     fn answers_one_by_one_or_all_at_once() {
         let mut answers = Vec::new();
-        assert!(!record_answer(&mut answers, 3, Answer::Replace, false));
-        assert!(!record_answer(&mut answers, 3, Answer::Skip, false));
-        assert!(record_answer(&mut answers, 3, Answer::KeepBoth, false));
+        assert!(!record_answer(&mut answers, 3, Answer::Replace, false, 3));
+        assert!(!record_answer(&mut answers, 3, Answer::Skip, false, 3));
+        assert!(record_answer(&mut answers, 3, Answer::KeepBoth, false, 3));
         assert_eq!(answers, [Answer::Replace, Answer::Skip, Answer::KeepBoth]);
         let mut all = vec![Answer::Skip];
-        assert!(record_answer(&mut all, 4, Answer::KeepBoth, true));
+        assert!(record_answer(&mut all, 4, Answer::KeepBoth, true, 4));
         assert_eq!(
             all,
             [
@@ -214,5 +246,22 @@ mod tests {
                 Answer::KeepBoth
             ]
         );
+    }
+
+    #[test]
+    fn apply_to_all_stays_with_one_kind_of_question() {
+        let question = |rival: Option<&str>| Question {
+            name: "a".into(),
+            folder: "D".into(),
+            rival_from: rival.map(str::to_string),
+        };
+        let questions = [None, None, Some("Desktop")].map(question);
+        assert_eq!(alike(&questions, 0), 2);
+        assert_eq!(alike(&questions, 1), 2);
+        assert_eq!(alike(&questions, 2), 3);
+        let mut answers = Vec::new();
+        assert!(!record_answer(&mut answers, 3, Answer::Replace, true, 2));
+        assert_eq!(answers, [Answer::Replace, Answer::Replace]);
+        assert!(questions[2].note().contains("from “Desktop”"));
     }
 }

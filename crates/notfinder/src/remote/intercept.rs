@@ -9,7 +9,7 @@ use gpui::{prelude::*, Action, Context, Div, Stateful, Window};
 use super::guard::{self, FileAction, Route};
 use super::{clipboard, ops, paste};
 use crate::actions::file_ops::{self as fa, Command, DropFiles, FileCommand, TrashFiles};
-use crate::actions::{cloud, image_tools, listing, preview, scripts};
+use crate::actions::{cloud, drop_stack, image_tools, listing, preview, scripts};
 use crate::workspace::Workspace;
 
 /// Catch every file command (see the module docs).
@@ -55,6 +55,9 @@ pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful
         cloud::DownloadNow => A::CloudAction,
         cloud::SyncNow => A::CloudAction,
         cloud::FreeUpSpace => A::CloudAction,
+        drop_stack::AddToDropStack => A::AddToDropStack,
+        drop_stack::MoveDropStackHere => A::DeliverDropStack,
+        drop_stack::CopyDropStackHere => A::DeliverDropStack,
     );
     element
         .capture_action(cx.listener(|ws, action: &FileCommand, window, cx| {
@@ -147,6 +150,7 @@ pub fn command_kind(command: &Command) -> FileAction {
         Command::NewFile => FileAction::NewFile,
         Command::QuickLook => FileAction::QuickLook,
         Command::GetInfo => FileAction::GetInfo,
+        Command::AddToDropStack => FileAction::AddToDropStack,
     }
 }
 
@@ -214,6 +218,7 @@ mod tests {
             Command::DeleteImmediately,
             Command::NewFolder,
             Command::NewFile,
+            Command::AddToDropStack,
         ];
         for command in commands {
             let kind = command_kind(&command);

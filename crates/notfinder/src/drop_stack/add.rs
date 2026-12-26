@@ -43,6 +43,9 @@ pub fn add(paths: Vec<PathBuf>, cx: &mut App) {
 /// Files on a server or phone are no files of this Mac: collecting them
 /// would mean to download them on delivery, which undo can't take back.
 pub const REMOTE: &str = "The Drop Stack only takes files that are on this Mac";
+/// Nor does it upload: undo couldn't bring those files back, and a move
+/// isn't possible there (spec 41 §5).
+pub const NOT_TO_REMOTE: &str = "The Drop Stack only delivers to folders on this Mac";
 
 fn label(added: Added) -> String {
     match (added.added, added.already) {

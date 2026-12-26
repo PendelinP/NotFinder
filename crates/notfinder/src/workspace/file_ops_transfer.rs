@@ -110,6 +110,7 @@ impl Workspace {
             .map(|p| Question {
                 name: p.name.clone(),
                 folder: folder.clone(),
+                rival_from: None,
             })
             .collect();
         if asked.is_empty() {

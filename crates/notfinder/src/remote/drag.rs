@@ -164,6 +164,10 @@ fn upload(paths: Vec<PathBuf>, dest: RemoteLocation, window: &mut Window, cx: &m
     if paths.is_empty() {
         return;
     }
+    if crate::drop_stack::store::drag(cx).is_some() {
+        crate::notices::show(cx, crate::drop_stack::NOT_TO_REMOTE);
+        return;
+    }
     if transfer::is_phone_root(&dest) {
         crate::notices::show(cx, transfer::PHONE_ROOT);
         return;

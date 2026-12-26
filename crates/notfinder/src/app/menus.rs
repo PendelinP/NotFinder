@@ -5,7 +5,9 @@
 
 use gpui::{App, Menu, MenuItem, OsAction, SystemMenuType};
 
-use crate::actions::{app, file_ops, listing, navigation as nav, selection as sel, tabs, view};
+use crate::actions::{
+    app, drop_stack, file_ops, listing, navigation as nav, selection as sel, tabs, view,
+};
 
 pub fn install(cx: &mut App) {
     cx.set_menus(vec![
@@ -82,6 +84,11 @@ fn edit_menu() -> Menu {
             MenuItem::os_action("Paste", file_ops::PasteFiles, OsAction::Paste),
             MenuItem::action("Move Item Here", file_ops::MovePastedFilesHere),
             MenuItem::action("Copy Path", file_ops::CopyPath),
+            MenuItem::separator(),
+            MenuItem::action("Add to Drop Stack", drop_stack::AddToDropStack),
+            MenuItem::action("Move Drop Stack Here", drop_stack::MoveDropStackHere),
+            MenuItem::action("Copy Drop Stack Here", drop_stack::CopyDropStackHere),
+            MenuItem::action("Clear Drop Stack", drop_stack::ClearDropStack),
             MenuItem::separator(),
             MenuItem::os_action("Select All", sel::SelectAll, OsAction::SelectAll),
         ],

@@ -104,6 +104,8 @@ pub enum Command {
     QuickLook,
     /// The Get Info card of the (single) target.
     GetInfo,
+    /// Onto the Drop Stack (spec 42).
+    AddToDropStack,
 }
 
 /// Files dropped onto a folder (from NotFinder or another app).

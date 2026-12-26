@@ -5,26 +5,39 @@
 //! Which files are gone is looked up in the background after every change
 //! and every 3 s, so drawing never touches the disk.
 
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
 use gpui::{App, Global, Task};
 use nf_core::drop_stack::presence::Presence;
-use nf_core::drop_stack::{DropStack, Group};
+use nf_core::drop_stack::{DropStack, Group, Which};
 
 const PRESENCE_REFRESH: Duration = Duration::from_secs(3);
+
+/// Files of the stack that are being dragged out of it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Drag {
+    pub which: Which,
+    pub paths: Vec<PathBuf>,
+}
 
 struct Store {
     stack: DropStack,
     /// The files that aren't in their place, and why.
     away: HashMap<PathBuf, Presence>,
     /// Files a running delivery takes along.
-    on_the_way: HashSet<PathBuf>,
+    on_the_way: Rc<RefCell<HashSet<PathBuf>>>,
+    /// Files that were dragged from the stack to the Trash and leave it
+    /// once they are there.
+    to_trash: HashSet<PathBuf>,
     /// Groups that show their files, by id. Not saved.
     expanded: HashSet<u64>,
+    drag: Option<Drag>,
     check: Option<Task<()>>,
 }
 
@@ -40,8 +53,10 @@ pub fn init(cx: &mut App) {
     cx.set_global(Store {
         stack,
         away: HashMap::new(),
-        on_the_way: HashSet::new(),
+        on_the_way: Rc::default(),
+        to_trash: HashSet::new(),
         expanded: HashSet::new(),
+        drag: None,
         check: None,
     });
     cx.on_app_quit(|cx| {
@@ -98,32 +113,77 @@ pub fn toggle_expanded(cx: &mut App, group: u64) {
     cx.refresh_windows();
 }
 
+/// The drag out of the stack that is running, if one is.
+pub fn drag(cx: &App) -> Option<&Drag> {
+    cx.try_global::<Store>()?.drag.as_ref()
+}
+
+pub fn set_drag(cx: &mut App, drag: Option<Drag>) {
+    cx.global_mut::<Store>().drag = drag;
+    cx.refresh_windows();
+}
+
+/// The files of `which` that can be delivered now: in their place and not
+/// on the way already.
+pub fn ready(cx: &App, which: &Which) -> Vec<PathBuf> {
+    let mut paths = stack_of(cx).paths(which);
+    paths.retain(|path| away(cx, path).is_none() && !is_on_the_way(cx, path));
+    paths
+}
+
 /// Whether a running delivery takes `path` along.
 pub fn is_on_the_way(cx: &App, path: &Path) -> bool {
     cx.try_global::<Store>()
-        .is_some_and(|s| s.on_the_way.contains(path))
+        .is_some_and(|s| s.on_the_way.borrow().contains(path))
+}
+
+/// Files that are being delivered, until it is dropped: when they arrived
+/// or stayed, but also when the user stops at a question.
+pub struct Flight {
+    pub paths: Vec<PathBuf>,
+    on_the_way: Rc<RefCell<HashSet<PathBuf>>>,
+}
+
+impl Drop for Flight {
+    fn drop(&mut self) {
+        let mut on_the_way = self.on_the_way.borrow_mut();
+        for path in &self.paths {
+            on_the_way.remove(path);
+        }
+    }
 }
 
 /// Start a delivery of `paths`: those that aren't on the way already, so
-/// that a second click doesn't deliver anything twice. Give them back with
-/// [`landed`].
-pub fn depart(cx: &mut App, paths: Vec<PathBuf>) -> Vec<PathBuf> {
-    let on_the_way = &mut cx.global_mut::<Store>().on_the_way;
-    let leaving: Vec<PathBuf> = paths
-        .into_iter()
-        .filter(|path| on_the_way.insert(path.clone()))
-        .collect();
+/// that a second click doesn't deliver anything twice.
+pub fn depart(cx: &mut App, mut paths: Vec<PathBuf>) -> Flight {
+    let on_the_way = cx.global::<Store>().on_the_way.clone();
+    paths.retain(|path| on_the_way.borrow_mut().insert(path.clone()));
     cx.refresh_windows();
-    leaving
+    Flight { paths, on_the_way }
 }
 
-/// The delivery of `paths` is over, whether they arrived or not.
-pub fn landed(cx: &mut App, paths: &[PathBuf]) {
-    let on_the_way = &mut cx.global_mut::<Store>().on_the_way;
-    for path in paths {
-        on_the_way.remove(path);
+/// The running drag out of the stack was dropped on the Trash.
+pub fn dropped_on_trash(cx: &mut App) {
+    let store = cx.global_mut::<Store>();
+    if let Some(drag) = &store.drag {
+        store.to_trash = drag.paths.iter().cloned().collect();
     }
-    cx.refresh_windows();
+}
+
+/// `trashed` went to the Trash: take those off that were dragged there from
+/// the stack. Any other is missing from now on, like one that was deleted
+/// elsewhere.
+pub fn take_trashed(cx: &mut App, trashed: &[PathBuf]) -> Vec<Group> {
+    let to_trash = std::mem::take(&mut cx.global_mut::<Store>().to_trash);
+    let leaving: Vec<PathBuf> = trashed
+        .iter()
+        .filter(|path| to_trash.contains(*path))
+        .cloned()
+        .collect();
+    if leaving.is_empty() {
+        return Vec::new();
+    }
+    update(cx, |stack| stack.take(&leaving))
 }
 
 /// An operation was undone or redone: put `back` on the stack or take

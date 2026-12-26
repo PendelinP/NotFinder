@@ -167,8 +167,12 @@ impl Listing {
         if inside && self.is_trash() {
             nf_macos::drag::set_drop_badge(DropBadge::Move);
         } else if inside && matches!(self.location, TabLocation::Remote(_)) {
-            // An upload.
-            nf_macos::drag::set_drop_badge(DropBadge::Copy);
+            // An upload; the Drop Stack isn't delivered there (spec 42).
+            let badge = match crate::drop_stack::store::drag(cx) {
+                Some(_) => DropBadge::None,
+                None => DropBadge::Copy,
+            };
+            nf_macos::drag::set_drop_badge(badge);
         } else if inside && self.takes_drops() {
             let paths = event.drag(cx).paths().to_vec();
             let dest = self.drop_target_path(None);

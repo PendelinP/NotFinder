@@ -74,12 +74,15 @@ pub enum FileAction {
     RunScript,
     ImageTool,
     CloudAction,
+    AddToDropStack,
+    /// Move or copy the Drop Stack here (spec 42).
+    DeliverDropStack,
 }
 
 impl FileAction {
     /// Every command, for tests.
     #[cfg(test)]
-    pub const ALL: [FileAction; 30] = [
+    pub const ALL: [FileAction; 32] = [
         FileAction::Open,
         FileAction::Copy,
         FileAction::Cut,
@@ -110,6 +113,8 @@ impl FileAction {
         FileAction::RunScript,
         FileAction::ImageTool,
         FileAction::CloudAction,
+        FileAction::AddToDropStack,
+        FileAction::DeliverDropStack,
     ];
 
     /// The command's name in a refusal ("Duplicate isn't available …").
@@ -187,6 +192,8 @@ pub fn route(action: FileAction, phone: bool) -> Route {
         A::CopyToOtherPane => Route::Remote(RemoteOp::CopyToOtherPane),
         A::ShowContextMenu => Route::Remote(RemoteOp::ShowMenu),
         A::Cut | A::MoveToOtherPane => Route::Refuse(CUT_REFUSED.into()),
+        A::AddToDropStack => Route::Refuse(crate::drop_stack::REMOTE.into()),
+        A::DeliverDropStack => Route::Refuse(crate::drop_stack::NOT_TO_REMOTE.into()),
         other => Route::Refuse(format!(
             "{} isn\u{2019}t available for items on {place}.",
             other.label()
