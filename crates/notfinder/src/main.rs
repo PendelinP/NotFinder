@@ -5,7 +5,6 @@ mod app;
 mod cloud;
 mod dialogs;
 mod disk_usage;
-#[allow(dead_code, unused_imports)] // the panel comes with the next step
 mod drop_stack;
 mod duplicates;
 mod find;

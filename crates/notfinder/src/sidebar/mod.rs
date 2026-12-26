@@ -67,7 +67,7 @@ pub use favorites::{
 pub use header::{empty_hint, HeaderAccessory};
 #[allow(unused_imports)] // the simple row for new sections (saved searches)
 pub use item::render_item;
-pub use item::SidebarItem;
+pub use item::{triangle, SidebarItem};
 pub use sections::section_order;
 
 use crate::pane::TabLocation;
@@ -264,6 +264,8 @@ pub struct Sidebar {
     places: Entity<Places>,
     tree: Entity<Tree>,
     scroll: ScrollHandle,
+    /// Below the sections, always in view (spec 42).
+    drop_stack: Entity<crate::drop_stack::panel::Panel>,
     /// The section being dragged to another place (F40).
     reorder: Reorder<&'static str>,
     /// Scrolls while a section is dragged near an edge.
@@ -301,6 +303,7 @@ impl Sidebar {
             places: places.clone(),
             tree,
             scroll: ScrollHandle::new(),
+            drop_stack: cx.new(|_| crate::drop_stack::panel::Panel::default()),
             reorder: Reorder::default(),
             drag_scroll: None,
             live_width: None,
@@ -621,9 +624,20 @@ impl Render for Sidebar {
             }))
             .on_click(cx.listener(|this, _, _, cx| this.toggle_rail(cx)));
 
+        let width = self.width(window, cx);
+        self.drop_stack
+            .update(cx, |stack, _| stack.set_shape(rail, width));
+        let drop_stack = div()
+            .flex_none()
+            .border_t_1()
+            .border_color(theme.border)
+            .child(self.drop_stack.clone());
+
         let scroll = div()
             .id("sidebar-scroll")
-            .size_full()
+            .w_full()
+            .flex_1()
+            .min_h_0()
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
             .on_mouse_down(
@@ -671,8 +685,10 @@ impl Render for Sidebar {
             .id("sidebar")
             .relative()
             .flex_none()
+            .flex()
+            .flex_col()
             .h_full()
-            .w(px(self.width(window, cx)))
+            .w(px(width))
             .bg(theme.sidebar)
             .border_r_1()
             .border_color(theme.border)
@@ -682,6 +698,7 @@ impl Render for Sidebar {
                 }),
             )
             .child(scroll)
+            .child(drop_stack)
             .children(grip)
     }
 }
