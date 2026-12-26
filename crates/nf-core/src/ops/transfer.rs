@@ -94,7 +94,20 @@ pub struct Outcome {
     pub replaced: Vec<Replaced>,
     /// Everything that was skipped or failed, as readable messages.
     pub problems: Vec<String>,
+    /// The sources that a problem kept from arriving.
+    pub failed: Vec<PathBuf>,
     pub cancelled: bool,
+}
+
+impl Outcome {
+    /// Add what the next transfer of the same operation did.
+    pub fn append(&mut self, next: Outcome) {
+        self.placed.extend(next.placed);
+        self.replaced.extend(next.replaced);
+        self.problems.extend(next.problems);
+        self.failed.extend(next.failed);
+        self.cancelled |= next.cancelled;
+    }
 }
 
 fn quoted(name: &str) -> String {
@@ -128,6 +141,7 @@ pub fn run(req: &Request, trash: &dyn Trash, progress: &Progress, cancel: &Cance
                 "The destination folder {} no longer exists",
                 quoted(&crate::entry::display_name(&req.dest))
             ));
+            out.failed = req.items.iter().map(|i| i.source.clone()).collect();
             return out;
         }
     };
@@ -146,7 +160,11 @@ pub fn run(req: &Request, trash: &dyn Trash, progress: &Progress, cancel: &Cance
                 out.cancelled = true;
                 break;
             }
+            let before = (out.placed.len(), out.problems.len());
             transfer_item(req, item, &dest_canon, trash, progress, cancel, &mut out);
+            if out.placed.len() == before.0 && out.problems.len() > before.1 {
+                out.failed.push(item.source.clone());
+            }
         }
         finished.store(true, Ordering::Relaxed);
     });

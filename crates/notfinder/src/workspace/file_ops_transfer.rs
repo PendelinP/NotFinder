@@ -172,11 +172,7 @@ impl Workspace {
             move |progress, cancel| {
                 let mut merged = Outcome::default();
                 for request in &requests {
-                    let outcome = transfer::run(request, &SystemTrash, progress, cancel);
-                    merged.placed.extend(outcome.placed);
-                    merged.replaced.extend(outcome.replaced);
-                    merged.problems.extend(outcome.problems);
-                    merged.cancelled |= outcome.cancelled;
+                    merged.append(transfer::run(request, &SystemTrash, progress, cancel));
                     if merged.cancelled {
                         break;
                     }

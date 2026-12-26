@@ -49,7 +49,10 @@ pub fn reverse(
     cancel: &CancelToken,
 ) -> Reversal {
     let mut r = Reversal {
-        inverse: Record::new(record.label.clone()),
+        inverse: Record {
+            from_stack: record.from_stack.clone(),
+            ..Record::new(record.label.clone())
+        },
         done: 0,
         changed: 0,
         moved: 0,
