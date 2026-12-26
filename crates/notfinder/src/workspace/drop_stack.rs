@@ -169,20 +169,19 @@ impl Workspace {
             },
             move |report, cx| {
                 drop(flight);
-                ws.update(cx, |ws, cx| ws.finish_delivery(&report, &dest, cx))
-                    .ok();
+                ws.update(cx, |ws, cx| ws.finish_delivery(&report, cx)).ok();
             },
         );
     }
 
-    fn finish_delivery(&mut self, report: &Report, dest: &Path, cx: &mut Context<Self>) {
+    fn finish_delivery(&mut self, report: &Report, cx: &mut Context<Self>) {
         let mut record = report.record();
         record.from_stack = store::update(cx, |stack| stack.take(report.delivered()));
         history::record(cx, record);
         if let Some(sound) = sounds::for_transfer(&report.outcome) {
             sounds::play(sound, cx);
         }
-        let summary = report.summary(dest, &nf_core::places::home_dir());
+        let summary = report.summary(&nf_core::places::home_dir());
         match summary.notice {
             Some(text) if summary.is_error => crate::notices::show_error(cx, text),
             Some(text) => crate::notices::show(cx, text),
