@@ -7,7 +7,7 @@
 //! the user expects them. `App::active_window` can't tell: it is empty while
 //! NotFinder is in the background, and `App::windows` is in no useful order.
 
-use gpui::{App, Context, Global, Subscription, WeakEntity, Window, WindowHandle};
+use gpui::{App, Context, Entity, Global, Subscription, WeakEntity, Window, WindowHandle};
 
 use super::Workspace;
 
@@ -94,6 +94,19 @@ pub fn is_front(window: &Window, cx: &App) -> bool {
 pub fn all(cx: &App) -> Vec<WindowHandle<Workspace>> {
     cx.try_global::<MainWindows>()
         .map(|list| list.0.iter().map(|w| w.handle).collect())
+        .unwrap_or_default()
+}
+
+/// The workspaces of every open main window, front to back. Unlike the
+/// window handles they can also be read from inside one of the windows.
+pub fn workspaces(cx: &App) -> Vec<Entity<Workspace>> {
+    cx.try_global::<MainWindows>()
+        .map(|list| {
+            list.0
+                .iter()
+                .filter_map(|w| w.workspace.upgrade())
+                .collect()
+        })
         .unwrap_or_default()
 }
 

@@ -11,7 +11,8 @@
 //! `size:700x500` resizes the window instead of pressing a key;
 //! `action:file::NewFolder` dispatches an action by name,
 //! `action:sort-menu` / `action:view-menu` open the toolbar's menus,
-//! `action:columns-menu` the column header's, and
+//! `action:columns-menu` the column header's,
+//! `action:eject:<mount point>` ejects that volume, and
 //! `click:x:y` and `dblclick:x:y` click at a point of the window (in
 //! points, from its top left; right clicks can't be simulated, use
 //! `action:file::ShowContextMenu`). `press:x:y`, `drag:x:y` and
@@ -210,6 +211,14 @@ fn parse_action(key: &str, cx: &App) -> Option<Box<dyn gpui::Action>> {
         "columns-menu" => Some(Box::new(crate::actions::listing::ShowColumnsMenu {
             position,
         })),
+        _ if name.starts_with("eject:") => {
+            let path = std::path::PathBuf::from(name.strip_prefix("eject:")?);
+            let name = nf_core::entry::display_name(&path);
+            Some(Box::new(crate::actions::sidebar::EjectVolume {
+                name,
+                path,
+            }))
+        }
         _ => cx
             .build_action(name, None)
             .map_err(|e| log::error!("smoke test: action {name:?}: {e}"))

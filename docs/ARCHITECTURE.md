@@ -229,7 +229,8 @@ Environment variables (grep the code for `env::var("NF_` to find them):
   `NF_SMOKE_DELAY_MS` sets the pause between keys (default 300). Besides
   keystrokes, a step can be `size:700x500` (resize the window),
   `action:file::NewFolder` (dispatch an action by name),
-  `action:sort-menu` / `action:view-menu` (open the toolbar's menus) or
+  `action:sort-menu` / `action:view-menu` (open the toolbar's menus),
+  `action:eject:<mount point>` (eject that volume) or
   `click:x:y`, `dblclick:x:y` (left clicks at a point of the window, in
   points from its top left; for a right-click menu use
   `action:file::ShowContextMenu`). `move:x:y` moves the pointer there without

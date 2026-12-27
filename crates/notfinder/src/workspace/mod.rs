@@ -243,13 +243,11 @@ impl Workspace {
                 let entries = crate::sidebar::menus::entries(target, cx);
                 self.show_menu(entries, *position, window, cx);
             }
-            SidebarEvent::Eject { name, path } => crate::sidebar::eject::eject(
-                name.clone(),
-                path.clone(),
-                &self.panes,
-                &self.sidebar,
-                cx,
-            ),
+            SidebarEvent::Eject { name, path } => {
+                // Later: it reads every window's workspace, this one too.
+                let (name, path) = (name.clone(), path.clone());
+                cx.defer(move |cx| crate::sidebar::eject::eject(name, path, cx));
+            }
         }
     }
 
