@@ -321,6 +321,10 @@ Clicking outside the menu closes it.
   key and sort direction.
 - Not saved: remote (SFTP) tabs, Settings tabs, history, selection, scroll
   position, filters, Column-view chains, List column widths.
+- With several main windows all of this is saved for each of them, with their
+  frames and their order. On launch they all come back, the front one in front.
+  A window that is closed leaves the session, except the last one: it comes
+  back at the next launch or Dock click.
 - The layout is checked about once per second and written only when it
   changed; resetting the divider also saves immediately. Write it on quit too.
 - On launch:
@@ -333,9 +337,11 @@ Clicking outside the menu closes it.
     otherwise on the home folder;
   - every restored tab then loads its folder in the background;
   - saved SFTP servers marked "reconnect on launch" open as additional tabs in
-    the active pane (remote spec).
+    the active pane of the front window (remote spec).
 
 ### Details & edge cases
+- In the session file the front window keeps the fields a single window had,
+  the others follow in `more_windows`. An older NotFinder opens the front one.
 - A broken or unreadable session file must not crash NotFinder; fall back to
   the last folder / home and log.
 - Remote tabs and Settings tabs in a pane are skipped when saving; a pane with
@@ -356,7 +362,7 @@ Clicking outside the menu closes it.
   sets NotFinder as the Launch Services handler for the folder content type;
   turning it off hands folders back to Finder).
 - For each path:
-  - a **folder** opens in a **new tab** of the active pane, unless the active
+  - a **folder** opens in a **new tab** of the front window's active pane, unless the active
     pane's current tab already shows exactly that local folder (then nothing
     new opens);
   - a **file** opens its enclosing folder the same way and then selects the

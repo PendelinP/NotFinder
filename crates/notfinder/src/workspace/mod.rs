@@ -3,7 +3,7 @@
 //!
 //! Files: `layout.rs` (rendering), `actions.rs` (routing commands to the
 //! active pane/tab/listing), `overlays.rs` (palette, dialogs, menus),
-//! `session.rs` (saving the tab layout), `windows.rs` (the open main windows,
+//! `session.rs` and `session_store.rs` (saving the tab layout), `windows.rs` (the open main windows,
 //! front to back), `about.rs` (About panel).
 //!
 //! Extension points:
@@ -28,6 +28,7 @@ mod layout;
 pub mod overlays;
 mod panes;
 pub mod session;
+pub mod session_store;
 mod settings_tab;
 mod trash_menu;
 pub mod windows;
@@ -64,9 +65,15 @@ impl Focusable for Workspace {
 }
 
 impl Workspace {
-    /// The main window's workspace: the saved session, plus `location` (a
-    /// folder handed over at launch) in a new tab.
-    pub fn new(location: Option<TabLocation>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    /// A main window's workspace: what `start` says it had, plus `location`
+    /// (a folder handed over at launch, or the one a new window starts in)
+    /// in a new tab.
+    pub fn new(
+        start: session_store::Start,
+        location: Option<TabLocation>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let registered = windows::register(window, cx);
         let sidebar = cx.new(Sidebar::new);
         let status_bar = cx.new(|_| StatusBar::default());
@@ -87,7 +94,7 @@ impl Workspace {
             },
             archive_opens: Default::default(),
         };
-        workspace.restore_session(location, window, cx);
+        workspace.restore_session(start, location, window, cx);
         workspace
     }
 

@@ -220,7 +220,7 @@ impl Workspace {
             .on_click(cx.listener(|ws, event: &ClickEvent, _, cx| {
                 if event.click_count() == 2 {
                     ws.chrome.split.ratio = split::DEFAULT_RATIO;
-                    ws.save_session_now(cx, false);
+                    ws.save_session_soon(cx);
                     cx.notify();
                 }
             }))

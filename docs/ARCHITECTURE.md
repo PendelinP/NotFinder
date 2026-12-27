@@ -101,7 +101,10 @@ workspace/                 root view of the main window
                              Workspace::show_menu (opens the shared menu widget)
   overlays.rs                overlay layer: Modal / Top (palette) / At(point)
   file_ops*.rs               file commands, copy/move/paste, context menus (spec 21)
-  session.rs  about.rs       session.json; About panel (F26)
+  session.rs                 what is saved of one window; restoring it
+  session_store.rs           session.json: every main window
+  windows.rs                 the open main windows, front to back
+  about.rs                   About panel (F26)
   go_to_folder.rs            ⇧⌘G dialog (where a tab has no path bar)
   external.rs                folders and files handed over by macOS (Dock, open)
   settings_tab.rs  fps.rs    Settings as a tab; frame rate meter (spec 34 §4.8)

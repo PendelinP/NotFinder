@@ -62,6 +62,17 @@ fn bring_to_front(window: &Window, cx: &mut App) {
     }
 }
 
+/// Put the windows in `order`, front to back (after restoring them).
+pub fn arrange(order: &[WindowHandle<Workspace>], cx: &mut App) {
+    cx.default_global::<MainWindows>().0.sort_by_key(|w| {
+        order
+            .iter()
+            .position(|handle| *handle == w.handle)
+            .unwrap_or(usize::MAX)
+    });
+    front_changed(cx);
+}
+
 /// Move the item `is_it` accepts to the front; whether that changed
 /// anything.
 fn move_to_front<T>(list: &mut [T], is_it: impl Fn(&T) -> bool) -> bool {

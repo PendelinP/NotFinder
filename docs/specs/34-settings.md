@@ -23,7 +23,7 @@ ARCHITECTURE "Shared state"). Every control applies **immediately and live**
     centred on screen, with a standard title bar; the app is activated and the
     window gets keyboard focus. NotFinder rule: if a Settings window is
     already open, bring it to front instead of opening a second one.
-  * **on** — a **Settings tab** in the main window (section 2). If no main
+  * **on** — a **Settings tab** in the front main window (section 2). If no main
     window exists, fall back to the window.
 * Settings windows and tabs share the same live state; changes made in one
   are reflected everywhere.

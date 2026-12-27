@@ -18,8 +18,8 @@ pub fn run() {
     // The UI icons (ui/glyphs.rs) are the app's assets.
     let application = Application::new().with_assets(crate::ui::glyphs::Assets);
     application.on_reopen(|cx| {
-        if cx.windows().is_empty() {
-            window::open_main_window(None, cx);
+        if crate::workspace::windows::front(cx).is_none() {
+            window::restore_windows(None, cx);
         }
     });
     // Folders and files from macOS (Dock, Open With, `open`), spec 11.
@@ -43,10 +43,11 @@ pub fn run() {
         crate::search::saved::init(cx);
         crate::tags::init(cx);
         crate::workspace::windows::init(cx);
+        crate::workspace::session_store::init(cx);
 
-        window::open_main_window(start_location(), cx);
+        window::restore_windows(start_location(), cx);
         cx.activate(true);
-        crate::workspace::external::listen(url_rx, |cx| window::open_main_window(None, cx), cx);
+        crate::workspace::external::listen(url_rx, |cx| window::restore_windows(None, cx), cx);
         smoke::run_if_requested(cx);
     });
 }

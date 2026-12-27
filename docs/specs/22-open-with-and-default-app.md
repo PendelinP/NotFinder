@@ -167,6 +167,6 @@ NotFinder.
 ## Reopening from the Dock [core]
 
 **Behaviour**
-- Clicking NotFinder's Dock icon while it is running with no window open
+- Clicking NotFinder's Dock icon while it is running with no main window open
   creates the main window again (restoring the session like a launch) and
   activates the app. With a window open, the click just activates it.
