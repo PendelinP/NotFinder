@@ -8,16 +8,13 @@ use std::sync::Arc;
 use chrono::{Local, NaiveDate};
 use gpui::App;
 use nf_search::browse::{self, Browse};
-use nf_search::operators::{operator_search, Candidates, PALETTE_STAT_LIMIT};
+use nf_search::operators::{operator_search, Candidates, Limits};
 use nf_search::tags::{self, TaggedItem};
 use nf_search::{
     spotlight, FrecencySnapshot, Index, ParsedQuery, PALETTE_LIMIT, RESULTS_TAB_LIMIT,
 };
 
 use super::rows::Row;
-
-/// Candidates stat'ed for `size:` / `date:` in a results tab.
-const RESULTS_STAT_LIMIT: usize = 20_000;
 
 /// Everything a search needs, captured on the main thread.
 #[derive(Clone)]
@@ -85,8 +82,7 @@ pub fn fuzzy_rows(query: &str, inputs: &Inputs) -> Vec<Row> {
 fn operator_hits(
     parsed: &ParsedQuery,
     inputs: &Inputs,
-    limit: usize,
-    stat_limit: usize,
+    limits: Limits,
 ) -> Vec<nf_search::operators::OperatorHit> {
     // Next to operators, fzf-style terms match names (spec 30 §4.5).
     let mut parsed = parsed.clone();
@@ -121,15 +117,14 @@ fn operator_hits(
         candidates,
         &matcher,
         parsed.needs_metadata(),
-        limit,
-        stat_limit,
+        limits,
         &crate::listing::media::read_meta_of,
     )
 }
 
 /// Operator search rows (spec 30 §4.5): subtitle with `~`, no highlights.
 pub fn operator_rows(parsed: &ParsedQuery, inputs: &Inputs) -> Vec<Row> {
-    operator_hits(parsed, inputs, PALETTE_LIMIT, PALETTE_STAT_LIMIT)
+    operator_hits(parsed, inputs, Limits::PALETTE)
         .into_iter()
         .map(|hit| {
             let subtitle = friendly(&hit.path);
@@ -164,10 +159,7 @@ pub fn all_hits(query: &str, inputs: &Inputs) -> Vec<PathBuf> {
     }
     let parsed = ParsedQuery::parse(query, inputs.today);
     if parsed.has_operator() {
-        return operator_hits(&parsed, inputs, RESULTS_TAB_LIMIT, RESULTS_STAT_LIMIT)
-            .into_iter()
-            .map(|hit| hit.path)
-            .collect();
+        return operator_paths(&parsed, inputs);
     }
     match &inputs.index {
         Some(index) => nf_search::search(index, query, RESULTS_TAB_LIMIT, &inputs.frecency)
@@ -179,6 +171,13 @@ pub fn all_hits(query: &str, inputs: &Inputs) -> Vec<PathBuf> {
             spotlight::rank_name_hits(paths, query, RESULTS_TAB_LIMIT)
         }
     }
+}
+
+fn operator_paths(parsed: &ParsedQuery, inputs: &Inputs) -> Vec<PathBuf> {
+    operator_hits(parsed, inputs, Limits::RESULTS_TAB)
+        .into_iter()
+        .map(|hit| hit.path)
+        .collect()
 }
 
 #[cfg(test)]

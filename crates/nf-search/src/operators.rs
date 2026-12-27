@@ -3,8 +3,8 @@
 //! spec 40 F30) over the home index or Spotlight hits.
 //!
 //! Cheap predicates first (no disk I/O), then the free-text name score,
-//! then a bounded `stat` for size and date. Blocks: run it off the main
-//! thread.
+//! then a `stat` for size and date, bounded by [`Limits`]. Blocks: run it
+//! off the main thread.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -18,8 +18,38 @@ use crate::index::Index;
 use crate::query::{Facts, QueryMatcher};
 use crate::tags::TaggedItem;
 
-/// Candidates stat'ed for `size:` / `date:` in the palette.
-pub const PALETTE_STAT_LIMIT: usize = 400;
+/// How far a search goes. Candidates are looked at best first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Limits {
+    /// Hits returned.
+    pub hits: usize,
+    /// Candidates stat'ed for `size:` / `date:`.
+    pub stats: usize,
+    /// Candidates whose metadata is read for the metadata operators, which
+    /// opens every file.
+    pub reads: usize,
+}
+
+impl Limits {
+    /// While typing in the palette.
+    pub const PALETTE: Limits = Limits {
+        hits: crate::PALETTE_LIMIT,
+        stats: 400,
+        reads: 400,
+    };
+
+    /// A results tab (spec 40 F19) looks at every candidate, so that a file
+    /// isn't missing because of its place in the alphabet.
+    pub const RESULTS_TAB: Limits = Limits {
+        hits: crate::RESULTS_TAB_LIMIT,
+        stats: usize::MAX,
+        reads: 20_000,
+    };
+}
+
+/// Candidates stat'ed at a time: enough to keep the threads busy, and a
+/// search with many hits stops early.
+const STAT_BATCH: usize = 4_096;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OperatorHit {
@@ -61,19 +91,41 @@ struct Candidate {
     score: i64,
 }
 
+/// `size:`, `date:` and the metadata operators, asked of the file itself.
+fn matches_meta(c: &Candidate, matcher: &QueryMatcher, read_media: &MediaReader) -> bool {
+    let Ok(meta) = std::fs::metadata(&c.path) else {
+        return false;
+    };
+    let is_package = is_package(&c.name, meta.is_dir());
+    let media = matcher
+        .needs_media()
+        .then(|| read_media(&c.path, &c.name, meta.is_dir(), is_package))
+        .flatten();
+    matcher.matches_meta(&Facts {
+        name: &c.name,
+        is_dir: meta.is_dir(),
+        is_package,
+        size: (!meta.is_dir()).then_some(meta.len()),
+        modified: meta.modified().ok(),
+        media: media.as_ref(),
+        path: Some(&c.path),
+        // Tested before.
+        tags: &[],
+    })
+}
+
 /// Reads the metadata columns' values of a file for the metadata operators
 /// (`path`, name, is a folder, is a package); `None` when it has none.
 pub type MediaReader = dyn Fn(&Path, &str, bool, bool) -> Option<MediaMeta> + Sync;
 
-/// Run the search: at most `limit` hits; at most `stat_limit` candidates
-/// are stat'ed (and their metadata read with `read_media`) when the query
-/// has `size:`, `date:` or a metadata operator.
+/// Run the search within `limits`. Candidates are stat'ed (and their
+/// metadata read with `read_media`) only when the query has `size:`, `date:`
+/// or a metadata operator (`needs_metadata`).
 pub fn operator_search(
     candidates: Candidates,
     matcher: &QueryMatcher,
     needs_metadata: bool,
-    limit: usize,
-    stat_limit: usize,
+    limits: Limits,
     read_media: &MediaReader,
 ) -> Vec<OperatorHit> {
     let mut found: Vec<Candidate> = match candidates {
@@ -157,34 +209,23 @@ pub fn operator_search(
     }
 
     if needs_metadata {
-        found.truncate(stat_limit);
-        found = found
-            .into_par_iter()
-            .filter(|c| {
-                let Ok(meta) = std::fs::metadata(&c.path) else {
-                    return false;
-                };
-                let is_package = is_package(&c.name, meta.is_dir());
-                let media = matcher
-                    .needs_media()
-                    .then(|| read_media(&c.path, &c.name, meta.is_dir(), is_package))
-                    .flatten();
-                let facts = Facts {
-                    name: &c.name,
-                    is_dir: meta.is_dir(),
-                    is_package,
-                    size: (!meta.is_dir()).then_some(meta.len()),
-                    modified: meta.modified().ok(),
-                    media: media.as_ref(),
-                    path: Some(&c.path),
-                    // Tested above.
-                    tags: &[],
-                };
-                matcher.matches_meta(&facts)
-            })
-            .collect();
+        found.truncate(match matcher.needs_media() {
+            true => limits.reads,
+            false => limits.stats,
+        });
+        let mut matching = Vec::new();
+        while matching.len() < limits.hits && !found.is_empty() {
+            let rest = found.split_off(found.len().min(STAT_BATCH));
+            let batch = std::mem::replace(&mut found, rest);
+            matching.par_extend(
+                batch
+                    .into_par_iter()
+                    .filter(|c| matches_meta(c, matcher, read_media)),
+            );
+        }
+        found = matching;
     }
-    found.truncate(limit);
+    found.truncate(limits.hits);
     found
         .into_iter()
         .map(|c| OperatorHit {
@@ -211,10 +252,17 @@ mod tests {
         None
     }
 
+    fn stats(stats: usize) -> Limits {
+        Limits {
+            stats,
+            ..Limits::PALETTE
+        }
+    }
+
     /// The search over an index without tags.
     fn over_index(index: &Index, m: &QueryMatcher, meta: bool, stat: usize) -> Vec<OperatorHit> {
         let candidates = Candidates::Index(index, vec![]);
-        operator_search(candidates, m, meta, 40, stat, &no_media)
+        operator_search(candidates, m, meta, stats(stat), &no_media)
     }
 
     fn names(hits: &[OperatorHit]) -> Vec<&str> {
@@ -277,6 +325,43 @@ mod tests {
     }
 
     #[test]
+    fn a_results_tab_stats_every_candidate_until_it_is_full() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("zebra.bin"), vec![0u8; 4096]).unwrap();
+        std::fs::write(dir.path().join("zoo.bin"), vec![0u8; 4096]).unwrap();
+        // More than a batch sorts before the only two big files.
+        let mut names: Vec<String> = (0..STAT_BATCH + 10).map(|i| format!("a{i}.bin")).collect();
+        names.extend(["zebra.bin".into(), "zoo.bin".into()]);
+        let entries: Vec<(&str, bool)> = names.iter().map(|n| (n.as_str(), false)).collect();
+        let index = Index::from_entries(dir.path(), &entries);
+        let (m, meta) = matcher("size:>1k");
+        let search = |limits| {
+            operator_search(
+                Candidates::Index(&index, vec![]),
+                &m,
+                meta,
+                limits,
+                &no_media,
+            )
+        };
+        assert_eq!(
+            names_of(search(Limits::RESULTS_TAB)),
+            ["zebra.bin", "zoo.bin"]
+        );
+        let one = Limits {
+            hits: 1,
+            ..Limits::RESULTS_TAB
+        };
+        assert_eq!(names_of(search(one)), ["zebra.bin"]);
+        // The palette gives up after the first ones.
+        assert!(search(Limits::PALETTE).is_empty());
+    }
+
+    fn names_of(hits: Vec<OperatorHit>) -> Vec<String> {
+        hits.into_iter().map(|h| h.name).collect()
+    }
+
+    #[test]
     fn content_hits_as_candidates() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("a.txt"), b"x").unwrap();
@@ -284,7 +369,13 @@ mod tests {
             .map(|name| tagged(dir.path().join(name), &[]))
             .to_vec();
         let (m, meta) = matcher("content:x ext:txt");
-        let hits = operator_search(Candidates::Spotlight(items), &m, meta, 40, 400, &no_media);
+        let hits = operator_search(
+            Candidates::Spotlight(items),
+            &m,
+            meta,
+            Limits::PALETTE,
+            &no_media,
+        );
         assert_eq!(names(&hits), vec!["a.txt"]);
     }
 
@@ -307,8 +398,13 @@ mod tests {
         };
         let hits = |query: &str| {
             let (m, meta) = matcher(query);
-            let hits =
-                operator_search(Candidates::Spotlight(items()), &m, meta, 40, 400, &no_media);
+            let hits = operator_search(
+                Candidates::Spotlight(items()),
+                &m,
+                meta,
+                Limits::PALETTE,
+                &no_media,
+            );
             hits.into_iter().map(|h| h.name).collect::<Vec<_>>()
         };
         assert_eq!(hits("tag:gr\u{fc}n"), ["a.pdf", "c.txt"]);
@@ -335,7 +431,7 @@ mod tests {
         ];
         let (m, meta) = matcher("!tag:done");
         let candidates = Candidates::Index(&index, items);
-        let hits = operator_search(candidates, &m, meta, 40, 400, &no_media);
+        let hits = operator_search(candidates, &m, meta, Limits::PALETTE, &no_media);
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].path, Path::new("/Users/me/Docs/plan.txt"));
     }
