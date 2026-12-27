@@ -4,7 +4,7 @@
 //!
 //! Everything here blocks; call it from a background thread.
 
-use std::ffi::{c_char, c_int, c_void, CString};
+use std::ffi::{c_char, c_int, c_void, CStr, CString};
 use std::io;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
@@ -12,6 +12,8 @@ use std::path::{Path, PathBuf};
 
 /// `clonefile` flags (sys/clonefile.h).
 const CLONE_NOFOLLOW: u32 = 0x0001;
+/// Where macOS notes which app made an item. Only the system can change it.
+const PROVENANCE: &[u8] = b"com.apple.provenance";
 
 /// A path as a C string; an embedded NUL is rejected with a message.
 pub fn c_path(path: &Path) -> io::Result<CString> {
@@ -23,7 +25,7 @@ pub fn c_path(path: &Path) -> io::Result<CString> {
     })
 }
 
-fn check(rc: c_int) -> io::Result<()> {
+pub(super) fn check(rc: c_int) -> io::Result<()> {
     if rc == 0 {
         Ok(())
     } else {
@@ -193,20 +195,72 @@ pub fn copy_file(from: &Path, to: &Path, on_bytes: &mut dyn FnMut(u64) -> bool) 
     }
 }
 
+/// Leaves `com.apple.provenance` out of a metadata copy.
+extern "C" fn skip_provenance(
+    what: c_int,
+    stage: c_int,
+    state: libc::copyfile_state_t,
+    _src: *const c_char,
+    _dst: *const c_char,
+    _ctx: *mut c_void,
+) -> c_int {
+    if what != libc::COPYFILE_COPY_XATTR || stage != libc::COPYFILE_START {
+        return libc::COPYFILE_CONTINUE;
+    }
+    let mut name: *const c_char = std::ptr::null();
+    // SAFETY: `state` is the live copyfile state; XATTRNAME writes a pointer
+    // to a string that lives until the callback returns.
+    let is_provenance = unsafe {
+        libc::copyfile_state_get(
+            state,
+            libc::COPYFILE_STATE_XATTRNAME as u32,
+            &mut name as *mut *const c_char as *mut c_void,
+        ) == 0
+            && !name.is_null()
+            && CStr::from_ptr(name).to_bytes() == PROVENANCE
+    };
+    if is_provenance {
+        libc::COPYFILE_SKIP
+    } else {
+        libc::COPYFILE_CONTINUE
+    }
+}
+
 /// Copy a folder's own metadata (mode, flags, extended attributes, ACLs)
 /// onto an existing folder, then its dates.
+///
+/// `com.apple.provenance` is left out. macOS keeps it itself and may have
+/// given the new folder its own already. SMB servers refuse to overwrite an
+/// attribute of a hidden item ("permission denied"), and every folder with a
+/// leading dot is hidden there, including the staging folder.
 pub fn copy_dir_metadata(from: &Path, to: &Path, meta: &std::fs::Metadata) -> io::Result<()> {
     let (f, t) = (c_path(from)?, c_path(to)?);
-    // SAFETY: valid paths, no state.
-    let rc = unsafe {
-        libc::copyfile(
+    // SAFETY: valid paths; the state is freed below and the callback needs
+    // no context.
+    unsafe {
+        let state = libc::copyfile_state_alloc();
+        let callback: extern "C" fn(
+            c_int,
+            c_int,
+            libc::copyfile_state_t,
+            *const c_char,
+            *const c_char,
+            *mut c_void,
+        ) -> c_int = skip_provenance;
+        libc::copyfile_state_set(
+            state,
+            libc::COPYFILE_STATE_STATUS_CB as u32,
+            callback as *const c_void,
+        );
+        let result = check(libc::copyfile(
             f.as_ptr(),
             t.as_ptr(),
-            std::ptr::null_mut(),
+            state,
             libc::COPYFILE_METADATA | libc::COPYFILE_NOFOLLOW,
-        )
-    };
-    check(rc)?;
+        ));
+        libc::copyfile_state_free(state);
+        result?;
+    }
     set_times(to, meta)?;
     set_created(to, meta);
     Ok(())
@@ -300,61 +354,6 @@ fn unlocked(path: &Path, change: impl FnOnce() -> io::Result<()>) -> io::Result<
     // SAFETY: as above.
     check(unsafe { libc::chflags(p.as_ptr(), flags) })?;
     result
-}
-
-/// True for errors that mean "this volume has no `F_FULLFSYNC`" (network
-/// file systems such as `smbfs` answer `ENOTSUP`), as opposed to a real
-/// failure to write the data, which must never be hidden.
-fn full_fsync_unsupported(err: &io::Error) -> bool {
-    matches!(
-        err.raw_os_error(),
-        Some(libc::ENOTSUP) | Some(libc::EINVAL) | Some(libc::ENOTTY) | Some(libc::ENOSYS)
-    )
-}
-
-/// Flush `fd` as hard as its volume allows: `F_FULLFSYNC` (the data is on
-/// the medium, not just in the drive's cache), and only where the volume
-/// doesn't support that, POSIX `fsync(2)`. Any other error is returned.
-fn flush_fd(fd: std::os::fd::RawFd) -> io::Result<()> {
-    loop {
-        // SAFETY: `fd` is a valid open descriptor owned by the caller.
-        if unsafe { libc::fcntl(fd, libc::F_FULLFSYNC) } == 0 {
-            return Ok(());
-        }
-        // Read errno right away, before anything else can change it.
-        let err = io::Error::last_os_error();
-        if err.kind() == io::ErrorKind::Interrupted {
-            continue;
-        }
-        if !full_fsync_unsupported(&err) {
-            return Err(err);
-        }
-        break;
-    }
-    loop {
-        // SAFETY: as above.
-        match check(unsafe { libc::fsync(fd) }) {
-            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-            other => return other,
-        }
-    }
-}
-
-/// fsync a file or folder with a full flush where the volume supports it.
-///
-/// `File::sync_all()` would do `F_FULLFSYNC` only and fail with `ENOTSUP`
-/// ("operation not supported") on network volumes such as `smbfs`, which
-/// made every move onto an SMB share fail after the copy was written.
-pub fn fsync(path: &Path) -> io::Result<()> {
-    use std::os::fd::AsRawFd;
-    let file = std::fs::File::open(path)?;
-    flush_fd(file.as_raw_fd())
-}
-
-/// A full barrier on `dir`: `F_FULLFSYNC` (data really on the medium),
-/// falling back to `fsync(2)` where the volume doesn't support it.
-pub fn full_fsync(dir: &Path) -> io::Result<()> {
-    fsync(dir)
 }
 
 /// True if a process with this id is running.
@@ -555,25 +554,21 @@ mod tests {
     use std::fs;
 
     #[test]
-    fn only_missing_barrier_support_allows_the_fsync_fallback() {
-        for code in [libc::ENOTSUP, libc::EINVAL, libc::ENOTTY, libc::ENOSYS] {
-            assert!(full_fsync_unsupported(&io::Error::from_raw_os_error(code)));
-        }
-        // Real write failures must surface, never fall back.
-        for code in [libc::EIO, libc::ENOSPC, libc::EACCES, libc::EBADF] {
-            assert!(!full_fsync_unsupported(&io::Error::from_raw_os_error(code)));
-        }
-    }
-
-    #[test]
-    fn files_and_folders_can_be_flushed() {
+    fn folder_metadata_keeps_other_extended_attributes() {
+        use crate::xattr::{get, set, Links};
         let dir = tempfile::tempdir().unwrap();
-        let file = dir.path().join("a.txt");
-        fs::write(&file, "data").unwrap();
-        fsync(&file).unwrap();
-        fsync(dir.path()).unwrap();
-        full_fsync(dir.path()).unwrap();
-        assert!(fsync(&dir.path().join("missing")).is_err());
+        let (from, to) = (dir.path().join("from"), dir.path().join(".to"));
+        fs::create_dir(&from).unwrap();
+        fs::create_dir(&to).unwrap();
+        fs::set_permissions(&from, fs::Permissions::from_mode(0o750)).unwrap();
+        set(&from, c"nf.note", b"hello").unwrap();
+        let meta = fs::symlink_metadata(&from).unwrap();
+        copy_dir_metadata(&from, &to, &meta).unwrap();
+        let note = get(&to, c"nf.note", Links::Keep).unwrap();
+        assert_eq!(note.as_deref(), Some(&b"hello"[..]));
+        let copy = fs::symlink_metadata(&to).unwrap();
+        assert_eq!(copy.permissions().mode() & 0o777, 0o750);
+        assert_eq!(copy.mtime_nsec(), meta.mtime_nsec());
     }
 
     /// A file locked the way Finder's Get Info → Locked does it.

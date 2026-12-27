@@ -227,7 +227,9 @@ duplicate, other-pane copy/move, and undo/redo of those).
   afterwards, on locked items too; a disk that can't store it is no error.
   A folder's own metadata and dates are applied after its children are
   written, so writing the children doesn't bump its date and a read-only folder
-  can still be filled.
+  can still be filled. `com.apple.provenance` on folders is left out: macOS
+  keeps it itself, and SMB servers refuse to overwrite an attribute of a
+  hidden folder, such as the staging folder.
 - **Symlinks are copied as symlinks** (never followed). Sockets, FIFOs and
   device files are skipped (a move leaves them behind in the source).
 - Files inside one folder are copied in parallel on a small worker pool (about
@@ -245,6 +247,11 @@ duplicate, other-pane copy/move, and undo/redo of those).
      changed or newly added child stays.
   - If the flush fails, nothing is deleted and the message says the original
     was kept.
+  - Files are opened for writing to flush them: SMB servers with Apple's full
+    sync refuse a flush on a read-only handle ("permission denied"). What can't
+    be opened for writing (folders, read-only and locked files) falls back to
+    fsync when the server refuses the full flush. Other flush errors never
+    fall back.
   - If some sources changed during the move, they are kept and the message
     says so ("changed during the move; kept the original").
   - If cleanup partly fails (e.g. permission denied on a source), the message

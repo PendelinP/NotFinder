@@ -15,6 +15,7 @@ pub mod batch;
 mod copy;
 pub mod create;
 pub mod fingerprint;
+mod flush;
 pub mod journal;
 pub mod naming;
 pub mod plan;
