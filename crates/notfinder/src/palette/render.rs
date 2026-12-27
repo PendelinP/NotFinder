@@ -215,7 +215,7 @@ impl Palette {
         let enter = row.map(|r| r.enter_label()).unwrap_or("Open");
         let shows_file = row.is_some_and(|r| r.is_file());
         let has_actions = row.is_some_and(|r| !r.actions().is_empty());
-        let all_results = !self.query.trim().is_empty() && !self.is_path_query();
+        let is_search = self.is_search();
         let state = match status(cx) {
             IndexStatus::Indexing => "Indexing…",
             IndexStatus::Partial => "Partial index",
@@ -233,7 +233,10 @@ impl Palette {
             .text_size(px(11.))
             .child(hint("↩", enter, theme))
             .when(shows_file, |d| d.child(hint("⌘↩", "Show in folder", theme)))
-            .when(all_results, |d| d.child(hint("⇧↩", "All results", theme)))
+            .when(is_search, |d| {
+                d.child(hint("⇧↩", "All results", theme))
+                    .child(hint("⌘S", "Save", theme))
+            })
             .when(has_actions, |d| d.child(hint("⌘K", "Actions", theme)))
             .child(hint("↑↓", "Navigate", theme))
             .child(hint("esc", "Close", theme))

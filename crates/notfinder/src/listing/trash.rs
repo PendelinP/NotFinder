@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
-use gpui::{Context, Task};
+use gpui::{App, Context, Task};
 use nf_core::format::{format_count, format_size};
 use nf_core::Entry;
 
@@ -86,13 +86,21 @@ impl Listing {
         if self.is_trash() {
             return Some(nf_core::places::home_dir().join(".Trash"));
         }
-        self.location.local_path().map(Path::to_path_buf)
+        self.location
+            .local_path()
+            .or(self.searched_folder())
+            .map(Path::to_path_buf)
     }
 
     /// The hint of a listing without any items.
-    pub(super) fn empty_hint(&self) -> &'static str {
+    pub(super) fn empty_hint(&self, cx: &App) -> &'static str {
         if self.is_trash() {
             "The Trash is empty"
+        } else if self.searches_for_a_query() {
+            match self.is_searching(cx) {
+                true => "Searching…",
+                false => "Nothing found",
+            }
         } else {
             "Folder is empty"
         }

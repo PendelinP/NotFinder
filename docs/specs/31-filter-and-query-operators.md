@@ -340,7 +340,7 @@ reads every file's metadata and shows "searching…" meanwhile.
 | `content:` | Spotlight scoped to the folder; "searching…" until done | Spotlight scoped to home, first 4,000 hits |
 | `tag:` | The tags in the listing | Spotlight scoped to home, first 20,000 hits |
 | Free text | Name score §2, ranks unless a sort is active | Name score §2; ranks; alphabetical when no free text |
-| size/date metadata | From the listing | `stat` of the top 400 candidates only |
+| size/date metadata | From the listing | `stat` of the top 400 candidates only (all of them in a results tab, 40 F19) |
 | `taken:`, `duration:`, `pages:`, `width:`, `height:` | Every file's metadata read (spec 40 F30) | Metadata of the top 400 candidates only |
 | Result cap | none | 40 |
 | fzf syntax (`!x`, `^x`, `x$`, `'x`) | not supported (plain text) | not supported in operator mode |

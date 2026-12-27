@@ -139,7 +139,7 @@ impl TerminalBar {
     }
 
     fn folder_name(&self, cx: &App) -> String {
-        self.location.title(&crate::sidebar::boot_volume_name(cx))
+        self.location.title_in(cx)
     }
 
     fn submit(&mut self, cx: &mut Context<Self>) {

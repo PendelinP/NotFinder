@@ -40,6 +40,7 @@ pub fn entries(target: &SidebarTarget, cx: &App) -> Vec<MenuEntry> {
         }
         SidebarTarget::Volume { name, path } => volume_entries(name, path),
         SidebarTarget::Extra(id) => super::extra::extra_menu(cx, id),
+        SidebarTarget::SavedSearch(search) => crate::search::menu::saved_search_entries(search),
         SidebarTarget::Computer(id) => crate::network::menu::entries(id, cx),
     }
 }

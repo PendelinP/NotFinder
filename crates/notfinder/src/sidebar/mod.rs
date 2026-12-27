@@ -140,6 +140,8 @@ pub enum SidebarTarget {
     },
     /// A row another area added (`extra.rs`), by its id.
     Extra(SharedString),
+    /// A saved search (spec 40 F14).
+    SavedSearch(crate::search::saved::SavedSearch),
     /// A computer in Network (spec 40 F34), by its `nf_discovery::Host` id.
     Computer(String),
 }

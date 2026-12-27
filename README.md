@@ -139,14 +139,15 @@ installer and the bloated `node_modules` stand out at a glance.
   **two-finger swipes** on the trackpad.
 * A resizable sidebar with Favorites (drag them into your own order, hide the
   ones you never use), Devices, cloud drives, bookmarks, recent folders, and
-  **saved searches**. Drag a section by its title to move it, say Bookmarks
+  **saved searches** with names of your own. Drag a section by its title to move it, say Bookmarks
   to the top.
 
 **Find anything**
 * **Command palette** (`⌘P` / `⌘F`): millisecond fuzzy search over your home
   folder, with typo tolerance and path browsing.
 * `⇧↩` opens **all hits in a results tab** with sortable columns, and `⌘↩`
-  jumps to the file's folder.
+  jumps to the file's folder. `⌘S` **saves the search** in the sidebar, for one
+  folder, a folder with its subfolders, or your whole home folder.
 * **Recents** (`⇧⌘F`, or at the top of Favorites): every file you opened
   lately, from any folder, grouped into Today, Yesterday, Previous 7 Days and
   so on, the same list Finder shows.

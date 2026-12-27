@@ -61,6 +61,7 @@ pub fn lines(registry: &[KeyAction], file: &KeymapFile, return_opens_items: bool
         ("Clear the selection", "Esc"),
         ("Filter this folder", "type any letter"),
         ("Palette actions for a result", "⌘K in the palette"),
+        ("Save the palette's search", "⌘S in the palette"),
     ];
     out.extend(fixed.iter().map(|(label, keys)| Line {
         label: label.to_string(),

@@ -35,6 +35,7 @@ use gpui::{AnyView, AppContext, Context, Entity, FocusHandle, Focusable, Subscri
 use crate::listing::Listing;
 use crate::pane::tab::Tab;
 use crate::pane::{Pane, PaneEvent, TabLocation};
+use crate::search::saved::SavedSearches;
 use crate::sidebar::{Sidebar, SidebarEvent};
 use crate::status_bar::StatusBar;
 use crate::toasts::{Toasts, ToastsGlobal};
@@ -72,6 +73,10 @@ impl Workspace {
         let sidebar = cx.new(Sidebar::new);
         let status_bar = cx.new(|_| StatusBar::default());
         let sidebar_events = cx.subscribe_in(&sidebar, window, Self::on_sidebar_event);
+        // The window title names them.
+        let saved_searches = cx.observe_global_in::<SavedSearches>(window, |ws, window, cx| {
+            ws.sync_active(window, cx)
+        });
         let mut workspace = Workspace {
             sidebar,
             panes: Vec::new(),
@@ -81,7 +86,7 @@ impl Workspace {
             overlay: None,
             right_panel: None,
             focus_handle: cx.focus_handle(),
-            _subscriptions: vec![sidebar_events],
+            _subscriptions: vec![sidebar_events, saved_searches],
             chrome: chrome::ChromeState::new(window, cx),
             inspector: {
                 let workspace = cx.weak_entity();
@@ -153,7 +158,7 @@ impl Workspace {
         });
         self.status_bar
             .update(cx, |s, cx| s.set_listing(listing, cx));
-        window.set_window_title(&location.title(&crate::sidebar::boot_volume_name(cx)));
+        window.set_window_title(&location.title_in(cx));
         self.sync_chrome(cx);
         cx.notify();
     }
