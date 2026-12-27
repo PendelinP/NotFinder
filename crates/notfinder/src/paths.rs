@@ -32,6 +32,9 @@ pub fn session_file() -> PathBuf {
 /// Write `contents` to `path` atomically (temp file + rename), creating the
 /// folder if needed. Blocks: call it from a background task.
 pub fn write_atomic(path: &std::path::Path, contents: &[u8]) -> std::io::Result<()> {
+    // One at a time: two writers of the same file share its temp file.
+    static WRITING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
@@ -57,5 +60,29 @@ pub fn read_json<T: serde::de::DeserializeOwned>(path: &std::path::Path) -> Opti
             log::warn!("broken {}: {e}; using defaults", path.display());
             None
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_same_file_can_be_written_from_several_threads() {
+        let dir = crate::scripts::testdir::TestDir::new("write-atomic");
+        let file = dir.path().join("visits.txt");
+        std::thread::scope(|scope| {
+            for n in 0..8 {
+                let file = &file;
+                scope.spawn(move || {
+                    for _ in 0..50 {
+                        write_atomic(file, format!("{n}").repeat(100).as_bytes()).unwrap();
+                    }
+                });
+            }
+        });
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert_eq!(text, text[..1].repeat(100));
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
     }
 }
