@@ -6,7 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
-use gpui::{AppContext, Context, Window};
+use gpui::{App, AppContext, Context, Window};
 use nf_core::ops::journal::{copy_label, items, move_label};
 use nf_core::ops::plan::{build_request, plan, questions, Answer, Disposition, Planned};
 use nf_core::ops::transfer::{self, How, Item, NamePolicy, Request};
@@ -184,55 +184,17 @@ impl Workspace {
                 merged
             },
             move |outcome, cx| {
-                ws.update(cx, |ws, cx| ws.finish_transfer(mode, outcome, cx))
-                    .ok();
+                report_transfer(mode, &outcome, cx);
+                let dests: Vec<PathBuf> = outcome.placed.into_iter().map(|p| p.dest).collect();
+                ws.update(cx, |ws, cx| {
+                    if !dests.is_empty() {
+                        ws.select_in_panes(&dests, cx);
+                    }
+                    ws.refresh_panes(cx);
+                })
+                .ok();
             },
         );
-    }
-
-    fn finish_transfer(&mut self, mode: Mode, outcome: Outcome, cx: &mut Context<Self>) {
-        let placed = outcome.placed.len();
-        let partial = outcome
-            .placed
-            .iter()
-            .any(|p| matches!(p.how, How::PartlyMoved { .. }));
-        let label = if partial {
-            "Partial move".to_string()
-        } else {
-            match mode {
-                Mode::Copy => copy_label(placed),
-                Mode::Move => move_label(placed),
-            }
-        };
-        history::record(cx, Record::from_outcome(label, &outcome));
-        if let Some(sound) = sounds::for_transfer(&outcome) {
-            sounds::play(sound, cx);
-        }
-        if let Some(text) = messages::problems_text(&outcome.problems) {
-            crate::notices::show_error(cx, text);
-        } else if outcome.cancelled {
-            crate::notices::show(
-                cx,
-                if placed > 0 {
-                    format!(
-                        "Cancelled; {} were already done and can be undone",
-                        items(placed)
-                    )
-                } else {
-                    "Cancelled".to_string()
-                },
-            );
-        }
-        if placed > 0 {
-            let dests: Vec<PathBuf> = outcome.placed.iter().map(|p| p.dest.clone()).collect();
-            self.select_in_panes(&dests, cx);
-            crate::status_bar::flash(
-                cx,
-                messages::flash_label(mode, placed),
-                crate::status_bar::FLASH_DURATION,
-            );
-        }
-        self.refresh_panes(cx);
     }
 
     /// Paste the pasteboard's files into `into` (or the active folder):
@@ -292,5 +254,50 @@ impl Workspace {
             }
         }
         self.start_transfer(requests, Some(messages::duplicate_label(&names)), cx);
+    }
+}
+
+/// What the app keeps and tells about a finished copy or move: the entry for
+/// undo, the sound, the toast, the status bar. Not a method: the window the
+/// transfer was started in may be closed by now.
+fn report_transfer(mode: Mode, outcome: &Outcome, cx: &mut App) {
+    let placed = outcome.placed.len();
+    let partial = outcome
+        .placed
+        .iter()
+        .any(|p| matches!(p.how, How::PartlyMoved { .. }));
+    let label = if partial {
+        "Partial move".to_string()
+    } else {
+        match mode {
+            Mode::Copy => copy_label(placed),
+            Mode::Move => move_label(placed),
+        }
+    };
+    history::record(cx, Record::from_outcome(label, outcome));
+    if let Some(sound) = sounds::for_transfer(outcome) {
+        sounds::play(sound, cx);
+    }
+    if let Some(text) = messages::problems_text(&outcome.problems) {
+        crate::notices::show_error(cx, text);
+    } else if outcome.cancelled {
+        crate::notices::show(
+            cx,
+            if placed > 0 {
+                format!(
+                    "Cancelled; {} were already done and can be undone",
+                    items(placed)
+                )
+            } else {
+                "Cancelled".to_string()
+            },
+        );
+    }
+    if placed > 0 {
+        crate::status_bar::flash(
+            cx,
+            messages::flash_label(mode, placed),
+            crate::status_bar::FLASH_DURATION,
+        );
     }
 }

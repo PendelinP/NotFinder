@@ -584,8 +584,9 @@ trash (fixed).
 
 **Behaviour**
 - ⌘Z undoes and ⇧⌘Z redoes the most recent **file operation**. There is one
-  history for the whole window (not per tab), kept only for the running
-  session (not persisted). Each stack keeps the most recent **64** entries;
+  history for the whole app (not per tab), kept only for the running
+  session (not persisted). An operation that finishes after its window was
+  closed is recorded, and its errors are shown, all the same. Each stack keeps the most recent **64** entries;
   older ones fall off. Any fresh operation clears the redo stack.
 - **Undoable**: moves (drag/drop, cut-paste, paste-move, move to other pane),
   copies (paste, copy to other pane, duplicate), renames (single and batch),
