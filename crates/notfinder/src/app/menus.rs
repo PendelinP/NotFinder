@@ -42,6 +42,7 @@ fn file_menu() -> Menu {
     Menu {
         name: "File".into(),
         items: vec![
+            MenuItem::action("New Window", tabs::NewWindow),
             MenuItem::action("New Tab", tabs::NewTab),
             MenuItem::action("New Folder", file_ops::NewFolder),
             MenuItem::action("New File", file_ops::NewFile),

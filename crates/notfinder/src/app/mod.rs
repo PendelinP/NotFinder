@@ -70,6 +70,8 @@ fn register_app_actions(cx: &mut App) {
     cx.on_action(|_: &app_actions::Hide, cx| cx.hide());
     cx.on_action(|_: &app_actions::HideOthers, cx| cx.hide_other_apps());
     cx.on_action(|_: &app_actions::ShowAll, cx| cx.unhide_other_apps());
+    // Later: it reads the front window, which may be handling the key.
+    cx.on_action(|_: &crate::actions::tabs::NewWindow, cx| cx.defer(window::new_window));
     // Outside a main window (Settings window, or no window at all).
     cx.on_action(|_: &app_actions::About, cx| crate::workspace::about::show(cx));
     cx.on_action(|_: &app_actions::OpenSettings, cx| crate::settings::open(cx));

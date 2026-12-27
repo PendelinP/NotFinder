@@ -29,6 +29,14 @@ actions!(
 );
 
 actions!(
+    window,
+    [
+        /// Open another main window, on the front window's folder.
+        NewWindow,
+    ]
+);
+
+actions!(
     pane,
     [
         /// Activate the other pane when the canvas is split.
@@ -94,6 +102,7 @@ macro_rules! activate {
 pub fn key_actions() -> Vec<KeyAction> {
     use Category::TabsAndPanes as C;
     vec![
+        KeyAction::new::<NewWindow>("window.new", "New window", C).mac(&["cmd-n"]),
         KeyAction::new::<NewTab>("tab.new", "New tab", C).mac(&["cmd-t"]),
         KeyAction::new::<CloseTab>("tab.close", "Close tab", C).mac(&["cmd-w"]),
         KeyAction::new::<NextTab>("tab.next", "Next tab", C)
