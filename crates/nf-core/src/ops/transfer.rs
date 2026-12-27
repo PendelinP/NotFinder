@@ -18,6 +18,7 @@ use std::sync::Mutex;
 
 use super::copy::{copy_item, sweep_stale_staging, CopyContext};
 use super::fingerprint::{fingerprint, Fingerprint};
+use super::flush;
 use super::naming;
 use super::progress::{walk_size, CancelToken, Progress};
 use super::sys::{self, Identity, Snapshot};
@@ -455,7 +456,7 @@ fn move_across(
         };
         Ok((placed, notes))
     };
-    if let Err(e) = sys::full_fsync(dest) {
+    if let Err(e) = flush::full_fsync(dest) {
         notes.push(format!(
             "Couldn't flush the copy of {} to the disk ({}), so the original was kept",
             quoted(&display),
