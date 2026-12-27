@@ -185,6 +185,35 @@ pub fn menu_items(title: &str) -> Vec<String> {
         .collect()
 }
 
+/// Hand `path` to the app as macOS does for `open <folder>` or a drop on
+/// the Dock icon. Call it outside any GPUI update.
+pub fn open_from_outside(path: &std::path::Path) {
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    let app = NSApplication::sharedApplication(mtm);
+    if let Some(delegate) = app.delegate() {
+        let urls = NSArray::from_retained_slice(&[crate::files::file_url(path)]);
+        // SAFETY: an NSApplicationDelegate method; GPUI's delegate has it.
+        let _: () = unsafe { msg_send![&*delegate, application: &*app, openURLs: &*urls] };
+    }
+}
+
+/// Click the app's Dock icon. Call it outside any GPUI update.
+pub fn dock_click() {
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    let app = NSApplication::sharedApplication(mtm);
+    if let Some(delegate) = app.delegate() {
+        let visible = app.windows().iter().any(|w| w.isVisible());
+        // SAFETY: as above; GPUI's version returns nothing.
+        let _: () = unsafe {
+            msg_send![&*delegate, applicationShouldHandleReopen: &*app, hasVisibleWindows: visible]
+        };
+    }
+}
+
 /// Where files dragged over the view are.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FileDrag {

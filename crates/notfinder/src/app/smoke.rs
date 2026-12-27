@@ -21,7 +21,8 @@
 //! pointer there without a button (hover). `back:x:y` and `forward:x:y`
 //! press the back and forward buttons of a mouse. `opt-` in front of a
 //! mouse step holds ⌥ (`opt-dblclick:x:y`). `f19` is bound to nothing, so
-//! it works as a pause.
+//! it works as a pause; `pause:3000` waits that many milliseconds without
+//! touching the window (to measure the app at rest).
 //!
 //! `file-enter:x:y`, `file-move:x:y` and `file-leave:x:y` drag files over
 //! the window without dropping them, as the native drag does that a `press:`
@@ -37,7 +38,9 @@
 //! one opened (they start at the first) and brings it to the front.
 //! `window:close` closes it as its red button does; an `action:` then goes to
 //! the app, as from the menu bar without a window. `menu:Window` logs the
-//! items of a menu, and which of them are greyed.
+//! items of a menu, and which of them are greyed. `open:/some/folder` hands
+//! over a folder as macOS does for `open` and drops on the Dock icon,
+//! `dock-click` clicks that icon.
 
 use std::time::Duration;
 
@@ -67,7 +70,12 @@ pub fn run_if_requested(cx: &mut App) {
         };
         log_states("start", window, &opened, cx);
         for key in keys.split(',').map(str::trim).filter(|k| !k.is_empty()) {
-            if key == "window:close" {
+            if let Some(ms) = key.strip_prefix("pause:").and_then(|ms| ms.parse().ok()) {
+                cx.background_executor()
+                    .timer(Duration::from_millis(ms))
+                    .await;
+                continue;
+            } else if key == "window:close" {
                 let view = cx
                     .update_window(window, |_, window, _| crate::ops::ns_view(window))
                     .ok()
@@ -85,6 +93,10 @@ pub fn run_if_requested(cx: &mut App) {
                 window = (*chosen).into();
                 cx.update_window(window, |_, window, _| window.activate_window())
                     .ok();
+            } else if key == "dock-click" {
+                nf_macos::synthetic::dock_click();
+            } else if let Some(path) = key.strip_prefix("open:") {
+                nf_macos::synthetic::open_from_outside(std::path::Path::new(path));
             } else if let Some(title) = key.strip_prefix("menu:") {
                 let items = nf_macos::synthetic::menu_items(title);
                 log::info!("smoke {key}: {}", items.join(" | "));
