@@ -22,9 +22,15 @@ const MENU_BAR: f32 = 40.0;
 /// needed while none is open.
 pub fn restore_windows(mut location: Option<TabLocation>, cx: &mut App) {
     let mut opened = Vec::new();
+    let mut without_place = 0;
     // The front one first: the first workspace also reconnects the servers.
     for (start, frame) in session_store::load(cx) {
-        let bounds = frame.and_then(|frame| session::window_bounds(&frame, cx));
+        let bounds = frame
+            .and_then(|frame| session::window_bounds(&frame, cx))
+            .unwrap_or_else(|| {
+                without_place += 1;
+                centred(without_place - 1, cx)
+            });
         opened.extend(open_window(start, location.take(), bounds, cx));
     }
     if opened.len() > 1 {
@@ -67,7 +73,8 @@ pub fn new_window(cx: &mut App) {
     };
     let bounds = display
         .map(|display| cascade(&frame, &taken, display.bounds().size))
-        .and_then(|frame| session::window_bounds(&frame, cx));
+        .and_then(|frame| session::window_bounds(&frame, cx))
+        .unwrap_or_else(|| centred(taken.len(), cx));
     if let Some(handle) = open_window(Start::default(), Some(location), bounds, cx) {
         handle
             .update(cx, |ws, _, cx| ws.set_inspector_width(inspector_width, cx))
@@ -111,15 +118,22 @@ fn cascade(front: &WindowFrame, taken: &[WindowFrame], display: Size<Pixels>) ->
     frame
 }
 
-/// Open a main window. `bounds`: where, else centred.
+/// The place of a window without a saved one (or whose display is gone):
+/// the middle of the main display, `steps` further down and to the right so
+/// that several don't cover each other.
+fn centred(steps: usize, cx: &App) -> (WindowBounds, Option<DisplayId>) {
+    let mut bounds = Bounds::centered(None, size(px(DEFAULT_SIZE.0), px(DEFAULT_SIZE.1)), cx);
+    let shift = px(CASCADE * (steps % 8) as f32);
+    bounds.origin += point(shift, shift);
+    (WindowBounds::Windowed(bounds), None)
+}
+
 fn open_window(
     start: Start,
     location: Option<TabLocation>,
-    bounds: Option<(WindowBounds, Option<DisplayId>)>,
+    (window_bounds, display_id): (WindowBounds, Option<DisplayId>),
     cx: &mut App,
 ) -> Option<WindowHandle<Workspace>> {
-    let centred = Bounds::centered(None, size(px(DEFAULT_SIZE.0), px(DEFAULT_SIZE.1)), cx);
-    let (window_bounds, display_id) = bounds.unwrap_or((WindowBounds::Windowed(centred), None));
     let options = WindowOptions {
         window_bounds: Some(window_bounds),
         display_id,

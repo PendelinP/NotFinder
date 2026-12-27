@@ -323,7 +323,8 @@ Clicking outside the menu closes it.
   position, filters, Column-view chains, List column widths.
 - With several main windows all of this is saved for each of them, with their
   frames and their order. On launch they all come back, the front one in front.
-  A window that is closed leaves the session, except the last one: it comes
+  Those whose display is gone open in the middle of the main display, each a
+  step further. A window that is closed leaves the session, except the last one: it comes
   back at the next launch or Dock click.
 - The layout is checked about once per second and written only when it
   changed; resetting the divider also saves immediately. Write it on quit too.
