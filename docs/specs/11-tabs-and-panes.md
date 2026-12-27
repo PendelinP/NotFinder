@@ -291,7 +291,8 @@ Clicking outside the menu closes it.
 - With "Open Settings in a tab" enabled, ⌘, (or the palette's Settings
   command) shows Settings as a tab in the main window. If a Settings tab is
   already open in either pane, ⌘, just selects it; otherwise a new one is added
-  to the active pane.
+  to the active pane. With several main windows there is one Settings tab for
+  all of them: ⌘, brings the window that has it to the front.
 - A Settings tab shows only its tab strip and the Settings content filling the
   pane (no path bar, no toolbar, no filter pill). Its chip reads "⚙ Settings".
 - While a Settings tab is active, only these shortcuts work: close tab, new

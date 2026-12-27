@@ -32,11 +32,11 @@ fn in_tab(cx: &App) -> bool {
 }
 
 /// ⌘, without a main window in focus (the Settings window or no window):
-/// in tab mode, use the front main window; otherwise, or without a main
-/// window, the Settings window.
+/// in tab mode, go to the Settings tab or add one to the front main window;
+/// otherwise, or without a main window, the Settings window.
 pub fn open(cx: &mut App) {
     if in_tab(cx) {
-        if let Some(handle) = windows::front(cx) {
+        if let Some(handle) = with_tab(cx).or_else(|| windows::front(cx)) {
             let opened = handle.update(cx, |ws, window, cx| {
                 window.activate_window();
                 ws.open_settings_tab(window, cx);
@@ -50,10 +50,24 @@ pub fn open(cx: &mut App) {
     open_window(cx);
 }
 
-/// ⌘, in a main window.
+/// The main window that has a Settings tab. Read it outside an update of a
+/// main window.
+fn with_tab(cx: &App) -> Option<WindowHandle<Workspace>> {
+    windows::all(cx)
+        .into_iter()
+        .find(|handle| handle.read(cx).is_ok_and(|ws| ws.has_settings_tab(cx)))
+}
+
+/// ⌘, in a main window. There is one Settings tab for the app: its view
+/// can only take keys in one window.
 pub fn open_from_workspace(ws: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {
     if in_tab(cx) {
-        ws.open_settings_tab(window, cx);
+        if ws.has_settings_tab(cx) {
+            ws.open_settings_tab(window, cx);
+        } else {
+            // Later: this window can't be read during its own update.
+            cx.defer(open);
+        }
     } else {
         open_window(cx);
     }
