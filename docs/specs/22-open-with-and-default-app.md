@@ -82,12 +82,12 @@ NotFinder.
 ## Quick Look [important]
 
 **Behaviour**
-- **⌘Y** (rebindable) and **⇧Space** (fixed) open the system Quick Look viewer
+- **⌘Y** (rebindable) and **⇧Space** (until another action gets it) open the system Quick Look viewer
   for the targets (selection, else focused item), sorted by path; with several
   items the user can page through them in the viewer.
 - Context menu: **Quick Look** / **Quick Look N Items**.
-- Plain **Space** does not open Quick Look; it toggles NotFinder's own preview
-  pane (preview spec).
+- Plain **Space** does not open Quick Look by default; it toggles NotFinder's
+  own preview pane (preview spec). The user can swap the two (35 §4).
 - Uses the system Quick Look panel (QLPreviewPanel). Launching the system
   `qlmanage -p` previewer as a detached process (output discarded) is an
   acceptable implementation.

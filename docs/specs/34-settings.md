@@ -167,7 +167,7 @@ Header: "General" — how the explorer behaves and what the side panels show.
 
 | Control | Type | Default | Effect |
 |---|---|---|---|
-| **Preview** | toggle | off | Clicking/focusing a file shows its preview in the inspector (32). Also toggled by Space in the file list |
+| **Preview** | toggle | off | Clicking/focusing a file shows its preview in the inspector (32). Also toggled by Space in the file list; the description names the current shortcut, and none when there is none |
 | **Preview page controls** | toggle | on | PDFs show every page in a continuous, zoomable scroll (local) or with ‹ › page arrows (remote); off: first page as a thumbnail |
 | **Information** | toggle | off | Shows the focused item's details (kind, size, dates, dimensions, colour space, signature) in the inspector |
 
@@ -321,7 +321,7 @@ Sections and their behaviour are in `33-themes.md`:
 | Terminal mode | off | General › Explorer |
 | Terminal history | off | General › Explorer |
 | Terminal history height | 140 px (from 60) | drag the terminal bar's top edge (no own control, spec 16) |
-| Preview | off | General › Inspector; Space in the file list |
+| Preview | off | General › Inspector; Space (rebindable) in the file list |
 | Preview page controls (PDF) | on | General › Inspector |
 | Information | off | General › Inspector |
 | Command palette history | off | General › Command Palette |

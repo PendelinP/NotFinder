@@ -44,8 +44,9 @@ menus in `app/menus.rs`.
   arrive so they match.
 * **Display**: modifier symbols ⌘ ⌃ ⌥ ⇧ followed by the key, with key
   symbols ↩ (enter), ⎋ (escape), ⌫ (backspace), ⌦ (forward delete), ↑ ↓ ← →,
-  ␣ (space), ⇥ (tab); anything else upper-cased (`F1`, `P`, `/`). A key that
-  is itself `-` must display correctly (`⌘-`, and a bare `-`).
+  ⇥ (tab), and `Space` spelled out (⇧Space); anything else upper-cased (`F1`,
+  `P`, `/`). A key that is itself `-` must display correctly (`⌘-`, and a bare
+  `-`).
   NotFinder addition [nice]: show shifted punctuation the way the user typed
   it (⇧⌘.) rather than ⌘>.
 
@@ -142,7 +143,8 @@ Keybinds page groups rows under the category headings in this order.
 
 | Suggested id | Label | macOS default | Notes |
 |---|---|---|---|
-| `preview.quicklook` | Quick Look | ⌘Y | System Quick Look panel (also fixed ⇧Space) |
+| `preview.quicklook` | Quick Look | ⌘Y | System Quick Look panel. Hint: "Also ⇧Space" while ⇧Space is its extra key (section 4) |
+| `preview.toggle` | Show / hide preview | Space | The preview pane (32 §5). Its default gives way to any other action on Space (section 4) |
 | `preview.scroll_up` | Scroll preview up | ⌥↑ | 120 px |
 | `preview.scroll_down` | Scroll preview down | ⌥↓ | 120 px |
 | `preview.zoom_in` | Zoom preview in | ⌘= | PDF zoom |
@@ -206,8 +208,7 @@ Every action not listed keeps its macOS default. ⌘ stands in for Ctrl.
 | ↑ ↓ ← → | Move the selection (grid-aware in Icons; across columns in Column view) |
 | ⇧ + arrows | Extend the selection from a pivot (not in Column view) |
 | Home / End / PgUp / PgDn | First / last item, page up / down (⇧ extends); not in Column view |
-| Space | Show / hide the preview pane |
-| ⇧Space | System Quick Look |
+| ⇧Space | System Quick Look, unless another action is bound to it (see below) |
 | ↩ | Rename: the item **under the mouse pointer** if it belongs to that pane's current folder and still exists, else the focused item. With "Return opens items" on: open the focused item (never the hovered one) |
 | ⌫ | Enclosing folder |
 | ⌦ (fn⌫) | Move the selection to the Trash (same confirmation flow as ⌘⌫) |
@@ -217,6 +218,26 @@ Every action not listed keeps its macOS default. ⌘ stands in for Ctrl.
 Keyboard navigation takes over from the mouse: after an arrow/Home/End/Page
 key, ↩ acts on the keyboard selection, not on a row the pointer happens to
 rest on, until the pointer moves onto a row again.
+
+**Space and ⇧Space.** Space is the default of the rebindable "Show / hide
+preview", ⇧Space an extra key of "Quick Look":
+
+* ⇧Space stays with Quick Look when Quick Look gets another shortcut or is
+  cleared. Space belongs to the preview only until the user changes that
+  shortcut; after that it is free.
+* Both give way to **any** other action bound to them, wherever it stands in
+  the canonical order.
+* The hint, the shortcut reference (section 9), the menus (section 10) and the
+  Preview setting's description (34 §4.2) show the keys that really work: a
+  key that gave way is not shown for its old action. Only the chip keeps
+  showing the binding, marked as a conflict (section 7).
+
+| Changed | Space | ⇧Space | Conflict |
+|---|---|---|---|
+| nothing | Preview | Quick Look (and ⌘Y) | — |
+| Quick Look → Space | Quick Look | Quick Look | Both rows: both are bound to Space |
+| Preview → ⇧Space | nothing | Preview (Quick Look keeps ⌘Y) | Preview: built-in ⇧Space |
+| both (swapped) | Quick Look | Preview | — |
 
 ### App level (always, not listed on the Keybinds page)
 
@@ -272,11 +293,12 @@ swallow everything else (modal), so shortcuts never fire underneath them.
 4. Palette open: palette-editing actions (history ones only when history is
    on), then ⌘K, then the palette's fixed keys.
 
-* A binding beats a fixed key: binding Space to Get Info makes Space open Get
-  Info instead of toggling the preview (this is what the conflict warning is
+* A binding beats a fixed key: binding Esc to Get Info makes Esc open Get
+  Info instead of clearing the selection (this is what the conflict warning is
   for).
 * If several actions in the same context share a keystroke, **only the first
-  in canonical order runs**.
+  in canonical order runs**. The preview's default Space comes last
+  (section 4).
 * In a Settings tab only a few actions run (34 §2).
 
 ---
@@ -287,13 +309,16 @@ swallow everything else (modal), so shortcuts never fire underneath them.
 
 * An action conflicts when it has a binding and either:
   * another action **in the same context** has the identical keystroke; or
-  * it is a Browser action bound to one of the fixed browser keys: Space,
-    ⇧Space, ↩, ⌫, ⌦, Esc, ↑, ↓, ←, →, Home, End, PgUp, PgDn (unless the
+  * it is a Browser action bound to one of the fixed browser keys: ⇧Space,
+    ↩, ⌫, ⌦, Esc, ↑, ↓, ←, →, Home, End, PgUp, PgDn (unless the
     active preset itself assigned that key, section 3).
+* ⇧Space no longer counts once the user has changed or cleared Quick Look's
+  own shortcut. So swapping the two (Quick Look on Space, the preview on
+  ⇧Space) is not a conflict.
 * Conflicting rows: the chip border turns red (`#ef4444`) and a red note
   under the label reads like "Also used by Copy files, built-in ↩ (rename /
-  open) — only one will run". Fixed keys are named descriptively (e.g. "Space
-  (preview)", "⌫ (enclosing folder)", "fn⌫ (Move to Trash)", "Esc (clear
+  open) — only one will run". Fixed keys are named descriptively (e.g. "⇧Space
+  (Quick Look)", "⌫ (enclosing folder)", "fn⌫ (Move to Trash)", "Esc (clear
   selection)").
 * A red-outlined banner above the list states how many shortcuts conflict
   (every row involved counts) and asks the user to rebind or clear one of
@@ -328,12 +353,12 @@ swallow everything else (modal), so shortcuts never fire underneath them.
   label or key text; placeholder "Type to filter…"; ⌫ deletes; IME
   composition works.
 * The list (26 px rows, scrollable; hover background): every **bound Browser
-  action** with its current keystroke (live — reflects rebinding), plus the
-  fixed keys described as:
+  action** with the keystrokes that run it (live — reflects rebinding; Quick
+  Look with its extra ⇧Space while it has it, section 4), plus the fixed keys
+  described as:
   Move the selection (↑ ↓ ← →), Extend the selection (⇧ + arrows), First /
-  last item (Home / End), Page up / down (PgUp / PgDn), Show / hide the
-  preview (Space), System Quick Look (⇧Space), Rename (↩) — or "Open the
-  selection (↩)" when "Return opens items" is on, Enclosing folder (⌫), Move
+  last item (Home / End), Page up / down (PgUp / PgDn), Rename (↩) — or "Open
+  the selection (↩)" when "Return opens items" is on, Enclosing folder (⌫), Move
   to Trash (fn ⌫), Clear the selection (Esc), Filter this folder (type any
   letter), Palette actions for a result (⌘K in the palette).
   Palette-editing actions are not listed.

@@ -100,7 +100,7 @@ impl FolderApp {
 fn toggle_row(
     id: &'static str,
     title: &'static str,
-    description: &'static str,
+    description: impl Into<SharedString>,
     value: bool,
     set: fn(&mut Prefs, bool),
     cx: &App,
@@ -270,11 +270,15 @@ fn explorer_card(cx: &App) -> AnyElement {
 
 fn inspector_card(cx: &App) -> AnyElement {
     let p = &prefs::prefs(cx).inspector;
+    let mut preview = "Clicking a file shows its preview in the inspector.".to_string();
+    if let Some(key) = crate::keymap::display_binding("preview.toggle", cx) {
+        preview += &format!(" {key} toggles it too.");
+    }
     let rows = vec![
         toggle_row(
             "settings-inspector-preview",
             "Preview",
-            "Clicking a file shows its preview in the inspector. Space toggles it too.",
+            preview,
             p.preview,
             |p, v| p.inspector.preview = v,
             cx,

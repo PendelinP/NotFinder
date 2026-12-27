@@ -43,6 +43,41 @@ pub fn effective(action: &KeyAction, file: &KeymapFile) -> Vec<String> {
     }
 }
 
+/// Whether another action in the same context is bound to `key`.
+fn taken(key: &str, action: &KeyAction, registry: &[KeyAction], file: &KeymapFile) -> bool {
+    registry.iter().any(|other| {
+        other.id != action.id
+            && other.context == action.context
+            && effective(other, file).iter().any(|k| k == key)
+    })
+}
+
+/// The action's extra key (canonical form) unless another action has it.
+fn extra_key(action: &KeyAction, registry: &[KeyAction], file: &KeymapFile) -> Option<String> {
+    keystroke::normalize(action.extra?)
+        .filter(|key| !effective(action, file).contains(key))
+        .filter(|key| !taken(key, action, registry, file))
+}
+
+/// The keystrokes that really run `action`: those bound to it and its extra
+/// key, without the ones that gave way to another action (spec 35 §4). Its
+/// own shortcut comes first. This is what menus and texts show.
+pub fn active(action: &KeyAction, registry: &[KeyAction], file: &KeymapFile) -> Vec<String> {
+    let mut keys = effective(action, file);
+    if action.gives_way && !file.overrides.contains_key(action.id) {
+        keys.retain(|key| !taken(key, action, registry, file));
+    }
+    keys.extend(extra_key(action, registry, file));
+    keys
+}
+
+/// The small text under an action's label on the Keybinds page.
+pub fn hint(action: &KeyAction, registry: &[KeyAction], file: &KeymapFile) -> Option<String> {
+    extra_key(action, registry, file)
+        .map(|key| format!("Also {}", keystroke::display(&key)))
+        .or(action.hint.map(str::to_string))
+}
+
 /// Conflicts for the current bindings (spec 35 §7).
 #[allow(dead_code)] // shown by Settings › Keybinds
 pub fn current_conflicts(cx: &App) -> BTreeMap<String, Vec<conflicts::ConflictWith>> {
@@ -68,7 +103,19 @@ fn find_conflicts(
                 .collect(),
         })
         .collect();
-    conflicts::find_conflicts(&bound, conflicts::FIXED_BROWSER_KEYS)
+    // Whoever gave an action a shortcut of their own (or none) may put
+    // something else on its extra key.
+    let released = |key: &str| {
+        registry
+            .iter()
+            .any(|a| a.extra == Some(key) && file.overrides.contains_key(a.id))
+    };
+    let fixed: Vec<_> = conflicts::FIXED_BROWSER_KEYS
+        .iter()
+        .copied()
+        .filter(|(key, _)| !released(key))
+        .collect();
+    conflicts::find_conflicts(&bound, &fixed)
 }
 
 pub fn init(cx: &mut App) {
@@ -106,6 +153,15 @@ pub fn return_opens_items(cx: &App) -> bool {
 /// Re-register every key binding and refresh the menu bar's shortcuts.
 pub fn apply(cx: &mut App) {
     let return_opens = return_opens_items(cx);
+    let global = cx.global::<KeymapGlobal>();
+    let bindings = bindings(&global.registry, &global.file, return_opens);
+    cx.clear_key_bindings();
+    cx.bind_keys(bindings);
+    crate::app::menus::install(cx);
+}
+
+/// Every key binding, in the order GPUI needs: later ones win.
+fn bindings(registry: &[KeyAction], file: &KeymapFile, return_opens: bool) -> Vec<KeyBinding> {
     let mut bindings = Vec::new();
 
     for fixed in fixed::fixed_bindings(return_opens) {
@@ -125,11 +181,16 @@ pub fn apply(cx: &mut App) {
 
     // Later bindings win in GPUI. Register in reverse canonical order so the
     // first action in canonical order wins a shared keystroke (spec 35 §6).
-    let global = cx.global::<KeymapGlobal>();
-    for action in global.registry.iter().rev() {
+    for action in registry.iter().rev() {
+        let mut keys = active(action, registry, file);
+        // The menu bar shows the binding registered first: the user's own
+        // key if there is one, else the last default.
+        if !file.overrides.contains_key(action.id) {
+            keys.reverse();
+        }
         let predicates = std::iter::once(action.context.predicate()).chain(action.also_in);
         for predicate in predicates.map(parse_predicate) {
-            for key in effective(action, &global.file).iter().rev() {
+            for key in &keys {
                 match KeyBinding::load(
                     key,
                     (action.build)(),
@@ -144,10 +205,7 @@ pub fn apply(cx: &mut App) {
             }
         }
     }
-
-    cx.clear_key_bindings();
-    cx.bind_keys(bindings);
-    crate::app::menus::install(cx);
+    bindings
 }
 
 fn parse_predicate(source: &str) -> Option<Rc<KeyBindingContextPredicate>> {
@@ -194,7 +252,7 @@ pub fn reset_overrides(cx: &mut App) {
 pub fn display_binding(id: &str, cx: &App) -> Option<String> {
     let global = cx.try_global::<KeymapGlobal>()?;
     let action = global.registry.iter().find(|a| a.id == id)?;
-    effective(action, &global.file)
+    active(action, &global.registry, &global.file)
         .first()
         .map(|k| keystroke::display(k))
 }
@@ -261,6 +319,175 @@ mod tests {
         assert_eq!(effective(new_tab, &file), vec!["cmd-shift-t"]);
         file.overrides.insert("tab.new".into(), None);
         assert!(effective(new_tab, &file).is_empty());
+    }
+
+    /// A keymap.json with these overrides ("" is unbound).
+    fn keymap_with(overrides: &[(&str, &str)]) -> KeymapFile {
+        let overrides = overrides.iter().map(|(id, key)| {
+            let key = (!key.is_empty()).then(|| key.to_string());
+            (id.to_string(), key)
+        });
+        KeymapFile {
+            overrides: overrides.collect(),
+            ..Default::default()
+        }
+    }
+
+    /// The action GPUI runs for `key` in the focused file list.
+    fn pressed(key: &str, file: &KeymapFile) -> Option<&'static str> {
+        let keymap = gpui::Keymap::new(bindings(&crate::actions::registry(), file, false));
+        let context = ["Workspace", "Listing"].map(|c| gpui::KeyContext::parse(c).unwrap());
+        let key = gpui::Keystroke::parse(key).unwrap();
+        let (found, _) = keymap.bindings_for_input(&[key], &context);
+        found.first().map(|b| b.action().name())
+    }
+
+    /// The key the menu bar shows for `action`: GPUI takes the first one.
+    fn in_menu(action: impl gpui::Action, file: &KeymapFile) -> Option<String> {
+        let keymap = gpui::Keymap::new(bindings(&crate::actions::registry(), file, false));
+        let first = keymap.bindings_for_action(&action).next()?;
+        Some(keystroke::display(&first.keystrokes()[0].unparse()))
+    }
+
+    /// What Settings says about `id`: keys that work, hint, and conflicts.
+    fn shown(id: &str, file: &KeymapFile) -> (Vec<String>, Option<String>, usize) {
+        let registry = crate::actions::registry();
+        let action = registry.iter().find(|a| a.id == id).unwrap();
+        let conflicts = find_conflicts(&registry, file);
+        (
+            active(action, &registry, file),
+            hint(action, &registry, file),
+            conflicts.get(id).map_or(0, Vec::len),
+        )
+    }
+
+    const PREVIEW: &str = "preview::TogglePreview";
+    const QUICK_LOOK: &str = "preview::QuickLook";
+
+    #[test]
+    fn preview_and_quick_look_defaults() {
+        use crate::actions::preview::{QuickLook, TogglePreview};
+        for preset in Preset::ALL {
+            let file = KeymapFile {
+                preset,
+                ..Default::default()
+            };
+            assert_eq!(pressed("space", &file), Some(PREVIEW));
+            assert_eq!(pressed("shift-space", &file), Some(QUICK_LOOK));
+            assert_eq!(pressed("cmd-y", &file), Some(QUICK_LOOK));
+            assert_eq!(in_menu(TogglePreview, &file).as_deref(), Some("Space"));
+            assert_eq!(in_menu(QuickLook, &file).as_deref(), Some("⇧Space"));
+            assert_eq!(
+                shown("preview.toggle", &file),
+                (vec!["space".into()], None, 0)
+            );
+            let keys = vec!["cmd-y".into(), "shift-space".into()];
+            assert_eq!(
+                shown("preview.quicklook", &file),
+                (keys, Some("Also ⇧Space".into()), 0)
+            );
+        }
+    }
+
+    #[test]
+    fn swapping_preview_and_quick_look_is_no_conflict() {
+        use crate::actions::preview::{QuickLook, TogglePreview};
+        for preset in Preset::ALL {
+            let mut file = keymap_with(&[
+                ("preview.quicklook", "space"),
+                ("preview.toggle", "shift-space"),
+            ]);
+            file.preset = preset;
+            assert!(find_conflicts(&crate::actions::registry(), &file).is_empty());
+            assert_eq!(pressed("space", &file), Some(QUICK_LOOK));
+            assert_eq!(pressed("shift-space", &file), Some(PREVIEW));
+            assert_eq!(pressed("cmd-y", &file), None);
+            assert_eq!(in_menu(QuickLook, &file).as_deref(), Some("Space"));
+            assert_eq!(in_menu(TogglePreview, &file).as_deref(), Some("⇧Space"));
+            assert_eq!(
+                shown("preview.quicklook", &file),
+                (vec!["space".into()], None, 0)
+            );
+        }
+    }
+
+    /// The first half of the swap, and every keymap.json from before the
+    /// preview's key could be changed: Quick Look has Space, as it had then.
+    #[test]
+    fn only_quick_look_moved_to_space() {
+        use crate::actions::preview::{QuickLook, TogglePreview};
+        let file = keymap_with(&[("preview.quicklook", "space")]);
+        assert_eq!(pressed("space", &file), Some(QUICK_LOOK));
+        assert_eq!(pressed("shift-space", &file), Some(QUICK_LOOK));
+        assert_eq!(in_menu(QuickLook, &file).as_deref(), Some("Space"));
+        assert_eq!(in_menu(TogglePreview, &file), None);
+        // Both are on Space, so both rows say so; the preview has no key.
+        assert_eq!(shown("preview.toggle", &file), (vec![], None, 1));
+        assert_eq!(shown("preview.quicklook", &file).2, 1);
+        // Clearing the preview's key settles it.
+        let file = keymap_with(&[("preview.quicklook", "space"), ("preview.toggle", "")]);
+        assert!(find_conflicts(&crate::actions::registry(), &file).is_empty());
+    }
+
+    #[test]
+    fn only_the_preview_moved_to_shift_space() {
+        let file = keymap_with(&[("preview.toggle", "shift-space")]);
+        assert_eq!(pressed("shift-space", &file), Some(PREVIEW));
+        assert_eq!(pressed("space", &file), None);
+        assert_eq!(pressed("cmd-y", &file), Some(QUICK_LOOK));
+        // It took Quick Look's extra key, which is no longer promised there.
+        assert_eq!(shown("preview.toggle", &file).2, 1);
+        assert_eq!(
+            shown("preview.quicklook", &file),
+            (vec!["cmd-y".into()], None, 0)
+        );
+    }
+
+    #[test]
+    fn keys_elsewhere_leave_the_other_one_alone() {
+        let file = keymap_with(&[("preview.toggle", "cmd-shift-p")]);
+        assert_eq!(pressed("cmd-shift-p", &file), Some(PREVIEW));
+        assert_eq!(pressed("space", &file), None);
+        assert_eq!(pressed("shift-space", &file), Some(QUICK_LOOK));
+        assert!(find_conflicts(&crate::actions::registry(), &file).is_empty());
+
+        // ⇧Space stays with Quick Look whatever its own shortcut is.
+        for own in ["cmd-shift-y", "shift-space", ""] {
+            let file = keymap_with(&[("preview.quicklook", own)]);
+            assert_eq!(pressed("space", &file), Some(PREVIEW));
+            assert_eq!(pressed("shift-space", &file), Some(QUICK_LOOK));
+            assert_eq!(pressed("cmd-y", &file), None);
+            assert!(find_conflicts(&crate::actions::registry(), &file).is_empty());
+        }
+    }
+
+    /// Any action put on Space or ⇧Space runs, as when these were fixed
+    /// keys, and is reported as a conflict.
+    #[test]
+    fn space_keys_give_way_to_every_action_and_warn() {
+        for action in crate::actions::registry() {
+            let own = ["preview.toggle", "preview.quicklook"].contains(&action.id);
+            if own || action.context != registry::KeyContext::Browser {
+                continue;
+            }
+            for key in ["space", "shift-space"] {
+                let file = keymap_with(&[(action.id, key)]);
+                assert_eq!(pressed(key, &file), Some((action.build)().name()));
+                assert_eq!(shown(action.id, &file).2, 1, "{} on {key}", action.id);
+            }
+        }
+    }
+
+    #[test]
+    fn a_double_binding_still_conflicts_after_the_swap() {
+        let file = keymap_with(&[
+            ("preview.quicklook", "space"),
+            ("preview.toggle", "shift-space"),
+            ("file.info", "shift-space"),
+        ]);
+        let conflicts = find_conflicts(&crate::actions::registry(), &file);
+        let ids: Vec<_> = conflicts.keys().map(String::as_str).collect();
+        assert_eq!(ids, ["file.info", "preview.toggle"]);
     }
 
     #[test]

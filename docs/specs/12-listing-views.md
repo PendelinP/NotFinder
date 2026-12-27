@@ -655,7 +655,7 @@ keyboard:
 - **Quick Look:** ⇧Space or ⌘Y shows the system Quick Look panel for the
   selection (or the focused item), via the system Quick Look tool. Local items
   only.
-- **Space** (without ⇧) shows or hides the inspector's Preview (it toggles the
+- **Space** (without ⇧; rebindable) shows or hides the inspector's Preview (it toggles the
   persisted Preview setting) and loads the focused item's preview when turned
   on.
 
@@ -863,7 +863,7 @@ text field, dialog or menu has the keyboard. "Focused item" = the anchor item.
 | ⌘1 / ⌘2 / ⌘3 / ⌘4 *(R)* | List / Icons / Columns / Gallery |
 | ⇧⌘. *(R)* | Show / hide hidden files |
 | ⌘R *(R)* | Refresh (sync for cloud folders) |
-| Space | Show / hide the Preview inspector |
+| Space *(R)* | Show / hide the Preview inspector |
 | ⇧Space, ⌘Y *(R)* | Quick Look |
 | ⌥↑ / ⌥↓ *(R)* | Scroll the preview up / down |
 | ⌘= / ⌘− / ⌘0 *(R)* | Zoom the preview in / out / fit |

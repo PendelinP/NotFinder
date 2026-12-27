@@ -25,16 +25,16 @@ pub enum ConflictWith {
         label: String,
         keystroke: String,
     },
-    /// A fixed browser key, described like "Space (preview)".
+    /// A fixed browser key, described like "⌫ (enclosing folder)".
     Fixed {
         keystroke: String,
         description: &'static str,
     },
 }
 
-/// Fixed browser keys (spec 35 §4) with their descriptions.
+/// Fixed browser keys and extra keys of actions (spec 35 §4) with their
+/// descriptions.
 pub const FIXED_BROWSER_KEYS: &[(&str, &str)] = &[
-    ("space", "Space (preview)"),
     ("shift-space", "⇧Space (Quick Look)"),
     ("enter", "↩ (rename / open)"),
     ("backspace", "⌫ (enclosing folder)"),
@@ -128,13 +128,13 @@ mod tests {
 
     #[test]
     fn user_binding_on_fixed_key_conflicts() {
-        let actions = [bound("file.info", KeyContext::Browser, &["space"], &[])];
+        let actions = [bound("file.info", KeyContext::Browser, &["escape"], &[])];
         let conflicts = find_conflicts(&actions, FIXED_BROWSER_KEYS);
         assert_eq!(
             conflicts["file.info"],
             vec![ConflictWith::Fixed {
-                keystroke: "space".into(),
-                description: "Space (preview)"
+                keystroke: "escape".into(),
+                description: "Esc (clear selection)"
             }]
         );
     }

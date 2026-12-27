@@ -32,7 +32,7 @@ pub fn lines(registry: &[KeyAction], file: &KeymapFile, return_opens_items: bool
         .iter()
         .filter(|a| a.context == KeyContext::Browser)
         .filter_map(|a| {
-            let keys = keymap::effective(a, file);
+            let keys = keymap::active(a, registry, file);
             (!keys.is_empty()).then(|| Line {
                 label: a.label.to_string(),
                 keys: keys
@@ -53,8 +53,6 @@ pub fn lines(registry: &[KeyAction], file: &KeymapFile, return_opens_items: bool
         ("Extend the selection", "⇧ + arrows"),
         ("First / last item", "Home / End"),
         ("Page up / down", "PgUp / PgDn"),
-        ("Show / hide the preview", "Space"),
-        ("System Quick Look", "⇧Space"),
         (enter, "↩"),
         ("Enclosing folder", "⌫"),
         ("Move to Trash", "fn ⌫"),
@@ -279,6 +277,26 @@ mod tests {
         assert!(opens
             .iter()
             .any(|l| l.label == "Open the selection" && l.keys == "↩"));
+    }
+
+    #[test]
+    fn preview_and_quick_look_show_their_current_keys() {
+        let registry = crate::actions::registry();
+        let keys = |file: &KeymapFile, label: &str| {
+            let mut found = lines(&registry, file, false).into_iter();
+            found.find(|l| l.label == label).map(|l| l.keys)
+        };
+        let mut file = KeymapFile::default();
+        assert_eq!(keys(&file, "Show / hide preview").unwrap(), "Space");
+        assert_eq!(keys(&file, "Quick Look").unwrap(), "⌘Y / ⇧Space");
+        let quick_look = "preview.quicklook".to_string();
+        file.overrides.insert(quick_look, Some("space".into()));
+        assert_eq!(keys(&file, "Show / hide preview"), None);
+        assert_eq!(keys(&file, "Quick Look").unwrap(), "Space / ⇧Space");
+        let toggle = "preview.toggle".to_string();
+        file.overrides.insert(toggle, Some("shift-space".into()));
+        assert_eq!(keys(&file, "Show / hide preview").unwrap(), "⇧Space");
+        assert_eq!(keys(&file, "Quick Look").unwrap(), "Space");
     }
 
     #[test]

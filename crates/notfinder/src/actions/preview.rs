@@ -8,7 +8,7 @@ use crate::keymap::{Category, KeyAction};
 actions!(
     preview,
     [
-        /// Space: show / hide the preview (flips the Preview setting).
+        /// Show / hide the preview (flips the Preview setting).
         TogglePreview,
         /// Show / hide the Information section of the inspector.
         ToggleInformation,
@@ -37,7 +37,10 @@ pub fn key_actions() -> Vec<KeyAction> {
             .windows(&["alt-enter", "cmd-i"]),
         KeyAction::new::<QuickLook>("preview.quicklook", "Quick Look", C)
             .mac(&["cmd-y"])
-            .hint("Also ⇧Space"),
+            .extra("shift-space"),
+        KeyAction::new::<TogglePreview>("preview.toggle", "Show / hide preview", C)
+            .mac(&["space"])
+            .gives_way(),
         // ⌥↑ is "Enclosing folder" in the Windows Explorer preset.
         KeyAction::new::<ScrollPreviewUp>("preview.scroll_up", "Scroll preview up", C)
             .mac(&["alt-up"])

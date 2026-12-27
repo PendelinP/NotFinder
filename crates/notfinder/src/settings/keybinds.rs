@@ -103,6 +103,7 @@ fn preset_switch(current: Preset, cx: &mut Context<SettingsView>) -> AnyElement 
 fn action_row(
     action: &KeyAction,
     keys: &[String],
+    hint: Option<String>,
     conflicts: Option<&Vec<ConflictWith>>,
     recording: bool,
     cx: &mut Context<SettingsView>,
@@ -165,7 +166,7 @@ fn action_row(
                 .flex_col()
                 .gap(px(1.))
                 .child(div().text_color(theme.text).child(action.label))
-                .children(action.hint.map(|hint| {
+                .children(hint.map(|hint| {
                     div()
                         .text_size(px(11.))
                         .text_color(theme.text_dim)
@@ -258,6 +259,7 @@ pub fn render(
                 action_row(
                     action,
                     &keys,
+                    keymap::hint(action, &registry, &file),
                     conflicts.get(action.id),
                     recording == Some(action.id),
                     cx,

@@ -96,6 +96,11 @@ pub struct KeyAction {
     pub context: KeyContext,
     /// A fixed extra key shown under the label, e.g. "Also ⌫".
     pub hint: Option<&'static str>,
+    /// A built-in extra key that stays when the action gets another
+    /// shortcut, but gives way to any action bound to it (spec 35 §4).
+    pub extra: Option<&'static str>,
+    /// The default keys give way to any other action bound to them.
+    pub gives_way: bool,
     /// Creates the GPUI action.
     pub build: BuildAction,
     /// macOS preset defaults; the first one is the primary binding.
@@ -138,6 +143,8 @@ impl KeyAction {
                 KeyContext::Browser
             },
             hint: None,
+            extra: None,
+            gives_way: false,
             build,
             mac: &[],
             windows: None,
@@ -165,6 +172,18 @@ impl KeyAction {
 
     pub fn hint(mut self, hint: &'static str) -> Self {
         self.hint = Some(hint);
+        self
+    }
+
+    /// A built-in extra key; the Keybinds page shows it as "Also …".
+    pub fn extra(mut self, key: &'static str) -> Self {
+        self.extra = Some(key);
+        self
+    }
+
+    /// Let any other action bound to one of the default keys have it.
+    pub fn gives_way(mut self) -> Self {
+        self.gives_way = true;
         self
     }
 

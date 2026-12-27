@@ -294,14 +294,16 @@ Used for local PDFs when Settings › Inspector › "Preview page controls" is o
 
 | Key | Effect |
 |---|---|
-| Space | Show/hide the preview: flips the **Preview** setting (persisted) and, when turning it on, loads the focused local item's preview |
-| ⇧Space | System **Quick Look** panel for the selection (or the focused item if nothing is selected), local items only |
+| Space (rebindable "Show / hide preview") | Show/hide the preview: flips the **Preview** setting (persisted) and, when turning it on, loads the focused local item's preview |
+| ⇧Space (gives way to another action bound to it) | System **Quick Look** panel for the selection (or the focused item if nothing is selected), local items only |
 | ⌘Y (rebindable "Quick Look") | Same as ⇧Space |
 | ⌥↑ / ⌥↓ (rebindable) | Scroll the preview up/down by 120 px (text, Markdown, table, listing and PDF views alike) without moving the file-list focus |
 | ⌘= / ⌘− / ⌘0 (rebindable) | PDF zoom in / out / fit |
 
 * Quick Look is opened through the system panel (`qlmanage -p` with the
   selected paths, sorted) — the standard macOS preview window.
+* The two can be swapped, as in Finder: Quick Look on Space, the preview on
+  ⇧Space (35 §4).
 
 ---
 

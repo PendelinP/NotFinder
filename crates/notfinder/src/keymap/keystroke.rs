@@ -103,7 +103,7 @@ fn key_symbol(key: &str) -> String {
         "down" => "↓".into(),
         "left" => "←".into(),
         "right" => "→".into(),
-        "space" => "␣".into(),
+        "space" => "Space".into(),
         "tab" => "⇥".into(),
         "home" => "Home".into(),
         "end" => "End".into(),
@@ -194,6 +194,7 @@ mod tests {
         assert_eq!(display("cmd-up"), "⌘↑");
         assert_eq!(display("ctrl-shift-tab"), "⌃⇧⇥");
         assert_eq!(display("f2"), "F2");
+        assert_eq!(display("shift-space"), "⇧Space");
         assert_eq!(display("cmd-backspace"), "⌘⌫");
         assert_eq!(display("/"), "/");
     }
