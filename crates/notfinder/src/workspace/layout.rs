@@ -44,7 +44,7 @@ impl Render for Workspace {
             .child(self.sidebar.clone())
             .child(canvas)
             .children(right_panel)
-            .child(crate::toasts::column(&self.toasts, cx));
+            .children(crate::toasts::column(window, cx));
 
         let location = self.active_tab(cx).read(cx).location().clone();
         let terminal = crate::terminal_bar::is_enabled(cx).then(|| self.chrome.terminal.clone());

@@ -10,7 +10,7 @@ use gpui::{
 
 use super::SettingsView;
 use crate::pane::TabLocation;
-use crate::workspace::Workspace;
+use crate::workspace::{windows, Workspace};
 
 const WINDOW_SIZE: (f32, f32) = (760., 560.);
 const MIN_SIZE: (f32, f32) = (600., 400.);
@@ -32,15 +32,11 @@ fn in_tab(cx: &App) -> bool {
 }
 
 /// ⌘, without a main window in focus (the Settings window or no window):
-/// in tab mode, use the first main window; otherwise, or without a main
+/// in tab mode, use the front main window; otherwise, or without a main
 /// window, the Settings window.
 pub fn open(cx: &mut App) {
     if in_tab(cx) {
-        let workspace = cx
-            .windows()
-            .into_iter()
-            .find_map(|w| w.downcast::<Workspace>());
-        if let Some(handle) = workspace {
+        if let Some(handle) = windows::front(cx) {
             let opened = handle.update(cx, |ws, window, cx| {
                 window.activate_window();
                 ws.open_settings_tab(window, cx);

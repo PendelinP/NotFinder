@@ -14,7 +14,7 @@ use nf_core::ops::journal::{items, new_label};
 use nf_core::ops::{naming, sys, Record};
 
 use super::overlays::Placement;
-use super::Workspace;
+use super::{windows, Workspace};
 use crate::dialogs::archive_password::ArchivePasswordDialog;
 use crate::ops::sounds::{self, Sound};
 use crate::ops::{history, messages, run_job};
@@ -207,6 +207,7 @@ impl Workspace {
                 Err(e) => ask_archive_password(
                     &name,
                     e == ExtractError::WrongPassword,
+                    &ws,
                     move |ws, password, cx| ws.extract_with(archive, Some(password), cx),
                     cx,
                 ),
@@ -268,6 +269,7 @@ impl Workspace {
                     Err(e) => ask_archive_password(
                         &name,
                         e == ExtractError::WrongPassword,
+                        &ws,
                         move |ws, password, cx| {
                             ws.open_archive_with(archive, Some(password), origin, cx)
                         },
@@ -305,19 +307,17 @@ impl Workspace {
     }
 }
 
-/// Ask for the password of the archive called `name` in the main window,
-/// then go on with `then`. `wrong`: the last one didn't open it.
+/// Ask for the password of the archive called `name` in the window of
+/// `asker` (the front one if that is closed), then go on with `then`.
+/// `wrong`: the last one didn't open it.
 fn ask_archive_password(
     name: &str,
     wrong: bool,
+    asker: &WeakEntity<Workspace>,
     then: impl FnOnce(&mut Workspace, String, &mut Context<Workspace>) + 'static,
     cx: &mut App,
 ) {
-    let Some(window) = cx
-        .windows()
-        .into_iter()
-        .find_map(|w| w.downcast::<Workspace>())
-    else {
+    let Some(window) = windows::window_of(asker, cx).or_else(|| windows::front(cx)) else {
         return;
     };
     window

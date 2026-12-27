@@ -38,7 +38,7 @@ use gpui::{prelude::*, App, Context, Div, Global, Stateful, Task};
 use crate::actions::scripts as act;
 use crate::prefs::{self, PrefsGlobal};
 use crate::ui::{MenuEntry, MenuItem};
-use crate::workspace::Workspace;
+use crate::workspace::{windows, Workspace};
 use discover::Scan;
 use filter::Item;
 
@@ -242,21 +242,14 @@ pub fn open_folder(cx: &mut App) {
     .detach();
 }
 
-/// Open `dir` in a new tab of the active main window (else any), bringing
-/// it to the front; without a main window, reveal it in Finder.
+/// Open `dir` in a new tab of the front main window, bringing it to the
+/// front; without a main window, reveal it in Finder.
 fn show_in_tab(dir: PathBuf, cx: &mut App) {
     let readme = dir
         .join(seed::README_NAME)
         .is_file()
         .then(|| seed::README_NAME.to_string());
-    let main = cx
-        .active_window()
-        .and_then(|w| w.downcast::<Workspace>())
-        .or_else(|| {
-            cx.windows()
-                .into_iter()
-                .find_map(|w| w.downcast::<Workspace>())
-        });
+    let main = windows::front(cx);
     let location = crate::pane::TabLocation::Local(dir.clone());
     let opened = main.is_some_and(|handle| {
         handle

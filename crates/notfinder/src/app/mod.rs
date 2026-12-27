@@ -42,6 +42,7 @@ pub fn run() {
         crate::palette::init(cx); // the file index starts building now
         crate::search::saved::init(cx);
         crate::tags::init(cx);
+        crate::workspace::windows::init(cx);
 
         window::open_main_window(start_location(), cx);
         cx.activate(true);

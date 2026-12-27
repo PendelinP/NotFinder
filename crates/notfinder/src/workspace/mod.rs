@@ -3,7 +3,8 @@
 //!
 //! Files: `layout.rs` (rendering), `actions.rs` (routing commands to the
 //! active pane/tab/listing), `overlays.rs` (palette, dialogs, menus),
-//! `session.rs` (saving the tab layout), `about.rs` (About panel).
+//! `session.rs` (saving the tab layout), `windows.rs` (the open main windows,
+//! front to back), `about.rs` (About panel).
 //!
 //! Extension points:
 //! * Workspace-wide command handlers: `workspace/actions.rs`.
@@ -29,6 +30,7 @@ mod panes;
 pub mod session;
 mod settings_tab;
 mod trash_menu;
+pub mod windows;
 
 use gpui::{AnyView, AppContext, Context, Entity, FocusHandle, Focusable, Subscription, Window};
 
@@ -37,13 +39,11 @@ use crate::pane::tab::Tab;
 use crate::pane::{Pane, PaneEvent, TabLocation};
 use crate::sidebar::{Sidebar, SidebarEvent};
 use crate::status_bar::StatusBar;
-use crate::toasts::{Toasts, ToastsGlobal};
 
 pub struct Workspace {
     sidebar: Entity<Sidebar>,
     panes: Vec<Entity<Pane>>,
     active_pane: usize,
-    toasts: Entity<Toasts>,
     status_bar: Entity<StatusBar>,
     overlay: Option<overlays::Overlay>,
     right_panel: Option<AnyView>,
@@ -67,8 +67,7 @@ impl Workspace {
     /// The main window's workspace: the saved session, plus `location` (a
     /// folder handed over at launch) in a new tab.
     pub fn new(location: Option<TabLocation>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let toasts = cx.new(|_| Toasts::default());
-        cx.set_global(ToastsGlobal(toasts.downgrade()));
+        let registered = windows::register(window, cx);
         let sidebar = cx.new(Sidebar::new);
         let status_bar = cx.new(|_| StatusBar::default());
         let sidebar_events = cx.subscribe_in(&sidebar, window, Self::on_sidebar_event);
@@ -76,12 +75,11 @@ impl Workspace {
             sidebar,
             panes: Vec::new(),
             active_pane: 0,
-            toasts,
             status_bar,
             overlay: None,
             right_panel: None,
             focus_handle: cx.focus_handle(),
-            _subscriptions: vec![sidebar_events],
+            _subscriptions: vec![registered, sidebar_events],
             chrome: chrome::ChromeState::new(window, cx),
             inspector: {
                 let workspace = cx.weak_entity();
