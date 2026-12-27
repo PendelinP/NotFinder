@@ -193,6 +193,7 @@ the main window, never in the Settings window.
   paste, undo / redo results ("Undid …", "Couldn't undo … — the items have
   moved since"), nothing to undo/redo, batch rename done, path copied, cloud
   sync status, ejecting / ejected / eject failed.
+- The message wraps to at most four lines.
 - A **timed** notice hides itself after **6 s**. While the pointer rests on
   it, the timer is paused; when the pointer leaves, the full 6 s start again.
 - A **sticky** notice (e.g. "Ejecting …", "Syncing …") stays until another

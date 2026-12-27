@@ -13,6 +13,7 @@ pub mod finder;
 pub mod icons;
 pub mod image_props;
 pub mod media;
+pub mod menus;
 pub mod netfs;
 pub mod open_with;
 pub mod pasteboard;

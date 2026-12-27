@@ -5,6 +5,7 @@
 use std::rc::Rc;
 
 use gpui::{App, Context, SharedString, Window};
+use nf_i18n::{tf, tr};
 use nf_remote::ServerConfig;
 
 use crate::actions::remote::{ConnectServer, EditServer, RemoveServer};
@@ -43,19 +44,19 @@ pub fn menu(identity: &str) -> Vec<MenuEntry> {
     let identity = identity.to_string();
     vec![
         MenuEntry::item(
-            "Connect",
+            tr("Connect"),
             ConnectServer {
                 identity: identity.clone(),
             },
         ),
         MenuEntry::item(
-            "Edit…",
+            tr("Edit…"),
             EditServer {
                 identity: identity.clone(),
             },
         ),
         MenuEntry::Separator,
-        MenuEntry::item("Remove", RemoveServer { identity }),
+        MenuEntry::item(tr("Remove"), RemoveServer { identity }),
     ]
 }
 
@@ -68,7 +69,7 @@ pub fn connect(
 ) {
     match super::store::find(cx, identity) {
         Some(server) => super::connect::connect(ws, server, None, true, window, cx),
-        None => crate::notices::show(cx, "That server isn\u{2019}t saved any more."),
+        None => crate::notices::show(cx, tr("That server isn\u{2019}t saved any more.")),
     }
 }
 
@@ -84,7 +85,7 @@ pub fn remove(identity: &str, cx: &mut App) {
     let name = super::store::find(cx, identity).map(|s| s.display_name().to_string());
     super::store::remove_server(cx, identity);
     if let Some(name) = name {
-        crate::notices::show(cx, format!("Removed \u{201c}{name}\u{201d}"));
+        crate::notices::show(cx, tf!("Removed \u{201c}{name}\u{201d}"));
     }
 }
 

@@ -16,6 +16,7 @@ use gpui::{
     div, prelude::*, px, App, Context, Entity, Global, IntoElement, Keystroke, ParentElement,
     Render, SharedString, Styled, Subscription, Window,
 };
+use nf_i18n::tr;
 
 pub use text::{folder_status, summary, FolderExtra, SelectionCounts};
 
@@ -116,7 +117,7 @@ impl StatusBar {
             return flash;
         }
         if matches!(self.location, Some(TabLocation::Settings)) {
-            return "Settings".into();
+            return tr("Settings").into();
         }
         let Some(listing) = self.listing.clone() else {
             return SharedString::default();
@@ -181,7 +182,7 @@ impl Render for StatusBar {
             .id("status-shortcuts")
             .cursor_pointer()
             .hover(move |s| s.text_color(link_hover))
-            .child("F1 · Shortcuts")
+            .child(tr("F1 · Shortcuts"))
             .on_click(|_, window, cx| {
                 // Whatever F1 is bound to (the shortcut reference), once
                 // this click is handled.

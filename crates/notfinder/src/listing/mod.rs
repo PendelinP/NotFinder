@@ -72,6 +72,7 @@ use gpui::{
     Point, Render, Subscription, UniformListScrollHandle, Window,
 };
 use nf_core::{Arrangement, Entry, ListError, SortSpec};
+use nf_i18n::tr;
 
 use crate::pane::TabLocation;
 pub use marquee::autoscroll_step;
@@ -139,6 +140,7 @@ pub struct Listing {
     scrollbar: scrollbar::ScrollbarState,
     _observe_prefs: Subscription,
     _observe_tag_colors: Subscription,
+    _observe_language: Subscription,
     /// Gallery view state (filmstrip scroll).
     gallery: gallery_view::GalleryState,
     /// State of the List, Icon and Column views (`views.rs`).
@@ -178,6 +180,10 @@ impl Listing {
                 this.reload(cx);
             }
         });
+        // The entries hold their kind as text.
+        let observe_language = cx.observe_global::<crate::language::LanguageGlobal>(|this, cx| {
+            this.reload(cx);
+        });
         let mut listing = Listing {
             location: location.clone(),
             entries: Arc::default(),
@@ -199,6 +205,7 @@ impl Listing {
             scrollbar: Default::default(),
             _observe_prefs: observe_prefs,
             _observe_tag_colors: observe_tag_colors,
+            _observe_language: observe_language,
             gallery: Default::default(),
             views: Default::default(),
             file_ops: Default::default(),
@@ -390,7 +397,10 @@ impl Listing {
                 .detach();
             }
             TabLocation::Remote(remote) => crate::remote::open_file(remote, &entry, cx),
-            _ => crate::notices::show(cx, "Opening files from this location isn't supported yet"),
+            _ => crate::notices::show(
+                cx,
+                tr("Opening files from this location isn't supported yet"),
+            ),
         }
     }
 

@@ -7,6 +7,7 @@ use gpui::{
     div, prelude::*, px, Context, IntoElement, MouseButton, MouseDownEvent, ParentElement,
     SharedString, Styled, Window,
 };
+use nf_i18n::{tf, tr};
 
 use super::location::TabLocation;
 use super::tab::{Tab, TabEvent};
@@ -17,7 +18,7 @@ use crate::ui::{icon_button, tooltip};
 pub(super) fn render(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> impl IntoElement {
     let theme = cx.theme().clone();
     let back = icon_button("path-back", Glyph::ChevronLeft, tab.can_go_back(), cx)
-        .tooltip(tooltip("Back"))
+        .tooltip(tooltip(tr("Back")))
         .on_click(cx.listener(|tab, _, _, cx| tab.go_back(cx)));
     let forward = icon_button(
         "path-forward",
@@ -25,7 +26,7 @@ pub(super) fn render(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> i
         tab.can_go_forward(),
         cx,
     )
-    .tooltip(tooltip("Forward"))
+    .tooltip(tooltip(tr("Forward")))
     .on_click(cx.listener(|tab, _, _, cx| tab.go_forward(cx)));
     let up = icon_button("path-up", Glyph::ArrowUp, tab.can_go_to_parent(), cx)
         .tooltip(tooltip(up_tooltip(tab, cx)))
@@ -96,9 +97,9 @@ fn up_tooltip(tab: &Tab, cx: &Context<Tab>) -> SharedString {
     match tab.location().parent() {
         Some(parent) => {
             let boot = crate::sidebar::boot_volume_name(cx);
-            format!("Up to “{}”", parent.title(&boot)).into()
+            tf!("Up to “{}”", parent.title(&boot)).into()
         }
-        None => "Enclosing Folder".into(),
+        None => tr("Enclosing Folder").into(),
     }
 }
 
@@ -141,7 +142,9 @@ fn breadcrumb(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> impl Int
                 .child(label);
             let segment = if i == current {
                 segment
-                    .when(is_local, |d| d.tooltip(tooltip("Actions for this folder…")))
+                    .when(is_local, |d| {
+                        d.tooltip(tooltip(tr("Actions for this folder…")))
+                    })
                     .on_click(cx.listener(move |tab, event: &gpui::ClickEvent, _, cx| {
                         if tab.location().local_path().is_some() {
                             cx.emit(TabEvent::FolderActions {
@@ -203,18 +206,18 @@ fn segments(location: &TabLocation, boot_name: &str) -> Vec<(SharedString, TabLo
         find: Some(find), ..
     }) = location
     {
-        let label = format!("Find Files in “{}”", find.folder());
+        let label = tf!("Find Files in “{}”", find.folder());
         return vec![(label.into(), location.clone())];
     }
     // A results tab shows its query instead of a path (spec 40 F19).
     if let TabLocation::SearchResults(query) = location {
-        let label = format!("Search results for “{}”", query.text);
+        let label = tf!("Search results for “{}”", query.text);
         return vec![(label.into(), location.clone())];
     }
     // Duplicates name the searched folder (spec 40 F29).
     if let TabLocation::Duplicates(root) = location {
         let name = super::location::folder_name(root, boot_name);
-        return vec![(format!("Duplicates in “{name}”").into(), location.clone())];
+        return vec![(tf!("Duplicates in “{name}”").into(), location.clone())];
     }
     let mut out = Vec::new();
     let mut current = Some(location.clone());

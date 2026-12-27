@@ -8,6 +8,8 @@ use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use nf_i18n::{tf, tr};
+
 use super::zip_scan::{self, Encryption};
 use super::{naming, quarantine, sys};
 
@@ -73,7 +75,7 @@ impl From<String> for ExtractError {
 }
 
 fn not_started(command: &Command, e: std::io::Error) -> String {
-    format!("couldn't start {:?}: {e}", command.get_program())
+    tf!("couldn't start {:?}: {e}", command.get_program())
 }
 
 fn run(command: &mut Command) -> Result<(), String> {
@@ -90,7 +92,7 @@ fn last_line(stderr: &str) -> String {
         .lines()
         .rev()
         .find(|l| !l.trim().is_empty())
-        .unwrap_or("it failed")
+        .unwrap_or(tr("it failed"))
         .trim()
         .to_string()
 }
@@ -169,15 +171,15 @@ fn publish(
         }
     }
     let _ = sys::remove_tree(staging);
-    Err("no free name".into())
+    Err(tr("no free name").into())
 }
 
 /// Compress `items` (spec 20): one item → "<stem>.zip" beside it with
 /// `ditto` (Finder-compatible); several → "Archive.zip" in the folder of
 /// the first one with `zip`. Returns the archive's path.
 pub fn compress(items: &[PathBuf]) -> Result<PathBuf, String> {
-    let first = items.first().ok_or("nothing to compress")?;
-    let dir = first.parent().ok_or("no parent folder")?;
+    let first = items.first().ok_or(tr("nothing to compress"))?;
+    let dir = first.parent().ok_or(tr("no parent folder"))?;
     let (base_name, staging) = if let [item] = items {
         let name = crate::entry::display_name(item);
         let (stem, _) = naming::split_name(&name, item.is_dir());
@@ -188,11 +190,11 @@ pub fn compress(items: &[PathBuf]) -> Result<PathBuf, String> {
             .arg(&staging))?;
         (format!("{stem}.zip"), staging)
     } else {
-        let staging = dir.join(naming::staging_name("Archive.zip"));
+        let staging = dir.join(naming::staging_name(tr("Archive.zip")));
         run(Command::new("/usr/bin/zip")
             .current_dir(dir)
             .args(zip_args(&staging, dir, items)))?;
-        ("Archive.zip".to_string(), staging)
+        (tr("Archive.zip").to_string(), staging)
     };
     publish(&staging, dir, naming::candidates(&base_name, false))
 }
@@ -202,17 +204,19 @@ pub fn compress(items: &[PathBuf]) -> Result<PathBuf, String> {
 pub fn extract(archive: &Path, password: Option<&str>) -> Result<PathBuf, ExtractError> {
     let failed = |reason: &str| ExtractError::Failed(reason.to_string());
     let name = crate::entry::display_name(archive);
-    let (kind, stem) = archive_kind(&name).ok_or_else(|| failed("not a supported archive"))?;
-    let dir = archive.parent().ok_or_else(|| failed("no parent folder"))?;
+    let (kind, stem) = archive_kind(&name).ok_or_else(|| failed(tr("not a supported archive")))?;
+    let dir = archive
+        .parent()
+        .ok_or_else(|| failed(tr("no parent folder")))?;
     let encryption = match kind {
         // What can't be read here is for `ditto` to report.
         ArchiveKind::Zip => zip_scan::scan(archive).unwrap_or_default(),
         ArchiveKind::Tar => Encryption::default(),
     };
     if encryption.old_links {
-        return Err(failed(
+        return Err(failed(tr(
             "it has encrypted symlinks. Open it with Archive Utility instead",
-        ));
+        )));
     }
     let password = match (encryption.encrypted, password) {
         (true, None) => return Err(ExtractError::NeedsPassword),
@@ -251,7 +255,7 @@ fn extract_into(
             .arg(staging))?,
     }
     quarantine::pass_on(archive, staging).map_err(|e| {
-        ExtractError::Failed(format!(
+        ExtractError::Failed(tf!(
             "its download protection couldn't be passed on: {}",
             sys::reason(&e)
         ))

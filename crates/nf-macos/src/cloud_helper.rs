@@ -16,6 +16,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+use nf_i18n::{tf, tr};
+
 pub const HELPER_NAME: &str = "nf-cloud";
 
 /// NotFinder's backstop deadline for one helper request (the helper's own
@@ -79,11 +81,12 @@ pub fn run(
     let mut child = Command::new(helper)
         .arg(command.arg())
         .arg(path)
+        .env("NOTFINDER_LANGUAGE", nf_i18n::language().code())
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|e| format!("can't start {HELPER_NAME}: {e}"))?;
+        .map_err(|e| tf!("can't start {HELPER_NAME}: {e}"))?;
     let stdout = drain(child.stdout.take());
     let stderr = drain(child.stderr.take());
     let started = Instant::now();
@@ -93,10 +96,10 @@ pub fn run(
             Ok(None) if started.elapsed() >= deadline => {
                 child.kill().ok();
                 child.wait().ok();
-                return Err(TIMEOUT_MESSAGE.to_string());
+                return Err(tr(TIMEOUT_MESSAGE).to_string());
             }
             Ok(None) => std::thread::sleep(Duration::from_millis(25)),
-            Err(e) => return Err(format!("{HELPER_NAME} failed: {e}")),
+            Err(e) => return Err(tf!("{HELPER_NAME} failed: {e}")),
         }
     };
     let stdout = stdout.join().unwrap_or_default();
@@ -104,7 +107,7 @@ pub fn run(
     if status.success() {
         Ok(last_line(&stdout).unwrap_or_default())
     } else {
-        Err(last_line(&stderr).unwrap_or_else(|| format!("{HELPER_NAME} failed ({status})")))
+        Err(last_line(&stderr).unwrap_or_else(|| tf!("{HELPER_NAME} failed ({status})")))
     }
 }
 

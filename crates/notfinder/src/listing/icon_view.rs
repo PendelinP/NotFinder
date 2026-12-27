@@ -9,6 +9,7 @@ use std::ops::Range;
 use gpui::{
     div, img, prelude::*, px, uniform_list, AnyElement, Context, MouseButton, SharedString, Window,
 };
+use nf_i18n::tr;
 
 use super::{states, Listing, LoadState};
 use crate::theme::{ActiveTheme, Colors};
@@ -48,11 +49,11 @@ pub(super) fn render(
     let columns = this.icon_columns();
     let rows = rows_for(this.order.len(), columns);
     let hint = match &this.state {
-        LoadState::Loading { since } if since.elapsed().as_millis() >= 300 => Some("Loading…"),
+        LoadState::Loading { since } if since.elapsed().as_millis() >= 300 => Some(tr("Loading…")),
         LoadState::Ready if this.order.is_empty() => Some(if this.entries.is_empty() {
             this.empty_hint()
         } else {
-            "No visible items"
+            tr("No visible items")
         }),
         _ => None,
     };

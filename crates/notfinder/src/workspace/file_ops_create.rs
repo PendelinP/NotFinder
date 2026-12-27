@@ -12,6 +12,7 @@ use nf_core::ops::archive::ExtractError;
 use nf_core::ops::create;
 use nf_core::ops::journal::{items, new_label};
 use nf_core::ops::{naming, sys, Record};
+use nf_i18n::{tf, tr};
 
 use super::overlays::Placement;
 use super::Workspace;
@@ -109,12 +110,12 @@ impl Workspace {
     pub(super) fn make_alias(&mut self, target: PathBuf, cx: &mut Context<Self>) {
         let name = nf_core::entry::display_name(&target);
         self.create_items(
-            format!("Making an alias of “{name}”"),
+            tf!("Making an alias of “{name}”"),
             move || match alias_beside(&target) {
                 Ok(path) => (vec![path], Vec::new()),
                 Err(e) => (
                     Vec::new(),
-                    vec![format!("Couldn't make an alias of “{name}”: {e}")],
+                    vec![tf!("Couldn't make an alias of “{name}”: {e}")],
                 ),
             },
             None,
@@ -128,12 +129,12 @@ impl Workspace {
         }
         let other = self.other_pane_folder(cx);
         self.create_items(
-            format!(
+            tf!(
                 "Making {}",
                 if targets.len() == 1 {
-                    "a symlink".to_string()
+                    tr("a symlink").to_string()
                 } else {
-                    format!("{} symlinks", targets.len())
+                    tf!("{} symlinks", targets.len())
                 }
             ),
             move || {
@@ -145,7 +146,7 @@ impl Workspace {
                     };
                     match result {
                         Ok(path) => made.push(path),
-                        Err(e) => problems.push(format!(
+                        Err(e) => problems.push(tf!(
                             "Couldn't create a symlink to “{}”: {}",
                             nf_core::entry::display_name(target),
                             sys::reason(&e)
@@ -164,15 +165,15 @@ impl Workspace {
             return;
         };
         let what = if targets.len() == 1 {
-            format!("“{}”", nf_core::entry::display_name(first))
+            nf_i18n::quoted(&nf_core::entry::display_name(first))
         } else {
             items(targets.len())
         };
         self.create_items(
-            format!("Compressing {what}"),
+            tf!("Compressing {what}"),
             move || match nf_core::ops::archive::compress(&targets) {
                 Ok(path) => (vec![path], Vec::new()),
-                Err(e) => (Vec::new(), vec![format!("Couldn't compress {what}: {e}")]),
+                Err(e) => (Vec::new(), vec![tf!("Couldn't compress {what}: {e}")]),
             },
             Some(Sound::Transferred),
             cx,
@@ -190,7 +191,7 @@ impl Workspace {
         let work_archive = archive.clone();
         run_job(
             cx,
-            format!("Extracting “{name}”"),
+            tf!("Extracting “{name}”"),
             move |_, _| extract_blocking(&work_archive, password.as_deref()),
             move |extracted, cx| match extracted {
                 Ok((folder, record)) => {
@@ -202,7 +203,7 @@ impl Workspace {
                     .ok();
                 }
                 Err(ExtractError::Failed(e)) => {
-                    crate::notices::show_error(cx, format!("Couldn't extract “{name}”: {e}"))
+                    crate::notices::show_error(cx, tf!("Couldn't extract “{name}”: {e}"))
                 }
                 Err(e) => ask_archive_password(
                     &name,
@@ -245,7 +246,7 @@ impl Workspace {
         let work_archive = archive.clone();
         run_job(
             cx,
-            format!("Extracting “{name}”"),
+            tf!("Extracting “{name}”"),
             move |_, _| open_archive_blocking(&work_archive, password.as_deref()),
             move |opened, cx| {
                 ws.update(cx, |ws, _| {
@@ -263,7 +264,7 @@ impl Workspace {
                     }
                     Ok(ArchiveOpened::InApp) => {}
                     Err(ExtractError::Failed(e)) => {
-                        crate::notices::show_error(cx, format!("Couldn't open “{name}”: {e}"))
+                        crate::notices::show_error(cx, tf!("Couldn't open “{name}”: {e}"))
                     }
                     Err(e) => ask_archive_password(
                         &name,
@@ -374,14 +375,17 @@ fn open_archive_blocking(
 /// A Finder alias beside `target`, named "<name> alias" (numbered if
 /// taken), written under a staging name and published exclusively.
 fn alias_beside(target: &Path) -> Result<PathBuf, String> {
-    let dir = target.parent().ok_or("no parent folder")?;
+    let dir = target.parent().ok_or(tr("no parent folder"))?;
     let name = nf_core::entry::display_name(target);
-    let staging = dir.join(naming::staging_name(&format!("{name} alias")));
+    let staging = dir.join(naming::staging_name(&tf!("{name} alias")));
     nf_macos::files::write_alias(target, &staging).map_err(|e| sys::reason(&e))?;
-    let published = create::first_free(naming::suffixed_candidates(&name, "alias"), |candidate| {
-        let to = dir.join(candidate);
-        sys::rename_excl_any(&staging, &to).map(|()| to)
-    });
+    let published = create::first_free(
+        naming::suffixed_candidates(&name, tr("alias")),
+        |candidate| {
+            let to = dir.join(candidate);
+            sys::rename_excl_any(&staging, &to).map(|()| to)
+        },
+    );
     if published.is_err() {
         let _ = sys::remove_tree(&staging);
     }

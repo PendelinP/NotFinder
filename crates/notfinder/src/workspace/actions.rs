@@ -8,6 +8,7 @@
 use gpui::{prelude::*, Context, Div, Stateful, Window};
 use nf_core::places::StandardPlace;
 use nf_core::{SortKey, SortSpec};
+use nf_i18n::tr;
 
 use super::Workspace;
 use crate::actions::{app, navigation as nav, selection as sel, tabs, view};
@@ -243,9 +244,9 @@ fn register_view(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Statefu
             crate::notices::show(
                 cx,
                 if shown {
-                    "Showing hidden files"
+                    tr("Showing hidden files")
                 } else {
-                    "Hiding hidden files"
+                    tr("Hiding hidden files")
                 },
             );
         }))

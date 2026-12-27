@@ -202,6 +202,7 @@ installer and the bloated `node_modules` stand out at a glance.
   colors you pick.
 * Every shortcut is rebindable, with macOS and Windows Explorer presets.
 * Apps and bundles behave like files, the way you expect.
+* **In English and German**, following macOS or your choice in Settings.
 
 ## 📦 Install
 

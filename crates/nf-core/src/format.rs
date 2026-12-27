@@ -1,8 +1,11 @@
 //! Formatting sizes, dates and counts (docs/specs/12-listing-views.md,
 //! "Cell contents").
 
-use chrono::{DateTime, Local, NaiveDateTime};
 use std::time::SystemTime;
+
+use chrono::{DateTime, Local, NaiveDateTime};
+use nf_i18n::format::{decimal, thousands};
+use nf_i18n::{language, Language};
 
 /// Format a byte count with decimal units (1 KB = 1000 bytes):
 /// `0 B`, `512 B`, `2.5 KB`, `661.2 KB`, `1.0 GB`.
@@ -17,10 +20,11 @@ pub fn format_size(bytes: u64) -> String {
         value /= 1000.0;
         unit += 1;
     }
-    format!("{value:.1} {}", UNITS[unit])
+    format!("{} {}", decimal(value, 1), UNITS[unit])
 }
 
-/// Format a date in local time like `Nov 7, 2026 9:05 AM`.
+/// Format a date in local time like `Nov 7, 2026 9:05 AM`, in German like
+/// `07.11.2026 09:05`.
 pub fn format_date(time: SystemTime) -> String {
     let dt: DateTime<Local> = time.into();
     format_naive_date(dt.naive_local())
@@ -28,26 +32,22 @@ pub fn format_date(time: SystemTime) -> String {
 
 /// The pure part of [`format_date`].
 pub fn format_naive_date(dt: NaiveDateTime) -> String {
-    dt.format("%b %-d, %Y %-I:%M %p").to_string()
+    let pattern = match language() {
+        Language::English => "%b %-d, %Y %-I:%M %p",
+        Language::German => "%d.%m.%Y %H:%M",
+    };
+    dt.format(pattern).to_string()
 }
 
-/// "1 item", "12 items".
+/// "1 item", "12 items". Give it translated words.
 pub fn format_count(n: usize, singular: &str, plural: &str) -> String {
     let word = if n == 1 { singular } else { plural };
     format!("{} {word}", group_thousands(n as u64))
 }
 
-/// 1234567 → "1,234,567".
+/// 1234567 → "1,234,567", in German "1.234.567".
 pub fn group_thousands(n: u64) -> String {
-    let digits = n.to_string();
-    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
-    for (i, ch) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(ch);
-    }
-    out
+    thousands(n)
 }
 
 #[cfg(test)]
@@ -97,5 +97,21 @@ mod tests {
         assert_eq!(format_count(100_000, "item", "items"), "100,000 items");
         assert_eq!(group_thousands(999), "999");
         assert_eq!(group_thousands(1000), "1,000");
+    }
+
+    #[test]
+    fn german() {
+        nf_i18n::with_language(Language::German, || {
+            assert_eq!(format_size(661_200), "661,2 KB");
+            assert_eq!(
+                format_count(100_000, "Objekt", "Objekte"),
+                "100.000 Objekte"
+            );
+            let at = NaiveDate::from_ymd_opt(2026, 11, 7).unwrap();
+            assert_eq!(
+                format_naive_date(at.and_hms_opt(15, 5, 0).unwrap()),
+                "07.11.2026 15:05"
+            );
+        });
     }
 }

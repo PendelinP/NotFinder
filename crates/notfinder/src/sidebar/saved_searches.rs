@@ -7,6 +7,7 @@ use gpui::{
     div, App, Context, EventEmitter, IntoElement, ParentElement, Render, SharedString, Styled,
     Window,
 };
+use nf_i18n::tr;
 
 use super::item::{render_row, Disclosure, RowStyle};
 use super::{SectionContext, SidebarEvent, SidebarItem, SidebarSection};
@@ -74,7 +75,7 @@ impl SidebarSection for SavedSearchesSection {
     }
 
     fn title(&self) -> SharedString {
-        "Saved Searches".into()
+        tr("Saved Searches").into()
     }
 
     fn set_context(&mut self, context: &SectionContext, cx: &mut Context<Self>) {

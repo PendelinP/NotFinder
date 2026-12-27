@@ -17,6 +17,8 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use nf_i18n::{tf, tr, tr_in};
+
 use super::fingerprint::fingerprint;
 use super::journal::{Record, Step};
 use super::naming;
@@ -99,7 +101,7 @@ pub fn reverse(
                 Some(in_trash) => move_back(in_trash, original, None, progress, cancel, &mut r),
                 None => {
                     r.moved += 1;
-                    r.failures.push(format!(
+                    r.failures.push(tf!(
                         "“{}” can't be put back: its place in the Trash is unknown",
                         crate::entry::display_name(original)
                     ));
@@ -143,7 +145,7 @@ fn trash_item(path: &Path, trash: &dyn Trash, r: &mut Reversal) {
                 in_trash,
             });
         }
-        Err(e) => r.failures.push(format!(
+        Err(e) => r.failures.push(tf!(
             "Couldn't move “{}” to the Trash: {}",
             crate::entry::display_name(path),
             sys::reason(&e)
@@ -211,13 +213,8 @@ fn move_back(
             });
         }
         Err(TransferError::Cancelled) => r.cancelled = true,
-        Err(TransferError::Failed(message)) => {
-            if message.ends_with("already exists there") {
-                r.moved += 1;
-            } else {
-                r.failures.push(message);
-            }
-        }
+        Err(TransferError::Taken(_)) => r.moved += 1,
+        Err(TransferError::Failed(message)) => r.failures.push(message),
     }
 }
 
@@ -259,7 +256,7 @@ fn restore_partial(
                 r.cancelled = true;
                 return false;
             }
-            Err(TransferError::Failed(message)) => {
+            Err(TransferError::Taken(message) | TransferError::Failed(message)) => {
                 r.failures.push(message);
                 return false;
             }
@@ -332,7 +329,7 @@ fn revert_renames(pairs: &[(PathBuf, PathBuf)], r: &mut Reversal) {
                     r.failures.push(rename_failure(&current, &e));
                 }
                 if let Err(e) = sys::rename_excl_any(&temp, &current) {
-                    r.failures.push(format!(
+                    r.failures.push(tf!(
                         "“{}” was left as “{}”: {}",
                         crate::entry::display_name(&current),
                         crate::entry::display_name(&temp),
@@ -345,7 +342,7 @@ fn revert_renames(pairs: &[(PathBuf, PathBuf)], r: &mut Reversal) {
 }
 
 fn rename_failure(path: &Path, err: &io::Error) -> String {
-    format!(
+    tf!(
         "Couldn't rename “{}”: {}",
         crate::entry::display_name(path),
         sys::reason(err)
@@ -362,14 +359,14 @@ pub enum Direction {
 /// The notice after an undo or redo, and whether it is an error.
 pub fn message(direction: Direction, label: &str, r: &Reversal) -> (String, bool) {
     let (did, verb) = match direction {
-        Direction::Undo => ("Undid", "undo"),
-        Direction::Redo => ("Redid", "redo"),
+        Direction::Undo => (tr("Undid"), tr_in("the … of", "undo")),
+        Direction::Redo => (tr("Redid"), tr_in("the … of", "redo")),
     };
     if r.cancelled {
         let text = if r.done > 0 {
-            format!("Cancelled the {verb} of {label}; the completed steps remain reversible")
+            tf!("Cancelled the {verb} of {label}; the completed steps remain reversible")
         } else {
-            format!("Cancelled the {verb} of {label}")
+            tf!("Cancelled the {verb} of {label}")
         };
         return (text, false);
     }
@@ -380,36 +377,33 @@ pub fn message(direction: Direction, label: &str, r: &Reversal) -> (String, bool
         }
         if r.changed > 0 {
             return (
-                format!("Couldn't {verb} {label} — changed since, so left in place"),
+                tf!("Couldn't {verb} {label} — changed since, so left in place"),
                 true,
             );
         }
         return (
-            format!("Couldn't {verb} {label} — the items have moved since"),
+            tf!("Couldn't {verb} {label} — the items have moved since"),
             true,
         );
     }
     if let Some(failure) = first_failure {
         return (
-            format!(
+            tf!(
                 "{did} {label}, but {}",
                 with_more(lower_first(&failure), r.failures.len())
             ),
             true,
         );
     }
-    let mut text = format!("{did} {label}");
+    let mut text = tf!("{did} {label}");
     if r.changed > 0 {
-        text.push_str(&format!(
+        text.push_str(&tf!(
             "; left {} changed since in place",
             super::journal::items(r.changed)
         ));
     }
     if r.moved > 0 {
-        text.push_str(&format!(
-            "; {} had moved since",
-            super::journal::items(r.moved)
-        ));
+        text.push_str(&tf!("; {} had moved since", super::journal::items(r.moved)));
     }
     (text, false)
 }
@@ -417,13 +411,18 @@ pub fn message(direction: Direction, label: &str, r: &Reversal) -> (String, bool
 /// "first problem (+N more)".
 pub fn with_more(first: String, total: usize) -> String {
     if total > 1 {
-        format!("{first} (+{} more)", total - 1)
+        tf!("{first} (+{} more)", total - 1)
     } else {
         first
     }
 }
 
+/// The start of a sentence in lower case, to follow a comma. German ones
+/// follow a colon and stay as they are.
 fn lower_first(text: &str) -> String {
+    if nf_i18n::language() != nf_i18n::Language::English {
+        return text.to_string();
+    }
     let mut chars = text.chars();
     match chars.next() {
         Some(c) => c.to_lowercase().chain(chars).collect(),

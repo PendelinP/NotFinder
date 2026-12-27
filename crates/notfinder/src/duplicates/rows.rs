@@ -7,6 +7,7 @@ use std::path::Path;
 
 use nf_core::duplicates::DuplicateSet;
 use nf_core::format::{format_count, format_size};
+use nf_i18n::{tf, tr};
 
 /// One row of the list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,9 +30,9 @@ pub fn lines_for(sets: &[DuplicateSet]) -> Vec<Line> {
 
 /// "3 copies · 12.4 MB each · 24.8 MB to free".
 pub fn set_summary(set: &DuplicateSet) -> String {
-    format!(
+    tf!(
         "{} · {} each · {} to free",
-        format_count(set.files.len(), "copy", "copies"),
+        format_count(set.files.len(), tr("copy"), tr("copies")),
         format_size(set.len),
         format_size(set.wasted())
     )
@@ -63,10 +64,10 @@ pub fn columns_for(width: f32) -> (bool, bool) {
 /// `name` names the set when there is one.
 pub fn whole_sets_question(count: usize, name: Option<&str>) -> String {
     match (count, name) {
-        (1, Some(name)) => format!("Move every copy of “{name}” to the Trash?"),
-        _ => format!(
+        (1, Some(name)) => tf!("Move every copy of “{name}” to the Trash?"),
+        _ => tf!(
             "Move every copy of {} to the Trash?",
-            format_count(count, "file", "files")
+            format_count(count, tr("file"), tr("files"))
         ),
     }
 }

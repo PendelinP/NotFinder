@@ -51,10 +51,16 @@ pub enum TextInputEvent {
     Cancel,
 }
 
+enum Placeholder {
+    Text(SharedString),
+    Translated(fn() -> &'static str),
+}
+
 pub struct TextInput {
     focus_handle: FocusHandle,
     text: String,
-    placeholder: SharedString,
+    /// Asked for while drawing: it follows the language.
+    placeholder: Placeholder,
     /// Selection as byte offsets; empty means a caret.
     selected: Range<usize>,
     reversed: bool,
@@ -83,7 +89,7 @@ impl TextInput {
         TextInput {
             focus_handle: cx.focus_handle(),
             text: String::new(),
-            placeholder: SharedString::default(),
+            placeholder: Placeholder::Text(SharedString::default()),
             selected: 0..0,
             reversed: false,
             marked: None,
@@ -112,7 +118,14 @@ impl TextInput {
     }
 
     pub fn with_placeholder(mut self, placeholder: impl Into<SharedString>) -> Self {
-        self.placeholder = placeholder.into();
+        self.placeholder = Placeholder::Text(placeholder.into());
+        self
+    }
+
+    /// [`with_placeholder`](Self::with_placeholder) for a field that stays
+    /// while the language can change: `|| tr("Search settings")`.
+    pub fn with_translated_placeholder(mut self, placeholder: fn() -> &'static str) -> Self {
+        self.placeholder = Placeholder::Translated(placeholder);
         self
     }
 
@@ -375,7 +388,10 @@ impl Render for TextInput {
             shown_at(self.cursor()),
             self.scroll_x,
         );
-        let placeholder = self.placeholder.clone();
+        let placeholder = match &self.placeholder {
+            Placeholder::Text(text) => text.clone(),
+            Placeholder::Translated(text) => text().into(),
+        };
         let text_color = self.text_color.unwrap_or(theme.text);
         let focus = self.focus_handle.clone();
         let field = canvas(

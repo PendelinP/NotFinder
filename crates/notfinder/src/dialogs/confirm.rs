@@ -5,6 +5,7 @@ use gpui::{
     div, prelude::*, App, Context, DismissEvent, EventEmitter, FocusHandle, Focusable, IntoElement,
     KeyDownEvent, Render, SharedString, Window,
 };
+use nf_i18n::tr;
 
 use super::common::{button, button_row, card, note, title, ButtonKind};
 use crate::ui::text_input;
@@ -78,8 +79,14 @@ impl Render for ConfirmDialog {
                     .child(
                         button_row()
                             .child(
-                                button("confirm-cancel", "Cancel", ButtonKind::Normal, true, cx)
-                                    .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent))),
+                                button(
+                                    "confirm-cancel",
+                                    tr("Cancel"),
+                                    ButtonKind::Normal,
+                                    true,
+                                    cx,
+                                )
+                                .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent))),
                             )
                             .child(
                                 button("confirm-ok", self.confirm_label.clone(), kind, true, cx)

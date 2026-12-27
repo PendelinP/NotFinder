@@ -2,6 +2,8 @@
 
 use std::cmp::Ordering;
 
+use nf_i18n::tf;
+
 /// The running version (the workspace version).
 pub const CURRENT: &str = env!("CARGO_PKG_VERSION");
 
@@ -30,7 +32,7 @@ pub fn build_id_from(explicit: Option<&str>, github_sha: Option<&str>) -> String
 
 /// "Version 0.3.0 (1a2b3c4)".
 pub fn version_line() -> String {
-    format!("Version {CURRENT} ({})", build_id())
+    tf!("Version {CURRENT} ({})", build_id())
 }
 
 /// The numeric components of a version tag: a leading `v`/`V` is dropped,

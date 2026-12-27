@@ -57,4 +57,4 @@ jobs:
       - name: Check packaging scripts
         run: |
           for f in packaging/*.sh packaging/icon/*.sh; do bash -n "$f"; done
-          plutil -lint packaging/Info.plist.in
+          plutil -lint packaging/Info.plist.in packaging/*.lproj/InfoPlist.strings

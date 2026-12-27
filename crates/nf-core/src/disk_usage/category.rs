@@ -6,6 +6,8 @@
 //! counts as Developer: those are the folders that grow quietly and can be
 //! rebuilt.
 
+use nf_i18n::{tr, tr_in};
+
 use crate::entry::extension_of;
 
 /// The categories, in legend order.
@@ -40,14 +42,14 @@ impl Category {
     /// The label in the legend.
     pub fn label(self) -> &'static str {
         match self {
-            Category::Video => "Videos",
-            Category::Image => "Images",
-            Category::Audio => "Audio",
-            Category::Document => "Documents",
-            Category::Archive => "Archives and disk images",
-            Category::App => "Apps",
-            Category::Developer => "Developer",
-            Category::Other => "Other",
+            Category::Video => tr("Videos"),
+            Category::Image => tr("Images"),
+            Category::Audio => tr("Audio"),
+            Category::Document => tr("Documents"),
+            Category::Archive => tr("Archives and disk images"),
+            Category::App => tr("Apps"),
+            Category::Developer => tr_in("kind of files", "Developer"),
+            Category::Other => tr("Other"),
         }
     }
 

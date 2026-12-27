@@ -76,7 +76,7 @@ pub fn find_conflicts(
                         .or_default()
                         .push(ConflictWith::Fixed {
                             keystroke: key.clone(),
-                            description,
+                            description: nf_i18n::tr(description),
                         });
                 }
             }

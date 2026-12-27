@@ -3,6 +3,7 @@
 use futures::executor::block_on;
 use mtp_rs::{NewObjectInfo, ObjectHandle, ObjectInfo};
 use nf_core::vfs::{self, VfsEntry};
+use nf_i18n::tr;
 
 use crate::cache::Node;
 use crate::connection::{Connection, StorageSlot, Target};
@@ -138,7 +139,7 @@ pub(crate) fn rename(conn: &Connection, path: &str, new_name: &str) -> Result<St
     names::validate_name(new_name)?;
     let resolved = conn.resolve(path)?;
     let Target::Object { slot, node } = resolved.target else {
-        return Err(not_allowed("The phone's storages can't be renamed."));
+        return Err(not_allowed(tr("The phone's storages can't be renamed.")));
     };
     let old_name = vfs::file_name(&resolved.path);
     let parent_path = vfs::parent(&resolved.path).to_owned();
@@ -172,9 +173,9 @@ pub(crate) fn rename(conn: &Connection, path: &str, new_name: &str) -> Result<St
 pub(crate) fn delete(conn: &Connection, path: &str) -> Result<(), Failure> {
     let resolved = conn.resolve(path)?;
     let Target::Object { slot, node } = resolved.target else {
-        return Err(not_allowed(
+        return Err(not_allowed(tr(
             "A whole storage can't be deleted. Open it and delete the items inside instead.",
-        ));
+        )));
     };
     let result = delete_tree(&slot, node.handle, node.is_dir);
     conn.forget(&resolved.path);

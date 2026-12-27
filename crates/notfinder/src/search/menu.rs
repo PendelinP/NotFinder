@@ -4,6 +4,7 @@
 //! `search/mod.rs`.
 
 use gpui::App;
+use nf_i18n::{tf, tr};
 
 use super::saved;
 use crate::actions::search::{ToggleFlatView, ToggleSavedSearch};
@@ -18,17 +19,17 @@ pub fn background_menu_entries(listing: &Listing, cx: &App) -> Vec<MenuEntry> {
     let mut entries = Vec::new();
     if let Some((folder, query)) = listing.saved_search_candidate() {
         let label = if saved::is_saved(&folder, &query, cx) {
-            "Forget This Saved Search".to_string()
+            tr("Forget This Saved Search").to_string()
         } else {
-            format!("Save Search {}", saved::label(&folder, &query))
+            tf!("Save Search {}", saved::label(&folder, &query))
         };
         entries.push(MenuEntry::item(label, ToggleSavedSearch));
     }
     if matches!(listing.location(), TabLocation::Local(_)) {
         let label = if listing.is_flat() {
-            "Hide Files in Subfolders"
+            tr("Hide Files in Subfolders")
         } else {
-            "Show Files in Subfolders"
+            tr("Show Files in Subfolders")
         };
         entries.push(MenuItem::new(label, ToggleFlatView).into());
     }

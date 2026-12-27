@@ -18,6 +18,7 @@ use std::time::Instant;
 
 use gpui::{prelude::*, App, Context, Div, Global, Stateful};
 use nf_core::cloud::{CloudKind, StatusCache, STATUS_CACHE_CAP, STATUS_TTL};
+use nf_i18n::{tf, tr};
 
 use crate::actions::cloud as act;
 use crate::ui::MenuEntry;
@@ -123,23 +124,29 @@ pub fn menu_entries(path: &Path, is_dir: bool, cx: &mut App) -> Vec<MenuEntry> {
     let mut out = Vec::new();
     if is_dir {
         out.push(MenuEntry::item(
-            "Sync Now",
+            tr("Sync Now"),
             act::SyncNow { path: path.clone() },
         ));
         out.push(MenuEntry::item(
-            "Download Contents",
+            tr("Download Contents"),
             act::DownloadNow { path: path.clone() },
         ));
         if icloud {
             out.push(MenuEntry::item(
-                "Free Up Space in Folder",
+                tr("Free Up Space in Folder"),
                 act::FreeUpSpace { path },
             ));
         }
     } else if badge(&path, false, cx) == Some(CloudBadge::OnlineOnly) {
-        out.push(MenuEntry::item("Download Now", act::DownloadNow { path }));
+        out.push(MenuEntry::item(
+            tr("Download Now"),
+            act::DownloadNow { path },
+        ));
     } else if icloud {
-        out.push(MenuEntry::item("Free Up Space", act::FreeUpSpace { path }));
+        out.push(MenuEntry::item(
+            tr("Free Up Space"),
+            act::FreeUpSpace { path },
+        ));
     }
     out
 }
@@ -152,7 +159,7 @@ pub fn background_entries(folder: &Path, cx: &mut App) -> Vec<MenuEntry> {
     }
     match sync::provider(folder) {
         Some(provider) => vec![MenuEntry::item(
-            format!("Sync Now with {provider}"),
+            tf!("Sync Now with {provider}"),
             act::SyncNow {
                 path: folder.to_path_buf(),
             },

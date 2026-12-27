@@ -69,6 +69,10 @@ short version:
   in the background.
 * **Never overwrite user files silently.** Anything destructive goes through
   the Trash and is undoable.
+* **Wrap every text the app shows** in `tr("…")` or `tf!("…")`, in English.
+  `cargo run -p nf-i18n --example untranslated` prints the lines to paste into
+  `crates/nf-i18n/de.po`. You don't need to speak German: leave `msgstr ""`
+  empty and we'll fill it in ([more](docs/specs/42-languages.md)).
 * **Add a test** for every rule you encode (naming, sorting, parsing,
   planning).
 * **Keep it warning-free.** CI runs `cargo fmt --check`, `cargo clippy -D

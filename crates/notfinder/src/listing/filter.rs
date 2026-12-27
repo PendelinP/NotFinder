@@ -13,6 +13,7 @@ use std::sync::Arc;
 use chrono::Local;
 use gpui::{AppContext, Context, Entity, Focusable, Subscription, Task, Window};
 use nf_core::{Entry, SortKey};
+use nf_i18n::tr;
 use nf_search::{spotlight, Facts, ParsedQuery, QueryMatcher};
 
 use super::Listing;
@@ -182,7 +183,7 @@ impl Listing {
                 let input = cx.new(|cx| {
                     TextInput::new(cx)
                         .with_text(self.filter.query.clone())
-                        .with_placeholder(PLACEHOLDER)
+                        .with_placeholder(tr(PLACEHOLDER))
                 });
                 self.filter._input_events =
                     Some(cx.subscribe_in(&input, window, Self::on_filter_input));

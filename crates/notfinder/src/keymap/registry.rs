@@ -6,6 +6,7 @@
 //! concatenates the areas in canonical order.
 
 use gpui::Action;
+use nf_i18n::tr;
 use serde::{Deserialize, Serialize};
 
 pub type BuildAction = fn() -> Box<dyn Action>;
@@ -72,15 +73,15 @@ pub enum Category {
 impl Category {
     pub fn label(self) -> &'static str {
         match self {
-            Category::PaletteAndSearch => "Palette & search",
-            Category::TabsAndPanes => "Tabs & panes",
-            Category::Navigation => "Navigation",
-            Category::SelectionAndClipboard => "Selection & clipboard",
-            Category::FileOperations => "File operations",
-            Category::View => "View",
-            Category::Preview => "Preview",
-            Category::Help => "Help",
-            Category::PaletteEditing => "Palette text editing",
+            Category::PaletteAndSearch => tr("Palette & search"),
+            Category::TabsAndPanes => tr("Tabs & panes"),
+            Category::Navigation => tr("Navigation"),
+            Category::SelectionAndClipboard => tr("Selection & clipboard"),
+            Category::FileOperations => tr("File operations"),
+            Category::View => tr("View"),
+            Category::Preview => tr("Preview"),
+            Category::Help => tr("Help"),
+            Category::PaletteEditing => tr("Palette text editing"),
         }
     }
 }

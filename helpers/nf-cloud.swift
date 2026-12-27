@@ -49,6 +49,13 @@ func succeed(_ fields: [(String, String)] = []) -> Never {
     exit(0)
 }
 
+/// The language of NotFinder's interface, which shows the failures.
+let german = ProcessInfo.processInfo.environment["NOTFINDER_LANGUAGE"] == "de"
+
+func text(_ english: String, de: String) -> String {
+    return german ? de : english
+}
+
 func fail(_ message: String, code: Int32 = 1) -> Never {
     FileHandle.standardError.write((message + "\n").data(using: .utf8)!)
     exit(code)
@@ -102,7 +109,10 @@ func withDeadline(_ seconds: Double, _ work: @escaping () -> Void) -> Never {
     while Date() < deadline {
         RunLoop.current.run(mode: .default, before: min(deadline, Date(timeIntervalSinceNow: 0.1)))
     }
-    fail("timed out talking to the cloud provider", code: 124)
+    fail(
+        text(
+            "timed out talking to the cloud provider",
+            de: "Der Cloud-Anbieter hat nicht rechtzeitig geantwortet"), code: 124)
 }
 
 // MARK: - Commands
@@ -135,7 +145,10 @@ func coordinatedRead(_ url: URL) -> String? {
 func download(_ path: String) -> Never {
     let url = URL(fileURLWithPath: path)
     guard FileManager.default.fileExists(atPath: path) else {
-        fail("“\(url.lastPathComponent)” doesn't exist")
+        fail(
+            text(
+                "“\(url.lastPathComponent)” doesn't exist",
+                de: "„\(url.lastPathComponent)“ gibt es nicht"))
     }
     if isICloud(path) {
         withDeadline(30) {
@@ -159,8 +172,10 @@ func evict(_ path: String) -> Never {
     let url = URL(fileURLWithPath: path)
     guard isICloud(path) else {
         fail(
-            "Freeing up space is only supported for iCloud Drive here; use the provider's app"
-        )
+            text(
+                "Freeing up space is only supported for iCloud Drive here; use the provider's app",
+                de: "Speicherplatz freigeben geht hier nur bei iCloud Drive. Verwende die App des Anbieters"
+            ))
     }
     withDeadline(30) {
         do {
@@ -186,7 +201,9 @@ func launch(_ provider: Provider) -> String? {
             workspace.urlForApplication(withBundleIdentifier: $0)
         }).first
     else {
-        return "\(provider.name) isn't installed, so this folder can't sync"
+        return text(
+            "\(provider.name) isn't installed, so this folder can't sync",
+            de: "\(provider.name) ist nicht installiert, daher wird dieser Ordner nicht synchronisiert")
     }
     let done = DispatchSemaphore(value: 0)
     var failure: String?
@@ -195,11 +212,17 @@ func launch(_ provider: Provider) -> String? {
     configuration.addsToRecentItems = false
     configuration.hides = true
     workspace.openApplication(at: appURL, configuration: configuration) { _, error in
-        failure = error.map { "\(provider.name) couldn't be started: \($0.localizedDescription)" }
+        failure = error.map {
+            text(
+                "\(provider.name) couldn't be started: \($0.localizedDescription)",
+                de: "\(provider.name) konnte nicht gestartet werden: \($0.localizedDescription)")
+        }
         done.signal()
     }
     if done.wait(timeout: .now() + 15) == .timedOut {
-        return "\(provider.name) couldn't be started (no answer)"
+        return text(
+            "\(provider.name) couldn't be started (no answer)",
+            de: "\(provider.name) konnte nicht gestartet werden (keine Antwort)")
     }
     return failure
 }
@@ -209,7 +232,10 @@ func sync(_ path: String) -> Never {
     var isDir: ObjCBool = false
     guard FileManager.default.fileExists(atPath: path, isDirectory: &isDir), isDir.boolValue
     else {
-        fail("“\(url.lastPathComponent)” isn't a folder")
+        fail(
+            text(
+                "“\(url.lastPathComponent)” isn't a folder",
+                de: "„\(url.lastPathComponent)“ ist kein Ordner"))
     }
     var launched: String?
     if let provider = provider(for: path), !isRunning(provider) {

@@ -3,6 +3,8 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
+use nf_i18n::tf;
+
 use super::journal::{tag_label, Record, Step};
 use super::progress::CancelToken;
 use super::sys;
@@ -56,7 +58,7 @@ fn change_one(path: &Path, change: &TagChange, names: &ColorNames) -> io::Result
 }
 
 pub(super) fn failure(path: &Path, err: &io::Error) -> String {
-    format!(
+    tf!(
         "Couldn't change the tags of “{}”: {}",
         crate::entry::display_name(path),
         sys::reason_at(err, path)

@@ -24,6 +24,13 @@ import CoreImage
 import Foundation
 import Vision
 
+/// The language of NotFinder's interface, which shows the failures.
+let german = ProcessInfo.processInfo.environment["NOTFINDER_LANGUAGE"] == "de"
+
+func text(_ english: String, de: String) -> String {
+    return german ? de : english
+}
+
 func fail(_ message: String, code: Int32) -> Never {
     FileHandle.standardError.write((message + "\n").data(using: .utf8)!)
     exit(code)
@@ -32,7 +39,10 @@ func fail(_ message: String, code: Int32) -> Never {
 func loadImage(_ url: URL) -> CIImage {
     guard let input = CIImage(contentsOf: url, options: [.applyOrientationProperty: true])
     else {
-        fail("cannot read the image “\(url.lastPathComponent)”", code: 1)
+        fail(
+            text(
+                "cannot read the image “\(url.lastPathComponent)”",
+                de: "Das Bild „\(url.lastPathComponent)“ ist nicht lesbar"), code: 1)
     }
     // Images read from files start at the origin; make sure of it so the
     // mask (generated at the image's size) lines up.
@@ -40,7 +50,10 @@ func loadImage(_ url: URL) -> CIImage {
         by: CGAffineTransform(
             translationX: -input.extent.origin.x, y: -input.extent.origin.y))
     if image.extent.isEmpty || image.extent.isInfinite {
-        fail("cannot read the image “\(url.lastPathComponent)”", code: 1)
+        fail(
+            text(
+                "cannot read the image “\(url.lastPathComponent)”",
+                de: "Das Bild „\(url.lastPathComponent)“ ist nicht lesbar"), code: 1)
     }
     return image
 }
@@ -52,31 +65,44 @@ func foregroundMask(of image: CIImage) -> CIImage {
     do {
         try handler.perform([request])
     } catch {
-        fail("Vision couldn't analyse the image: \(error.localizedDescription)", code: 5)
+        fail(
+            text(
+                "Vision couldn't analyse the image: \(error.localizedDescription)",
+                de: "Das Bild konnte nicht analysiert werden: \(error.localizedDescription)"), code: 5)
     }
     guard let observation = request.results?.first, !observation.allInstances.isEmpty
     else {
-        fail("no foreground subject found", code: 3)
+        fail(
+            text(
+                "no foreground subject found",
+                de: "Im Vordergrund wurde kein Motiv gefunden"), code: 3)
     }
     do {
         let mask = try observation.generateScaledMaskForImage(
             forInstances: observation.allInstances, from: handler)
         return CIImage(cvPixelBuffer: mask)
     } catch {
-        fail("Vision couldn't build the mask: \(error.localizedDescription)", code: 5)
+        fail(
+            text(
+                "Vision couldn't build the mask: \(error.localizedDescription)",
+                de: "Das Motiv konnte nicht freigestellt werden: \(error.localizedDescription)"), code: 5)
     }
 }
 
 /// The subjects of `image` on a transparent background, same size.
 func cutOut(_ image: CIImage, mask: CIImage) -> CIImage {
     guard let blend = CIFilter(name: "CIBlendWithMask") else {
-        fail("could not render the image (CIBlendWithMask is missing)", code: 4)
+        fail(
+            text(
+                "could not render the image (CIBlendWithMask is missing)",
+                de: "Das Bild konnte nicht erstellt werden (CIBlendWithMask fehlt)"), code: 4)
     }
     blend.setValue(image, forKey: kCIInputImageKey)
     blend.setValue(CIImage.empty(), forKey: kCIInputBackgroundImageKey)
     blend.setValue(mask, forKey: kCIInputMaskImageKey)
     guard let output = blend.outputImage?.cropped(to: image.extent) else {
-        fail("could not render the image", code: 4)
+        fail(
+            text("could not render the image", de: "Das Bild konnte nicht erstellt werden"), code: 4)
     }
     return output
 }
@@ -89,7 +115,10 @@ func writePNG(_ image: CIImage, colorSpace source: CGColorSpace?, to url: URL) {
         try context.writePNGRepresentation(
             of: image, to: url, format: .RGBA8, colorSpace: colorSpace)
     } catch {
-        fail("could not write the PNG: \(error.localizedDescription)", code: 4)
+        fail(
+            text(
+                "could not write the PNG: \(error.localizedDescription)",
+                de: "Das PNG konnte nicht gespeichert werden: \(error.localizedDescription)"), code: 4)
     }
 }
 
@@ -106,5 +135,8 @@ if #available(macOS 14.0, *) {
     writePNG(cutOut(image, mask: mask), colorSpace: image.colorSpace, to: outputURL)
     exit(0)
 } else {
-    fail("Remove Background needs macOS 14 or later", code: 2)
+    fail(
+        text(
+            "Remove Background needs macOS 14 or later",
+            de: "„Hintergrund entfernen“ braucht macOS 14 oder neuer"), code: 2)
 }

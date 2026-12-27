@@ -58,7 +58,7 @@ fn find_conflicts(
         .iter()
         .map(|a| conflicts::Bound {
             id: a.id,
-            label: a.label,
+            label: nf_i18n::tr(a.label),
             context: a.context,
             keystrokes: effective(a, file),
             from_preset: a

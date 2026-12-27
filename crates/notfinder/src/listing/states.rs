@@ -7,6 +7,7 @@ use gpui::{
 };
 use nf_core::privacy::{privacy_area, PrivacyArea};
 use nf_core::ListError;
+use nf_i18n::{tf, tr};
 
 use crate::theme::Colors;
 
@@ -73,14 +74,14 @@ pub(super) fn error_view(
                     .child(
                         button(
                             "privacy-open-settings",
-                            "Open Privacy Settings",
+                            tr("Open Privacy Settings"),
                             true,
                             theme,
                         )
                         .on_click(move |_, _, cx| cx.open_url(area.settings_url())),
                     )
                     .child(
-                        button("privacy-try-again", "Try Again", false, theme).on_click(
+                        button("privacy-try-again", tr("Try Again"), false, theme).on_click(
                             |_, window, cx| {
                                 window.dispatch_action(
                                     Box::new(crate::actions::navigation::Refresh),
@@ -96,20 +97,22 @@ pub(super) fn error_view(
 
 /// The explanation for a folder that a privacy protection blocks.
 fn privacy_message(folder: &str, area: PrivacyArea, bundled: bool) -> String {
-    let mut text = format!(
+    let mut text = tf!(
         "macOS keeps NotFinder out of “{folder}” until you allow it. To see it, {}, \
          then try again.",
         area.instruction("NotFinder")
     );
     if area == PrivacyArea::FullDiskAccess {
-        text.push_str(" macOS may ask you to reopen NotFinder after the change.");
+        text.push_str(tr(
+            " macOS may ask you to reopen NotFinder after the change.",
+        ));
     }
     if !bundled {
-        text.push_str(
+        text.push_str(tr(
             " This copy runs outside NotFinder.app, so macOS asks on behalf of the app \
              that started it (for example your terminal): allow that app instead, or \
              run the bundled NotFinder.app.",
-        );
+        ));
     }
     text
 }

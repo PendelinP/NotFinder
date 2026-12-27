@@ -21,6 +21,7 @@ use gpui::{
 use nf_core::info::Fingerprint;
 use nf_core::vfs::Vfs;
 use nf_core::Entry;
+use nf_i18n::tr;
 
 use super::cache::Lru;
 use super::content::{build, BuildRequest, PreviewContent};
@@ -392,7 +393,7 @@ impl Render for PreviewPane {
                                 .border_color(theme.border_strong)
                                 .text_size(px(12.))
                                 .text_color(theme.text_muted)
-                                .child("Loading preview…"),
+                                .child(tr("Loading preview…")),
                         ),
                 )
             })
