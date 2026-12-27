@@ -302,24 +302,59 @@ fn unlocked(path: &Path, change: impl FnOnce() -> io::Result<()>) -> io::Result<
     result
 }
 
-/// fsync a file or folder.
+/// True for errors that mean "this volume has no `F_FULLFSYNC`" (network
+/// file systems such as `smbfs` answer `ENOTSUP`), as opposed to a real
+/// failure to write the data, which must never be hidden.
+fn full_fsync_unsupported(err: &io::Error) -> bool {
+    matches!(
+        err.raw_os_error(),
+        Some(libc::ENOTSUP) | Some(libc::EINVAL) | Some(libc::ENOTTY) | Some(libc::ENOSYS)
+    )
+}
+
+/// Flush `fd` as hard as its volume allows: `F_FULLFSYNC` (the data is on
+/// the medium, not just in the drive's cache), and only where the volume
+/// doesn't support that, POSIX `fsync(2)`. Any other error is returned.
+fn flush_fd(fd: std::os::fd::RawFd) -> io::Result<()> {
+    loop {
+        // SAFETY: `fd` is a valid open descriptor owned by the caller.
+        if unsafe { libc::fcntl(fd, libc::F_FULLFSYNC) } == 0 {
+            return Ok(());
+        }
+        // Read errno right away, before anything else can change it.
+        let err = io::Error::last_os_error();
+        if err.kind() == io::ErrorKind::Interrupted {
+            continue;
+        }
+        if !full_fsync_unsupported(&err) {
+            return Err(err);
+        }
+        break;
+    }
+    loop {
+        // SAFETY: as above.
+        match check(unsafe { libc::fsync(fd) }) {
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            other => return other,
+        }
+    }
+}
+
+/// fsync a file or folder with a full flush where the volume supports it.
+///
+/// `File::sync_all()` would do `F_FULLFSYNC` only and fail with `ENOTSUP`
+/// ("operation not supported") on network volumes such as `smbfs`, which
+/// made every move onto an SMB share fail after the copy was written.
 pub fn fsync(path: &Path) -> io::Result<()> {
+    use std::os::fd::AsRawFd;
     let file = std::fs::File::open(path)?;
-    file.sync_all()
+    flush_fd(file.as_raw_fd())
 }
 
 /// A full barrier on `dir`: `F_FULLFSYNC` (data really on the medium),
-/// falling back to fsync where the volume doesn't support it.
+/// falling back to `fsync(2)` where the volume doesn't support it.
 pub fn full_fsync(dir: &Path) -> io::Result<()> {
-    use std::os::fd::AsRawFd;
-    let file = std::fs::File::open(dir)?;
-    // SAFETY: a valid open descriptor.
-    let rc = unsafe { libc::fcntl(file.as_raw_fd(), libc::F_FULLFSYNC) };
-    if rc == 0 {
-        Ok(())
-    } else {
-        file.sync_all()
-    }
+    fsync(dir)
 }
 
 /// True if a process with this id is running.
@@ -518,6 +553,28 @@ pub fn reason(err: &io::Error) -> String {
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn only_missing_barrier_support_allows_the_fsync_fallback() {
+        for code in [libc::ENOTSUP, libc::EINVAL, libc::ENOTTY, libc::ENOSYS] {
+            assert!(full_fsync_unsupported(&io::Error::from_raw_os_error(code)));
+        }
+        // Real write failures must surface, never fall back.
+        for code in [libc::EIO, libc::ENOSPC, libc::EACCES, libc::EBADF] {
+            assert!(!full_fsync_unsupported(&io::Error::from_raw_os_error(code)));
+        }
+    }
+
+    #[test]
+    fn files_and_folders_can_be_flushed() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.txt");
+        fs::write(&file, "data").unwrap();
+        fsync(&file).unwrap();
+        fsync(dir.path()).unwrap();
+        full_fsync(dir.path()).unwrap();
+        assert!(fsync(&dir.path().join("missing")).is_err());
+    }
 
     /// A file locked the way Finder's Get Info → Locked does it.
     fn lock(path: &Path) {
