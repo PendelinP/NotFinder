@@ -1178,7 +1178,7 @@ msgid "List view shades every second row, as in Finder. The colors follow the th
 msgstr "Die Listendarstellung schattiert jede zweite Zeile, wie der Finder. Die Farben folgen dem Theme; eigene wählst du unter Anpassen › Listenzeilen."
 
 msgid "Resize columns to fit filenames"
-msgstr "Spaltenbreite an Dateinamen anpassen"
+msgstr "Spaltengröße an Dateinamen anpassen"
 
 msgid "In Column view, each column gets as wide as its longest name (140–460 px). Dragging a column's edge still works."
 msgstr "In der Spaltendarstellung wird jede Spalte so breit wie ihr längster Name (140–460 px). Den Rand einer Spalte kannst du trotzdem ziehen."

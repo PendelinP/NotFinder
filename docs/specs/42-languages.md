@@ -148,7 +148,8 @@ English can write `07.11.2026 09:05`. For such a change:
 * Address the user with **du**. Short imperatives: "Wähl", "Gib … ein".
 * Use the words macOS uses: Papierkorb, Ablage, Darstellung, Informationen,
   Seitenleiste, "In den Papierkorb legen", "Sofort löschen", "Sichern",
-  Objekt for item, Laufwerk for disk, Art for kind.
+  Objekt for item, Laufwerk for disk, Art for kind. One exception: Paste is
+  "Einfügen", the word people know from Windows, not "Einsetzen".
 * NotFinder's own: Inspector, Befehlspalette, Terminalleiste, geteilte Ansicht
   and its Seiten (split view and its panes), Speicherbelegung (Disk Usage),
   Tastenkürzel, Belegung (preset), Anpassen (Customization), Handy.
