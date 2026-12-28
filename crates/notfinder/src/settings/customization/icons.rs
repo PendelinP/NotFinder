@@ -104,6 +104,7 @@ pub fn render_app_icon(
                     div()
                         .flex()
                         .flex_row()
+                        .flex_wrap()
                         .gap(px(8.))
                         .child(
                             widgets::button("app-icon-upload", tr("Upload Background…"), &theme)
@@ -185,6 +186,7 @@ pub fn render_icon_pack(_view: &mut SettingsView, cx: &mut Context<SettingsView>
             div()
                 .flex()
                 .flex_row()
+                .flex_wrap()
                 .gap(px(8.))
                 .child(
                     widgets::button("icon-pack-choose", tr("Choose Folder…"), &theme)

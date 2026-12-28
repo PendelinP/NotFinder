@@ -110,8 +110,12 @@ ARCHITECTURE "Shared state"). Every control applies **immediately and live**
 ### Card
 
 * Full width, rounded, 1 px border, faint surface tint (~20 %). Header:
-  semibold title + optional dim subtitle; hairline; then rows separated by
+  semibold title + optional dim subtitle (below the title when it doesn't
+  fit next to it, wrapped if needed); hairline; then rows separated by
   hairlines, each padded 16 × 12 px.
+* Nothing sticks out of a card, down to the smallest window (600 px wide)
+  and in every language: a row's control goes below its text when less than
+  160 px would be left for the text, and buttons side by side wrap.
 
 ### Row types
 
