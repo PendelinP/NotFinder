@@ -1,7 +1,9 @@
 //! The download protection of extracted files (spec 20 "Extract Here"):
 //! what comes out of a downloaded archive is as untrusted as the archive,
 //! so it gets the archive's `com.apple.quarantine` and Gatekeeper still
-//! checks it. `ditto` does this itself, `tar` doesn't. Blocking.
+//! checks it. `tar` doesn't do this, and `ditto` changes the value: it drops
+//! the app and the time of the download, and on some Macs it adds a flag
+//! (#73). Blocking.
 
 use std::ffi::CStr;
 use std::fs::{self, Permissions};
