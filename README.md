@@ -230,6 +230,10 @@ is out, a toast offers to install it and relaunch.
 > update themselves. Download the latest version once by hand; from then on,
 > updates install with one click.
 
+> **Still on macOS 10.15 Catalina?** Have a look at
+> [NotFinderCE](https://github.com/Thermoptic/NotFinderCE), an unofficial port
+> by Thermoptic that you build yourself. It isn't tested or supported here.
+
 Every release is built in CI from a tagged commit, and you can verify where a
 download came from:
 
