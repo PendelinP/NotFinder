@@ -66,6 +66,7 @@ Keybinds page groups rows under the category headings in this order.
 | `palette.search` | Search… | ⌘F | NotFinder addition: opens the palette (never closes it); same as View › Search… |
 | `find.files` | Find Files… | ⌥⌘F | Opens a Find Files tab on the current folder (40 F32) |
 | `filter.open` | Filter current folder | / | Opens the in-place filter (31) |
+| `search.save` | Save Search… | — | Saves the tab's filter or search (40 F14) |
 
 ### Tabs & panes
 
@@ -382,7 +383,8 @@ swallow everything else (modal), so shortcuts never fire underneath them.
   last item (Home / End), Page up / down (PgUp / PgDn), Rename (↩) — or "Open
   the selection (↩)" when "Return opens items" is on, Enclosing folder (⌫), Move
   to Trash (fn ⌫), Clear the selection (Esc), Filter this folder (type any
-  letter), Palette actions for a result (⌘K in the palette).
+  letter), Palette actions for a result (⌘K in the palette), Save the
+  palette's search (⌘S in the palette).
   Palette-editing actions are not listed.
 * Sorted alphabetically by description. Keys are shown in small muted chips
   on a hover-coloured background, right-aligned.

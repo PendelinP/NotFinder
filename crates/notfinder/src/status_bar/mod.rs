@@ -126,7 +126,7 @@ impl StatusBar {
         };
         let listing = listing.read(cx);
         // Search results: "Searching…" / "N items found" (spec 40 F19).
-        if let Some(text) = listing.results_status() {
+        if let Some(text) = listing.results_status(cx) {
             return text.into();
         }
         let shows_items = listing.location().is_folder() || listing.location().is_results();

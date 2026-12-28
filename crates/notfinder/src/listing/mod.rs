@@ -153,6 +153,7 @@ pub struct Listing {
     filter: filter::FilterState,
     /// Flat view (spec 40 F22).
     flat: flat::FlatState,
+    index_wait: results::IndexWait,
     /// How much the Trash holds (spec 40 F33).
     trash: trash::TrashState,
 }
@@ -214,6 +215,7 @@ impl Listing {
             file_ops: Default::default(),
             filter: Default::default(),
             flat: Default::default(),
+            index_wait: Default::default(),
             trash: Default::default(),
         };
         listing.sync_icon_size(cx);

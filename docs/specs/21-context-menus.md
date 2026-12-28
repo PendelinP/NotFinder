@@ -201,6 +201,8 @@ single disabled "No actions" row is shown.
 - **Favorites row** (including Recents and Disk Usage): **Open**, **Open in
   New Tab**, separator, **Remove from Favorites** (spec 40 F25, F27, F28).
   The Trash row adds **Empty Trash…** (F33).
+- **Saved search row** (spec 40 F14): **Open in New Tab**, separator,
+  **Rename Saved Search…**, **Remove Saved Search**.
 - Recent Folders and Cloud rows have no menu of their own.
 
 ---

@@ -18,6 +18,7 @@ use nf_search::{spotlight, Facts, ParsedQuery, QueryMatcher};
 
 use super::Listing;
 use crate::pane::TabLocation;
+use crate::search::saved::{Draft, SavedSearch, Scope};
 use crate::ui::{TextInput, TextInputEvent};
 
 /// Placeholder that advertises the operators. Longer ones are cut off when
@@ -335,13 +336,25 @@ impl Listing {
         self.filter.refocus = true;
     }
 
-    /// The (folder, query) a saved search would store: a local folder tab
-    /// whose filter has a non-blank query (spec 40 F14).
-    pub fn saved_search_candidate(&self) -> Option<(PathBuf, String)> {
-        let TabLocation::Local(folder) = &self.location else {
-            return None;
-        };
-        (!self.filter.query.trim().is_empty()).then(|| (folder.clone(), self.filter.query.clone()))
+    /// What Save Search would save: a local folder's filter, with the
+    /// subfolders in flat view, or the search of a results tab (spec 40 F14).
+    pub fn search_to_save(&self) -> Option<Draft> {
+        if let Some(search) = SavedSearch::of_results(&self.location) {
+            return Some(Draft {
+                folder: (search.scope == Scope::Subfolders).then_some(search.folder),
+                query: search.query,
+                scope: search.scope,
+            });
+        }
+        let folder = self.location.local_path()?;
+        (!self.filter.query.trim().is_empty()).then(|| Draft {
+            query: self.filter.query.clone(),
+            folder: Some(folder.to_path_buf()),
+            scope: match self.is_flat() {
+                true => Scope::Subfolders,
+                false => Scope::Folder,
+            },
+        })
     }
 }
 

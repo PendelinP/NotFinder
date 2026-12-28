@@ -153,7 +153,8 @@ ops/                       job runner and progress panel, file clipboard, undo h
                              which operations make a sound (sounds.rs)
 tags.rs                    Finder tags (F38): the tags in use (Spotlight), the menu's
                              facts, dot colours; the rules are in nf_core::tags
-search/                    saved searches (F14), the search area's menu entries
+search/                    saved searches (F14): the list and its file (saved.rs), their
+                             commands and dialogs; the search area's menu entries
 disk_usage/                the Disk Usage tab (F28): the session's scans (store.rs),
   mod.rs  view.rs  …         the view, the treemap canvas (map.rs), header, list,
                              item menu, category colours
@@ -244,9 +245,9 @@ Environment variables (grep the code for `env::var("NF_` to find them):
   `action:file::NewFolder` (dispatch an action by name),
   `action:sort-menu` / `action:view-menu` (open the toolbar's menus) or
   `click:x:y`, `dblclick:x:y` (left clicks at a point of the window, in
-  points from its top left; for a right-click menu use
-  `action:file::ShowContextMenu`). `move:x:y` moves the pointer there without
-  a button (hover). `back:x:y` and `forward:x:y` press the back and forward
+  points from its top left). `rightclick:x:y` opens a right-click menu; for
+  the selected items there is also `action:file::ShowContextMenu`.
+  `move:x:y` moves the pointer there without a button (hover). `back:x:y` and `forward:x:y` press the back and forward
   buttons of a mouse. `press:x:y`, `drag:x:y` and
   `release:x:y` make a drag, one step each so frames are drawn in between
   (`press:450:400,drag:480:400,drag:520:400,release:520:400`); `opt-` in

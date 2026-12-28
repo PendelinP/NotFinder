@@ -338,7 +338,7 @@ impl Tab {
     }
 
     /// Go to `location` (a history entry). Navigating to the place already
-    /// shown does nothing. `reveal` selects an item once it is listed.
+    /// shown does nothing, except that a search runs again. `reveal` selects an item once it is listed.
     pub fn navigate(
         &mut self,
         location: TabLocation,
@@ -349,6 +349,10 @@ impl Tab {
         if location == self.location {
             if let (Some(name), Some(listing)) = (reveal, self.listing()) {
                 listing.update(cx, |l, cx| l.reveal(name, cx));
+            } else if matches!(location, TabLocation::SearchResults(_)) {
+                // A click on the saved search shown: nothing watches its
+                // folders, so look again.
+                self.refresh(cx);
             }
             return;
         }
@@ -360,6 +364,7 @@ impl Tab {
                 location,
                 TabLocation::Recents
                     | TabLocation::Trash
+                    | TabLocation::SearchResults(_)
                     | TabLocation::DiskUsage(_)
                     | TabLocation::Duplicates(_)
             ) {

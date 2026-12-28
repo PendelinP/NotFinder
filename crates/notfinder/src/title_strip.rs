@@ -109,7 +109,7 @@ fn badge_visible(cx: &App) -> bool {
 
 pub fn render(location: &TabLocation, window: &mut Window, cx: &App) -> impl IntoElement {
     let theme = cx.theme();
-    let full = title_text(location);
+    let full = crate::search::saved::name_of(location, cx).or_else(|| title_text(location));
     let shown = full.as_ref().map(|full| {
         let available = f32::from(window.viewport_size().width) - 2.0 * SIDE_PADDING - BADGE_ROOM;
         let font = window.text_style().font();

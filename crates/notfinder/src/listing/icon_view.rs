@@ -22,7 +22,7 @@ pub(super) fn render(
 ) -> AnyElement {
     let theme = cx.theme().clone();
     if let LoadState::Failed(error) = &this.state {
-        let folder = this.location.title(&crate::sidebar::boot_volume_name(cx));
+        let folder = this.folder_title(cx);
         return states::error_view(error, &folder, this.protected_folder().as_deref(), &theme);
     }
     let columns = this.icon_columns();
@@ -31,7 +31,7 @@ pub(super) fn render(
     let hint = match &this.state {
         LoadState::Loading { since } if since.elapsed().as_millis() >= 300 => Some(tr("Loading…")),
         LoadState::Ready if this.order.is_empty() => Some(if this.entries.is_empty() {
-            this.empty_hint()
+            this.empty_hint(cx)
         } else {
             tr("No visible items")
         }),

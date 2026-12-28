@@ -19,12 +19,11 @@ pub(super) fn render(
     cx: &mut Context<Pane>,
 ) -> impl IntoElement {
     let theme = cx.theme().clone();
-    let boot = crate::sidebar::boot_volume_name(cx);
     let listing = &crate::prefs::prefs(cx).listing;
     let (chip_height, chip_text) = (listing.row_height(), listing.tab_text_size());
     let pane_id = cx.entity_id();
     let chips = pane.tabs().enumerate().map(|(index, tab)| {
-        let title = tab.read(cx).location().title(&boot);
+        let title = tab.read(cx).location().title_in(cx);
         let active = index == pane.active;
         let highlighted = active && pane.is_active_pane;
         let (bg, fg) = if highlighted {

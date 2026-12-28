@@ -38,6 +38,7 @@ use crate::language::LanguageGlobal;
 use crate::listing::Listing;
 use crate::pane::tab::Tab;
 use crate::pane::{Pane, PaneEvent, TabLocation};
+use crate::search::saved::SavedSearches;
 use crate::sidebar::{Sidebar, SidebarEvent};
 use crate::status_bar::StatusBar;
 use crate::toasts::{Toasts, ToastsGlobal};
@@ -75,6 +76,10 @@ impl Workspace {
         let sidebar = cx.new(Sidebar::new);
         let status_bar = cx.new(|_| StatusBar::default());
         let sidebar_events = cx.subscribe_in(&sidebar, window, Self::on_sidebar_event);
+        // The window title names them, and follows the language.
+        let saved_searches = cx.observe_global_in::<SavedSearches>(window, |ws, window, cx| {
+            ws.sync_title(window, cx);
+        });
         let language = cx.observe_global_in::<LanguageGlobal>(window, |ws, window, cx| {
             ws.sync_title(window, cx);
         });
@@ -87,7 +92,7 @@ impl Workspace {
             overlay: None,
             right_panel: None,
             focus_handle: cx.focus_handle(),
-            _subscriptions: vec![sidebar_events, language],
+            _subscriptions: vec![sidebar_events, saved_searches, language],
             chrome: chrome::ChromeState::new(window, cx),
             inspector: {
                 let workspace = cx.weak_entity();
@@ -167,11 +172,7 @@ impl Workspace {
     /// The window's title, which macOS shows in the Window menu.
     fn sync_title(&self, window: &mut Window, cx: &App) {
         let tab = self.active_tab(cx);
-        let title = tab
-            .read(cx)
-            .location()
-            .title(&crate::sidebar::boot_volume_name(cx));
-        window.set_window_title(&title);
+        window.set_window_title(&tab.read(cx).location().title_in(cx));
     }
 
     /// A one-line summary of the active pane for logs and the smoke test.

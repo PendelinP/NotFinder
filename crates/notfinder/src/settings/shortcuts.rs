@@ -60,6 +60,7 @@ pub fn lines(registry: &[KeyAction], file: &KeymapFile, return_opens_items: bool
         (tr("Clear the selection"), tr("Esc")),
         (tr("Filter this folder"), tr("type any letter")),
         (tr("Palette actions for a result"), tr("⌘K in the palette")),
+        (tr("Save the palette's search"), tr("⌘S in the palette")),
     ];
     out.extend(fixed.iter().map(|(label, keys)| Line {
         label: label.to_string(),

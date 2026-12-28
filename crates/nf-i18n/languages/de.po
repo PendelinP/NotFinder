@@ -668,6 +668,9 @@ msgstr "Objekt gefunden"
 msgid "items found"
 msgstr "Objekte gefunden"
 
+msgid "First {} items found"
+msgstr "Die ersten {} Objekte gefunden"
+
 msgid "Search results aren't"
 msgstr "Suchergebnisse sind"
 
@@ -709,6 +712,9 @@ msgstr "Tags bearbeiten"
 
 msgid "The Trash is empty"
 msgstr "Der Papierkorb ist leer"
+
+msgid "Nothing found"
+msgstr "Nichts gefunden"
 
 msgid "Folder is empty"
 msgstr "Der Ordner ist leer"
@@ -768,8 +774,17 @@ msgstr "Nach oben zu „{}“"
 msgid "Actions for this folder…"
 msgstr "Aktionen für diesen Ordner …"
 
+msgid "Save Search…"
+msgstr "Suche sichern …"
+
+msgid "Keep this search in the sidebar"
+msgstr "Diese Suche in der Seitenleiste behalten"
+
 msgid "Find Files in “{}”"
 msgstr "Dateien suchen in „{}“"
+
+msgid "Search results for “{}” in all of {}"
+msgstr "Suchergebnisse für „{}“ in {} und Unterordnern"
 
 msgid "Search results for “{}”"
 msgstr "Suchergebnisse für „{}“"
@@ -1744,6 +1759,12 @@ msgstr "Aktionen für einen Treffer in der Palette"
 
 msgid "⌘K in the palette"
 msgstr "⌘K in der Palette"
+
+msgid "Save the palette's search"
+msgstr "Suche der Palette sichern"
+
+msgid "⌘S in the palette"
+msgstr "⌘S in der Palette"
 
 msgid "Type to filter…"
 msgstr "Tippen, um zu filtern …"
@@ -3092,6 +3113,9 @@ msgstr "Im Ordner zeigen"
 msgid "All results"
 msgstr "Alle Ergebnisse"
 
+msgid "Save"
+msgstr "Sichern"
+
 msgid "Actions"
 msgstr "Aktionen"
 
@@ -3451,28 +3475,70 @@ msgstr "{h} Std. {m} Min."
 
 # ---- notfinder/search/menu.rs ----
 
-msgid "Forget This Saved Search"
-msgstr "Diese gesicherte Suche entfernen"
-
-msgid "Save Search {}"
-msgstr "Suche {} sichern"
-
 msgid "Hide Files in Subfolders"
 msgstr "Dateien aus Unterordnern ausblenden"
 
 msgid "Show Files in Subfolders"
 msgstr "Dateien aus Unterordnern anzeigen"
 
+msgid "Rename Saved Search…"
+msgstr "Gesicherte Suche umbenennen …"
+
+msgid "Remove Saved Search"
+msgstr "Gesicherte Suche entfernen"
+
+# ---- notfinder/search/rename_dialog.rs ----
+
+msgid "Only the name in the sidebar changes. It still finds {}."
+msgstr "Nur der Name in der Seitenleiste ändert sich. Gefunden wird weiterhin {}."
+
+msgid "Use Search Text"
+msgstr "Suchtext verwenden"
+
+msgid "Rename Saved Search"
+msgstr "Gesicherte Suche umbenennen"
+
+# ---- notfinder/search/save_dialog.rs ----
+
+msgid "Only “{folder}”"
+msgstr "Nur „{folder}“"
+
+msgid "“{folder}” and its subfolders"
+msgstr "„{folder}“ und Unterordner"
+
+msgid "The whole home folder"
+msgstr "Der ganze Benutzerordner"
+
+msgid "Finds “{}”. Without a name, the sidebar shows the search itself."
+msgstr "Findet „{}“. Ohne Namen zeigt die Seitenleiste die Suche selbst."
+
+msgid "Save Search"
+msgstr "Suche sichern"
+
 # ---- notfinder/search/saved.rs ----
 
 msgid "“{}” in {}"
 msgstr "„{}“ in {}"
 
-msgid "Forgot the saved search {label}"
-msgstr "Gesicherte Suche {label} entfernt"
+msgid "“{}” in all of {}"
+msgstr "„{}“ in {} und Unterordnern"
 
-msgid "Saved the search {label}"
-msgstr "Suche {label} gesichert"
+msgid "“{}” in Home"
+msgstr "„{}“ im Benutzerordner"
+
+msgid "Saved {} in the sidebar"
+msgstr "In der Seitenleiste gesichert: {}"
+
+msgid "Removed the saved search {}"
+msgstr "Gesicherte Suche {} entfernt"
+
+# ---- notfinder/search/saved_actions.rs ----
+
+msgid "There is no search to save here: filter a folder or press ⇧↩ in the palette"
+msgstr "Hier gibt es keine Suche zum Sichern: Filtere einen Ordner oder drück ⇧↩ in der Palette"
+
+msgid "The folder “{name}” is gone"
+msgstr "Den Ordner „{name}“ gibt es nicht mehr"
 
 # ---- notfinder/status_bar/icon_size.rs ----
 
