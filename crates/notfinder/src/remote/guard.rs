@@ -126,7 +126,6 @@ impl FileAction {
             FileAction::Share => tr("Share"),
             FileAction::OpenWith => tr("Open With"),
             FileAction::Tag => tr("Tags"),
-            FileAction::QuickLook => tr("Quick Look"),
             FileAction::GetInfo => tr("Get Info"),
             FileAction::ShowPackageContents => tr("Show Package Contents"),
             FileAction::RunScript => tr("Script actions"),
@@ -158,6 +157,8 @@ pub enum RemoteOp {
     /// Download into the other pane's Mac folder (split view).
     CopyToOtherPane,
     ShowMenu,
+    /// Show or hide the preview, which also works for remote items.
+    TogglePreview,
 }
 
 /// What a file command does in a server or phone tab.
@@ -187,6 +188,8 @@ pub fn route(action: FileAction, phone: bool) -> Route {
         A::MoveToTrash | A::DeleteImmediately => Route::Remote(RemoteOp::Delete),
         A::CopyToOtherPane => Route::Remote(RemoteOp::CopyToOtherPane),
         A::ShowContextMenu => Route::Remote(RemoteOp::ShowMenu),
+        // The system panel only shows Mac files; the preview steps in.
+        A::QuickLook => Route::Remote(RemoteOp::TogglePreview),
         A::Cut | A::MoveToOtherPane => Route::Refuse(tr(CUT_REFUSED).into()),
         other if phone => Route::Refuse(tf!(
             "{} isn\u{2019}t available for items on a phone.",
@@ -246,6 +249,7 @@ mod tests {
                             )
                             | (FileAction::CopyToOtherPane, RemoteOp::CopyToOtherPane)
                             | (FileAction::ShowContextMenu, RemoteOp::ShowMenu)
+                            | (FileAction::QuickLook, RemoteOp::TogglePreview)
                     )),
                     Route::Refuse(text) => assert!(!text.is_empty()),
                 }
@@ -264,8 +268,13 @@ mod tests {
             Route::Refuse("Duplicate isn\u{2019}t available for items on a server.".into())
         );
         assert_eq!(
+            route(FileAction::GetInfo, true),
+            Route::Refuse("Get Info isn\u{2019}t available for items on a phone.".into())
+        );
+        // Quick Look's keys show or hide the preview instead.
+        assert_eq!(
             route(FileAction::QuickLook, true),
-            Route::Refuse("Quick Look isn\u{2019}t available for items on a phone.".into())
+            Route::Remote(RemoteOp::TogglePreview)
         );
         // Trash means a permanent delete on a remote (with a confirmation).
         assert_eq!(

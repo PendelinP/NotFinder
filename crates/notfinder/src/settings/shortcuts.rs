@@ -33,7 +33,7 @@ pub fn lines(registry: &[KeyAction], file: &KeymapFile, return_opens_items: bool
         .iter()
         .filter(|a| a.context == KeyContext::Browser)
         .filter_map(|a| {
-            let keys = keymap::effective(a, file);
+            let keys = keymap::active(a, registry, file);
             (!keys.is_empty()).then(|| Line {
                 label: tr(a.label).to_string(),
                 keys: keys
@@ -54,8 +54,6 @@ pub fn lines(registry: &[KeyAction], file: &KeymapFile, return_opens_items: bool
         (tr("Extend the selection"), tr("⇧ + arrows")),
         (tr("First / last item"), tr("Home / End")),
         (tr("Page up / down"), tr("PgUp / PgDn")),
-        (tr("Show / hide the preview"), tr("Space")),
-        (tr("System Quick Look"), tr("⇧Space")),
         (enter, "↩"),
         (tr("Enclosing folder"), "⌫"),
         (tr("Move to Trash"), tr("fn ⌫")),
@@ -281,6 +279,30 @@ mod tests {
         assert!(opens
             .iter()
             .any(|l| l.label == "Open the selection" && l.keys == "↩"));
+    }
+
+    #[test]
+    fn preview_and_quick_look_show_their_current_keys() {
+        let registry = crate::actions::registry();
+        let keys = |file: &KeymapFile, label: &str| {
+            let mut found = lines(&registry, file, false).into_iter();
+            found.find(|l| l.label == label).map(|l| l.keys)
+        };
+        let mut file = KeymapFile::default();
+        assert_eq!(keys(&file, "Quick Look").unwrap(), "⌘Y / Space");
+        assert_eq!(keys(&file, "Show / hide preview").unwrap(), "⌘⇧P / ⇧Space");
+        let toggle = "preview.toggle".to_string();
+        file.overrides.insert(toggle, Some("space".into()));
+        assert_eq!(keys(&file, "Quick Look").unwrap(), "⌘Y");
+        assert_eq!(
+            keys(&file, "Show / hide preview").unwrap(),
+            "Space / ⇧Space"
+        );
+        let quick_look = "preview.quicklook".to_string();
+        file.overrides
+            .insert(quick_look, Some("shift-space".into()));
+        assert_eq!(keys(&file, "Quick Look").unwrap(), "⇧Space");
+        assert_eq!(keys(&file, "Show / hide preview").unwrap(), "Space");
     }
 
     #[test]

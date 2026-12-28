@@ -1234,8 +1234,11 @@ msgstr "Navigation und Dateiliste."
 msgid "Preview"
 msgstr "Vorschau"
 
-msgid "Clicking a file shows its preview in the inspector. Space toggles it too."
-msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau im Inspector. Die Leertaste blendet sie ebenfalls ein und aus."
+msgid "Clicking a file shows its preview in the inspector. {key} toggles it too."
+msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau im Inspector. Das Kürzel {key} blendet sie ebenfalls ein und aus."
+
+msgid "Clicking a file shows its preview in the inspector."
+msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau im Inspector."
 
 msgid "Preview page controls"
 msgstr "Seiten in der Vorschau"
@@ -1676,18 +1679,6 @@ msgstr "Seite nach oben / unten"
 msgid "PgUp / PgDn"
 msgstr "Bild ↑ / Bild ↓"
 
-msgid "Show / hide the preview"
-msgstr "Vorschau ein-/ausblenden"
-
-msgid "Space"
-msgstr "Leertaste"
-
-msgid "System Quick Look"
-msgstr "Quick Look von macOS"
-
-msgid "⇧Space"
-msgstr "⇧Leertaste"
-
 msgid "Enclosing folder"
 msgstr "Übergeordneter Ordner"
 
@@ -1818,8 +1809,8 @@ msgstr "Gehe zu: Speicherbelegung"
 
 # ---- notfinder/actions/preview.rs ----
 
-msgid "Also ⇧Space"
-msgstr "Auch ⇧Leertaste"
+msgid "Show / hide preview"
+msgstr "Vorschau ein-/ausblenden"
 
 msgid "Scroll preview up"
 msgstr "Vorschau nach oben scrollen"
@@ -1987,13 +1978,12 @@ msgstr "Nach „Zuletzt geöffnet“ sortieren (Zuletzt benutzt)"
 msgid "Keep folders on top"
 msgstr "Ordner oben behalten"
 
+# ---- notfinder/keymap/mod.rs ----
+
+msgid "Also {key}"
+msgstr "Auch {key}"
+
 # ---- notfinder/keymap/conflicts.rs ----
-
-msgid "Space (preview)"
-msgstr "Leertaste (Vorschau)"
-
-msgid "⇧Space (Quick Look)"
-msgstr "⇧Leertaste (Quick Look)"
 
 msgid "↩ (rename / open)"
 msgstr "↩ (Umbenennen / Öffnen)"
@@ -2032,6 +2022,9 @@ msgid "PgDn (page down)"
 msgstr "Bild ↓ (Seite nach unten)"
 
 # ---- notfinder/keymap/keystroke.rs ----
+
+msgid "Space"
+msgstr "Leertaste"
 
 msgctxt "key"
 msgid "Home"

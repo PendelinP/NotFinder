@@ -295,14 +295,16 @@ Used for local PDFs when Settings › Inspector › "Preview page controls" is o
 
 | Key | Effect |
 |---|---|
-| Space | Show/hide the preview: flips the **Preview** setting (persisted) and, when turning it on, loads the focused local item's preview |
-| ⇧Space | System **Quick Look** panel for the selection (or the focused item if nothing is selected), local items only |
-| ⌘Y (rebindable "Quick Look") | Same as ⇧Space |
+| ⇧⌘P (rebindable "Show / hide preview"), ⇧Space | Show/hide the preview: flips the **Preview** setting (persisted) and, when turning it on, loads the focused local item's preview |
+| Space, ⌘Y (rebindable "Quick Look") | System **Quick Look** panel for the selection (or the focused item if nothing is selected). On servers and phones, where the panel can't show anything, the same as ⇧⌘P |
 | ⌥↑ / ⌥↓ (rebindable) | Scroll the preview up/down by 120 px (text, Markdown, table, listing and PDF views alike) without moving the file-list focus |
 | ⌘= / ⌘− / ⌘0 (rebindable) | PDF zoom in / out / fit |
 
 * Quick Look is opened through the system panel (`qlmanage -p` with the
   selected paths, sorted) — the standard macOS preview window.
+* These are the keys of the macOS preset, as in Finder. In the Windows
+  Explorer preset Space is the preview and ⇧Space Quick Look. Both can be
+  changed (35 §4).
 
 ---
 
@@ -400,7 +402,8 @@ section 6).
 * Local metadata is not read for remote items: the Information section is not
   shown for them (the header still shows the listing's name, size and
   modified date), and Get Info is unavailable on remote tabs.
-* Quick Look and the native media player are not available for remote items.
+* Quick Look and the native media player are not available for remote items;
+  the Quick Look shortcuts show or hide the preview there (section 5).
 
 ---
 

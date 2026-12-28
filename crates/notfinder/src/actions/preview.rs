@@ -8,11 +8,12 @@ use crate::keymap::{Category, KeyAction};
 actions!(
     preview,
     [
-        /// Space: show / hide the preview (flips the Preview setting).
+        /// Show / hide the preview (flips the Preview setting).
         TogglePreview,
         /// Show / hide the Information section of the inspector.
         ToggleInformation,
-        /// The system Quick Look panel for the selection.
+        /// The system Quick Look panel for the selection; the preview on
+        /// servers and phones.
         QuickLook,
         /// Scroll the preview up by 120 px without moving the list focus.
         ScrollPreviewUp,
@@ -37,9 +38,17 @@ pub fn key_actions() -> Vec<KeyAction> {
         KeyAction::new::<GetInfo>("file.info", "Get Info", Category::FileOperations)
             .mac(&["cmd-i"])
             .windows(&["alt-enter", "cmd-i"]),
+        // Space is Quick Look as in Finder; the Windows Explorer preset has
+        // it on the preview.
         KeyAction::new::<QuickLook>("preview.quicklook", "Quick Look", C)
             .mac(&["cmd-y"])
-            .hint("Also ⇧Space"),
+            .mac_extra("space")
+            .windows_extra("shift-space"),
+        KeyAction::new::<TogglePreview>("preview.toggle", "Show / hide preview", C)
+            .mac(&["cmd-shift-p"])
+            .mac_extra("shift-space")
+            .windows(&["space"])
+            .gives_way(),
         // ⌥↑ is "Enclosing folder" in the Windows Explorer preset.
         KeyAction::new::<ScrollPreviewUp>("preview.scroll_up", "Scroll preview up", C)
             .mac(&["alt-up"])

@@ -64,6 +64,8 @@ and [41-android-phones.md](41-android-phones.md) are based on.
     | Edit the path | ⌘L |
     | Get Info | ⌥Return |
     | Search | ⌘F, or F3 |
+    | Show / hide preview | Space |
+    | Quick Look | ⇧Space, or ⌘Y |
 
     Cut, copy and paste are ⌘X / ⌘C / ⌘V in both presets, and cut-and-paste
     moves files.

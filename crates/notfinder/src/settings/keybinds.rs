@@ -81,6 +81,7 @@ fn preset_switch(current: Preset, cx: &mut Context<SettingsView>) -> AnyElement 
 fn action_row(
     action: &KeyAction,
     keys: &[String],
+    hint: Option<String>,
     conflicts: Option<&Vec<ConflictWith>>,
     recording: bool,
     cx: &mut Context<SettingsView>,
@@ -147,11 +148,11 @@ fn action_row(
                         .text_color(theme.text)
                         .child(nf_i18n::tr(action.label)),
                 )
-                .children(action.hint.map(|hint| {
+                .children(hint.map(|hint| {
                     div()
                         .text_size(px(11.))
                         .text_color(theme.text_dim)
-                        .child(tr(hint))
+                        .child(hint)
                 }))
                 .children(conflicts.map(|c| {
                     div()
@@ -240,6 +241,7 @@ pub fn render(
                 action_row(
                     action,
                     &keys,
+                    keymap::hint(action, &registry, &file),
                     conflicts.get(action.id),
                     recording == Some(action.id),
                     cx,
@@ -281,7 +283,7 @@ mod tests {
             },
             ConflictWith::Fixed {
                 keystroke: "enter".into(),
-                description: "↩ (rename / open)",
+                description: "↩ (rename / open)".into(),
             },
         ]);
         assert_eq!(

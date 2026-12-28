@@ -679,12 +679,12 @@ keyboard:
   - **⌘↩** opens the focused folder in a new tab.
   - Context menu › Open / "Open N Items" (multi-selection opens each item
     through Launch Services).
-- **Quick Look:** ⇧Space or ⌘Y shows the system Quick Look panel for the
+- **Quick Look:** Space or ⌘Y shows the system Quick Look panel for the
   selection (or the focused item), via the system Quick Look tool. Local items
-  only.
-- **Space** (without ⇧) shows or hides the inspector's Preview (it toggles the
+  only; on servers and phones these keys show or hide the Preview.
+- **⇧⌘P** or ⇧Space shows or hides the inspector's Preview (it toggles the
   persisted Preview setting) and loads the focused item's preview when turned
-  on.
+  on. The Windows Explorer preset has other keys for both (35 §4).
 
 ### Details & edge cases
 - ⌘↓ / Return-open act on the focused item only, not on a multi-selection.
@@ -890,8 +890,8 @@ text field, dialog or menu has the keyboard. "Focused item" = the anchor item.
 | ⌘1 / ⌘2 / ⌘3 / ⌘4 *(R)* | Icons / List / Columns / Gallery |
 | ⇧⌘. *(R)* | Show / hide hidden files |
 | ⌘R *(R)* | Refresh (sync for cloud folders) |
-| Space | Show / hide the Preview inspector |
-| ⇧Space, ⌘Y *(R)* | Quick Look |
+| Space, ⌘Y *(R)* | Quick Look |
+| ⇧Space, ⇧⌘P *(R)* | Show / hide the Preview inspector |
 | ⌥↑ / ⌥↓ *(R)* | Scroll the preview up / down |
 | ⌘= / ⌘− / ⌘0 *(R)* | Zoom in / out / reset: the PDF in the preview, else the icons in Icon view |
 
