@@ -63,9 +63,6 @@ pub fn fixed_bindings(return_opens: bool) -> Vec<FixedKey> {
         key("shift-left", LISTING, listing::ExtendLeft),
         key("shift-right", LISTING, listing::ExtendRight),
         key("backspace", LISTING, navigation::GoToParent),
-        // Preview (spec 32 §5).
-        key("space", BROWSER, crate::actions::preview::TogglePreview),
-        key("shift-space", BROWSER, crate::actions::preview::QuickLook),
         key("delete", LISTING, crate::actions::file_ops::MoveToTrash),
     ];
     keys.extend([

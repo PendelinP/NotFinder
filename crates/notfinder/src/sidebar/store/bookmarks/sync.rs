@@ -14,6 +14,7 @@ use std::time::Duration;
 
 use futures::StreamExt;
 use gpui::{App, AsyncApp};
+use nf_i18n::tf;
 
 use super::Bookmarks;
 use crate::sidebar::store::{self, SidebarStore};
@@ -205,9 +206,8 @@ async fn sync_once(cx: &mut AsyncApp) -> anyhow::Result<bool> {
         (Next::Refused, _) => {
             cx.update(|cx| {
                 let problem = store::store(cx).bookmarks.problem().unwrap_or_default();
-                let message = format!(
-                    "Couldn't change the bookmarks: bookmarks.json can't be read ({problem})"
-                );
+                let message =
+                    tf!("Couldn't change the bookmarks: bookmarks.json can't be read ({problem})");
                 crate::notices::show_error(cx, message);
             })?;
             return look_again(cx);
@@ -224,7 +224,8 @@ async fn sync_once(cx: &mut AsyncApp) -> anyhow::Result<bool> {
         update(cx, |synced| synced.has_written(list, count, result.is_ok()));
         if let Err(e) = result {
             log::error!("can't save bookmarks.json: {e}");
-            crate::notices::show_error(cx, format!("Couldn't save the bookmarks: {e}"));
+            let reason = nf_core::ops::sys::reason(&e);
+            crate::notices::show_error(cx, tf!("Couldn't save the bookmarks: {reason}"));
         }
     })?;
     look_again(cx)

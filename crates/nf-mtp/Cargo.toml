@@ -12,7 +12,7 @@ publish = false
 [dependencies]
 nf-core.workspace = true
 log.workspace = true
-thiserror.workspace = true
+nf-i18n.workspace = true
 chrono.workspace = true
 futures.workspace = true
 parking_lot.workspace = true

@@ -15,6 +15,7 @@ use gpui::{
     div, img, prelude::*, px, radians, AnyElement, App, ClickEvent, Div, ElementId, Hsla,
     IntoElement, ParentElement, SharedString, Stateful, Styled, Svg, Transformation, Window,
 };
+use nf_i18n::tf;
 
 use super::SectionContext;
 use crate::pane::TabLocation;
@@ -291,7 +292,7 @@ pub fn eject_button(
         .text_color(dim)
         .hover(move |s| s.text_color(hover_text).bg(hover_bg))
         .child("⏏")
-        .tooltip(crate::ui::tooltip(format!("Eject “{name}”")))
+        .tooltip(crate::ui::tooltip(tf!("Eject “{name}”")))
         .on_click(move |_, window, cx| {
             cx.stop_propagation();
             on_eject(window, cx);

@@ -5,6 +5,7 @@
 use std::rc::Rc;
 
 use gpui::{Context, Entity, EventEmitter, IntoElement, Render, SharedString, Window};
+use nf_i18n::tr;
 
 use super::devices::volume_spec;
 use super::extra::{self, Slot};
@@ -36,7 +37,7 @@ impl SidebarSection for Servers {
     }
 
     fn title(&self) -> SharedString {
-        "Servers".into()
+        tr("Servers").into()
     }
 
     fn set_context(&mut self, context: &SectionContext, cx: &mut Context<Self>) {
@@ -56,7 +57,7 @@ impl Render for Servers {
         specs.extend(extra::specs(cx, Slot::Servers, "servers"));
         let connect = SidebarItem {
             id: "servers-connect".into(),
-            label: "Connect to Server…".into(),
+            label: tr("Connect to Server…").into(),
             path: None,
             glyph: Some("🌐"),
             location: TabLocation::Settings,
@@ -67,7 +68,7 @@ impl Render for Servers {
         specs.push(
             RowSpec::new("servers", connect, RowAction::Run(run))
                 .never_current()
-                .with_tooltip("Connect to Server…"),
+                .with_tooltip(tr("Connect to Server…")),
         );
         let mut children = Vec::new();
         for spec in specs {

@@ -3,6 +3,7 @@
 //! (connections, script actions).
 
 use gpui::{div, prelude::*, px, AnyElement, App, Context, Global, SharedString, Window};
+use nf_i18n::{tf, tr};
 use nf_macos::default_handler as handler;
 
 use super::widgets::{self, card, row, row_with_note, switch};
@@ -100,7 +101,7 @@ impl FolderApp {
 fn toggle_row(
     id: &'static str,
     title: &'static str,
-    description: &'static str,
+    description: impl Into<SharedString>,
     value: bool,
     set: fn(&mut Prefs, bool),
     cx: &App,
@@ -132,9 +133,11 @@ fn text_size_row(cx: &App) -> AnyElement {
         .child(widgets::step_value(format!("{size} px"), theme))
         .child(widgets::step_button(("settings-text-size", 1usize), "+", theme).on_click(step(1)));
     row(
-        "Text size",
-        "The size of file and folder names in List and Column view, the sidebar and the \
+        tr("Text size"),
+        tr(
+            "The size of file and folder names in List and Column view, the sidebar and the \
          tabs, 11–20 px.",
+        ),
         stepper,
         theme,
     )
@@ -148,10 +151,12 @@ fn explorer_card(cx: &App) -> AnyElement {
     let folder_on = folder.and_then(|f| f.is_default).unwrap_or(false);
     let folder_busy = folder.is_none_or(|f| f.busy);
     let folder_row = row_with_note(
-        "Open folders in NotFinder",
-        "Makes NotFinder the default app for folders, so `open .` in Terminal and folders \
+        tr("Open folders in NotFinder"),
+        tr(
+            "Makes NotFinder the default app for folders, so `open .` in Terminal and folders \
          opened from other apps show up here. Finder keeps working; turning it off hands \
          folders back to Finder.",
+        ),
         folder.and_then(|f| f.warning.clone()),
         switch("settings-folder-app", folder_on, theme)
             .when(folder_busy, |d| d.opacity(0.5))
@@ -159,19 +164,21 @@ fn explorer_card(cx: &App) -> AnyElement {
         theme,
     )
     .into_any_element();
-    let rows = vec![
+    let rows =
+        vec![
+        super::language::row_element(cx),
         toggle_row(
             "settings-open-in-tab",
-            "Open Settings in a tab",
-            "Settings opens as a tab in the main window instead of its own window.",
+            tr("Open Settings in a tab"),
+            tr("Settings opens as a tab in the main window instead of its own window."),
             p.open_settings_in_tab,
             |p, v| p.explorer.open_settings_in_tab = v,
             cx,
         ),
         toggle_row(
             "settings-parent-row",
-            "Show \"..\" (up one level)",
-            "List view starts with a \"..\" row that goes to the enclosing folder.",
+            tr("Show \"..\" (up one level)"),
+            tr("List view starts with a \"..\" row that goes to the enclosing folder."),
             p.show_parent_row,
             |p, v| p.explorer.show_parent_row = v,
             cx,
@@ -179,36 +186,36 @@ fn explorer_card(cx: &App) -> AnyElement {
         text_size_row(cx),
         toggle_row(
             "settings-alternate-rows",
-            "Alternate row colors",
-            "List view shades every second row, as in Finder. The colors follow the theme; \
-             pick your own in Customization › List Rows.",
+            tr("Alternate row colors"),
+            tr("List view shades every second row, as in Finder. The colors follow the theme; \
+             pick your own in Customization › List Rows."),
             prefs::prefs(cx).listing.alternate_row_colors,
             |p, v| p.listing.alternate_row_colors = v,
             cx,
         ),
         toggle_row(
             "settings-fit-columns",
-            "Resize columns to fit filenames",
-            "In Column view, each column gets as wide as its longest name (140–460 px). \
-             Dragging a column's edge still works.",
+            tr("Resize columns to fit filenames"),
+            tr("In Column view, each column gets as wide as its longest name (140–460 px). \
+             Dragging a column's edge still works."),
             prefs::prefs(cx).listing.fit_column_widths,
             |p, v| p.listing.fit_column_widths = v,
             cx,
         ),
         toggle_row(
             "settings-double-click",
-            "Double-click to open folders",
-            "A single click only selects a folder; a double-click opens it, as in Finder. \
-             Off: a single click opens folders.",
+            tr("Double-click to open folders"),
+            tr("A single click only selects a folder; a double-click opens it, as in Finder. \
+             Off: a single click opens folders."),
             p.double_click_opens_folders,
             |p, v| p.explorer.double_click_opens_folders = v,
             cx,
         ),
         toggle_row(
             "settings-return-opens",
-            "Return opens items",
-            "Return opens the selected folder or file. Off: Return renames, as in Finder \
-             (F2 always renames).",
+            tr("Return opens items"),
+            tr("Return opens the selected folder or file. Off: Return renames, as in Finder \
+             (F2 always renames)."),
             p.return_opens_items,
             |p, v| p.explorer.return_opens_items = v,
             cx,
@@ -216,52 +223,52 @@ fn explorer_card(cx: &App) -> AnyElement {
         folder_row,
         toggle_row(
             "settings-filter-button",
-            "Filter button",
-            "Shows the \"Filter\" pill in each pane's bottom-right corner. \"/\" opens the \
-             filter either way.",
+            tr("Filter button"),
+            tr("Shows the \"Filter\" pill in each pane's bottom-right corner. \"/\" opens the \
+             filter either way."),
             p.filter_button,
             |p, v| p.explorer.filter_button = v,
             cx,
         ),
         toggle_row(
             "settings-confirm-trash",
-            "Ask before moving to Trash",
-            "Move to Trash asks first, from the keyboard, the menus and the context menu. \
-             Off: items go to the Trash at once (⌘Z puts them back).",
+            tr("Ask before moving to Trash"),
+            tr("Move to Trash asks first, from the keyboard, the menus and the context menu. \
+             Off: items go to the Trash at once (⌘Z puts them back)."),
             p.confirm_trash,
             |p, v| p.explorer.confirm_trash = v,
             cx,
         ),
         toggle_row(
             "settings-sounds",
-            "Sounds",
-            "Plays Finder's sounds when items go to the Trash, are deleted, or are done \
+            tr("Sounds"),
+            tr("Plays Finder's sounds when items go to the Trash, are deleted, or are done \
              copying or moving. macOS can turn off all interface sounds in System Settings › \
-             Sound.",
+             Sound."),
             p.sounds,
             |p, v| p.explorer.sounds = v,
             cx,
         ),
         toggle_row(
             "settings-terminal-mode",
-            "Terminal mode",
-            "Shows the command bar at the bottom of the window.",
+            tr("Terminal mode"),
+            tr("Shows the command bar at the bottom of the window."),
             prefs::prefs(cx).terminal.enabled,
             |p, v| p.terminal.enabled = v,
             cx,
         ),
         toggle_row(
             "settings-terminal-history",
-            "Terminal history",
-            "Shows typed commands and their output above the terminal input.",
+            tr("Terminal history"),
+            tr("Shows typed commands and their output above the terminal input."),
             prefs::prefs(cx).terminal.history,
             |p, v| p.terminal.history = v,
             cx,
         ),
     ];
     card(
-        "Explorer",
-        Some("Navigation and the file list."),
+        tr("Explorer"),
+        Some(tr("Navigation and the file list.")),
         rows,
         theme,
     )
@@ -270,35 +277,41 @@ fn explorer_card(cx: &App) -> AnyElement {
 
 fn inspector_card(cx: &App) -> AnyElement {
     let p = &prefs::prefs(cx).inspector;
+    let preview = match crate::keymap::display_binding("preview.toggle", cx) {
+        Some(key) => {
+            tf!("Clicking a file shows its preview in the inspector. {key} toggles it too.")
+        }
+        None => tr("Clicking a file shows its preview in the inspector.").to_string(),
+    };
     let rows = vec![
         toggle_row(
             "settings-inspector-preview",
-            "Preview",
-            "Clicking a file shows its preview in the inspector. Space toggles it too.",
+            tr("Preview"),
+            preview,
             p.preview,
             |p, v| p.inspector.preview = v,
             cx,
         ),
         toggle_row(
             "settings-inspector-page-controls",
-            "Preview page controls",
-            "PDFs scroll through every page and can be zoomed; off: the first page only.",
+            tr("Preview page controls"),
+            tr("PDFs scroll through every page and can be zoomed; off: the first page only."),
             p.page_controls,
             |p, v| p.inspector.page_controls = v,
             cx,
         ),
         toggle_row(
             "settings-inspector-information",
-            "Information",
-            "Shows the focused item's details (kind, size, dates, dimensions, signature).",
+            tr("Information"),
+            tr("Shows the focused item's details (kind, size, dates, dimensions, signature)."),
             p.information,
             |p, v| p.inspector.information = v,
             cx,
         ),
     ];
     card(
-        "Inspector",
-        Some("The side panel shown when you click a file."),
+        tr("Inspector"),
+        Some(tr("The side panel shown when you click a file.")),
         rows,
         cx.theme(),
     )
@@ -310,8 +323,8 @@ fn palette_card(cx: &App) -> AnyElement {
     let p = &prefs::prefs(cx).palette;
     // The stepper and its typable field (palette/opacity_field.rs).
     let opacity_row = row(
-        "Search window opacity",
-        "Opacity of the command palette panel, 20–100 %.",
+        tr("Search window opacity"),
+        tr("Opacity of the command palette panel, 20–100 %."),
         crate::palette::opacity_field::control(cx),
         theme,
     )
@@ -324,8 +337,8 @@ fn palette_card(cx: &App) -> AnyElement {
     let rows = vec![
         toggle_row(
             "settings-palette-history",
-            "Command palette history",
-            "⌘P keeps its own query history; ↑ and ↓ cycle through previous searches.",
+            tr("Command palette history"),
+            tr("⌘P keeps its own query history; ↑ and ↓ cycle through previous searches."),
             p.history,
             |p, on| p.palette.history = on,
             cx,
@@ -334,8 +347,8 @@ fn palette_card(cx: &App) -> AnyElement {
         preview,
     ];
     card(
-        "Command Palette",
-        Some("The ⌘P search and actions."),
+        tr("Command Palette"),
+        Some(tr("The ⌘P search and actions.")),
         rows,
         theme,
     )
@@ -440,8 +453,8 @@ fn palette_preview(opacity: u32, cx: &App) -> impl IntoElement {
                         .gap(px(12.))
                         .text_size(px(9.))
                         .text_color(theme.text_dim)
-                        .child("↩ Open")
-                        .child("esc Close"),
+                        .child(tr("↩ Open"))
+                        .child(tr("esc Close")),
                 ),
         )
 }
@@ -450,7 +463,7 @@ fn sidebar_card(cx: &App) -> AnyElement {
     let theme = cx.theme();
     let recent = prefs::prefs(cx).sidebar.recent_folders;
     let label = if recent == 0 {
-        "Off".to_string()
+        tr("Off").to_string()
     } else {
         recent.to_string()
     };
@@ -474,55 +487,56 @@ fn sidebar_card(cx: &App) -> AnyElement {
             }),
         );
     let sidebar = &prefs::prefs(cx).sidebar;
-    let mut rows = vec![
+    let mut rows =
+        vec![
         toggle_row(
             "settings-explorer-tree",
-            "Explorer folder tree",
-            "Turns the sidebar into a navigation tree like Windows Explorer: folders get \
+            tr("Explorer folder tree"),
+            tr("Turns the sidebar into a navigation tree like Windows Explorer: folders get \
              disclosure triangles, a This Mac section appears, and the open folder is \
-             revealed.",
+             revealed."),
             sidebar.explorer_tree,
             |p, v| p.sidebar.explorer_tree = v,
             cx,
         ),
         toggle_row(
             "settings-sidebar-groups",
-            "Sidebar groups",
-            "Custom groups of files and folders in the sidebar (create them from the \
-             sidebar's right-click menu).",
+            tr("Sidebar groups"),
+            tr("Custom groups of files and folders in the sidebar (create them from the \
+             sidebar's right-click menu)."),
             sidebar.groups_enabled,
             |p, v| p.sidebar.groups_enabled = v,
             cx,
         ),
         toggle_row(
             "settings-network",
-            "Show computers on the network",
-            "A Network section lists the Macs, file servers, NAS drives and Windows PCs on \
-             your local network. Click one to open its shared folders.",
+            tr("Show computers on the network"),
+            tr("A Network section lists the Macs, file servers, NAS drives and Windows PCs on \
+             your local network. Click one to open its shared folders."),
             sidebar.network,
             |p, v| p.sidebar.network = v,
             cx,
         ),
         toggle_row(
             "settings-waterfall-tree",
-            "Waterfall folder tree",
-            "An expandable tree of the current folder's subfolders at the bottom of the \
-             sidebar.",
+            tr("Waterfall folder tree"),
+            tr("An expandable tree of the current folder's subfolders at the bottom of the \
+             sidebar."),
             sidebar.waterfall_tree,
             |p, v| p.sidebar.waterfall_tree = v,
             cx,
         ),
         row(
-            "Recent folders",
-            "How many recently visited folders the sidebar lists, 0–12. 0 hides the \
-             section.",
+            tr("Recent folders"),
+            tr("How many recently visited folders the sidebar lists, 0–12. 0 hides the \
+             section."),
             stepper,
             theme,
         )
         .into_any_element(),
     ];
     rows.extend(favorite_rows(cx));
-    card("Sidebar", None, rows, theme).into_any_element()
+    card(tr("Sidebar"), None, rows, theme).into_any_element()
 }
 
 /// "Show <Name> in Favorites", one switch per default Favorite (spec 40
@@ -538,8 +552,8 @@ fn favorite_rows(cx: &App) -> Vec<AnyElement> {
             prefs::update(cx, |p| p.sidebar.set_favorite_hidden(usage_id, usage_shown))
         });
     let disk_usage = row(
-        "Show Disk Usage in Favorites",
-        "What takes up the space on this Mac, as a map of rectangles.",
+        tr("Show Disk Usage in Favorites"),
+        tr("What takes up the space on this Mac, as a map of rectangles."),
         control,
         theme,
     )
@@ -549,8 +563,8 @@ fn favorite_rows(cx: &App) -> Vec<AnyElement> {
     let control = switch("settings-favorite-recents", shown, theme)
         .on_click(move |_, _, cx| prefs::update(cx, |p| p.sidebar.set_favorite_hidden(id, shown)));
     let recents = row(
-        "Show Recents in Favorites",
-        "The files you opened lately, as Spotlight knows them.",
+        tr("Show Recents in Favorites"),
+        tr("The files you opened lately, as Spotlight knows them."),
         control,
         theme,
     )
@@ -562,8 +576,8 @@ fn favorite_rows(cx: &App) -> Vec<AnyElement> {
             prefs::update(cx, |p| p.sidebar.set_favorite_hidden(trash_id, trash_shown))
         });
     let trash = row(
-        "Show Trash in Favorites",
-        "Deleted files of every drive. Drop files on it to move them there.",
+        tr("Show Trash in Favorites"),
+        tr("Deleted files of every drive. Drop files on it to move them there."),
         control,
         theme,
     )
@@ -581,7 +595,7 @@ fn favorite_rows(cx: &App) -> Vec<AnyElement> {
                 prefs::update(cx, |p| p.sidebar.set_favorite_hidden(id, shown))
             });
             row(
-                format!("Show {label} in Favorites"),
+                tf!("Show {label} in Favorites"),
                 crate::palette::engine::friendly(&path),
                 control,
                 theme,
@@ -607,26 +621,28 @@ fn scripts_card(cx: &App) -> AnyElement {
         .items_center()
         .gap(px(8.))
         .child(
-            widgets::button("settings-scripts-reload", "Reload", theme)
+            widgets::button("settings-scripts-reload", tr("Reload"), theme)
                 .on_click(|_, _, cx| crate::scripts::reload(cx)),
         )
         .child(
-            widgets::button("settings-scripts-open", "Open Scripts Folder", theme)
+            widgets::button("settings-scripts-open", tr("Open Scripts Folder"), theme)
                 .on_click(|_, _, cx| crate::scripts::open_folder(cx)),
         );
     let rows = vec![
         row(
-            "Run script actions",
-            "Shows your own scripts from the Scripts folder in the right-click menu of \
+            tr("Run script actions"),
+            tr(
+                "Shows your own scripts from the Scripts folder in the right-click menu of \
              matching items and runs them with the selected paths. Only scripts you put \
              there run — treat it like your ~/bin.",
+            ),
             switch("settings-scripts-enabled", enabled, theme)
                 .on_click(move |_, _, cx| crate::scripts::set_enabled(!enabled, cx)),
             theme,
         )
         .into_any_element(),
         row(
-            "Scripts folder",
+            tr("Scripts folder"),
             crate::scripts::folder_status(cx),
             buttons,
             theme,
@@ -634,8 +650,8 @@ fn scripts_card(cx: &App) -> AnyElement {
         .into_any_element(),
     ];
     card(
-        "Script Actions",
-        Some("Run your own shell scripts from the right-click menu."),
+        tr("Script Actions"),
+        Some(tr("Run your own shell scripts from the right-click menu.")),
         rows,
         theme,
     )
@@ -657,61 +673,63 @@ fn update_card(cx: &App) -> AnyElement {
     };
     let control = div().flex().flex_row().items_center().gap(px(10.));
     let control = match status {
-        Status::Idle => control.child(check("settings-update-check", "Check for Updates")),
-        Status::Checking => control.child(text("Checking…".into())),
+        Status::Idle => control.child(check("settings-update-check", tr("Check for Updates"))),
+        Status::Checking => control.child(text(tr("Checking…").into())),
         Status::UpToDate => control
-            .child(text("You're up to date.".into()))
-            .child(check("settings-update-again", "Check Again")),
+            .child(text(tr("You're up to date.").into()))
+            .child(check("settings-update-again", tr("Check Again"))),
         Status::Failed => control
-            .child(text("Couldn't reach GitHub — try again.".into()))
-            .child(check("settings-update-retry", "Try Again")),
+            .child(text(tr("Couldn't reach GitHub — try again.").into()))
+            .child(check("settings-update-retry", tr("Try Again"))),
         Status::Available(release) => {
             let label = if self_update {
-                "Install & Relaunch"
+                tr("Install & Relaunch")
             } else {
-                "Download manually"
+                tr("Download manually")
             };
             control
                 .child(
                     div()
                         .text_size(px(12.))
                         .text_color(theme.accent)
-                        .child(format!("{} is available.", release.tag)),
+                        .child(tf!("{} is available.", release.tag)),
                 )
                 .child(
                     widgets::accent_button("settings-update-install", label, theme)
                         .on_click(|_, _, cx| updater::install(cx)),
                 )
         }
-        Status::Installing(release) => control.child(text(format!(
+        Status::Installing(release) => control.child(text(tf!(
             "Installing {}… the app will relaunch.",
             release.tag
         ))),
     };
     let rows = vec![row(
         version::version_line(),
-        "Checks GitHub for a newer release and installs it in place: the app replaces \
+        tr(
+            "Checks GitHub for a newer release and installs it in place: the app replaces \
          itself and relaunches.",
+        ),
         control,
         theme,
     )
     .into_any_element()];
-    card("Software Update", None, rows, theme).into_any_element()
+    card(tr("Software Update"), None, rows, theme).into_any_element()
 }
 
 fn developer_card(cx: &App) -> AnyElement {
     // The meter itself: workspace/fps.rs.
     let rows = vec![toggle_row(
         "settings-fps-meter",
-        "Frame rate meter",
-        "Shows a live FPS readout in the top-right of the window (costs some CPU).",
+        tr("Frame rate meter"),
+        tr("Shows a live FPS readout in the top-right of the window (costs some CPU)."),
         prefs::prefs(cx).developer.fps_meter,
         |p, v| p.developer.fps_meter = v,
         cx,
     )];
     card(
-        "Developer",
-        Some("Diagnostics for checking performance."),
+        tr("Developer"),
+        Some(tr("Diagnostics for checking performance.")),
         rows,
         cx.theme(),
     )
@@ -726,8 +744,8 @@ pub fn render(
     let theme = cx.theme().clone();
     vec![
         widgets::page_header(
-            "General",
-            "How the explorer behaves and what the side panels show.",
+            tr("General"),
+            tr("How the explorer behaves and what the side panels show."),
             &theme,
         )
         .into_any_element(),
@@ -744,7 +762,7 @@ pub fn render(
             .child(
                 widgets::destructive_button(
                     "settings-reset-general",
-                    "Reset General to Default",
+                    tr("Reset General to Default"),
                     &theme,
                 )
                 // Everything in prefs.json; the folder app, servers, scripts,

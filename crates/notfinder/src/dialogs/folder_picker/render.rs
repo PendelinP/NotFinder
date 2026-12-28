@@ -7,6 +7,7 @@ use gpui::{
     div, img, prelude::*, px, AnyElement, ClickEvent, Context, Div, IntoElement, Render,
     SharedString, Window,
 };
+use nf_i18n::tr;
 
 use super::folders::Place;
 use super::tree::{Note, Row, RowKind};
@@ -56,7 +57,7 @@ impl Render for FolderPicker {
                             .items_center()
                             .child(div().flex_1().child(note(self.hint(), cx)))
                             .child(
-                                button("picker-cancel", "Cancel", ButtonKind::Normal, true, cx)
+                                button("picker-cancel", tr("Cancel"), ButtonKind::Normal, true, cx)
                                     .on_click(
                                         cx.listener(|_, _, _, cx| cx.emit(gpui::DismissEvent)),
                                     ),
@@ -64,7 +65,7 @@ impl Render for FolderPicker {
                             .child(
                                 button(
                                     "picker-choose",
-                                    "Choose",
+                                    tr("Choose"),
                                     ButtonKind::Primary,
                                     self.tree.choice(self.pick).is_some(),
                                     cx,
@@ -207,8 +208,8 @@ impl FolderPicker {
 
     fn hint(&self) -> &'static str {
         match self.pick {
-            Pick::Folder => "Click selects · double-click or → expands · Return chooses",
-            Pick::File(_) => "Double-click expands a folder or picks a file · ← collapses",
+            Pick::Folder => tr("Click selects · double-click or → expands · Return chooses"),
+            Pick::File(_) => tr("Double-click expands a folder or picks a file · ← collapses"),
         }
     }
 
@@ -235,9 +236,9 @@ impl FolderPicker {
         let (name, is_dir, icon, disclosure) = match row.kind {
             RowKind::Note(note) => {
                 let text = match (note, self.pick) {
-                    (Note::Reading, _) => "Reading…",
-                    (Note::Empty, Pick::Folder) => "No folders here",
-                    (Note::Empty, Pick::File(_)) => "Nothing to choose here",
+                    (Note::Reading, _) => tr("Reading…"),
+                    (Note::Empty, Pick::Folder) => tr("No folders here"),
+                    (Note::Empty, Pick::File(_)) => tr("Nothing to choose here"),
                 };
                 return base
                     .child(div().flex_none().w(px(DISCLOSURE_W)))

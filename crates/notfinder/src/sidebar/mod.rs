@@ -60,6 +60,7 @@ use gpui::{
     DragMoveEvent, Entity, EventEmitter, IntoElement, MouseButton, Pixels, Point, Render,
     ScrollHandle, SharedString, Subscription, Task, WeakEntity, Window,
 };
+use nf_i18n::tr;
 
 pub use bookmarks::bookmark_label;
 pub use devices::boot_volume_name;
@@ -618,9 +619,9 @@ impl Render for Sidebar {
             .hover(|s| s.text_color(theme.text))
             .child(if rail { "»" } else { "«" })
             .tooltip(crate::ui::tooltip(if rail {
-                "Expand sidebar"
+                tr("Expand sidebar")
             } else {
-                "Collapse sidebar"
+                tr("Collapse sidebar")
             }))
             .on_click(cx.listener(|this, _, _, cx| this.toggle_rail(cx)));
 

@@ -4,26 +4,30 @@
 //!
 //! Everything here blocks; call it from a background thread.
 
-use std::ffi::{c_char, c_int, c_void, CString};
+use std::ffi::{c_char, c_int, c_void, CStr, CString};
 use std::io;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
+use nf_i18n::{language, tr, Language};
+
 /// `clonefile` flags (sys/clonefile.h).
 const CLONE_NOFOLLOW: u32 = 0x0001;
+/// Where macOS notes which app made an item. Only the system can change it.
+const PROVENANCE: &[u8] = b"com.apple.provenance";
 
 /// A path as a C string; an embedded NUL is rejected with a message.
 pub fn c_path(path: &Path) -> io::Result<CString> {
     CString::new(path.as_os_str().as_bytes()).map_err(|_| {
         io::Error::new(
             io::ErrorKind::InvalidInput,
-            "the path contains an invalid character",
+            tr("the path contains an invalid character"),
         )
     })
 }
 
-fn check(rc: c_int) -> io::Result<()> {
+pub(super) fn check(rc: c_int) -> io::Result<()> {
     if rc == 0 {
         Ok(())
     } else {
@@ -193,20 +197,72 @@ pub fn copy_file(from: &Path, to: &Path, on_bytes: &mut dyn FnMut(u64) -> bool) 
     }
 }
 
+/// Leaves `com.apple.provenance` out of a metadata copy.
+extern "C" fn skip_provenance(
+    what: c_int,
+    stage: c_int,
+    state: libc::copyfile_state_t,
+    _src: *const c_char,
+    _dst: *const c_char,
+    _ctx: *mut c_void,
+) -> c_int {
+    if what != libc::COPYFILE_COPY_XATTR || stage != libc::COPYFILE_START {
+        return libc::COPYFILE_CONTINUE;
+    }
+    let mut name: *const c_char = std::ptr::null();
+    // SAFETY: `state` is the live copyfile state; XATTRNAME writes a pointer
+    // to a string that lives until the callback returns.
+    let is_provenance = unsafe {
+        libc::copyfile_state_get(
+            state,
+            libc::COPYFILE_STATE_XATTRNAME as u32,
+            &mut name as *mut *const c_char as *mut c_void,
+        ) == 0
+            && !name.is_null()
+            && CStr::from_ptr(name).to_bytes() == PROVENANCE
+    };
+    if is_provenance {
+        libc::COPYFILE_SKIP
+    } else {
+        libc::COPYFILE_CONTINUE
+    }
+}
+
 /// Copy a folder's own metadata (mode, flags, extended attributes, ACLs)
 /// onto an existing folder, then its dates.
+///
+/// `com.apple.provenance` is left out. macOS keeps it itself and may have
+/// given the new folder its own already. SMB servers refuse to overwrite an
+/// attribute of a hidden item ("permission denied"), and every folder with a
+/// leading dot is hidden there, including the staging folder.
 pub fn copy_dir_metadata(from: &Path, to: &Path, meta: &std::fs::Metadata) -> io::Result<()> {
     let (f, t) = (c_path(from)?, c_path(to)?);
-    // SAFETY: valid paths, no state.
-    let rc = unsafe {
-        libc::copyfile(
+    // SAFETY: valid paths; the state is freed below and the callback needs
+    // no context.
+    unsafe {
+        let state = libc::copyfile_state_alloc();
+        let callback: extern "C" fn(
+            c_int,
+            c_int,
+            libc::copyfile_state_t,
+            *const c_char,
+            *const c_char,
+            *mut c_void,
+        ) -> c_int = skip_provenance;
+        libc::copyfile_state_set(
+            state,
+            libc::COPYFILE_STATE_STATUS_CB as u32,
+            callback as *const c_void,
+        );
+        let result = check(libc::copyfile(
             f.as_ptr(),
             t.as_ptr(),
-            std::ptr::null_mut(),
+            state,
             libc::COPYFILE_METADATA | libc::COPYFILE_NOFOLLOW,
-        )
-    };
-    check(rc)?;
+        ));
+        libc::copyfile_state_free(state);
+        result?;
+    }
     set_times(to, meta)?;
     set_created(to, meta);
     Ok(())
@@ -300,26 +356,6 @@ fn unlocked(path: &Path, change: impl FnOnce() -> io::Result<()>) -> io::Result<
     // SAFETY: as above.
     check(unsafe { libc::chflags(p.as_ptr(), flags) })?;
     result
-}
-
-/// fsync a file or folder.
-pub fn fsync(path: &Path) -> io::Result<()> {
-    let file = std::fs::File::open(path)?;
-    file.sync_all()
-}
-
-/// A full barrier on `dir`: `F_FULLFSYNC` (data really on the medium),
-/// falling back to fsync where the volume doesn't support it.
-pub fn full_fsync(dir: &Path) -> io::Result<()> {
-    use std::os::fd::AsRawFd;
-    let file = std::fs::File::open(dir)?;
-    // SAFETY: a valid open descriptor.
-    let rc = unsafe { libc::fcntl(file.as_raw_fd(), libc::F_FULLFSYNC) };
-    if rc == 0 {
-        Ok(())
-    } else {
-        file.sync_all()
-    }
 }
 
 /// True if a process with this id is running.
@@ -422,7 +458,7 @@ pub fn unlock(path: &Path) -> io::Result<()> {
 /// refused it.
 pub fn reason_at(err: &io::Error, path: &Path) -> String {
     if err.kind() == io::ErrorKind::PermissionDenied && is_locked(path) {
-        "it is locked".into()
+        tr("it is locked").into()
     } else {
         reason(err)
     }
@@ -493,20 +529,30 @@ pub fn device_of(path: &Path) -> io::Result<u64> {
 /// A short reason for an error, as used in messages ("permission denied").
 pub fn reason(err: &io::Error) -> String {
     match err.raw_os_error() {
-        Some(libc::EACCES) | Some(libc::EPERM) => "permission denied".into(),
-        Some(libc::EEXIST) => "an item with that name already exists".into(),
-        Some(libc::ENOENT) => "it no longer exists".into(),
-        Some(libc::ENOSPC) => "the disk is full".into(),
-        Some(libc::EROFS) => "the disk is read-only".into(),
-        Some(libc::ENAMETOOLONG) => "the name is too long".into(),
-        Some(libc::EBUSY) => "it is in use".into(),
-        _ if err.kind() == io::ErrorKind::Interrupted => "cancelled".into(),
+        Some(libc::EACCES) | Some(libc::EPERM) => tr("permission denied").into(),
+        Some(libc::EEXIST) => tr("an item with that name already exists").into(),
+        Some(libc::ENOENT) => tr("it no longer exists").into(),
+        Some(libc::ENOSPC) => tr("the disk is full").into(),
+        Some(libc::EROFS) => tr("the disk is read-only").into(),
+        Some(libc::ENAMETOOLONG) => tr("the name is too long").into(),
+        Some(libc::EBUSY) => tr("it is in use").into(),
+        // The system's own words, here so that they can be translated.
+        Some(libc::EIO) => tr("input/output error").into(),
+        Some(libc::EINVAL) => tr("invalid argument").into(),
+        Some(libc::ENOTSUP) => tr("operation not supported").into(),
+        Some(libc::ENOTEMPTY) => tr("directory not empty").into(),
+        Some(libc::ETIMEDOUT) => tr("operation timed out").into(),
+        Some(libc::EHOSTDOWN) => tr("host is down").into(),
+        Some(libc::EHOSTUNREACH) => tr("no route to host").into(),
+        _ if err.kind() == io::ErrorKind::Interrupted => tr("cancelled").into(),
         _ => {
             let text = err.to_string();
             // "Permission denied (os error 13)" → "Permission denied"
             let text = text.split(" (os error").next().unwrap_or(&text);
             let mut chars = text.chars();
             match chars.next() {
+                // German nouns keep their capital.
+                _ if language() != Language::ENGLISH => text.to_string(),
                 Some(c) => c.to_lowercase().chain(chars).collect(),
                 None => text.to_string(),
             }
@@ -518,6 +564,24 @@ pub fn reason(err: &io::Error) -> String {
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn folder_metadata_keeps_other_extended_attributes() {
+        use crate::xattr::{get, set, Links};
+        let dir = tempfile::tempdir().unwrap();
+        let (from, to) = (dir.path().join("from"), dir.path().join(".to"));
+        fs::create_dir(&from).unwrap();
+        fs::create_dir(&to).unwrap();
+        fs::set_permissions(&from, fs::Permissions::from_mode(0o750)).unwrap();
+        set(&from, c"nf.note", b"hello").unwrap();
+        let meta = fs::symlink_metadata(&from).unwrap();
+        copy_dir_metadata(&from, &to, &meta).unwrap();
+        let note = get(&to, c"nf.note", Links::Keep).unwrap();
+        assert_eq!(note.as_deref(), Some(&b"hello"[..]));
+        let copy = fs::symlink_metadata(&to).unwrap();
+        assert_eq!(copy.permissions().mode() & 0o777, 0o750);
+        assert_eq!(copy.mtime_nsec(), meta.mtime_nsec());
+    }
 
     /// A file locked the way Finder's Get Info → Locked does it.
     fn lock(path: &Path) {

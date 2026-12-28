@@ -38,6 +38,6 @@ write yourself, with an editor or a script:
   list and doesn't touch the file until it is fixed.
 * The file may be a symbolic link, for example into your dotfiles. The link
   stays, and changes behind it show up within 3 seconds.
-* Names, and paths with `~`, need a NotFinder newer than 0.1.26. Older versions
+* Names, and paths with `~`, need a NotFinder newer than 0.1.29. Older versions
   show no bookmarks if the file has a name in it, and drop entries with `~`.
   Keep a copy if you go back to one.

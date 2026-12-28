@@ -8,8 +8,9 @@ use std::path::PathBuf;
 
 use gpui::{
     div, prelude::*, px, App, Context, DismissEvent, Entity, EventEmitter, FocusHandle, Focusable,
-    IntoElement, Render, SharedString, Subscription, Window,
+    IntoElement, Render, Subscription, Window,
 };
+use nf_i18n::{tf, tr};
 
 use super::places::path_label;
 use super::store::{self, Bookmark};
@@ -23,8 +24,8 @@ pub struct RenameBookmarkDialog {
     real_name: String,
     /// The bookmark has a name of its own now.
     renamed: bool,
-    /// "folder" or "file".
-    kind: &'static str,
+    /// It is a file, not a folder.
+    is_file: bool,
     input: Entity<TextInput>,
     _subscription: Subscription,
 }
@@ -64,15 +65,12 @@ impl RenameBookmarkDialog {
                 TextInputEvent::Changed => {}
             },
         );
-        let kind = match store::is_folder(cx, &mark.path) {
-            Some(false) => "file",
-            _ => "folder",
-        };
+        let is_file = store::is_folder(cx, &mark.path) == Some(false);
         RenameBookmarkDialog {
             path: mark.path,
             real_name,
             renamed: mark.name.is_some(),
-            kind,
+            is_file,
             input,
             _subscription: subscription,
         }
@@ -93,17 +91,18 @@ impl RenameBookmarkDialog {
 impl Render for RenameBookmarkDialog {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme().clone();
-        let (reset_label, hint): (SharedString, SharedString) = (
-            match self.kind {
-                "file" => "Use File Name".into(),
-                _ => "Use Folder Name".into(),
-            },
-            format!(
-                "Only the name in the sidebar changes. The {} is still called “{}”.",
-                self.kind, self.real_name
+        let name = &self.real_name;
+        let (reset_label, hint) = if self.is_file {
+            (
+                tr("Use File Name"),
+                tf!("Only the name in the sidebar changes. The file is still called “{name}”."),
             )
-            .into(),
-        );
+        } else {
+            (
+                tr("Use Folder Name"),
+                tf!("Only the name in the sidebar changes. The folder is still called “{name}”."),
+            )
+        };
         let reset = self.renamed.then(|| {
             button(
                 "rename-bookmark-reset",
@@ -116,7 +115,7 @@ impl Render for RenameBookmarkDialog {
         });
         let cancel = button(
             "rename-bookmark-cancel",
-            "Cancel",
+            tr("Cancel"),
             ButtonKind::Normal,
             true,
             cx,
@@ -124,7 +123,7 @@ impl Render for RenameBookmarkDialog {
         .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent)));
         let rename = button(
             "rename-bookmark-ok",
-            "Rename",
+            tr("Rename"),
             ButtonKind::Primary,
             true,
             cx,
@@ -132,7 +131,7 @@ impl Render for RenameBookmarkDialog {
         .on_click(cx.listener(|this, _, _, cx| this.rename(cx)));
         div().id("rename-bookmark").child(
             card(360., cx)
-                .child(title("Rename Bookmark"))
+                .child(title(tr("Rename Bookmark")))
                 .child(
                     div()
                         .flex()
@@ -146,15 +145,24 @@ impl Render for RenameBookmarkDialog {
                 )
                 .child(note(hint, cx))
                 .child(
+                    // In a language with long words the reset button gets a
+                    // line of its own.
                     div()
                         .pt(px(6.))
                         .flex()
                         .flex_row()
+                        .flex_wrap()
                         .gap(px(8.))
                         .children(reset)
-                        .child(div().flex_1())
-                        .child(cancel)
-                        .child(rename),
+                        .child(
+                            div()
+                                .flex()
+                                .flex_grow()
+                                .justify_end()
+                                .gap(px(8.))
+                                .child(cancel)
+                                .child(rename),
+                        ),
                 ),
         )
     }

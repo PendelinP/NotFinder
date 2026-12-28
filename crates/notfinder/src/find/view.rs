@@ -5,8 +5,13 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use chrono::Local;
-use gpui::{prelude::*, App, Context, Entity, FocusHandle, Focusable, Subscription, Task, Window};
+use chrono::{Local, NaiveDate};
+use gpui::{
+    prelude::*, App, Context, Entity, FocusHandle, Focusable, SharedString, Subscription, Task,
+    Window,
+};
+use nf_core::format::format_day;
+use nf_i18n::tr;
 use nf_search::find::{DateField, FindJob};
 
 use super::form::{Form, ItemKind, SizeUnit};
@@ -80,11 +85,11 @@ impl FindView {
             .form()
             .unwrap_or_else(|| Form::in_folder(nf_core::places::home_dir().display().to_string()));
         let mut subscriptions = Vec::new();
-        let mut input = |text: &str, placeholder: &'static str, cx: &mut Context<Self>| {
+        let mut input = |text: &str, placeholder: fn() -> SharedString, cx: &mut Context<Self>| {
             let input = cx.new(|cx| {
                 TextInput::new(cx)
                     .with_text(text)
-                    .with_placeholder(placeholder)
+                    .with_translated_placeholder(placeholder)
             });
             subscriptions.push(cx.subscribe(&input, |this, _, event: &TextInputEvent, cx| {
                 if matches!(event, TextInputEvent::Submit) {
@@ -94,23 +99,34 @@ impl FindView {
             input
         };
         let fields = Fields {
-            name: input(&form.name, "*.pdf; report*  (empty: every name)", cx),
-            text: input(&form.text, "text inside the files", cx),
-            folder: input(&form.folder, "/path or ~/path", cx),
-            levels: input(&form.levels, "0", cx),
-            exclude: input(&form.exclude, "node_modules; *.tmp", cx),
-            date_from: input(&form.date_from, "2026-01-31", cx),
-            date_to: input(&form.date_to, "31.12.2026", cx),
-            size_min: input(&form.size_min, "min", cx),
-            size_max: input(&form.size_max, "max", cx),
-            width_min: input(&form.width_min, "width", cx),
-            height_min: input(&form.height_min, "height", cx),
-            width_max: input(&form.width_max, "width", cx),
-            height_max: input(&form.height_max, "height", cx),
-            duration_min: input(&form.duration_min, "0:30", cx),
-            duration_max: input(&form.duration_max, "10m", cx),
-            pages_min: input(&form.pages_min, "min", cx),
-            pages_max: input(&form.pages_max, "max", cx),
+            name: input(
+                &form.name,
+                || tr("*.pdf; report*  (empty: every name)").into(),
+                cx,
+            ),
+            text: input(&form.text, || tr("text inside the files").into(), cx),
+            folder: input(&form.folder, || tr("/path or ~/path").into(), cx),
+            levels: input(&form.levels, || "0".into(), cx),
+            exclude: input(&form.exclude, || tr("node_modules; *.tmp").into(), cx),
+            date_from: input(
+                &form.date_from,
+                || {
+                    let example = NaiveDate::from_ymd_opt(2026, 1, 31);
+                    example.map(format_day).unwrap_or_default().into()
+                },
+                cx,
+            ),
+            date_to: input(&form.date_to, || "31.12.2026".into(), cx),
+            size_min: input(&form.size_min, || "min".into(), cx),
+            size_max: input(&form.size_max, || "max".into(), cx),
+            width_min: input(&form.width_min, || tr("width").into(), cx),
+            height_min: input(&form.height_min, || tr("height").into(), cx),
+            width_max: input(&form.width_max, || tr("width").into(), cx),
+            height_max: input(&form.height_max, || tr("height").into(), cx),
+            duration_min: input(&form.duration_min, || "0:30".into(), cx),
+            duration_max: input(&form.duration_max, || "10m".into(), cx),
+            pages_min: input(&form.pages_min, || "min".into(), cx),
+            pages_max: input(&form.pages_max, || "max".into(), cx),
         };
         // The status counts what the list shows, read in the background.
         subscriptions.push(cx.observe(&listing, |_, _, cx| cx.notify()));
@@ -247,7 +263,7 @@ impl FindView {
         let folder = self.fields.folder.clone();
         let picker = cx.new(|cx| {
             FolderPicker::new(
-                "Search in",
+                tr("Search in"),
                 Pick::Folder,
                 start,
                 move |path, _, cx| {
@@ -278,7 +294,7 @@ impl FindView {
             DatePicker::new(
                 typed,
                 move |day, _, cx| {
-                    let text = day.map(|d| d.format("%Y-%m-%d").to_string());
+                    let text = day.map(format_day);
                     input.update(cx, |input, cx| input.set_text(text.unwrap_or_default(), cx));
                 },
                 cx,

@@ -4,6 +4,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::SystemTime;
 
+use nf_i18n::tr;
+
 /// A file, folder or link as shown in a listing.
 ///
 /// Entries are produced on a background thread by [`crate::listing`] (local
@@ -79,7 +81,11 @@ impl Entry {
             created: None,
             last_opened: None,
             mode: 0o644,
-            kind: Arc::from(if is_dir { "Directory" } else { "Document" }),
+            kind: Arc::from(if is_dir {
+                tr("Directory")
+            } else {
+                tr("Document")
+            }),
             media: None,
             tags: Vec::new(),
         }

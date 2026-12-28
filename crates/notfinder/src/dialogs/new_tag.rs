@@ -7,6 +7,7 @@ use gpui::{
     IntoElement, Render, SharedString, Subscription, Window,
 };
 use nf_core::tags::{Choices, Tag, COLOR_ORDER};
+use nf_i18n::{tf, tr};
 
 use super::common::{button, button_row, card, note, tag_swatch, title, ButtonKind};
 use crate::theme::ActiveTheme;
@@ -46,7 +47,7 @@ impl NewTagDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let input = cx.new(|cx| TextInput::new(cx).with_placeholder("Name"));
+        let input = cx.new(|cx| TextInput::new(cx).with_placeholder(tr("Name")));
         let subscription = cx.subscribe_in(
             &input,
             window,
@@ -109,16 +110,17 @@ impl Render for NewTagDialog {
             .as_ref()
             .filter(|t| self.choices.find(&t.name).is_some());
         let hint = match known {
-            Some(tag) => format!(
+            Some(tag) => tf!(
                 "“{}” exists already. Return adds it to {}.",
-                tag.name, self.targets
+                tag.name,
+                self.targets
             ),
-            None => format!("Return adds the tag to {}, Esc cancels.", self.targets),
+            None => tf!("Return adds the tag to {}, Esc cancels.", self.targets),
         };
         let (color, fixed) = known.map_or((self.color, false), |t| (t.color, true));
         div().id("new-tag").key_context("NewTag").child(
             card(380., cx)
-                .child(title("New Tag"))
+                .child(title(tr("New Tag")))
                 .child(
                     div()
                         .flex()
@@ -135,13 +137,13 @@ impl Render for NewTagDialog {
                 .child(
                     button_row()
                         .child(
-                            button("new-tag-cancel", "Cancel", ButtonKind::Normal, true, cx)
+                            button("new-tag-cancel", tr("Cancel"), ButtonKind::Normal, true, cx)
                                 .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent))),
                         )
                         .child(
                             button(
                                 "new-tag-add",
-                                "Add Tag",
+                                tr("Add Tag"),
                                 ButtonKind::Primary,
                                 tag.is_some(),
                                 cx,

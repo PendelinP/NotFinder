@@ -5,6 +5,8 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use nf_i18n::tf;
+
 /// Give up looking for a free name after this many attempts.
 pub const MAX_ATTEMPTS: usize = 10_000;
 
@@ -72,7 +74,7 @@ pub fn candidates(name: &str, is_dir: bool) -> impl Iterator<Item = String> {
 /// "report copy.pdf" for "report.pdf"; "photos copy" for a folder.
 pub fn copy_name(name: &str, is_dir: bool) -> String {
     let (stem, ext) = split_name(name, is_dir);
-    format!("{stem} copy{ext}")
+    tf!("{stem} copy{ext}")
 }
 
 /// "x copy", "x copy 2", "x copy 3", … (Duplicate, and a copy pasted into

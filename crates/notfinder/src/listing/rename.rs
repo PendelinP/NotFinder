@@ -22,6 +22,7 @@ use gpui::{
 };
 use nf_core::ops::rename::{self as rules, Commit, NameCase, NameHint, NameProblem};
 use nf_core::ops::{Record, Step};
+use nf_i18n::{tf, tr};
 
 use super::drag_drop::ItemRef;
 use super::Listing;
@@ -117,7 +118,7 @@ impl Listing {
             return;
         }
         if !self.shows_local_items() && !matches!(self.location, TabLocation::Remote(_)) {
-            crate::notices::show(cx, "Renaming isn't available here yet");
+            crate::notices::show(cx, tr("Renaming isn't available here yet"));
             return;
         }
         let Some(item) = self.find_item(path) else {
@@ -347,7 +348,7 @@ impl Listing {
             }
             Err(reason) => {
                 cx.update(|cx| {
-                    crate::notices::show_error(cx, format!("Couldn't rename “{old}”: {reason}"))
+                    crate::notices::show_error(cx, tf!("Couldn't rename “{old}”: {reason}"))
                 })
                 .ok();
             }

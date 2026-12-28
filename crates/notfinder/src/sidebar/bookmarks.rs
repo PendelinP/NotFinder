@@ -13,6 +13,7 @@ use gpui::{
     div, App, Context, EventEmitter, InteractiveElement, IntoElement, ParentElement, Render,
     SharedString, StatefulInteractiveElement, Styled, Window,
 };
+use nf_i18n::tr;
 
 use super::item::tooltip_text;
 use super::motion::Fold;
@@ -64,7 +65,7 @@ impl SidebarSection for Bookmarks {
     }
 
     fn title(&self) -> SharedString {
-        "Bookmarks".into()
+        tr("Bookmarks").into()
     }
 
     fn set_context(&mut self, context: &SectionContext, cx: &mut Context<Self>) {
@@ -75,7 +76,7 @@ impl SidebarSection for Bookmarks {
     fn header_accessory(&self) -> Option<HeaderAccessory> {
         Some(HeaderAccessory {
             glyph: "+",
-            tooltip: "Pin current folder",
+            tooltip: tr("Pin current folder"),
         })
     }
 
@@ -105,7 +106,7 @@ impl Render for Bookmarks {
             let context = self.context.clone();
             let plus = SidebarItem {
                 id: "bookmarks-pin".into(),
-                label: "Pin current folder".into(),
+                label: tr("Pin current folder").into(),
                 path: None,
                 glyph: Some("+"),
                 location: TabLocation::Settings,
@@ -113,7 +114,7 @@ impl Render for Bookmarks {
             let run = Rc::new(move |_: &mut Window, cx: &mut App| pin_current(&context, cx));
             let spec = RowSpec::new("bookmarks", plus, RowAction::Run(run))
                 .never_current()
-                .with_tooltip("Pin current folder");
+                .with_tooltip(tr("Pin current folder"));
             plus_row = Some(rows(spec, &self.context, &emit, cx, |row| row));
         }
         let mut blocks = Vec::new();
@@ -132,7 +133,8 @@ impl Render for Bookmarks {
             if store::is_missing(cx, path) {
                 spec.dimmed = true;
                 let place = tooltip_text(&spec.item, self.context.rail);
-                spec.tooltip = Some(format!("{place}\nDoesn't exist at the moment").into());
+                let missing = tr("Doesn't exist at the moment");
+                spec.tooltip = Some(format!("{place}\n{missing}").into());
             }
             match store::is_folder(cx, path) {
                 Some(true) => spec.folder = Some(path.clone()),
@@ -145,14 +147,14 @@ impl Render for Bookmarks {
         }
         let problem = store::bookmarks_problem(cx).filter(|_| !self.context.rail);
         let problem = problem.map(|problem| {
-            super::empty_hint("bookmarks.json can't be read", cx)
+            super::empty_hint(tr("bookmarks.json can't be read"), cx)
                 .id("bookmarks-problem")
                 .tooltip(crate::ui::tooltip(problem.to_string()))
         });
         if marks.is_empty() && !self.context.rail {
             let hint = match problem {
                 Some(problem) => div().child(problem),
-                None => super::empty_hint("Click + to pin a folder", cx),
+                None => super::empty_hint(tr("Click + to pin a folder"), cx),
             };
             return self.context.column(self.id(), vec![hint]);
         }

@@ -15,6 +15,7 @@ use gpui::{
 use nf_core::dir_size::{dir_size, DirSize};
 use nf_core::info::{owner_label, ItemInfo};
 use nf_core::Entry;
+use nf_i18n::tr;
 
 use crate::pane::TabLocation;
 use crate::theme::ActiveTheme;
@@ -61,7 +62,7 @@ fn shows_local_items(ws: &Workspace, cx: &App) -> bool {
 /// ⌘I: open the card for the current target.
 pub fn open(ws: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {
     if !shows_local_items(ws, cx) {
-        crate::notices::show(cx, "Get Info isn't available for this location");
+        crate::notices::show(cx, tr("Get Info isn't available for this location"));
         return;
     }
     let Some(entry) = target(ws, cx) else { return };
@@ -172,7 +173,7 @@ impl GetInfo {
         cx.write_to_clipboard(ClipboardItem::new_string(
             self.path().to_string_lossy().into_owned(),
         ));
-        crate::notices::show(cx, "Path copied");
+        crate::notices::show(cx, tr("Path copied"));
     }
 
     fn reveal(&mut self, cx: &mut Context<Self>) {
@@ -193,7 +194,10 @@ impl GetInfo {
     fn rows(&self) -> Vec<(&'static str, String)> {
         match &self.info {
             Some(info) => info.get_info_rows(self.folder_total, self.owner.as_deref()),
-            None => vec![("Kind", self.entry.kind.to_string()), ("Size", "…".into())],
+            None => vec![
+                (tr("Kind"), self.entry.kind.to_string()),
+                (tr("Size"), "…".into()),
+            ],
         }
     }
 }
@@ -284,15 +288,15 @@ impl Render for GetInfo {
                     .justify_end()
                     .gap(px(8.))
                     .child(
-                        button("get-info-copy", "Copy Path", false, cx)
+                        button("get-info-copy", tr("Copy Path"), false, cx)
                             .on_click(cx.listener(|this, _, _, cx| this.copy_path(cx))),
                     )
                     .child(
-                        button("get-info-reveal", "Reveal in Finder", false, cx)
+                        button("get-info-reveal", tr("Reveal in Finder"), false, cx)
                             .on_click(cx.listener(|this, _, _, cx| this.reveal(cx))),
                     )
                     .child(
-                        button("get-info-done", "Done", true, cx)
+                        button("get-info-done", tr("Done"), true, cx)
                             .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent))),
                     ),
             )

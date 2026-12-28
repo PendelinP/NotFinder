@@ -30,6 +30,7 @@ use gpui::{
     App, AppContext, Context, DismissEvent, Entity, EventEmitter, FocusHandle, Focusable,
     ScrollHandle, Subscription, Task, WeakEntity, Window,
 };
+use nf_i18n::tr;
 use nf_search::ParsedQuery;
 
 use crate::ui::{TextInput, TextInputEvent};
@@ -93,7 +94,7 @@ impl Palette {
         cx: &mut Context<Self>,
     ) -> Self {
         let input = cx.new(|cx| {
-            TextInput::new(cx).with_placeholder("Type a path, or a file or folder name…")
+            TextInput::new(cx).with_placeholder(tr("Type a path, or a file or folder name…"))
         });
         let input_events = cx.subscribe_in(&input, window, Self::on_input_event);
         let index_landed = cx.observe_global::<index_service::IndexService>(Self::on_index_changed);

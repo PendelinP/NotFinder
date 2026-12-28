@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use gpui::{Context, Task};
 use nf_core::{ListError, SortDirection, SortKey, SortSpec};
+use nf_i18n::tf;
 
 use super::load::ListResult;
 use super::Listing;
@@ -19,7 +20,7 @@ const POLL: Duration = Duration::from_secs(5);
 /// The blocking read, for a background thread.
 pub(super) fn read() -> ListResult {
     nf_search::recents::recent_entries(&nf_core::places::home_dir())
-        .map_err(|e| ListError::Other(format!("Spotlight didn't answer: {e}")))
+        .map_err(|e| ListError::Other(tf!("Spotlight didn't answer: {e}")))
 }
 
 /// The sort Recents starts with: most recently opened first.

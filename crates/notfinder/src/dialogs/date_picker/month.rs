@@ -2,9 +2,33 @@
 //! month, weeks starting on Monday.
 
 use chrono::{Datelike, Days, Months, NaiveDate};
+use nf_i18n::tr;
+
+/// Over the columns, translated as they are shown.
+pub const WEEKDAYS: [&str; 7] = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+
+const MONTHS: [&str; 12] = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
 
 /// Days shown: six weeks, so every month fits and the size never changes.
 pub const CELLS: usize = 42;
+
+/// "March 2026", over the days.
+pub fn title(day: NaiveDate) -> String {
+    format!("{} {}", tr(MONTHS[day.month0() as usize]), day.year())
+}
 
 /// The days shown for the month of `day`: from the Monday on or before
 /// its first day, six weeks long.
@@ -48,6 +72,14 @@ mod tests {
     #[test]
     fn a_month_starting_on_monday_starts_the_grid() {
         assert_eq!(grid(date(2027, 2, 14))[0], date(2027, 2, 1));
+    }
+
+    #[test]
+    fn the_title_is_in_the_language_of_the_interface() {
+        assert_eq!(title(date(2027, 3, 1)), "March 2027");
+        nf_i18n::with_language(nf_i18n::Language::GERMAN, || {
+            assert_eq!(title(date(2027, 3, 1)), "März 2027");
+        });
     }
 
     #[test]

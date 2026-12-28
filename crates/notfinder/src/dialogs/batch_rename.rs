@@ -9,6 +9,7 @@ use gpui::{
     Focusable, IntoElement, KeyDownEvent, Render, SharedString, Subscription, Window,
 };
 use nf_core::ops::batch::{is_valid, plan, BatchItem, BatchMode, BatchRow};
+use nf_i18n::{tf, tr, tr_in};
 
 use super::common::{button, button_row, card, note, title, ButtonKind};
 use crate::theme::ActiveTheme;
@@ -66,10 +67,10 @@ impl BatchRenameDialog {
             let placeholder = placeholder.to_string();
             cx.new(|cx| TextInput::new(cx).with_placeholder(placeholder))
         };
-        let find = field("Find", cx);
-        let with = field("Replace with", cx);
-        let text = field("Text", cx);
-        let name = field("Name", cx);
+        let find = field(tr("Find"), cx);
+        let with = field(tr("Replace with"), cx);
+        let text = field(tr("Text"), cx);
+        let name = field(tr("Name"), cx);
         let start = field("1", cx);
         let mut subscriptions = Vec::new();
         for input in [&find, &with, &text, &name, &start] {
@@ -222,16 +223,16 @@ impl Render for BatchRenameDialog {
             .flex()
             .flex_row()
             .gap(px(4.))
-            .child(tab_button(Tab::Replace, "Replace Text", cx))
-            .child(tab_button(Tab::Add, "Add Text", cx))
-            .child(tab_button(Tab::Number, "Number", cx));
+            .child(tab_button(Tab::Replace, tr("Replace Text"), cx))
+            .child(tab_button(Tab::Add, tr("Add Text"), cx))
+            .child(tab_button(Tab::Number, tr("Number"), cx));
         let fields = match self.tab {
             Tab::Replace => div()
                 .flex()
                 .flex_col()
                 .gap(px(6.))
-                .child(field_box("Find", &self.find, cx))
-                .child(field_box("Replace with", &self.with, cx)),
+                .child(field_box(tr("Find"), &self.find, cx))
+                .child(field_box(tr("Replace with"), &self.with, cx)),
             Tab::Add => {
                 let before = self.before;
                 let toggle = |value: bool, label: &'static str, cx: &mut Context<Self>| {
@@ -254,24 +255,29 @@ impl Render for BatchRenameDialog {
                     .flex()
                     .flex_col()
                     .gap(px(6.))
-                    .child(field_box("Text", &self.text, cx))
+                    .child(field_box(tr("Text"), &self.text, cx))
                     .child(
                         div()
                             .flex()
                             .flex_row()
                             .items_center()
                             .gap(px(4.))
-                            .child(div().w(px(90.)).text_color(theme.text_muted).child("Where"))
-                            .child(toggle(false, "after name", cx))
-                            .child(toggle(true, "before name", cx)),
+                            .child(
+                                div()
+                                    .w(px(90.))
+                                    .text_color(theme.text_muted)
+                                    .child(tr_in("where text is added to a name", "Where")),
+                            )
+                            .child(toggle(false, tr("after name"), cx))
+                            .child(toggle(true, tr("before name"), cx)),
                     )
             }
             Tab::Number => div()
                 .flex()
                 .flex_col()
                 .gap(px(6.))
-                .child(field_box("Name", &self.name, cx))
-                .child(field_box("Start at", &self.start, cx)),
+                .child(field_box(tr("Name"), &self.name, cx))
+                .child(field_box(tr("Start at"), &self.start, cx)),
         };
         let preview = div()
             .flex()
@@ -312,7 +318,7 @@ impl Render for BatchRenameDialog {
                 d.child(
                     div()
                         .text_color(theme.text_dim)
-                        .child(format!("…and {} more", self.rows.len() - PREVIEW_ROWS)),
+                        .child(tf!("…and {} more", self.rows.len() - PREVIEW_ROWS)),
                 )
             });
         let valid = is_valid(&self.rows);
@@ -322,22 +328,22 @@ impl Render for BatchRenameDialog {
             .on_key_down(cx.listener(Self::on_key_down))
             .child(
                 card(520., cx)
-                    .child(title(format!("Rename {} Items", self.items.len())))
+                    .child(title(tf!("Rename {} Items", self.items.len())))
                     .child(tabs)
                     .child(fields)
                     .child(preview)
                     .child(note(
-                        "Extensions are kept. Return renames, Esc cancels.",
+                        tr("Extensions are kept. Return renames, Esc cancels."),
                         cx,
                     ))
                     .child(
                         button_row()
                             .child(
-                                button("batch-cancel", "Cancel", ButtonKind::Normal, true, cx)
+                                button("batch-cancel", tr("Cancel"), ButtonKind::Normal, true, cx)
                                     .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent))),
                             )
                             .child(
-                                button("batch-apply", "Rename", ButtonKind::Primary, valid, cx)
+                                button("batch-apply", tr("Rename"), ButtonKind::Primary, valid, cx)
                                     .on_click(cx.listener(|this, _, _, cx| this.apply(cx))),
                             ),
                     ),

@@ -8,6 +8,7 @@
 //! the settings code, so a renamed row fails it instead of drifting.
 
 use gpui::{div, prelude::*, px, AnyElement, Context};
+use nf_i18n::tr;
 
 use super::widgets::{card, page_header};
 use super::{Page, SettingsView};
@@ -42,6 +43,7 @@ const fn custom(section: usize, title: &'static str, keywords: &'static str) -> 
 
 pub const ENTRIES: &[Entry] = &[
     // General › Explorer
+    general(0, "Language", "english german deutsch sprache translation"),
     general(0, "Open Settings in a tab", "window preferences"),
     general(
         0,
@@ -192,18 +194,20 @@ pub fn search(query: &str) -> Vec<&'static Entry> {
     let mut hits: Vec<(bool, &Entry)> = ENTRIES
         .iter()
         .filter(|e| {
-            let haystack = format!(
-                "{} {} {} {}",
-                e.title,
-                section_name(e),
-                e.page.title(),
-                e.keywords
-            )
-            .to_lowercase();
+            // In the interface's language, and in English for people who
+            // know a setting by its English name.
+            let haystack = [e.title, section_name(e), e.keywords]
+                .map(|text| format!("{text} {}", tr(text)))
+                .join(" ")
+                + " "
+                + e.page.title()
+                + " "
+                + e.page.name();
+            let haystack = haystack.to_lowercase();
             words.iter().all(|w| haystack.contains(w.as_str()))
         })
         .map(|e| {
-            let title = e.title.to_lowercase();
+            let title = format!("{} {}", tr(e.title), e.title).to_lowercase();
             (words.iter().all(|w| title.contains(w.as_str())), e)
         })
         .collect();
@@ -224,7 +228,7 @@ fn section_name(entry: &Entry) -> &'static str {
 fn location(entry: &Entry) -> String {
     match section_name(entry) {
         "" => entry.page.title().to_string(),
-        section => format!("{} › {}", entry.page.title(), section),
+        section => format!("{} › {}", entry.page.title(), tr(section)),
     }
 }
 
@@ -238,7 +242,7 @@ pub fn render(view: &SettingsView, cx: &mut Context<SettingsView>) -> Vec<AnyEle
             .px(px(16.))
             .py(px(12.))
             .text_color(theme.text_muted)
-            .child("No settings match.")
+            .child(tr("No settings match."))
             .into_any_element()]
     } else {
         hits.into_iter()
@@ -254,7 +258,7 @@ pub fn render(view: &SettingsView, cx: &mut Context<SettingsView>) -> Vec<AnyEle
                     .gap(px(2.))
                     .cursor_pointer()
                     .hover(move |s| s.bg(hover))
-                    .child(div().text_color(theme.text).child(entry.title))
+                    .child(div().text_color(theme.text).child(tr(entry.title)))
                     .child(
                         div()
                             .text_size(px(12.))
@@ -269,8 +273,8 @@ pub fn render(view: &SettingsView, cx: &mut Context<SettingsView>) -> Vec<AnyEle
             .collect()
     };
     vec![
-        page_header("Search", "Click a setting to go to it.", &theme).into_any_element(),
-        card("Results", None, rows, &theme).into_any_element(),
+        page_header(tr("Search"), tr("Click a setting to go to it."), &theme).into_any_element(),
+        card(tr("Results"), None, rows, &theme).into_any_element(),
     ]
 }
 
@@ -387,6 +391,7 @@ mod tests {
         let code = [
             include_str!("general.rs"),
             include_str!("keybinds.rs"),
+            include_str!("language.rs"),
             include_str!("customization/mod.rs"),
             include_str!("customization/themes.rs"),
             include_str!("customization/colors.rs"),
@@ -407,5 +412,21 @@ mod tests {
                 "{literal} is not in the settings code"
             );
         }
+    }
+
+    #[test]
+    fn the_settings_can_be_translated() {
+        let sections = Page::ALL.into_iter().flat_map(|page| page.sections());
+        let texts = ENTRIES.iter().flat_map(|e| [&e.title, &e.keywords]);
+        crate::language::tests::assert_listed(sections.chain(texts).copied());
+    }
+
+    #[test]
+    fn german_finds_settings_by_german_and_english_words() {
+        nf_i18n::with_language(nf_i18n::Language::GERMAN, || {
+            assert_eq!(titles("sprache"), ["Language"]);
+            assert_eq!(titles("doppelklick"), ["Double-click to open folders"]);
+            assert_eq!(titles("double-click"), ["Double-click to open folders"]);
+        });
     }
 }

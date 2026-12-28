@@ -64,6 +64,8 @@ and [41-android-phones.md](41-android-phones.md) are based on.
     | Edit the path | ⌘L |
     | Get Info | ⌥Return |
     | Search | ⌘F, or F3 |
+    | Show / hide preview | Space |
+    | Quick Look | ⇧Space, or ⌘Y |
 
     Cut, copy and paste are ⌘X / ⌘C / ⌘V in both presets, and cut-and-paste
     moves files.
@@ -80,3 +82,9 @@ and [41-android-phones.md](41-android-phones.md) are based on.
     * An unreadable or deleted folder shows an error state, not an empty
       list.
     * The waterfall tree shows dot-folders only when hidden files are shown.
+15. **The interface speaks German as well** (issue #70). English stays the
+    language of the code, the specs and the search operators; German follows
+    macOS or the choice in Settings, says **du**, and uses macOS's words.
+    New items get a German name ("Neuer Ordner"), the file list shows the
+    real names of folders. Every other language is one file that anyone can
+    add without code. `42-languages.md` has the details.

@@ -16,6 +16,7 @@ use gpui::{
     Stateful, Styled, Window,
 };
 use nf_core::subfolders::Subfolder;
+use nf_i18n::tf;
 
 use super::THIS_MAC;
 use crate::pane::TabLocation;
@@ -291,10 +292,13 @@ fn block(
 
 /// The notice for a click on an item that can't be looked at.
 fn cant_open(path: &Path, error: &std::io::Error) -> String {
-    let path = nf_core::places::abbreviate_home(path, &nf_core::places::home_dir());
+    let name = nf_core::places::abbreviate_home(path, &nf_core::places::home_dir());
     match error.kind() {
-        std::io::ErrorKind::NotFound => format!("“{path}” doesn't exist at the moment"),
-        _ => format!("Couldn't open “{path}”: {error}"),
+        std::io::ErrorKind::NotFound => tf!("“{name}” doesn't exist at the moment"),
+        _ => {
+            let e = nf_core::ops::sys::reason(error);
+            tf!("Couldn't open “{name}”: {e}")
+        }
     }
 }
 

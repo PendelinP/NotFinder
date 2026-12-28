@@ -13,6 +13,7 @@ use std::time::{Duration, SystemTime};
 
 use rayon::prelude::*;
 
+use super::flush;
 use super::naming;
 use super::progress::{tree_bytes, CancelToken, Progress};
 use super::sys::{self, Snapshot};
@@ -107,7 +108,7 @@ fn copy_node(src: &Path, dst: &Path, meta: &fs::Metadata, ctx: &CopyContext) -> 
         if file_type.is_file() {
             ctx.progress.add_done(meta.len().saturating_sub(reported));
             if ctx.flush {
-                sys::fsync(dst)?;
+                flush::fsync(dst)?;
             }
         }
         return Ok(());
@@ -139,7 +140,7 @@ fn copy_node(src: &Path, dst: &Path, meta: &fs::Metadata, ctx: &CopyContext) -> 
         copy_node(path, &dst.join(name), child_meta, ctx)?;
     }
     if ctx.flush {
-        sys::fsync(dst)?;
+        flush::fsync(dst)?;
     }
     sys::copy_dir_metadata(src, dst, meta)
 }

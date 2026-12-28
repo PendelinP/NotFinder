@@ -204,6 +204,9 @@ installer and the bloated `node_modules` stand out at a glance.
   colors you pick.
 * Every shortcut is rebindable, with macOS and Windows Explorer presets.
 * Apps and bundles behave like files, the way you expect.
+* **In English and German**, following macOS or your choice in Settings. Yours
+  is missing? [Adding a language](CONTRIBUTING.md#translate-notfinder) takes
+  one file and no code.
 
 ## 📦 Install
 
@@ -262,7 +265,8 @@ explains the layout.
 | Copy / Cut / Paste | `⌘C` / `⌘X` / `⌘V` | `⌘C` / `⌘X` / `⌘V` |
 | Undo / Redo | `⌘Z` / `⇧⌘Z` | `⌘Z` / `⇧⌘Z` |
 | Get Info | `⌘I` | `⌥Return` or `⌘I` |
-| Preview / Quick Look | `Space` / `⇧Space` | `Space` / `⇧Space` |
+| Quick Look | `Space` or `⌘Y` | `⇧Space` or `⌘Y` |
+| Show / hide the preview | `⇧⌘P` or `⇧Space` | `Space` |
 | Refresh | `⌘R` | `F5` |
 | Edit the path | `⌘L` or `⇧⌘G` | `⌘L` or `⇧⌘G` |
 | New tab / Close tab | `⌘T` / `⌘W` | `⌘T` / `⌘W` |

@@ -25,7 +25,7 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 - The first row is a **collapse / expand chevron**: « right-aligned when
   expanded (tooltip "Collapse sidebar"), » centred when collapsed (tooltip
   "Expand sidebar"). Dim, primary colour on hover.
-- The View menu's "Hide/Show Sidebar" toggles the same state.
+- The View menu's "Hide/Show Sidebar" (⌃⌘S) toggles the same state.
 
 ### Settings/persistence
 - Collapsed state: persisted preference, default **expanded**.
@@ -181,7 +181,8 @@ Help ([#44](https://github.com/PendelinP/NotFinder/issues/44)).
   - **Use Folder Name** ("Use File Name"), at the left end of the buttons and
     only while the bookmark has its own name, brings the item's back with one
     click. So does an empty field, whose placeholder is the item's name, and
-    typing exactly that name.
+    typing exactly that name. Where the buttons don't fit into one line, as in
+    German, it has a line of its own.
   - The own name shows wherever the bookmark does: the row, the chip while it is
     dragged, the rail's tooltip and the folder picker (spec 40). Tabs, the path
     bar and other sections show the folder, so they keep its real name.

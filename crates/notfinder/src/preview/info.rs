@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use gpui::{div, prelude::*, px, Context, IntoElement, Render, SharedString, Task, Window};
 use nf_core::info::{ColorModel, Fingerprint, ImageProps, ItemInfo, Signature};
+use nf_i18n::tr;
 
 use super::cache::Lru;
 use crate::theme::{ActiveTheme, Colors};
@@ -62,6 +63,9 @@ pub fn rows(rows: &[(&'static str, String)], label_width: f32, theme: &Colors) -
         }))
 }
 
+/// How many items' information is kept.
+const CACHED: usize = 256;
+
 pub struct InfoPanel {
     wanted: Option<(PathBuf, Fingerprint)>,
     info: Option<Arc<ItemInfo>>,
@@ -74,7 +78,7 @@ impl InfoPanel {
         InfoPanel {
             wanted: None,
             info: None,
-            cache: Lru::new(256, usize::MAX),
+            cache: Lru::new(CACHED, usize::MAX),
             task: None,
         }
     }
@@ -117,6 +121,12 @@ impl InfoPanel {
         cx.notify();
     }
 
+    /// Read everything again: the language changed, and the kinds are text.
+    pub fn forget_all(&mut self) {
+        self.cache = Lru::new(CACHED, usize::MAX);
+        self.wanted = None;
+    }
+
     /// Forget a cached entry (in-place edits by NotFinder).
     #[allow(dead_code)] // image tools call this after editing a file
     pub fn invalidate(&mut self, path: &Path) {
@@ -132,7 +142,7 @@ impl Render for InfoPanel {
             None => div()
                 .text_size(px(12.))
                 .text_color(theme.text_dim)
-                .child("Loading…")
+                .child(tr("Loading…"))
                 .into_any_element(),
         };
         div()
@@ -144,7 +154,7 @@ impl Render for InfoPanel {
                     .text_size(px(10.))
                     .font_weight(gpui::FontWeight::SEMIBOLD)
                     .text_color(theme.text_muted)
-                    .child("INFORMATION"),
+                    .child(tr("INFORMATION")),
             )
             .child(body)
     }

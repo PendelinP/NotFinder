@@ -12,6 +12,7 @@ use gpui::{
     SharedString, Subscription, Window,
 };
 use nf_core::ops::{CancelToken, Progress};
+use nf_i18n::{tf, tr};
 
 use super::{messages, Ops};
 use crate::theme::ActiveTheme;
@@ -91,7 +92,7 @@ pub fn run_job<T: Send + 'static>(
     if let Err(e) = spawned {
         log::error!("can't start a job thread: {e}");
         ops.update(cx, |ops, cx| ops.finish_job(id, cx));
-        crate::notices::show_error(cx, format!("Couldn't start “{label}”: {e}"));
+        crate::notices::show_error(cx, tf!("Couldn't start “{label}”: {e}"));
         return;
     }
     cx.spawn(async move |cx| {
@@ -100,7 +101,7 @@ pub fn run_job<T: Send + 'static>(
             ops.update(cx, |ops, cx| ops.finish_job(id, cx));
             match result {
                 Ok(result) => done(result, cx),
-                Err(_) => crate::notices::show_error(cx, format!("“{label}” stopped unexpectedly")),
+                Err(_) => crate::notices::show_error(cx, tf!("“{label}” stopped unexpectedly")),
             }
         })
         .ok();
@@ -180,7 +181,7 @@ impl Render for JobsPanel {
                     )
                     .child(div().text_size(px(11.)).text_color(theme.text_muted).child(
                         if cancelling {
-                            "Cancelling…".to_string()
+                            tr("Cancelling…").to_string()
                         } else {
                             messages::progress_detail(&snapshot)
                         },

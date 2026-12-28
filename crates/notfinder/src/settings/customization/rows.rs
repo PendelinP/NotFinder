@@ -2,6 +2,7 @@
 //! two colours of alternate rows in List view, and back to the theme's.
 
 use gpui::{div, prelude::*, px, AnyElement, Context};
+use nf_i18n::tr;
 
 use super::super::capture::HexTarget;
 use super::super::widgets::{self, card, row};
@@ -18,8 +19,10 @@ pub fn render(view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyEle
                 .px(px(16.))
                 .py(px(10.))
                 .child(widgets::note(
-                    "These show in List view once Alternate row colors is on, in General › \
+                    tr(
+                        "These show in List view once Alternate row colors is on, in General › \
                      Explorer.",
+                    ),
                     &theme,
                 ))
                 .into_any_element(),
@@ -29,39 +32,43 @@ pub fn render(view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyEle
         view,
         HexTarget::Row,
         "row-color",
-        "Row color",
-        "The first row and every second one after it.",
+        tr("Row color"),
+        tr("The first row and every second one after it."),
         cx,
     ));
     rows.push(color_block(
         view,
         HexTarget::AlternateRow,
         "alternate-row-color",
-        "Alternate row color",
-        "The rows in between.",
+        tr("Alternate row color"),
+        tr("The rows in between."),
         cx,
     ));
     rows.push(
         row(
-            "Follow the theme",
-            "Until you pick a color, the rows use the theme's background and a light shade \
+            tr("Follow the theme"),
+            tr(
+                "Until you pick a color, the rows use the theme's background and a light shade \
              of it.",
-            widgets::destructive_button("row-colors-reset", "Reset", &theme).on_click(cx.listener(
-                |this, _, _, cx| {
+            ),
+            widgets::destructive_button("row-colors-reset", tr("Reset"), &theme).on_click(
+                cx.listener(|this, _, _, cx| {
                     this.cancel_capture(cx);
                     app_theme::update(cx, |c| {
                         let theme = c.theme.clone();
                         *c.row_colors.picked_mut(&theme) = Default::default();
                     });
-                },
-            )),
+                }),
+            ),
             &theme,
         )
         .into_any_element(),
     );
     card(
-        "List Rows",
-        Some("The two row colors of List view. Light and dark themes each keep their own."),
+        tr("List Rows"),
+        Some(tr(
+            "The two row colors of List view. Light and dark themes each keep their own.",
+        )),
         rows,
         &theme,
     )

@@ -28,6 +28,7 @@ nf-macos.workspace = true
 nf-remote.workspace = true
 nf-mtp.workspace = true
 nf-discovery.workspace = true
+nf-i18n.workspace = true
 
 gpui.workspace = true
 anyhow.workspace = true
