@@ -104,12 +104,12 @@
       side: sidebar({ bookmarks: ["Holiday", "Projects"], current: "Holiday" }),
       panes: pane({ ...place, files: files.slice(0, 40), selected: ["Floor plan.pdf"] }),
       status: STATUS,
-      over: pointer(1052, 82),
+      over: pointer(1082, 82),
     }),
     "A6-view-menu": () => icons(64, {
       over: `<div class="menu-bar">${each(["NotFinder", "File", "Edit", "View", "Go", "Window", "Help"], (m) => `<span class="${m === "View" ? "open" : ""}">${m}</span>`)}</div>`
         + contextMenu(186, 34, [
-          ["as List", "⌘1"], ["as Icons", "⌘2"], ["as Columns", "⌘3"], ["as Gallery", "⌘4"], "-",
+          ["as Icons", "⌘1"], ["as List", "⌘2"], ["as Columns", "⌘3"], ["as Gallery", "⌘4"], "-",
           ["Zoom In", "⌘+", "hovered"], ["Zoom Out", "⌘−"], ["Reset Zoom", "⌘0"], "-",
           ["Sort By", "›"], "-",
           ["Search…", "⌘F"], ["Command Palette", "⌘P"], ["Filter Current Folder", "/"],

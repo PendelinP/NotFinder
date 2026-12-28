@@ -69,7 +69,7 @@ function pane({
         ${tool("chevron-left")}${tool("chevron-right")}${tool("arrow-up", "bright")}
         <div class="breadcrumb">${path.slice(0, -1).map((p) => `${p}<i>/</i>`).join("")}<b>${path.at(-1)}</b></div>
         ${each(["new-folder", "share", "trash", "search"], (n) => tool(n))}
-        ${each(narrow ? [view] : ["view-list", "view-icons", "view-columns", "view-gallery"], (n) => tool(n, n === view && "on"))}${tool("sort")}${tools}
+        ${each(narrow ? [view] : ["view-icons", "view-list", "view-columns", "view-gallery"], (n) => tool(n, n === view && "on"))}${tool("sort")}${tools}
       </div>
       ${body ? "" : `<div class="columns"><span>Name</span>${tagsColumn ? "<span>Tags</span>" : ""}${narrow ? "" : "<span>Kind</span>"}<span>Date Modified</span><span>Size</span></div>`}
       <div class="${classes("listing", dropBody && "drop-target")}">

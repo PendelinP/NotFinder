@@ -132,11 +132,12 @@ Keybinds page groups rows under the category headings in this order.
 
 | Suggested id | Label | macOS default | Notes |
 |---|---|---|---|
-| `view.list` | View as List | ⌘1 | |
-| `view.icons` | View as Icons | ⌘2 | |
+| `view.icons` | View as Icons | ⌘1 | ⌘1–⌘4 as in Finder |
+| `view.list` | View as List | ⌘2 | |
 | `view.columns` | View as Columns | ⌘3 | |
 | `view.gallery` | View as Gallery | ⌘4 | |
 | `view.hidden` | Show / hide hidden files | ⇧⌘. | Toggles the preference, re-lists all panes, shows a transient notice "Showing hidden files" / "Hiding hidden files" |
+| `view.sidebar` | Hide / show sidebar | ⌃⌘S | As in Finder; same as View › Hide/Show Sidebar |
 
 ### Preview
 
@@ -359,8 +360,8 @@ shortcuts and act on the focused main window's active pane.
 | | Close Tab | `tab.close` | ⌘W |
 | | Move to Trash | `file.trash` | ⌘⌫ |
 | | Empty Trash… | `file.empty_trash` | ⇧⌘⌫ |
-| **View** | as List | `view.list` | ⌘1 |
-| | as Icons | `view.icons` | ⌘2 |
+| **View** | as Icons | `view.icons` | ⌘1 |
+| | as List | `view.list` | ⌘2 |
 | | as Columns | `view.columns` | ⌘3 |
 | | as Gallery | `view.gallery` | ⌘4 |
 | | — separator — | | |
@@ -368,7 +369,7 @@ shortcuts and act on the focused main window's active pane.
 | | Zoom Out | `preview.zoom_out` | ⌘- |
 | | Reset Zoom | `preview.zoom_fit` | ⌘0 |
 | | — separator — | | |
-| | Hide/Show Sidebar | toggles the sidebar between full width and the icon-only rail (persisted) | — |
+| | Hide/Show Sidebar | `view.sidebar`: toggles the sidebar between full width and the icon-only rail (persisted) | ⌃⌘S |
 | | Search… | `palette.search` (opens the palette if closed) | ⌘F |
 | **Go** | Back | `nav.back` | ⌘[ |
 | | Forward | `nav.forward` | ⌘] |

@@ -92,8 +92,8 @@ fn view_menu() -> Menu {
     Menu {
         name: "View".into(),
         items: vec![
-            MenuItem::action("as List", view::ViewAsList),
             MenuItem::action("as Icons", view::ViewAsIcons),
+            MenuItem::action("as List", view::ViewAsList),
             MenuItem::action("as Columns", view::ViewAsColumns),
             MenuItem::action("as Gallery", view::ViewAsGallery),
             MenuItem::separator(),
