@@ -13,6 +13,8 @@ use std::ffi::CStr;
 use std::io;
 use std::path::Path;
 
+use nf_i18n::tr;
+
 use super::colors::{real_color, GRAY};
 use super::{ColorNames, Tag};
 use crate::xattr::{self, Links};
@@ -179,7 +181,7 @@ fn decode(bytes: &[u8]) -> io::Result<Vec<String>> {
     plist::from_bytes(bytes).map_err(|_| {
         io::Error::new(
             io::ErrorKind::InvalidData,
-            "its tags are in a form NotFinder doesn't know",
+            tr("its tags are in a form NotFinder doesn't know"),
         )
     })
 }

@@ -3,6 +3,7 @@
 //! by date instead (`crate::date_group`, spec 40 F27).
 
 use chrono::NaiveDate;
+use nf_i18n::tr;
 use serde::{Deserialize, Serialize};
 
 use crate::date_group::{self, DateSection};
@@ -67,16 +68,16 @@ impl Section {
 
     pub fn label(self) -> &'static str {
         match self {
-            Section::Folders => "Folders",
-            Section::Images => "Images",
-            Section::Videos => "Videos",
-            Section::Audio => "Audio",
-            Section::Office => "Office",
-            Section::Pdf => "PDF",
-            Section::TextAndCode => "Text & Code",
-            Section::Archives => "Archives",
-            Section::AppsAndInstallers => "Apps & Installers",
-            Section::Other => "Other",
+            Section::Folders => tr("Folders"),
+            Section::Images => tr("Images"),
+            Section::Videos => tr("Videos"),
+            Section::Audio => tr("Audio"),
+            Section::Office => tr("Office"),
+            Section::Pdf => tr("PDF"),
+            Section::TextAndCode => tr("Text & Code"),
+            Section::Archives => tr("Archives"),
+            Section::AppsAndInstallers => tr("Apps & Installers"),
+            Section::Other => tr("Other"),
         }
     }
 

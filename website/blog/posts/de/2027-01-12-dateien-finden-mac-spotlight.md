@@ -62,8 +62,8 @@ In NotFinder wollte ich, dass die Suche so funktioniert wie mein Kopf: lostippen
 
 Die Operatoren lassen sich kombinieren: `kind:pdf date:30d !in:Archive` steht für PDFs aus den letzten 30 Tagen, die nicht in einem Ordner namens Archive liegen. In der Befehlspalette durchsuchen dieselben Operatoren deinen ganzen Benutzerordner.
 
-**Find Files** ([[⌥⌘F]]) ist ein Suchformular in einem eigenen Tab, für die Suchen, die Spotlight nicht schafft. Es verlässt sich nicht auf den Spotlight-Index, sondern geht den Ordner durch, den du auswählst, so tief, wie du es festlegst. Du kannst nach Namensmustern suchen (`*.log;*.tmp`), nach Text in Dateien, nach Datum und Größe und sogar nach den Abmessungen von Fotos oder der Länge von Videos, und Ordner wie `node_modules` komplett auslassen.
+**Dateien suchen** ([[⌥⌘F]]) ist ein Suchformular in einem eigenen Tab, für die Suchen, die Spotlight nicht schafft. Es verlässt sich nicht auf den Spotlight-Index, sondern geht den Ordner durch, den du auswählst, so tief, wie du es festlegst. Du kannst nach Namensmustern suchen (`*.log;*.tmp`), nach Text in Dateien, nach Datum und Größe und sogar nach den Abmessungen von Fotos oder der Länge von Videos, und Ordner wie `node_modules` komplett auslassen.
 
-Ehre, wem Ehre gebührt: Die Operatoren `in:` und `name:`, die Ausschlüsse und das komplette Find-Files-Formular sind Pull Requests von [marcelkb](https://github.com/marcelkb). Genau darauf habe ich gehofft, als ich NotFinder als Open Source veröffentlicht habe.
+Ehre, wem Ehre gebührt: Die Operatoren `in:` und `name:`, die Ausschlüsse und das komplette Formular von „Dateien suchen“ sind Pull Requests von [marcelkb](https://github.com/marcelkb). Genau darauf habe ich gehofft, als ich NotFinder als Open Source veröffentlicht habe.
 
-Eine ehrliche Einschränkung: `content:` sucht über Spotlight und findet deshalb nur Text in Dateien, die Spotlight indiziert hat. Für Text in einem Ordner, den Spotlight überspringt, nimm Find Files.
+Eine ehrliche Einschränkung: `content:` sucht über Spotlight und findet deshalb nur Text in Dateien, die Spotlight indiziert hat. Für Text in einem Ordner, den Spotlight überspringt, nimm **Dateien suchen**.

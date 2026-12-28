@@ -5,35 +5,30 @@ use nf_core::format::format_size;
 use nf_core::ops::journal::items;
 use nf_core::ops::{Mode, ProgressSnapshot};
 use nf_core::tags::TagChange;
-
-/// "“Report.pdf”".
-pub fn quoted(name: &str) -> String {
-    format!("“{name}”")
-}
+use nf_i18n::{quoted, tf, tr};
 
 /// The status-bar flash after a copy or move job (F09):
 /// "Copied 3 items", "Moved 1 item".
 pub fn flash_label(mode: Mode, n: usize) -> String {
     match mode {
-        Mode::Copy => format!("Copied {}", items(n)),
-        Mode::Move => format!("Moved {}", items(n)),
+        Mode::Copy => tf!("Copied {}", items(n)),
+        Mode::Move => tf!("Moved {}", items(n)),
     }
 }
 
 /// The job label: "Copying 12 items to Projects".
 pub fn job_label(mode: Mode, n: usize, folder: &str) -> String {
-    let verb = match mode {
-        Mode::Copy => "Copying",
-        Mode::Move => "Moving",
-    };
-    format!("{verb} {} to {folder}", items(n))
+    match mode {
+        Mode::Copy => tf!("Copying {} to {folder}", items(n)),
+        Mode::Move => tf!("Moving {} to {folder}", items(n)),
+    }
 }
 
 /// "Duplicating “Photos”" or "Duplicating 3 items".
 pub fn duplicate_label(names: &[String]) -> String {
     match names {
-        [one] => format!("Duplicating {}", quoted(one)),
-        _ => format!("Duplicating {}", items(names.len())),
+        [one] => tf!("Duplicating {}", quoted(one)),
+        _ => tf!("Duplicating {}", items(names.len())),
     }
 }
 
@@ -46,64 +41,70 @@ pub fn problems_text(problems: &[String]) -> Option<String> {
 /// The progress panel's detail line: "1.2 MB of 3.4 MB" or "Preparing…".
 pub fn progress_detail(p: &ProgressSnapshot) -> String {
     if p.total == 0 && !p.total_known {
-        "Preparing…".to_string()
+        tr("Preparing…").to_string()
     } else {
-        format!("{} of {}", format_size(p.done), format_size(p.total))
+        tf!("{} of {}", format_size(p.done), format_size(p.total))
     }
 }
 
 /// After Copy (⌘C): "Copied 3 items"; after Cut: "Cut 3 items — paste to move".
 pub fn clipboard_notice(cut: bool, n: usize) -> String {
     if cut {
-        format!("Cut {} — paste to move", items(n))
+        tf!("Cut {} — paste to move", items(n))
     } else {
-        format!("Copied {}", items(n))
+        tf!("Copied {}", items(n))
     }
 }
 
 /// "Moved “a.txt” to the Trash" / "Moved 3 items to the Trash".
 pub fn trash_notice(names: &[String]) -> String {
     match names {
-        [one] => format!("Moved {} to the Trash", quoted(one)),
-        _ => format!("Moved {} to the Trash", items(names.len())),
+        [one] => tf!("Moved {} to the Trash", quoted(one)),
+        _ => tf!("Moved {} to the Trash", items(names.len())),
     }
 }
 
 /// "1 item is already in the Trash" / "3 items are already in the Trash".
 pub fn already_in_trash(n: usize) -> String {
-    let verb = if n == 1 { "is" } else { "are" };
-    format!("{} {verb} already in the Trash", items(n))
+    if n == 1 {
+        tf!("{} is already in the Trash", items(n))
+    } else {
+        tf!("{} are already in the Trash", items(n))
+    }
 }
 
 /// What Empty Trash says under its question; without the size when the
 /// Trash was too big to measure quickly.
 pub fn empty_trash_hint(n: usize, bytes: Option<u64>) -> String {
     let size = bytes.map_or(String::new(), |b| format!(" ({})", format_size(b)));
-    format!("{}{size} will be deleted. This can't be undone.", items(n))
+    tf!("{}{size} will be deleted. This can't be undone.", items(n))
 }
 
 /// "Copied path" / "Copied 3 paths".
 pub fn copy_path_notice(n: usize) -> String {
     if n == 1 {
-        "Copied path".to_string()
+        tr("Copied path").to_string()
     } else {
-        format!("Copied {n} paths")
+        tf!("Copied {n} paths")
     }
 }
 
 /// The status-bar flash after the tags of `n` items changed: "Added the
 /// tag “Red”", "Removed all tags from 3 items".
 pub fn tag_flash(change: &TagChange, n: usize) -> String {
-    let (what, to) = match change {
-        TagChange::Edit { .. } => ("Changed the tags".to_string(), "of"),
-        TagChange::Add(tag) => (format!("Added the tag {}", quoted(&tag.name)), "to"),
-        TagChange::Remove(name) => (format!("Removed the tag {}", quoted(name)), "from"),
-        TagChange::RemoveAll => ("Removed all tags".to_string(), "from"),
-    };
-    match n {
-        0 => "No tags changed".to_string(),
-        1 => what,
-        _ => format!("{what} {to} {}", items(n)),
+    if n == 0 {
+        return tr("No tags changed").to_string();
+    }
+    let one = n == 1;
+    match change {
+        TagChange::Edit { .. } if one => tr("Changed the tags").to_string(),
+        TagChange::Edit { .. } => tf!("Changed the tags of {}", items(n)),
+        TagChange::Add(tag) if one => tf!("Added the tag {}", quoted(&tag.name)),
+        TagChange::Add(tag) => tf!("Added the tag {} to {}", quoted(&tag.name), items(n)),
+        TagChange::Remove(name) if one => tf!("Removed the tag {}", quoted(name)),
+        TagChange::Remove(name) => tf!("Removed the tag {} from {}", quoted(name), items(n)),
+        TagChange::RemoveAll if one => tr("Removed all tags").to_string(),
+        TagChange::RemoveAll => tf!("Removed all tags from {}", items(n)),
     }
 }
 

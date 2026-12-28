@@ -5,6 +5,7 @@ use gpui::{
     div, prelude::*, AnyView, Context, Entity, EventEmitter, Focusable, IntoElement, Pixels, Point,
     Render, ScrollHandle, Subscription, Window,
 };
+use nf_i18n::tf;
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -314,7 +315,7 @@ impl Tab {
                         let name = nf_core::entry::display_name(&gone);
                         crate::notices::show(
                             cx,
-                            format!("“{name}” is gone; showing the folder that held it"),
+                            tf!("“{name}” is gone; showing the folder that held it"),
                         );
                         tab.navigate(TabLocation::Local(ancestor), None, cx);
                     })

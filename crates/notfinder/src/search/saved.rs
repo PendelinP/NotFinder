@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 use gpui::{App, Global};
 use nf_core::entry::display_name;
+use nf_i18n::{quoted, tf};
 use serde::{Deserialize, Serialize};
 
 use crate::pane::location::SearchQuery;
@@ -73,9 +74,9 @@ impl SavedSearch {
     pub fn summary(&self) -> String {
         let query = self.query.trim();
         match self.scope {
-            Scope::Folder => format!("“{query}” in {}", display_name(&self.folder)),
-            Scope::Subfolders => format!("“{query}” in all of {}", display_name(&self.folder)),
-            Scope::Home => format!("“{query}” in Home"),
+            Scope::Folder => tf!("“{}” in {}", query, display_name(&self.folder)),
+            Scope::Subfolders => tf!("“{}” in all of {}", query, display_name(&self.folder)),
+            Scope::Home => tf!("“{}” in Home", query),
         }
     }
 
@@ -199,7 +200,7 @@ pub fn name_of(location: &TabLocation, cx: &App) -> Option<String> {
 }
 
 pub fn save(search: SavedSearch, cx: &mut App) {
-    crate::notices::show(cx, format!("Saved {} in the sidebar", quoted(&search)));
+    crate::notices::show(cx, tf!("Saved {} in the sidebar", shown(&search)));
     update(cx, |list| list.save(search));
 }
 
@@ -208,14 +209,14 @@ pub fn rename(search: &SavedSearch, name: Option<String>, cx: &mut App) {
 }
 
 pub fn remove(search: &SavedSearch, cx: &mut App) {
-    crate::notices::show(cx, format!("Removed the saved search {}", quoted(search)));
+    crate::notices::show(cx, tf!("Removed the saved search {}", shown(search)));
     update(cx, |list| list.remove(search));
 }
 
 /// `“Name”`; a search without one has its quotes already.
-fn quoted(search: &SavedSearch) -> String {
+fn shown(search: &SavedSearch) -> String {
     match &search.name {
-        Some(name) => format!("“{name}”"),
+        Some(name) => quoted(name),
         None => search.summary(),
     }
 }

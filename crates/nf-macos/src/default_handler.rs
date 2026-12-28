@@ -7,6 +7,7 @@
 
 use std::ffi::c_void;
 
+use nf_i18n::{tf, tr};
 use objc2::rc::{autoreleasepool, Retained};
 use objc2_foundation::NSString;
 
@@ -78,13 +79,13 @@ pub fn is_default_folder_handler(bundle_id: &str) -> bool {
 /// (F04): -50 means this macOS doesn't let apps replace Finder for folders.
 pub fn refusal_message(status: i32) -> String {
     if status == PARAM_ERR {
-        "⚠ This version of macOS doesn't let apps replace Finder for folders. \
-         Open With › NotFinder and dropping folders on NotFinder's Dock icon still work."
-            .to_string()
-    } else {
-        format!(
-            "⚠ Couldn't change the default folder app: macOS refused the change (error {status})."
+        tr(
+            "⚠ This version of macOS doesn't let apps replace Finder for folders. \
+         Open With › NotFinder and dropping folders on NotFinder's Dock icon still work.",
         )
+        .to_string()
+    } else {
+        tf!("⚠ Couldn't change the default folder app: macOS refused the change (error {status}).")
     }
 }
 

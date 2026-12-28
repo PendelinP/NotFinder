@@ -8,6 +8,7 @@ use std::rc::Rc;
 
 use gpui::{App, Context, Entity, EventEmitter, IntoElement, Render, SharedString, Window};
 use nf_discovery::{Host, HostKind};
+use nf_i18n::tr;
 
 use super::header::empty_hint;
 use super::tree::{rows, RowAction, RowSpec};
@@ -41,7 +42,7 @@ impl SidebarSection for NetworkSection {
     }
 
     fn title(&self) -> SharedString {
-        "Network".into()
+        tr("Network").into()
     }
 
     fn set_context(&mut self, context: &SectionContext, cx: &mut Context<Self>) {
@@ -122,23 +123,23 @@ impl Render for NetworkSection {
             Status::NotStarted => specs.push(
                 action_row(
                     "find",
-                    "Find Computers\u{2026}",
-                    "Find Macs, file servers, NAS drives and Windows PCs on your network",
+                    tr("Find Computers\u{2026}"),
+                    tr("Find Macs, file servers, NAS drives and Windows PCs on your network"),
                     act::FindComputers,
                 )
                 .with_glyph_icon(Glyph::Network),
             ),
-            Status::Searching => hint = Some("Searching\u{2026}"),
+            Status::Searching => hint = Some(tr("Searching\u{2026}")),
             Status::Denied => {
-                hint = Some("Network access is off");
+                hint = Some(tr("Network access is off"));
                 specs.push(action_row(
                     "settings",
-                    "Open System Settings\u{2026}",
-                    "Allow NotFinder under Privacy & Security › Local Network",
+                    tr("Open System Settings\u{2026}"),
+                    tr("Allow NotFinder under Privacy & Security › Local Network"),
                     act::OpenLocalNetworkSettings,
                 ));
             }
-            Status::Ready if hosts.is_empty() => hint = Some("No computers found"),
+            Status::Ready if hosts.is_empty() => hint = Some(tr("No computers found")),
             Status::Ready => specs.extend(hosts.iter().map(|host| host_row(host, cx))),
         }
         let mut children = Vec::new();

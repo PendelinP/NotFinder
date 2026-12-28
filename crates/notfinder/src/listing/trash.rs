@@ -8,6 +8,7 @@ use std::sync::Arc;
 use gpui::{App, Context, Task};
 use nf_core::format::{format_count, format_size};
 use nf_core::Entry;
+use nf_i18n::tr;
 
 use super::load::ListResult;
 use super::{Listing, LoadState};
@@ -95,20 +96,20 @@ impl Listing {
     /// The hint of a listing without any items.
     pub(super) fn empty_hint(&self, cx: &App) -> &'static str {
         if self.is_trash() {
-            "The Trash is empty"
+            tr("The Trash is empty")
         } else if self.searches_for_a_query() {
             match self.is_searching(cx) {
-                true => "Searching…",
-                false => "Nothing found",
+                true => tr("Searching…"),
+                false => tr("Nothing found"),
             }
         } else {
-            "Folder is empty"
+            tr("Folder is empty")
         }
     }
 }
 
 fn summary(count: usize, bytes: Option<u64>) -> String {
-    let items = format_count(count, "item", "items");
+    let items = format_count(count, tr("item"), tr("items"));
     match bytes {
         Some(bytes) => format!("{items} · {}", format_size(bytes)),
         None => items,

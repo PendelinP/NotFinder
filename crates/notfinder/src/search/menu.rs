@@ -4,6 +4,7 @@
 //! `search/mod.rs` and `saved_actions.rs`.
 
 use gpui::App;
+use nf_i18n::tr;
 
 use super::saved::{self, SavedSearch};
 use crate::actions::search as act;
@@ -19,14 +20,14 @@ pub fn background_menu_entries(listing: &Listing, cx: &App) -> Vec<MenuEntry> {
     if let Some(draft) = listing.search_to_save() {
         match saved::find(&draft.current(), cx) {
             Some(search) => entries.extend(rename_and_remove(&search)),
-            None => entries.push(MenuEntry::item("Save Search…", act::SaveSearch)),
+            None => entries.push(MenuEntry::item(tr("Save Search…"), act::SaveSearch)),
         }
     }
     if matches!(listing.location(), TabLocation::Local(_)) {
         let label = if listing.is_flat() {
-            "Hide Files in Subfolders"
+            tr("Hide Files in Subfolders")
         } else {
-            "Show Files in Subfolders"
+            tr("Show Files in Subfolders")
         };
         entries.push(MenuItem::new(label, act::ToggleFlatView).into());
     }
@@ -39,7 +40,7 @@ pub fn saved_search_entries(search: &SavedSearch) -> Vec<MenuEntry> {
         search: search.clone(),
     };
     let mut entries = vec![
-        MenuEntry::item("Open in New Tab", open),
+        MenuEntry::item(tr("Open in New Tab"), open),
         MenuEntry::Separator,
     ];
     entries.extend(rename_and_remove(search));
@@ -50,11 +51,11 @@ fn rename_and_remove(search: &SavedSearch) -> [MenuEntry; 2] {
     let search = search.clone();
     [
         MenuEntry::item(
-            "Rename Saved Search…",
+            tr("Rename Saved Search…"),
             act::RenameSavedSearch {
                 search: search.clone(),
             },
         ),
-        MenuEntry::item("Remove Saved Search", act::RemoveSavedSearch { search }),
+        MenuEntry::item(tr("Remove Saved Search"), act::RemoveSavedSearch { search }),
     ]
 }

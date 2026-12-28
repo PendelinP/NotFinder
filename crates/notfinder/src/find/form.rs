@@ -6,6 +6,7 @@ use std::time::SystemTime;
 
 use chrono::{Days, NaiveDate, TimeZone};
 use nf_core::entry::Entry;
+use nf_i18n::{tf, tr};
 use nf_search::find::{pattern_list, DateField, DateFilter, FindSpec};
 use nf_search::query::media::{parse_count, parse_millis};
 use nf_search::query::{IntRange, MediaQuery, SizeRange};
@@ -23,7 +24,7 @@ pub enum SizeUnit {
 impl SizeUnit {
     pub fn label(self) -> &'static str {
         match self {
-            SizeUnit::Bytes => "bytes",
+            SizeUnit::Bytes => tr("bytes"),
             SizeUnit::Kb => "KB",
             SizeUnit::Mb => "MB",
             SizeUnit::Gb => "GB",
@@ -169,19 +170,24 @@ impl Form {
 
     fn media(&self) -> Result<MediaQuery, String> {
         Ok(MediaQuery {
-            width: range(&self.width_min, &self.width_max, parse_count, "width")?,
-            height: range(&self.height_min, &self.height_max, parse_count, "height")?,
+            width: range(&self.width_min, &self.width_max, parse_count, tr("width"))?,
+            height: range(
+                &self.height_min,
+                &self.height_max,
+                parse_count,
+                tr("height"),
+            )?,
             duration: range(
                 &self.duration_min,
                 &self.duration_max,
-                parse_millis,
-                "duration",
+                parse_duration,
+                tr("duration"),
             )?,
             pages: range(
                 &self.pages_min,
                 &self.pages_max,
                 parse_count,
-                "number of pages",
+                tr("number of pages"),
             )?,
             ..MediaQuery::default()
         })
@@ -198,7 +204,7 @@ impl Form {
         match levels.parse::<usize>() {
             Ok(0) => Ok(None),
             Ok(n) => Ok(Some(n)),
-            Err(_) => Err(format!("“{levels}” is not a number of levels.")),
+            Err(_) => Err(tf!("“{levels}” is not a number of levels.")),
         }
     }
 
@@ -215,7 +221,7 @@ impl Form {
         let to = parse_day(&self.date_to)?;
         if let (Some(from), Some(to)) = (from, to) {
             if from > to {
-                return Err("The first date is after the second.".into());
+                return Err(tr("The first date is after the second.").into());
             }
         }
         Ok(Some(DateFilter {
@@ -232,7 +238,7 @@ impl Form {
         let max = parse_amount(&self.size_max, self.size_unit)?;
         if let (Some(min), Some(max)) = (min, max) {
             if min > max {
-                return Err("The minimum size is larger than the maximum.".into());
+                return Err(tr("The minimum size is larger than the maximum.").into());
             }
         }
         Ok((min.is_some() || max.is_some()).then_some(SizeRange { min, max }))
@@ -246,25 +252,23 @@ pub(super) fn folder_path(text: &str, home: &std::path::Path) -> Result<PathBuf,
         None => PathBuf::from(text),
     };
     if text.is_empty() || !path.is_absolute() {
-        return Err("Choose a folder to search in.".into());
+        return Err(tr("Choose a folder to search in.").into());
     }
     if !path.is_dir() {
-        return Err(format!("“{}” is not a folder.", path.display()));
+        return Err(tf!("“{}” is not a folder.", path.display()));
     }
     Ok(path)
 }
 
-/// A day as `2026-12-31`, `31.12.2026` or `31.12.26`; empty is `None`.
+/// The day in a date field; empty is `None`.
 pub(super) fn parse_day(text: &str) -> Result<Option<NaiveDate>, String> {
     let text = text.trim();
     if text.is_empty() {
         return Ok(None);
     }
-    ["%Y-%m-%d", "%d.%m.%Y", "%d.%m.%y"]
-        .iter()
-        .find_map(|format| NaiveDate::parse_from_str(text, format).ok())
+    nf_core::format::parse_day(text)
         .map(Some)
-        .ok_or_else(|| format!("“{text}” is not a date (2026-12-31 or 31.12.2026)."))
+        .ok_or_else(|| tf!("“{text}” is not a date (2026-12-31 or 31.12.2026)."))
 }
 
 /// Whether any of the fields holds something.
@@ -287,15 +291,20 @@ fn range(
         }
         number(text)
             .map(Some)
-            .ok_or_else(|| format!("“{text}” is not a {what}."))
+            .ok_or_else(|| tf!("“{text}” is not a {what}."))
     };
     let (min, max) = (read(min)?, read(max)?);
     if let (Some(min), Some(max)) = (min, max) {
         if min > max {
-            return Err(format!("The minimum {what} is larger than the maximum."));
+            return Err(tf!("The minimum {what} is larger than the maximum."));
         }
     }
     Ok((min.is_some() || max.is_some()).then_some(IntRange { min, max }))
+}
+
+/// A duration as [`parse_millis`] reads it, decimals with `.` or `,`.
+fn parse_duration(text: &str) -> Option<u64> {
+    parse_millis(&text.replace(',', "."))
 }
 
 /// A size in `unit`, decimals with `.` or `,`; empty is `None`.
@@ -306,7 +315,7 @@ fn parse_amount(text: &str, unit: SizeUnit) -> Result<Option<u64>, String> {
     }
     match text.replace(',', ".").parse::<f64>() {
         Ok(n) if n >= 0.0 && n.is_finite() => Ok(Some((n * unit.bytes()).round() as u64)),
-        _ => Err(format!("“{text}” is not a size.")),
+        _ => Err(tf!("“{text}” is not a size.")),
     }
 }
 
@@ -399,7 +408,7 @@ mod tests {
         f.width_min = "1920".into();
         f.height_max = " 1080 ".into();
         f.duration_min = "3:25".into();
-        f.duration_max = "10m".into();
+        f.duration_max = "10,5m".into();
         f.pages_min = "2".into();
         assert!(f.has_media());
         let media = spec(&f).unwrap().media;
@@ -421,7 +430,7 @@ mod tests {
             media.duration,
             Some(IntRange {
                 min: Some(205_000),
-                max: Some(600_000)
+                max: Some(630_000)
             })
         );
         assert_eq!(media.pages.and_then(|p| p.min), Some(2));

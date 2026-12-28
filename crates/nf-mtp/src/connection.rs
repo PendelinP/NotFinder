@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use futures::executor::block_on;
 use mtp_rs::{MtpDevice, ObjectHandle, ObjectInfo, Storage, StorageId};
+use nf_i18n::tr;
 use parking_lot::Mutex;
 
 use crate::cache::{HandleCache, Node};
@@ -63,7 +64,7 @@ impl Resolved {
             }
             .into()),
             Target::Root => Err(PhoneError::NotAllowedHere {
-                message: "Files and folders go inside one of the phone's storages, such as \u{201c}Internal shared storage\u{201d}.".to_owned(),
+                message: tr("Files and folders go inside one of the phone's storages, such as \u{201c}Internal shared storage\u{201d}.").to_owned(),
             }
             .into()),
         }

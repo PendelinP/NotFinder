@@ -7,6 +7,7 @@
 use std::rc::Rc;
 
 use gpui::{App, Context, EventEmitter, IntoElement, Render, SharedString, Window};
+use nf_i18n::tr;
 
 use super::tree::{self, RowAction, RowSpec};
 use super::{emitter, SectionContext, SidebarEvent, SidebarItem, SidebarSection, SidebarTarget};
@@ -37,7 +38,7 @@ impl SidebarSection for SavedSearchesSection {
     }
 
     fn title(&self) -> SharedString {
-        "Saved Searches".into()
+        tr("Saved Searches").into()
     }
 
     fn set_context(&mut self, context: &SectionContext, cx: &mut Context<Self>) {

@@ -3,6 +3,7 @@
 //! are none. Rows navigate; no right-click menu.
 
 use gpui::{App, Context, Entity, EventEmitter, IntoElement, Render, SharedString, Window};
+use nf_i18n::tr;
 
 use super::places::Places;
 use super::tree::{rows, RowSpec};
@@ -32,7 +33,7 @@ impl SidebarSection for Cloud {
     }
 
     fn title(&self) -> SharedString {
-        "Cloud".into()
+        tr("Cloud").into()
     }
 
     fn set_context(&mut self, context: &SectionContext, cx: &mut Context<Self>) {

@@ -3,6 +3,7 @@
 //! results tab's button and the sidebar's row menu dispatch them.
 
 use gpui::{prelude::*, App, Context, Div, Stateful, Window};
+use nf_i18n::{tf, tr};
 
 use super::rename_dialog::RenameSavedSearchDialog;
 use super::save_dialog::SaveSearchDialog;
@@ -22,7 +23,7 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
                 Some(draft) => ask_to_save(ws, draft, window, cx),
                 None => crate::notices::show(
                     cx,
-                    "There is no search to save here: filter a folder or press ⇧↩ in the palette",
+                    tr("There is no search to save here: filter a folder or press ⇧↩ in the palette"),
                 ),
             }
         }))
@@ -81,7 +82,7 @@ pub fn open_folder(search: SavedSearch, window: &mut Window, cx: &mut App) {
             .update(cx, |_, window, cx| {
                 if !exists {
                     let name = nf_core::entry::display_name(&search.folder);
-                    crate::notices::show(cx, format!("The folder “{name}” is gone"));
+                    crate::notices::show(cx, tf!("The folder “{name}” is gone"));
                     return;
                 }
                 workspace.update(cx, |ws, cx| {

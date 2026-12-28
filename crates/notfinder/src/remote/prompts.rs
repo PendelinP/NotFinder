@@ -6,6 +6,7 @@ use gpui::{
     div, prelude::*, px, App, Context, DismissEvent, EventEmitter, FocusHandle, Focusable,
     FontWeight, IntoElement, Render, SharedString, Stateful, Window,
 };
+use nf_i18n::{tf, tr};
 
 use crate::theme::ActiveTheme;
 use crate::ui::text_input::{Cancel, Submit};
@@ -58,11 +59,11 @@ impl Render for DeletePrompt {
             .justify_end()
             .gap(px(8.))
             .child(
-                button("delete-cancel", "Cancel", false, cx)
+                button("delete-cancel", tr("Cancel"), false, cx)
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent))),
             )
             .child(
-                button("delete-ok", "Delete", true, cx)
+                button("delete-ok", tr("Delete"), true, cx)
                     .bg(theme.error)
                     .on_click(cx.listener(|this, _, window, cx| this.confirm(window, cx))),
             );
@@ -88,22 +89,33 @@ impl Render for DeletePrompt {
 /// `first`, on a remote called `place` (spec 24, spec 41 §5 Delete).
 pub fn delete_wording(count: usize, first: &str, place: &str, phone: bool) -> (String, String) {
     let title = if count == 1 {
-        format!("Delete \u{201c}{first}\u{201d} from \u{201c}{place}\u{201d}?")
+        tf!("Delete \u{201c}{first}\u{201d} from \u{201c}{place}\u{201d}?")
     } else {
-        format!("Delete {count} items from \u{201c}{place}\u{201d}?")
+        tf!("Delete {count} items from \u{201c}{place}\u{201d}?")
     };
-    let (thing, them) = if count == 1 {
-        ("This item", "it")
-    } else {
-        ("These items", "them")
+    let detail = match (count == 1, phone) {
+        (true, true) => tr(
+            "This item will be deleted from the phone permanently, folders with everything in \
+             them. There is no Trash on a phone, so this can\u{2019}t be undone and you \
+             won\u{2019}t be able to get it back.",
+        ),
+        (true, false) => tr(
+            "This item will be deleted from the server permanently, folders with everything in \
+             them. There is no Trash on a server, so this can\u{2019}t be undone and you \
+             won\u{2019}t be able to get it back.",
+        ),
+        (false, true) => tr(
+            "These items will be deleted from the phone permanently, folders with everything in \
+             them. There is no Trash on a phone, so this can\u{2019}t be undone and you \
+             won\u{2019}t be able to get them back.",
+        ),
+        (false, false) => tr(
+            "These items will be deleted from the server permanently, folders with everything \
+             in them. There is no Trash on a server, so this can\u{2019}t be undone and you \
+             won\u{2019}t be able to get them back.",
+        ),
     };
-    let kind = if phone { "phone" } else { "server" };
-    let detail = format!(
-        "{thing} will be deleted from the {kind} permanently, folders with everything in \
-         them. There is no Trash on a {kind}, so this can\u{2019}t be undone and you won\u{2019}t \
-         be able to get {them} back."
-    );
-    (title, detail)
+    (title, detail.to_string())
 }
 
 fn card(id: &'static str, width: f32, cx: &App) -> Stateful<gpui::Div> {

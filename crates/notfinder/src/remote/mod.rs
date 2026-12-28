@@ -54,6 +54,7 @@ pub mod transfer;
 
 use gpui::{prelude::*, App, Context, Div, Stateful, WeakEntity};
 use nf_core::ListError;
+use nf_i18n::tr;
 
 use crate::actions::remote as act;
 use crate::listing::Listing;
@@ -130,9 +131,9 @@ pub fn show_menu(
 /// storages).
 pub fn rename_refusal(location: &TabLocation) -> Option<&'static str> {
     match location {
-        TabLocation::Remote(remote) if transfer::is_phone_root(remote) => {
-            Some("Storages are fixed by the phone and can\u{2019}t be renamed.")
-        }
+        TabLocation::Remote(remote) if transfer::is_phone_root(remote) => Some(tr(
+            "Storages are fixed by the phone and can\u{2019}t be renamed.",
+        )),
         _ => None,
     }
 }

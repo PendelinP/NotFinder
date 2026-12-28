@@ -7,6 +7,7 @@ use std::sync::{Arc, Weak};
 use futures::executor::block_on;
 use mtp_rs::MtpDevice;
 use nf_core::vfs::{self, Progress, Vfs, VfsEntry, VfsKind};
+use nf_i18n::tr;
 use parking_lot::Mutex;
 
 use crate::connection::{Connection, Target};
@@ -198,7 +199,7 @@ fn check_file_access(
 fn open_device(id: &DeviceId) -> Result<(MtpDevice, String), PhoneError> {
     let usb = discovery::find_usb(id);
     let mut name = usb.as_ref().map(UsbSummary::display_name);
-    let fallback = || name.clone().unwrap_or_else(|| "The phone".to_owned());
+    let fallback = || name.clone().unwrap_or_else(|| tr("The phone").to_owned());
     let mut builder = MtpDevice::builder();
     if let Some(known) = check_file_access(usb.as_ref(), &fallback())? {
         builder = builder.known_devices(&[known]);

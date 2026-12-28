@@ -6,6 +6,8 @@
 
 use std::fmt;
 
+use nf_i18n::{tf, tr};
+
 /// USB class code for still-image devices (PTP, and MTP on many devices).
 const CLASS_STILL_IMAGE: u8 = 0x06;
 /// Vendor-specific USB class (Android's MTP interface uses it).
@@ -295,8 +297,8 @@ pub(crate) fn device_name(vendor: &str, product: Option<&str>) -> String {
         || product.eq_ignore_ascii_case(&format!("{vendor} android"));
     match (generic, vendor.is_empty()) {
         (false, _) => product,
-        (true, false) => format!("{vendor} phone"),
-        (true, true) => "Phone".to_owned(),
+        (true, false) => tf!("{vendor} phone"),
+        (true, true) => tr("Phone").to_owned(),
     }
 }
 

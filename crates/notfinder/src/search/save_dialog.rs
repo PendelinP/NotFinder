@@ -7,6 +7,7 @@ use gpui::{
     IntoElement, KeyDownEvent, Render, SharedString, Subscription, Window,
 };
 use nf_core::entry::display_name;
+use nf_i18n::{tf, tr};
 
 use super::saved::{self, Draft, SavedSearch, Scope};
 use crate::dialogs::common::{button, button_row, card, note, title, ButtonKind};
@@ -46,7 +47,7 @@ impl SaveSearchDialog {
             .unwrap_or_default();
         let input = cx.new(|cx| {
             let mut input = TextInput::new(cx)
-                .with_placeholder("Name")
+                .with_placeholder(tr("Name"))
                 .with_text(name.clone());
             input.select(0..name.len(), cx);
             input
@@ -95,9 +96,9 @@ impl SaveSearchDialog {
             .map(display_name)
             .unwrap_or_default();
         match scope {
-            Scope::Folder => format!("Only “{folder}”").into(),
-            Scope::Subfolders => format!("“{folder}” and its subfolders").into(),
-            Scope::Home => "The whole home folder".into(),
+            Scope::Folder => tf!("Only “{folder}”").into(),
+            Scope::Subfolders => tf!("“{folder}” and its subfolders").into(),
+            Scope::Home => tr("The whole home folder").into(),
         }
     }
 
@@ -135,7 +136,7 @@ impl SaveSearchDialog {
 impl Render for SaveSearchDialog {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme().clone();
-        let hint = format!(
+        let hint = tf!(
             "Finds “{}”. Without a name, the sidebar shows the search itself.",
             self.draft.query.trim()
         );
@@ -151,7 +152,7 @@ impl Render for SaveSearchDialog {
             .on_key_down(cx.listener(|this, event, _, cx| this.on_key(event, cx)))
             .child(
                 card(400., cx)
-                    .child(title("Save Search"))
+                    .child(title(tr("Save Search")))
                     .child(
                         div()
                             .flex()
@@ -164,14 +165,14 @@ impl Render for SaveSearchDialog {
                             .child(self.input.clone()),
                     )
                     .child(note(hint, cx))
-                    .child(note("Search in", cx).pt(px(2.)))
+                    .child(note(tr("Search in"), cx).pt(px(2.)))
                     .child(div().flex().flex_col().children(choices))
                     .child(
                         button_row()
                             .child(
                                 button(
                                     "save-search-cancel",
-                                    "Cancel",
+                                    tr("Cancel"),
                                     ButtonKind::Normal,
                                     true,
                                     cx,
@@ -179,7 +180,7 @@ impl Render for SaveSearchDialog {
                                 .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent))),
                             )
                             .child(
-                                button("save-search-ok", "Save", ButtonKind::Primary, true, cx)
+                                button("save-search-ok", tr("Save"), ButtonKind::Primary, true, cx)
                                     .on_click(cx.listener(|this, _, _, cx| this.save(cx))),
                             ),
                     ),

@@ -8,6 +8,7 @@ use gpui::{
     div, img, prelude::*, px, relative, AnyElement, Context, FontWeight, HighlightStyle, Hsla,
     IntoElement, MouseButton, Render, SharedString, StyledText, Window,
 };
+use nf_i18n::tr;
 
 use super::index_service::{status, IndexStatus};
 use super::rows::{Row, RowKind};
@@ -212,13 +213,13 @@ impl Palette {
 
     fn render_footer(&self, theme: &Colors, cx: &Context<Self>) -> impl IntoElement {
         let row = self.selected_row();
-        let enter = row.map(|r| r.enter_label()).unwrap_or("Open");
+        let enter = row.map(|r| r.enter_label()).unwrap_or(tr("Open"));
         let shows_file = row.is_some_and(|r| r.is_file());
         let has_actions = row.is_some_and(|r| !r.actions().is_empty());
         let is_search = self.is_search();
         let state = match status(cx) {
-            IndexStatus::Indexing => "Indexing…",
-            IndexStatus::Partial => "Partial index",
+            IndexStatus::Indexing => tr("Indexing…"),
+            IndexStatus::Partial => tr("Partial index"),
             IndexStatus::Ready => "",
         };
         div()
@@ -232,14 +233,16 @@ impl Palette {
             .border_color(theme.border)
             .text_size(px(11.))
             .child(hint("↩", enter, theme))
-            .when(shows_file, |d| d.child(hint("⌘↩", "Show in folder", theme)))
-            .when(is_search, |d| {
-                d.child(hint("⇧↩", "All results", theme))
-                    .child(hint("⌘S", "Save", theme))
+            .when(shows_file, |d| {
+                d.child(hint("⌘↩", tr("Show in folder"), theme))
             })
-            .when(has_actions, |d| d.child(hint("⌘K", "Actions", theme)))
-            .child(hint("↑↓", "Navigate", theme))
-            .child(hint("esc", "Close", theme))
+            .when(is_search, |d| {
+                d.child(hint("⇧↩", tr("All results"), theme))
+                    .child(hint("⌘S", tr("Save"), theme))
+            })
+            .when(has_actions, |d| d.child(hint("⌘K", tr("Actions"), theme)))
+            .child(hint("↑↓", tr("Navigate"), theme))
+            .child(hint("esc", tr("Close"), theme))
             .child(div().flex_1())
             .child(div().text_color(theme.text_dim).child(state))
     }

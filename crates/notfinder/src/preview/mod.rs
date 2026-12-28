@@ -13,7 +13,7 @@
 //! * `info.rs` — the Information section (shared data with Get Info)
 //! * `remote.rs` — server / phone items (download, then preview)
 //! * `quicklook.rs` — the system Quick Look panel
-//! * `actions.rs` — keyboard commands (Space, ⇧Space, ⌥↑/↓, ⌘=/−/0, ⌘I)
+//! * `actions.rs` — keyboard commands (Space, ⇧⌘P, ⌥↑/↓, ⌘=/−/0, ⌘I)
 //! * `cache.rs` — the LRU used by the preview and PDF page caches
 
 pub mod actions;

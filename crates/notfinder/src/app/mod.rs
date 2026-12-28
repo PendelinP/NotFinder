@@ -29,6 +29,7 @@ pub fn run() {
     });
     application.run(move |cx: &mut App| {
         crate::prefs::init(cx);
+        crate::language::init(cx);
         crate::theme::init(cx);
         crate::icons::init(cx);
         crate::keymap::init(cx); // also installs the menus

@@ -3,6 +3,7 @@
 //! `render(listing, window, cx) -> AnyElement` and switch its arm below.
 
 use gpui::{AnyElement, Context, Window};
+use nf_i18n::tr;
 use serde::{Deserialize, Serialize};
 
 use super::Listing;
@@ -19,19 +20,20 @@ pub enum ViewMode {
 }
 
 impl ViewMode {
+    /// In Finder's order, which is also the order of ⌘1–⌘4.
     pub const ALL: [ViewMode; 4] = [
-        ViewMode::List,
         ViewMode::Icons,
+        ViewMode::List,
         ViewMode::Columns,
         ViewMode::Gallery,
     ];
 
     pub fn label(self) -> &'static str {
         match self {
-            ViewMode::List => "List",
-            ViewMode::Icons => "Icons",
-            ViewMode::Columns => "Columns",
-            ViewMode::Gallery => "Gallery",
+            ViewMode::List => tr("List"),
+            ViewMode::Icons => tr("Icons"),
+            ViewMode::Columns => tr("Columns"),
+            ViewMode::Gallery => tr("Gallery"),
         }
     }
 

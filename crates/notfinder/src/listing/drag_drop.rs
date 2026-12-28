@@ -23,6 +23,7 @@ use gpui::{
     FileDropEvent, InteractiveElement, MouseButton, MouseMoveEvent, Pixels, Point, Stateful,
     Styled, Window,
 };
+use nf_i18n::tr;
 use nf_macos::drag::DropBadge;
 
 use super::Listing;
@@ -221,7 +222,7 @@ impl Listing {
             return;
         }
         if !self.takes_drops() {
-            crate::notices::show(cx, "Dropping files here isn't supported yet");
+            crate::notices::show(cx, tr("Dropping files here isn't supported yet"));
             return;
         }
         let Some(dest) = self.drop_target_path(row) else {

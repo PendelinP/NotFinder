@@ -27,6 +27,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use gpui::{prelude::*, App, Context, Div, Global, NoAction, Stateful};
+use nf_i18n::{tf, tr};
 
 use crate::actions::image_tools as act;
 use crate::ui::{MenuEntry, MenuItem};
@@ -126,8 +127,8 @@ pub fn remove_background_available(cx: &App) -> bool {
 #[allow(dead_code)] // the item menu (context-menu area) adds these
 pub fn menu_entries(path: &Path, is_dir: bool, cx: &mut App) -> Vec<MenuEntry> {
     vec![
-        MenuEntry::submenu("Quick Actions", quick_actions(path, is_dir, cx)),
-        MenuEntry::submenu("Services", services(path, is_dir, cx)),
+        MenuEntry::submenu(tr("Quick Actions"), quick_actions(path, is_dir, cx)),
+        MenuEntry::submenu(tr("Services"), services(path, is_dir, cx)),
     ]
 }
 
@@ -141,7 +142,7 @@ pub fn quick_actions(path: &Path, is_dir: bool, cx: &mut App) -> Vec<MenuEntry> 
         .is_some_and(|s| s.cutout.is_some());
     let entries = quick_action_entries(path, &name, formats::file_type(&name, is_dir), cutout);
     if entries.is_empty() {
-        vec![disabled("No quick actions")]
+        vec![disabled(tr("No quick actions"))]
     } else {
         entries
     }
@@ -154,21 +155,21 @@ fn quick_action_entries(
     cutout: bool,
 ) -> Vec<MenuEntry> {
     let path = path.to_path_buf();
-    let markup = MenuEntry::item("Markup", act::OpenInPreview { path: path.clone() });
+    let markup = MenuEntry::item(tr("Markup"), act::OpenInPreview { path: path.clone() });
     match file_type {
         FileType::Other => Vec::new(),
         FileType::Pdf => vec![markup],
         FileType::Image => {
             let mut out = vec![
                 MenuEntry::item(
-                    "Rotate Left",
+                    tr("Rotate Left"),
                     act::RotateImage {
                         path: path.clone(),
                         clockwise: false,
                     },
                 ),
                 MenuEntry::item(
-                    "Rotate Right",
+                    tr("Rotate Right"),
                     act::RotateImage {
                         path: path.clone(),
                         clockwise: true,
@@ -176,11 +177,11 @@ fn quick_action_entries(
                 ),
                 markup,
                 MenuEntry::Separator,
-                MenuEntry::item("Create PDF", act::CreatePdf { path: path.clone() }),
+                MenuEntry::item(tr("Create PDF"), act::CreatePdf { path: path.clone() }),
             ];
             for format in formats::conversions_for(name) {
                 out.push(MenuEntry::item(
-                    format!("Convert to {}", format.label()),
+                    tf!("Convert to {}", format.label()),
                     act::ConvertImage {
                         path: path.clone(),
                         format,
@@ -190,7 +191,7 @@ fn quick_action_entries(
             if cutout {
                 out.push(MenuEntry::Separator);
                 out.push(MenuEntry::item(
-                    "Remove Background",
+                    tr("Remove Background"),
                     act::RemoveBackground { path },
                 ));
             }
@@ -208,7 +209,7 @@ pub fn services(path: &Path, is_dir: bool, cx: &mut App) -> Vec<MenuEntry> {
     let mut out = Vec::new();
     if formats::file_type(&name, is_dir) == FileType::Image {
         out.push(MenuEntry::item(
-            "Set Desktop Picture",
+            tr("Set Desktop Picture"),
             act::SetDesktopPicture {
                 path: path.to_path_buf(),
             },
@@ -223,7 +224,7 @@ pub fn services(path: &Path, is_dir: bool, cx: &mut App) -> Vec<MenuEntry> {
     if let (Some(folder), Some(state)) = (folder, cx.try_global::<ImageTools>()) {
         for terminal in &state.terminals {
             out.push(MenuEntry::item(
-                format!("Open in {}", terminal.name),
+                tf!("Open in {}", terminal.name),
                 act::OpenInTerminal {
                     terminal: terminal.id,
                     app: terminal.app.clone(),
@@ -234,7 +235,7 @@ pub fn services(path: &Path, is_dir: bool, cx: &mut App) -> Vec<MenuEntry> {
     }
     let out = crate::ui::menu_model::tidy(out);
     if out.is_empty() {
-        vec![disabled("No services")]
+        vec![disabled(tr("No services"))]
     } else {
         out
     }
@@ -280,7 +281,7 @@ fn created(result: Result<PathBuf, String>, failed: String, cx: &mut App) {
     match result {
         Ok(path) => crate::status_bar::flash(
             cx,
-            format!("Created “{}”", nf_core::entry::display_name(&path)),
+            tf!("Created “{}”", nf_core::entry::display_name(&path)),
             crate::status_bar::FLASH_DURATION,
         ),
         Err(reason) => crate::notices::show_error(cx, format!("{failed}: {reason}")),
@@ -304,19 +305,18 @@ pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful
                 move |result, cx| match result {
                     Ok(()) => crate::status_bar::flash(
                         cx,
-                        format!("Rotated “{name}”"),
+                        tf!("Rotated “{name}”"),
                         crate::status_bar::FLASH_DURATION,
                     ),
-                    Err(reason) => crate::notices::show_error(
-                        cx,
-                        format!("Couldn't rotate “{name}”: {reason}"),
-                    ),
+                    Err(reason) => {
+                        crate::notices::show_error(cx, tf!("Couldn't rotate “{name}”: {reason}"))
+                    }
                 },
             );
         }))
         .on_action(cx.listener(|ws, a: &act::ConvertImage, _, cx| {
             let (path, format) = (a.path.clone(), a.format);
-            let failed = format!(
+            let failed = tf!(
                 "Couldn't convert “{}” to {}",
                 name_of(&path),
                 format.label()
@@ -330,7 +330,7 @@ pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful
         }))
         .on_action(cx.listener(|ws, a: &act::CreatePdf, _, cx| {
             let path = a.path.clone();
-            let failed = format!("Couldn't create a PDF from “{}”", name_of(&path));
+            let failed = tf!("Couldn't create a PDF from “{}”", name_of(&path));
             run_job(
                 ws,
                 cx,
@@ -343,10 +343,10 @@ pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful
                 return;
             };
             let path = a.path.clone();
-            let failed = format!("Couldn't remove the background of “{}”", name_of(&path));
+            let failed = tf!("Couldn't remove the background of “{}”", name_of(&path));
             crate::status_bar::flash(
                 cx,
-                format!("Removing the background of “{}”…", name_of(&path)),
+                tf!("Removing the background of “{}”…", name_of(&path)),
                 Duration::from_secs(10),
             );
             run_job(
@@ -367,14 +367,14 @@ pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful
             in_background(
                 cx,
                 move || ops::open_in_preview(&path),
-                "Couldn't open Preview",
+                tr("Couldn't open Preview"),
             );
         }))
         .on_action(cx.listener(|_, a: &act::OpenInTerminal, _, cx| {
             let a = a.clone();
             let failed = match terminals::by_id(a.terminal) {
-                Some(t) => format!("Couldn't open {}", t.name),
-                None => "Couldn't open the terminal".to_string(),
+                Some(t) => tf!("Couldn't open {}", t.name),
+                None => tr("Couldn't open the terminal").to_string(),
             };
             in_background(
                 cx,
@@ -387,12 +387,12 @@ pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful
             match nf_macos::services::set_desktop_picture(&a.path) {
                 Ok(()) => crate::status_bar::flash(
                     cx,
-                    "Desktop picture set",
+                    tr("Desktop picture set"),
                     crate::status_bar::FLASH_DURATION,
                 ),
                 Err(reason) => crate::notices::show_error(
                     cx,
-                    format!("Couldn't set the desktop picture: {reason}"),
+                    tf!("Couldn't set the desktop picture: {reason}"),
                 ),
             }
         }))

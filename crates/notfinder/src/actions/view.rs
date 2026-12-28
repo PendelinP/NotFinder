@@ -31,13 +31,14 @@ actions!(
 pub fn key_actions() -> Vec<KeyAction> {
     use Category::View as C;
     vec![
-        KeyAction::new::<ViewAsList>("view.list", "View as List", C).mac(&["cmd-1"]),
-        KeyAction::new::<ViewAsIcons>("view.icons", "View as Icons", C).mac(&["cmd-2"]),
+        KeyAction::new::<ViewAsIcons>("view.icons", "View as Icons", C).mac(&["cmd-1"]),
+        KeyAction::new::<ViewAsList>("view.list", "View as List", C).mac(&["cmd-2"]),
         KeyAction::new::<ViewAsColumns>("view.columns", "View as Columns", C).mac(&["cmd-3"]),
         KeyAction::new::<ViewAsGallery>("view.gallery", "View as Gallery", C).mac(&["cmd-4"]),
         KeyAction::new::<ToggleHiddenFiles>("view.hidden", "Show / hide hidden files", C)
             .mac(&["cmd->"]),
-        KeyAction::new::<ToggleSidebar>("view.sidebar", "Hide / show sidebar", C),
+        KeyAction::new::<ToggleSidebar>("view.sidebar", "Hide / show sidebar", C)
+            .mac(&["cmd-ctrl-s"]),
         KeyAction::new::<SortByNone>("view.sort_none", "Sort by None", C),
         KeyAction::new::<SortByName>("view.sort_name", "Sort by Name", C),
         KeyAction::new::<SortByKind>("view.sort_kind", "Sort by Kind", C),

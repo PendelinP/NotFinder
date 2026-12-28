@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use gpui::{App, Context, Subscription};
 use nf_core::format::{format_count, group_thousands};
 use nf_core::{ListError, SortKey, SortSpec};
+use nf_i18n::{tf, tr};
 use nf_search::RESULTS_TAB_LIMIT;
 
 use super::load::ListResult;
@@ -41,7 +42,7 @@ impl Listing {
             return None;
         }
         Some(if self.is_searching(cx) {
-            "Searching…".to_string()
+            tr("Searching…").to_string()
         } else {
             found(self.order.len(), self.searches_for_a_query())
         })
@@ -163,9 +164,9 @@ fn read_below(folder: &Path, query: &str) -> ListResult {
 /// "First 2,000 items found" says when it did.
 fn found(count: usize, capped: bool) -> String {
     if capped && count >= RESULTS_TAB_LIMIT {
-        return format!("First {} items found", group_thousands(count as u64));
+        return tf!("First {} items found", group_thousands(count as u64));
     }
-    format_count(count, "item found", "items found")
+    format_count(count, tr("item found"), tr("items found"))
 }
 
 /// Paste, dropping onto the background, New Folder and New File are
@@ -174,14 +175,14 @@ fn found(count: usize, capped: bool) -> String {
 /// Returns `true` when refused. The file-operations area calls this first.
 pub fn refuse_in_results(location: &TabLocation, cx: &mut App) -> bool {
     let what = match location {
-        TabLocation::SearchResults(_) => "Search results aren't",
-        TabLocation::Recents => "Recents isn't",
-        TabLocation::Trash => "The Trash isn't",
+        TabLocation::SearchResults(_) => tr("Search results aren't"),
+        TabLocation::Recents => tr("Recents isn't"),
+        TabLocation::Trash => tr("The Trash isn't"),
         _ => return false,
     };
     crate::notices::show(
         cx,
-        format!("{what} a folder: paste or create files in a real folder"),
+        tf!("{what} a folder: paste or create files in a real folder"),
     );
     true
 }

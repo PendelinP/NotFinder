@@ -13,6 +13,7 @@
 
 use gpui::SharedString;
 use nf_core::{format, Entry, SortKey};
+use nf_i18n::tr;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Column {
@@ -105,18 +106,18 @@ pub const SLOTS: usize = 9;
 impl Column {
     pub fn label(self) -> &'static str {
         match self {
-            Column::Name => "Name",
-            Column::Kind => "Kind",
-            Column::DateModified => "Date Modified",
-            Column::Size => "Size",
-            Column::FoundIn => "Found in",
-            Column::DateLastOpened => "Date Last Opened",
-            Column::DateCreated => "Date Created",
-            Column::DateTaken => "Date Taken",
-            Column::Dimensions => "Dimensions",
-            Column::Duration => "Duration",
-            Column::Pages => "Pages",
-            Column::Tags => "Tags",
+            Column::Name => tr("Name"),
+            Column::Kind => tr("Kind"),
+            Column::DateModified => tr("Date Modified"),
+            Column::Size => tr("Size"),
+            Column::FoundIn => tr("Found in"),
+            Column::DateLastOpened => tr("Date Last Opened"),
+            Column::DateCreated => tr("Date Created"),
+            Column::DateTaken => tr("Date Taken"),
+            Column::Dimensions => tr("Dimensions"),
+            Column::Duration => tr("Duration"),
+            Column::Pages => tr("Pages"),
+            Column::Tags => tr("Tags"),
         }
     }
 

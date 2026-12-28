@@ -6,6 +6,7 @@ use gpui::{
     div, prelude::*, px, App, Context, DismissEvent, Entity, EventEmitter, FocusHandle, Focusable,
     IntoElement, Render, SharedString, Subscription, Window,
 };
+use nf_i18n::{tf, tr};
 
 use super::common::{button, button_row, card, note, title, ButtonKind};
 use crate::theme::ActiveTheme;
@@ -40,7 +41,7 @@ impl ArchivePasswordDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let input = cx.new(|cx| TextInput::new(cx).with_placeholder("Password").masked());
+        let input = cx.new(|cx| TextInput::new(cx).with_placeholder(tr("Password")).masked());
         let subscription = cx.subscribe_in(
             &input,
             window,
@@ -54,7 +55,7 @@ impl ArchivePasswordDialog {
             },
         );
         ArchivePasswordDialog {
-            title: format!("“{name}” needs a password").into(),
+            title: tf!("“{name}” needs a password").into(),
             wrong,
             input,
             on_password: Some(Box::new(on_password)),
@@ -79,9 +80,9 @@ impl Render for ArchivePasswordDialog {
         let theme = cx.theme().clone();
         let ready = !self.input.read(cx).text().is_empty();
         let hint = if self.wrong {
-            note("That password didn't work. Try again.", cx).text_color(theme.error)
+            note(tr("That password didn't work. Try again."), cx).text_color(theme.error)
         } else {
-            note("Return extracts the archive, Esc cancels.", cx)
+            note(tr("Return extracts the archive, Esc cancels."), cx)
         };
         let border = if self.wrong {
             theme.error
@@ -111,7 +112,7 @@ impl Render for ArchivePasswordDialog {
                             .child(
                                 button(
                                     "archive-password-cancel",
-                                    "Cancel",
+                                    tr("Cancel"),
                                     ButtonKind::Normal,
                                     true,
                                     cx,
@@ -121,7 +122,7 @@ impl Render for ArchivePasswordDialog {
                             .child(
                                 button(
                                     "archive-password-ok",
-                                    "Extract",
+                                    tr("Extract"),
                                     ButtonKind::Primary,
                                     ready,
                                     cx,

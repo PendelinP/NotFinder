@@ -7,6 +7,7 @@ use gpui::{
     div, prelude::*, px, App, Context, DismissEvent, EventEmitter, FocusHandle, Focusable,
     FontWeight, IntoElement, Render, WeakEntity, Window,
 };
+use nf_i18n::tr;
 
 use super::connect_server::{show_page, Page};
 use crate::theme::ActiveTheme;
@@ -97,7 +98,7 @@ impl Render for SshChoice {
                         div()
                             .text_size(px(11.))
                             .text_color(theme.accent)
-                            .child("Recommended"),
+                            .child(tr("Recommended")),
                     )
                 })
                 .child(
@@ -128,12 +129,12 @@ impl Render for SshChoice {
                 div()
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(theme.text)
-                    .child("Connect over SSH"),
+                    .child(tr("Connect over SSH")),
             )
-            .child(div().text_color(theme.text_muted).child(
+            .child(div().text_color(theme.text_muted).child(tr(
                 "How should NotFinder sign in to SFTP servers? You can change this later in \
                  Settings \u{203a} General \u{203a} Connections.",
-            ))
+            )))
             .child(
                 div()
                     .flex()
@@ -141,18 +142,22 @@ impl Render for SshChoice {
                     .gap(px(12.))
                     .child(choice_card(
                         "ssh-choice-config",
-                        "Use my ~/.ssh configuration",
-                        "Connect with your existing SSH keys, agent, config aliases and \
+                        tr("Use my ~/.ssh configuration"),
+                        tr(
+                            "Connect with your existing SSH keys, agent, config aliases and \
                          known_hosts. Nothing is stored in NotFinder.",
+                        ),
                         true,
                         true,
                         cx,
                     ))
                     .child(choice_card(
                         "ssh-choice-credentials",
-                        "Enter credentials per server",
-                        "Type a user name and password for each server. Passwords are kept \
+                        tr("Enter credentials per server"),
+                        tr(
+                            "Type a user name and password for each server. Passwords are kept \
                          in the macOS Keychain.",
+                        ),
                         false,
                         false,
                         cx,

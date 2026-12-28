@@ -11,6 +11,7 @@ mod icons;
 mod image_tools;
 mod inspector;
 mod keymap;
+mod language;
 mod listing;
 mod network;
 mod notices;

@@ -4,6 +4,7 @@
 
 use gpui::{prelude::*, Context, Div, Stateful};
 
+use super::bookmark_dialog::RenameBookmarkDialog;
 use super::group_dialog::NewGroupDialog;
 use super::{store, SidebarEvent};
 use crate::actions::sidebar as act;
@@ -16,19 +17,28 @@ pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful
         .on_action(cx.listener(|ws, _: &act::PinCurrentFolder, _, cx| {
             if let TabLocation::Local(path) = ws.active_tab(cx).read(cx).location().clone() {
                 store::note_kind(cx, &path, true);
-                store::update_bookmarks(cx, |b| b.add(path));
+                store::update_bookmarks(cx, move |b| b.add(path.clone()));
             }
         }))
         .on_action(|a: &act::AddBookmark, _, cx| {
             let path = a.path.clone();
-            store::update_bookmarks(cx, |b| b.add(path));
+            store::update_bookmarks(cx, move |b| b.add(path.clone()));
         })
         .on_action(|a: &act::RemoveBookmark, _, cx| {
-            store::update_bookmarks(cx, |b| b.remove(&a.path));
+            let path = a.path.clone();
+            store::update_bookmarks(cx, move |b| b.remove(&path));
         })
         .on_action(|a: &act::MoveBookmark, _, cx| {
-            store::update_bookmarks(cx, |b| b.move_by(&a.path, a.delta));
+            let (path, delta) = (a.path.clone(), a.delta);
+            store::update_bookmarks(cx, move |b| b.move_by(&path, delta));
         })
+        .on_action(cx.listener(|ws, a: &act::RenameBookmark, window, cx| {
+            let Some(mark) = store::bookmarks(cx).get(&a.path).cloned() else {
+                return;
+            };
+            let dialog = cx.new(|cx| RenameBookmarkDialog::new(mark, window, cx));
+            ws.show_overlay(dialog, Placement::Modal, window, cx);
+        }))
         .on_action(cx.listener(|ws, _: &act::NewGroup, window, cx| {
             let dialog = cx.new(|cx| NewGroupDialog::new(window, cx));
             ws.show_overlay(dialog, Placement::Modal, window, cx);

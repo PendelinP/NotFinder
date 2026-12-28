@@ -10,6 +10,7 @@
 use std::path::{Path, PathBuf};
 
 use gpui::App;
+use nf_i18n::tr;
 
 use super::store::{self, Groups};
 use super::SidebarTarget;
@@ -28,9 +29,9 @@ pub fn entries(target: &SidebarTarget, cx: &App) -> Vec<MenuEntry> {
         SidebarTarget::Trash => trash_entries(),
         SidebarTarget::DiskUsage => disk_usage_entries(),
         SidebarTarget::Bookmark(path) => {
-            let marks = &store::store(cx).bookmarks;
+            let marks = store::bookmarks(cx);
             match marks.position(path) {
-                Some(index) => bookmark_entries(path, index, marks.paths.len(), path.is_dir()),
+                Some(index) => bookmark_entries(path, index, marks.len(), path.is_dir()),
                 None => Vec::new(),
             }
         }
@@ -47,7 +48,7 @@ pub fn entries(target: &SidebarTarget, cx: &App) -> Vec<MenuEntry> {
 
 pub fn empty_space_entries(groups_enabled: bool) -> Vec<MenuEntry> {
     if groups_enabled {
-        vec![MenuEntry::item("New Group", act::NewGroup)]
+        vec![MenuEntry::item(tr("New Group"), act::NewGroup)]
     } else {
         Vec::new()
     }
@@ -56,7 +57,7 @@ pub fn empty_space_entries(groups_enabled: bool) -> Vec<MenuEntry> {
 /// "Open in New Tab" for a folder row.
 fn open_in_new_tab(path: &Path) -> MenuEntry {
     MenuEntry::item(
-        "Open in New Tab",
+        tr("Open in New Tab"),
         tabs::OpenInNewTab {
             path: path.to_path_buf(),
             reveal: None,
@@ -67,14 +68,17 @@ fn open_in_new_tab(path: &Path) -> MenuEntry {
 pub fn favorite_entries(id: &str, path: &Path) -> Vec<MenuEntry> {
     vec![
         MenuEntry::item(
-            "Open",
+            tr("Open"),
             act::OpenSidebarLocation {
                 path: path.to_path_buf(),
             },
         ),
         open_in_new_tab(path),
         MenuEntry::Separator,
-        MenuEntry::item("Remove from Favorites", act::HideFavorite { id: id.into() }),
+        MenuEntry::item(
+            tr("Remove from Favorites"),
+            act::HideFavorite { id: id.into() },
+        ),
     ]
 }
 
@@ -86,7 +90,7 @@ pub fn group_member_entries(group: &str, path: &Path, is_dir: bool) -> Vec<MenuE
         out.push(MenuEntry::Separator);
     }
     out.push(MenuEntry::item(
-        "Remove from Group",
+        tr("Remove from Group"),
         act::RemoveFromGroup {
             group: group.into(),
             path: path.to_path_buf(),
@@ -98,11 +102,11 @@ pub fn group_member_entries(group: &str, path: &Path, is_dir: bool) -> Vec<MenuE
 /// The Disk Usage row (F28): Open, Open in New Tab, Remove from Favorites.
 pub fn disk_usage_entries() -> Vec<MenuEntry> {
     vec![
-        MenuEntry::item("Open", crate::actions::navigation::GoDiskUsage),
-        MenuEntry::item("Open in New Tab", tabs::OpenDiskUsageInNewTab),
+        MenuEntry::item(tr("Open"), crate::actions::navigation::GoDiskUsage),
+        MenuEntry::item(tr("Open in New Tab"), tabs::OpenDiskUsageInNewTab),
         MenuEntry::Separator,
         MenuEntry::item(
-            "Remove from Favorites",
+            tr("Remove from Favorites"),
             act::HideFavorite {
                 id: super::DISK_USAGE_ID.into(),
             },
@@ -113,11 +117,11 @@ pub fn disk_usage_entries() -> Vec<MenuEntry> {
 /// The Recents row (F27): Open, Open in New Tab, Remove from Favorites.
 pub fn recents_entries() -> Vec<MenuEntry> {
     vec![
-        MenuEntry::item("Open", crate::actions::navigation::GoRecents),
-        MenuEntry::item("Open in New Tab", tabs::OpenRecentsInNewTab),
+        MenuEntry::item(tr("Open"), crate::actions::navigation::GoRecents),
+        MenuEntry::item(tr("Open in New Tab"), tabs::OpenRecentsInNewTab),
         MenuEntry::Separator,
         MenuEntry::item(
-            "Remove from Favorites",
+            tr("Remove from Favorites"),
             act::HideFavorite {
                 id: super::RECENTS_ID.into(),
             },
@@ -129,15 +133,15 @@ pub fn recents_entries() -> Vec<MenuEntry> {
 /// Favorites.
 pub fn trash_entries() -> Vec<MenuEntry> {
     vec![
-        MenuEntry::item("Open", crate::actions::navigation::GoTrash),
-        MenuEntry::item("Open in New Tab", tabs::OpenTrashInNewTab),
+        MenuEntry::item(tr("Open"), crate::actions::navigation::GoTrash),
+        MenuEntry::item(tr("Open in New Tab"), tabs::OpenTrashInNewTab),
         MenuEntry::Separator,
-        MenuItem::new("Empty Trash…", crate::actions::file_ops::EmptyTrash)
+        MenuItem::new(tr("Empty Trash…"), crate::actions::file_ops::EmptyTrash)
             .destructive()
             .into(),
         MenuEntry::Separator,
         MenuEntry::item(
-            "Remove from Favorites",
+            tr("Remove from Favorites"),
             act::HideFavorite {
                 id: super::TRASH_ID.into(),
             },
@@ -147,7 +151,7 @@ pub fn trash_entries() -> Vec<MenuEntry> {
 
 /// Open in New Tab and a separator (folders), Move Up (unless first),
 /// Move Down (unless last), a separator when there is more than one
-/// bookmark, Remove Bookmark.
+/// bookmark, Rename Bookmark…, Remove Bookmark.
 pub fn bookmark_entries(path: &Path, index: usize, len: usize, is_dir: bool) -> Vec<MenuEntry> {
     let mut out = Vec::new();
     if is_dir {
@@ -157,7 +161,7 @@ pub fn bookmark_entries(path: &Path, index: usize, len: usize, is_dir: bool) -> 
     let path = path.to_path_buf();
     if index > 0 {
         out.push(MenuEntry::item(
-            "Move Up",
+            tr("Move Up"),
             act::MoveBookmark {
                 path: path.clone(),
                 delta: -1,
@@ -166,7 +170,7 @@ pub fn bookmark_entries(path: &Path, index: usize, len: usize, is_dir: bool) -> 
     }
     if index + 1 < len {
         out.push(MenuEntry::item(
-            "Move Down",
+            tr("Move Down"),
             act::MoveBookmark {
                 path: path.clone(),
                 delta: 1,
@@ -177,7 +181,11 @@ pub fn bookmark_entries(path: &Path, index: usize, len: usize, is_dir: bool) -> 
         out.push(MenuEntry::Separator);
     }
     out.push(MenuEntry::item(
-        "Remove Bookmark",
+        tr("Rename Bookmark…"),
+        act::RenameBookmark { path: path.clone() },
+    ));
+    out.push(MenuEntry::item(
+        tr("Remove Bookmark"),
         act::RemoveBookmark { path },
     ));
     out
@@ -185,9 +193,9 @@ pub fn bookmark_entries(path: &Path, index: usize, len: usize, is_dir: bool) -> 
 
 pub fn group_header_entries(name: &str) -> Vec<MenuEntry> {
     vec![
-        MenuEntry::item("New Group", act::NewGroup),
+        MenuEntry::item(tr("New Group"), act::NewGroup),
         MenuEntry::Separator,
-        MenuEntry::item("Delete Group", act::DeleteGroup { name: name.into() }),
+        MenuEntry::item(tr("Delete Group"), act::DeleteGroup { name: name.into() }),
     ]
 }
 
@@ -196,20 +204,20 @@ pub fn group_header_entries(name: &str) -> Vec<MenuEntry> {
 pub fn volume_entries(name: &str, path: &Path) -> Vec<MenuEntry> {
     let mut entries = vec![
         MenuEntry::item(
-            "Open",
+            tr("Open"),
             act::OpenSidebarLocation {
                 path: path.to_path_buf(),
             },
         ),
         open_in_new_tab(path),
         MenuEntry::item(
-            "Show Disk Usage",
+            tr("Show Disk Usage"),
             crate::actions::disk_usage::ShowDiskUsage {
                 path: path.to_path_buf(),
             },
         ),
         MenuEntry::item(
-            "Find Duplicates",
+            tr("Find Duplicates"),
             crate::actions::duplicates::FindDuplicates {
                 path: path.to_path_buf(),
             },
@@ -219,7 +227,7 @@ pub fn volume_entries(name: &str, path: &Path) -> Vec<MenuEntry> {
         entries.push(MenuEntry::Separator);
         entries.push(
             MenuItem::new(
-                "Eject",
+                tr("Eject"),
                 act::EjectVolume {
                     name: name.into(),
                     path: path.to_path_buf(),
@@ -242,18 +250,21 @@ pub fn item_entries(path: &Path, cx: &App) -> Vec<MenuEntry> {
         .sidebar
         .groups_enabled
         .then_some(&store.groups);
-    item_entries_for(path, store.bookmarks.contains(path), groups)
+    item_entries_for(path, store::bookmarks(cx).contains(path), groups)
 }
 
 pub fn item_entries_for(path: &Path, bookmarked: bool, groups: Option<&Groups>) -> Vec<MenuEntry> {
     let path: PathBuf = path.to_path_buf();
     let mut out = vec![if bookmarked {
         MenuEntry::item(
-            "Remove Bookmark",
+            tr("Remove Bookmark"),
             act::RemoveBookmark { path: path.clone() },
         )
     } else {
-        MenuEntry::item("Add to Bookmarks", act::AddBookmark { path: path.clone() })
+        MenuEntry::item(
+            tr("Add to Bookmarks"),
+            act::AddBookmark { path: path.clone() },
+        )
     }];
     if let Some(groups) = groups.filter(|g| !g.groups.is_empty()) {
         let rows = groups
@@ -271,7 +282,7 @@ pub fn item_entries_for(path: &Path, bookmarked: bool, groups: Option<&Groups>) 
                 .into()
             })
             .collect();
-        out.push(MenuEntry::submenu("Add to Group", rows));
+        out.push(MenuEntry::submenu(tr("Add to Group"), rows));
     }
     out
 }
@@ -301,23 +312,34 @@ mod tests {
         let p = Path::new("/a");
         assert_eq!(
             labels(&bookmark_entries(p, 0, 1, false)),
-            vec!["Remove Bookmark"]
+            vec!["Rename Bookmark…", "Remove Bookmark"]
         );
         assert_eq!(
             labels(&bookmark_entries(p, 0, 1, true)),
-            vec!["Open in New Tab", "—", "Remove Bookmark"]
+            vec![
+                "Open in New Tab",
+                "—",
+                "Rename Bookmark…",
+                "Remove Bookmark"
+            ]
         );
         assert_eq!(
             labels(&bookmark_entries(p, 0, 3, false)),
-            vec!["Move Down", "—", "Remove Bookmark"]
+            vec!["Move Down", "—", "Rename Bookmark…", "Remove Bookmark"]
         );
         assert_eq!(
             labels(&bookmark_entries(p, 1, 3, false)),
-            vec!["Move Up", "Move Down", "—", "Remove Bookmark"]
+            vec![
+                "Move Up",
+                "Move Down",
+                "—",
+                "Rename Bookmark…",
+                "Remove Bookmark"
+            ]
         );
         assert_eq!(
             labels(&bookmark_entries(p, 2, 3, false)),
-            vec!["Move Up", "—", "Remove Bookmark"]
+            vec!["Move Up", "—", "Rename Bookmark…", "Remove Bookmark"]
         );
     }
 

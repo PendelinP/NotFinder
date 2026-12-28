@@ -3,6 +3,7 @@
 
 use std::cmp::Ordering;
 
+use nf_i18n::tr;
 use serde::{Deserialize, Serialize};
 
 use crate::entry::Entry;
@@ -57,20 +58,20 @@ impl SortKey {
 
     pub fn label(self) -> &'static str {
         match self {
-            SortKey::None => "None",
-            SortKey::Name => "Name",
-            SortKey::Kind => "Kind",
-            SortKey::DateModified => "Date Modified",
-            SortKey::DateCreated => "Date Created",
-            SortKey::Size => "Size",
-            SortKey::Relevance => "Relevance",
-            SortKey::FoundIn => "Found in",
-            SortKey::DateLastOpened => "Date Last Opened",
-            SortKey::DateTaken => "Date Taken",
-            SortKey::Dimensions => "Dimensions",
-            SortKey::Duration => "Duration",
-            SortKey::Pages => "Pages",
-            SortKey::Tags => "Tags",
+            SortKey::None => tr("None"),
+            SortKey::Name => tr("Name"),
+            SortKey::Kind => tr("Kind"),
+            SortKey::DateModified => tr("Date Modified"),
+            SortKey::DateCreated => tr("Date Created"),
+            SortKey::Size => tr("Size"),
+            SortKey::Relevance => tr("Relevance"),
+            SortKey::FoundIn => tr("Found in"),
+            SortKey::DateLastOpened => tr("Date Last Opened"),
+            SortKey::DateTaken => tr("Date Taken"),
+            SortKey::Dimensions => tr("Dimensions"),
+            SortKey::Duration => tr("Duration"),
+            SortKey::Pages => tr("Pages"),
+            SortKey::Tags => tr("Tags"),
         }
     }
 }

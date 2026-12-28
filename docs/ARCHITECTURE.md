@@ -25,7 +25,10 @@ contributor (human or agent) works against. Read it before you write code.
    `RENAME_EXCL`).
 6. **Tests.** Every pure function that encodes a rule (naming, sorting,
    parsing, conflict planning, path shortening) gets a unit test next to it.
-7. **English everywhere** in code, comments, UI strings, and docs.
+7. **English everywhere** in code, comments, and docs. The texts of the
+   interface are English in the code too, inside `tr("…")` or `tf!("…")`,
+   which look up the translation (spec 42). Never compare, parse or store a
+   translated text.
 
 ## Workspace layout
 
@@ -42,6 +45,9 @@ crates/
                            QuickLook/statfs/pasteboard/trash/appearance, NetFS mounts
   nf-remote/               SFTP via the system `ssh`/`sftp`, implements nf_core::vfs::Vfs
   nf-mtp/                  Android phones over USB (MTP), implements nf_core::vfs::Vfs
+  nf-i18n/                 the language of the interface: tr, tf!, formats, and the
+                           translations (languages/*.po, one file per language);
+                           nf-i18n-macros/ has the tf! macro
   nf-discovery/            computers on the local network (F34): Bonjour (dns_sd)
                            and WS-Discovery (Windows PCs) on background threads,
                            merged into one list of hosts
@@ -55,8 +61,8 @@ docs/specs/                behavioural feature specs (what to build, not how)
 ```
 
 Dependency direction: `notfinder` → (`nf-*`). Library crates never depend on
-`notfinder` or on `gpui`. `nf-remote` and `nf-mtp` depend on `nf-core` only;
-`nf-discovery` on none of ours.
+`notfinder` or on `gpui`. `nf-remote` and `nf-mtp` depend on `nf-core` and
+`nf-i18n` only; `nf-i18n` and `nf-discovery` on none of ours (but the macro).
 
 ## The app crate (`crates/notfinder/src`)
 
@@ -78,7 +84,10 @@ keymap/                    KeyAction registry, presets, keymap.json overrides, f
   conflicts.rs  store.rs
 prefs/                     Prefs (prefs.json), one struct per section: explorer,
   mod.rs  …                  listing, sidebar, palette, terminal, inspector,
-                             developer; prefs::update() is the one setter
+                             interface, developer; prefs::update() is the one setter
+                             (update_unsaved() + save() while dragging)
+language.rs                the language chosen in Settings or in macOS (spec 42);
+                             LanguageGlobal tells who keeps translated texts
 paths.rs                   Application Support locations, atomic writes, JSON reads
 theme.rs  theme/           nf_theme roles → gpui colors; ThemeGlobal; cx.theme();
                              appearance (F24), Dock icon, icon packs
@@ -87,7 +96,8 @@ notices.rs                 notice toasts (6 s / sticky) and error toasts, from a
 toasts/                    the bottom-right toast column above the job panel:
   mod.rs  card.rs  model.rs  view, card parts, replace/auto-hide/hover rules (tested)
 status_bar/                24 px bar: selection summary, folder totals (F12), drive
-                             space (F13), results text (F19), flashes (F09)
+                             space (F13), results text (F19), flashes (F09), the
+                             slider for the icon size
 title_strip.rs             34 px strip: the full path, click to copy (F20)
 inspector.rs               the right-hand panel: header, preview, Information
 ui/                        shared widgets: icon_button, tooltip, TextInput (one-line
@@ -183,9 +193,12 @@ area's own file plus at most one registration line elsewhere.
 
 | To add… | Do this |
 |---|---|
+| A text | `tr("New Tab")`, with values `tf!("Renamed “{old}”")`, where it is shown; a table keeps the English text and calls `tr` when it is drawn. Then paste what `cargo run -p nf-i18n --example untranslated` prints into `crates/nf-i18n/languages/de.po`; the German may stay empty (spec 42). |
+| A language | A file in `crates/nf-i18n/languages`, made with `cargo run -p nf-i18n --example language -- fr`; no code (spec 42, section 5). |
+| A date | `nf_core::format::format_date`, for a date field `format_day` and `parse_day`; never a format of your own (spec 42, "Dates"). |
 | A command | Declare it in `actions/<area>.rs` (`actions!`, or `#[derive(Action)]` with `#[action(no_json)]` for data). If it is rebindable, add a `KeyAction` line to that file's `key_actions()` with macOS defaults and, where they differ, `.windows(&[…])`. A new area file: one line in `actions::registry()`. |
 | Its handler | Workspace-wide commands (they act on the active pane/tab): `workspace/actions.rs`, or your own `register(div, cx)` called from there. Keys of the focused list: `listing/keyboard.rs`. App-level: `app/mod.rs`. |
-| A fixed key | One line in `keymap/fixed.rs` (contexts: `Listing`, `!TextInput`, or global). |
+| A fixed key | One line in `keymap/fixed.rs` (contexts: `Listing`, `!TextInput`, or global). A second key of a rebindable action that others may take: `.mac_extra(…)` / `.windows_extra(…)` on its `KeyAction` (Space for Quick Look). |
 | A menu item | The menu's function in `app/menus.rs`. Shortcuts are shown automatically. |
 | A preference | A field with a default in the section struct (`prefs/<section>.rs`); a new section is one field in `Prefs`. Change it with `prefs::update(cx, \|p\| …)`; react with `cx.observe_global::<PrefsGlobal>`. |
 | A color role | `nf_theme::roles::ThemeColors` (derived from the 11-color palette) and the list in `theme.rs`'s `colors!`. A preset: one file in `nf-theme/src/presets/` plus one line in `presets::builtin()`. Switch themes with `theme::set_theme`. |
@@ -292,6 +305,10 @@ processes may be running; never capture or kill those.
   `bookmarks.json`, `saved_searches.json`, and so on. Use serde JSON, tolerate
   missing or unknown fields (`#[serde(default)]`), and never crash on a broken
   file: fall back to defaults and log.
+* `bookmarks.json` is also written by users' scripts while the app runs, so it
+  has its own rules (`sidebar/store/bookmarks/sync.rs`, spec 13 "The bookmarks
+  file"): it is watched, keeps what NotFinder didn't change, and is never
+  written while it is broken. Change it only with `store::update_bookmarks`.
 
 ## Actions and keybindings
 

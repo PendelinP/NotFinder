@@ -15,6 +15,7 @@ use std::sync::{Condvar, Mutex};
 
 use gpui::{App, Context, Entity, Window};
 use nf_core::vfs::{Progress, Vfs, VfsEntry, VfsKind};
+use nf_i18n::tr;
 use nf_remote::{Options, ServerConfig, SftpVfs};
 
 use crate::pane::location::RemoteLocation;
@@ -172,7 +173,7 @@ impl Connecting {
     fn still_connecting() -> io::Error {
         io::Error::new(
             io::ErrorKind::NotConnected,
-            "Still connecting to the server.",
+            tr("Still connecting to the server."),
         )
     }
 }

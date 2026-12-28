@@ -181,7 +181,8 @@ single disabled "No actions" row is shown.
 
 - **Bookmark row**: **Open in New Tab** and a separator (folders only),
   **Move Up** (unless first), **Move Down** (unless last), a separator (when
-  there is more than one bookmark), **Remove Bookmark**.
+  there is more than one bookmark), **Rename Bookmark…** (spec 13), **Remove
+  Bookmark**.
 - **Group header** (groups enabled): **New Group**, separator, **Delete
   Group**.
 - **Group member row**: **Open in New Tab** and a separator (folders only),

@@ -10,6 +10,8 @@
 
 use std::path::Path;
 
+use nf_i18n::{tf, tr};
+
 /// Where in System Settings a blocked folder can be allowed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PrivacyArea {
@@ -37,12 +39,13 @@ impl PrivacyArea {
     /// in System Settings › Privacy & Security › Files and Folders".
     pub fn instruction(self, app: &str) -> String {
         match self {
-            PrivacyArea::FilesAndFolders(switch) => format!(
+            PrivacyArea::FilesAndFolders(switch) => tf!(
                 "turn on “{switch}” for {app} in System Settings › Privacy & Security › \
-                 Files and Folders"
+                 Files and Folders",
+                switch = tr(switch)
             ),
             PrivacyArea::FullDiskAccess => {
-                format!("turn on {app} in System Settings › Privacy & Security › Full Disk Access")
+                tf!("turn on {app} in System Settings › Privacy & Security › Full Disk Access")
             }
         }
     }

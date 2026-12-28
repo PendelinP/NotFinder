@@ -6,6 +6,7 @@
 
 use gpui::{prelude::*, Context, Div, Stateful, Window};
 use nf_core::{Entry, SortKey, SortSpec};
+use nf_i18n::tr;
 
 use super::columns::{self, Column, OPTIONAL_COLUMNS};
 use super::{header_order, ViewMode};
@@ -46,7 +47,7 @@ pub fn columns_menu(shown: &[Column], order: &[String]) -> Vec<MenuEntry> {
         .collect();
     entries.push(MenuEntry::Separator);
     entries.push(
-        MenuItem::new("Reset Column Order", ResetColumnOrder)
+        MenuItem::new(tr("Reset Column Order"), ResetColumnOrder)
             .enabled(!header_order::is_default(order))
             .into(),
     );
@@ -87,7 +88,7 @@ pub fn sort_menu(sort: SortSpec, grouped: bool, keys: &[SortKey]) -> Vec<MenuEnt
         .collect();
     entries.push(MenuEntry::Separator);
     entries.push(
-        MenuItem::new("Group by Kind", ToggleGroupByKind)
+        MenuItem::new(tr("Group by Kind"), ToggleGroupByKind)
             .checked(grouped)
             .into(),
     );
@@ -101,10 +102,10 @@ pub fn view_menu(current: ViewMode) -> Vec<MenuEntry> {
         .iter()
         .map(|&mode| {
             let item = match mode {
-                ViewMode::List => MenuItem::new("as List", view::ViewAsList),
-                ViewMode::Icons => MenuItem::new("as Icons", view::ViewAsIcons),
-                ViewMode::Columns => MenuItem::new("as Columns", view::ViewAsColumns),
-                ViewMode::Gallery => MenuItem::new("as Gallery", view::ViewAsGallery),
+                ViewMode::List => MenuItem::new(tr("as List"), view::ViewAsList),
+                ViewMode::Icons => MenuItem::new(tr("as Icons"), view::ViewAsIcons),
+                ViewMode::Columns => MenuItem::new(tr("as Columns"), view::ViewAsColumns),
+                ViewMode::Gallery => MenuItem::new(tr("as Gallery"), view::ViewAsGallery),
             };
             item.checked(mode == current).into()
         })
@@ -118,7 +119,7 @@ pub fn package_menu(entry: &Entry) -> Vec<MenuEntry> {
         return Vec::new();
     }
     vec![MenuItem::new(
-        "Show Package Contents",
+        tr("Show Package Contents"),
         ShowPackageContents {
             path: Some(entry.path.clone()),
         },
@@ -299,7 +300,9 @@ mod tests {
         let items = labels_and_marks(&view_menu(ViewMode::Columns));
         let checked: Vec<_> = items.iter().filter(|i| i.2).map(|i| i.0.as_str()).collect();
         assert_eq!(checked, vec!["as Columns"]);
-        assert_eq!(items.len(), 4);
+        // Finder's order, the same as ⌘1–⌘4.
+        let labels: Vec<_> = items.iter().map(|i| i.0.as_str()).collect();
+        assert_eq!(labels, ["as Icons", "as List", "as Columns", "as Gallery"]);
     }
 
     #[test]

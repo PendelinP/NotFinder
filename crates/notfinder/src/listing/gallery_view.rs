@@ -16,6 +16,7 @@ use gpui::{
 };
 use nf_core::info::Fingerprint;
 use nf_core::Entry;
+use nf_i18n::tr;
 
 use super::{states, Listing, LoadState};
 use crate::preview::cache::Lru;
@@ -186,7 +187,7 @@ impl Listing {
             return div()
                 .text_size(px(13.))
                 .text_color(theme.text_dim)
-                .child("Select an item")
+                .child(tr("Select an item"))
                 .into_any_element();
         };
         let thumbnail = if is_local {

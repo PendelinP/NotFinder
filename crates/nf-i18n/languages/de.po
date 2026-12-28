@@ -1,0 +1,4738 @@
+# The German texts of NotFinder. docs/specs/42-languages.md has the rules for them.
+msgid ""
+msgstr ""
+"Project-Id-Version: NotFinder\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+# ---- The language itself: nf-i18n/language.rs, nf-i18n/format.rs ----
+
+#. Your language in your language, as Settings lists it: Deutsch, Français.
+msgctxt "the name of this language, in this language"
+msgid "English"
+msgstr "Deutsch"
+
+#. 1.5 MB is 1,5 MB in German.
+msgctxt "the sign before decimals"
+msgid "."
+msgstr ","
+
+#. 1,234 is 1.234 in German. In some languages it is a space.
+msgctxt "the sign between thousands"
+msgid ","
+msgstr "."
+
+#. Date and time in lists, only with digits: %d day, %m month, %Y year,
+#. %H hour from 0 to 23, %I hour from 1 to 12, %M minute, %p AM or PM.
+#. %-d is a day without a zero in front.
+msgctxt "date and time"
+msgid "%b %-d, %Y %-I:%M %p"
+msgstr "%d.%m.%Y %H:%M"
+
+#. A day in the date fields of Find Files, with %d, %m and %Y.
+msgctxt "day"
+msgid "%Y-%m-%d"
+msgstr "%d.%m.%Y"
+
+#. Any name in quotation marks.
+msgid "“{name}”"
+msgstr "„{name}“"
+
+# ---- notfinder/app/menus.rs ----
+
+msgid "Window"
+msgstr "Fenster"
+
+msgid "Help"
+msgstr "Hilfe"
+
+msgid "NotFinder"
+msgstr "NotFinder"
+
+msgid "About NotFinder"
+msgstr "Über NotFinder"
+
+msgid "Settings…"
+msgstr "Einstellungen …"
+
+msgid "Services"
+msgstr "Dienste"
+
+msgid "Hide NotFinder"
+msgstr "NotFinder ausblenden"
+
+msgid "Hide Others"
+msgstr "Andere ausblenden"
+
+msgid "Show All"
+msgstr "Alle einblenden"
+
+msgid "Quit NotFinder"
+msgstr "NotFinder beenden"
+
+msgid "File"
+msgstr "Ablage"
+
+msgid "New Tab"
+msgstr "Neuer Tab"
+
+msgid "New Folder"
+msgstr "Neuer Ordner"
+
+msgid "New File"
+msgstr "Neue Datei"
+
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "Open in New Tab"
+msgstr "In neuem Tab öffnen"
+
+msgid "Rename"
+msgstr "Umbenennen"
+
+msgid "Rename Selected Items…"
+msgstr "Ausgewählte Objekte umbenennen …"
+
+msgid "Duplicate"
+msgstr "Duplizieren"
+
+msgid "Make Alias"
+msgstr "Alias erzeugen"
+
+msgid "Make Symlink"
+msgstr "Symlink erzeugen"
+
+msgid "Compress"
+msgstr "Komprimieren"
+
+msgid "Edit Tags…"
+msgstr "Tags bearbeiten …"
+
+msgid "Share…"
+msgstr "Teilen …"
+
+msgid "Reveal in Finder"
+msgstr "Im Finder anzeigen"
+
+msgid "Get Info"
+msgstr "Informationen"
+
+msgid "Quick Look"
+msgstr "Quick Look"
+
+msgid "Close Tab"
+msgstr "Tab schließen"
+
+msgid "Move to Trash"
+msgstr "In den Papierkorb legen"
+
+msgid "Delete Immediately…"
+msgstr "Sofort löschen …"
+
+msgid "Empty Trash…"
+msgstr "Papierkorb entleeren …"
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+msgid "Undo"
+msgstr "Rückgängig"
+
+msgid "Redo"
+msgstr "Wiederholen"
+
+msgid "Cut"
+msgstr "Ausschneiden"
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Paste"
+msgstr "Einfügen"
+
+msgid "Move Item Here"
+msgstr "Objekt hierher verschieben"
+
+msgid "Copy Path"
+msgstr "Pfad kopieren"
+
+msgid "Select All"
+msgstr "Alles auswählen"
+
+msgid "View"
+msgstr "Darstellung"
+
+msgid "as Icons"
+msgstr "Als Symbole"
+
+msgid "as List"
+msgstr "Als Liste"
+
+msgid "as Columns"
+msgstr "Als Spalten"
+
+msgid "as Gallery"
+msgstr "Als Galerie"
+
+msgid "Zoom In"
+msgstr "Vergrößern"
+
+msgid "Zoom Out"
+msgstr "Verkleinern"
+
+msgid "Reset Zoom"
+msgstr "Zoom zurücksetzen"
+
+msgid "Sort By"
+msgstr "Sortieren nach"
+
+msgid "None"
+msgstr "Ohne"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Kind"
+msgstr "Art"
+
+msgid "Date Modified"
+msgstr "Änderungsdatum"
+
+msgid "Date Created"
+msgstr "Erstellungsdatum"
+
+msgid "Size"
+msgstr "Größe"
+
+msgid "Keep Folders on Top"
+msgstr "Ordner oben behalten"
+
+msgid "Group by Kind"
+msgstr "Nach Art gruppieren"
+
+msgid "Search…"
+msgstr "Suchen …"
+
+msgid "Command Palette"
+msgstr "Befehlspalette"
+
+msgid "Filter Current Folder"
+msgstr "Diesen Ordner filtern"
+
+msgid "Show/Hide Hidden Files"
+msgstr "Unsichtbare Dateien ein-/ausblenden"
+
+msgid "Hide/Show Sidebar"
+msgstr "Seitenleiste ein-/ausblenden"
+
+msgid "Show/Hide Preview"
+msgstr "Vorschau ein-/ausblenden"
+
+msgid "Show/Hide Information"
+msgstr "Informationen ein-/ausblenden"
+
+msgid "Show/Hide Terminal Bar"
+msgstr "Terminalleiste ein-/ausblenden"
+
+msgid "Refresh"
+msgstr "Aktualisieren"
+
+msgid "Go"
+msgstr "Gehe zu"
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Forward"
+msgstr "Vorwärts"
+
+msgid "Enclosing Folder"
+msgstr "Übergeordneter Ordner"
+
+msgid "Disk Usage"
+msgstr "Speicherbelegung"
+
+msgid "Duplicates"
+msgstr "Duplikate"
+
+msgid "Find Files…"
+msgstr "Dateien suchen …"
+
+msgid "Recents"
+msgstr "Zuletzt benutzt"
+
+msgid "Home"
+msgstr "Benutzerordner"
+
+msgid "Desktop"
+msgstr "Schreibtisch"
+
+msgid "Documents"
+msgstr "Dokumente"
+
+msgid "Downloads"
+msgstr "Downloads"
+
+msgid "Applications"
+msgstr "Programme"
+
+msgid "Computer"
+msgstr "Computer"
+
+msgid "Trash"
+msgstr "Papierkorb"
+
+msgid "Go to Folder…"
+msgstr "Gehe zu Ordner …"
+
+msgid "Minimize"
+msgstr "Minimieren"
+
+msgid "Zoom"
+msgstr "Zoomen"
+
+msgid "Show Next Tab"
+msgstr "Nächsten Tab anzeigen"
+
+msgid "Show Previous Tab"
+msgstr "Vorherigen Tab anzeigen"
+
+msgid "Move Tab to Split View"
+msgstr "Tab in die geteilte Ansicht verschieben"
+
+# ---- notfinder/workspace/actions.rs ----
+
+msgid "Showing hidden files"
+msgstr "Unsichtbare Dateien werden angezeigt"
+
+msgid "Hiding hidden files"
+msgstr "Unsichtbare Dateien sind ausgeblendet"
+
+# ---- notfinder/workspace/chrome.rs ----
+
+msgid "Path copied"
+msgstr "Pfad kopiert"
+
+# ---- notfinder/workspace/file_ops.rs ----
+
+msgid "Renaming {}"
+msgstr "{} umbenennen"
+
+msgid "Renamed {}"
+msgstr "{} umbenannt"
+
+# ---- notfinder/workspace/file_ops_create.rs ----
+
+msgid "Making an alias of “{name}”"
+msgstr "Alias von „{name}“ erzeugen"
+
+msgid "Couldn't make an alias of “{name}”: {e}"
+msgstr "Von „{name}“ konnte kein Alias erzeugt werden: {e}"
+
+msgid "Making {}"
+msgstr "{} erzeugen"
+
+msgid "a symlink"
+msgstr "Symlink"
+
+msgid "{} symlinks"
+msgstr "{} Symlinks"
+
+msgid "Couldn't create a symlink to “{}”: {}"
+msgstr "Der Symlink auf „{}“ konnte nicht erzeugt werden: {}"
+
+msgid "Compressing {what}"
+msgstr "{what} komprimieren"
+
+msgid "Couldn't compress {what}: {e}"
+msgstr "{what} nicht komprimiert: {e}"
+
+msgid "Extracting “{name}”"
+msgstr "„{name}“ entpacken"
+
+msgid "Couldn't extract “{name}”: {e}"
+msgstr "„{name}“ konnte nicht entpackt werden: {e}"
+
+msgid "Couldn't open “{name}”: {e}"
+msgstr "„{name}“ konnte nicht geöffnet werden: {e}"
+
+msgid "no parent folder"
+msgstr "kein übergeordneter Ordner"
+
+msgid "{name} alias"
+msgstr "{name} Alias"
+
+msgid "alias"
+msgstr "Alias"
+
+# ---- notfinder/workspace/file_ops_menu.rs ----
+
+msgid "Open Enclosing Folder in New Tab"
+msgstr "Übergeordneten Ordner in neuem Tab öffnen"
+
+msgid "Open {n} Items"
+msgstr "{n} Objekte öffnen"
+
+msgid "No applications"
+msgstr "Keine Programme"
+
+msgid "{} (default)"
+msgstr "{} (Standard)"
+
+msgid "Open With"
+msgstr "Öffnen mit"
+
+msgid "Quick Look {n} Items"
+msgstr "{n} Objekte in Quick Look zeigen"
+
+msgid "Extract Here"
+msgstr "Hier entpacken"
+
+msgid "Show Disk Usage"
+msgstr "Speicherbelegung anzeigen"
+
+msgid "Find Duplicates"
+msgstr "Duplikate finden"
+
+msgid "Copy {n} Items"
+msgstr "{n} Objekte kopieren"
+
+msgid "Copy Paths"
+msgstr "Pfade kopieren"
+
+msgid "Paste 1 Item Into Folder"
+msgstr "1 Objekt in den Ordner einfügen"
+
+msgid "Paste {n} Items Into Folder"
+msgstr "{n} Objekte in den Ordner einfügen"
+
+msgid "Duplicate {n} Items"
+msgstr "{n} Objekte duplizieren"
+
+msgid "Make Symlink in Other Pane"
+msgstr "Symlink auf der anderen Seite erzeugen"
+
+msgid "Make {n} Symlinks in Other Pane"
+msgstr "{n} Symlinks auf der anderen Seite erzeugen"
+
+msgid "Make {n} Symlinks"
+msgstr "{n} Symlinks erzeugen"
+
+msgid "Compress {n} Items"
+msgstr "{n} Objekte komprimieren"
+
+msgid "Rename {n} Items…"
+msgstr "{n} Objekte umbenennen …"
+
+msgid "Copy to “{name}”"
+msgstr "Nach „{name}“ kopieren"
+
+msgid "Move to “{name}”"
+msgstr "Nach „{name}“ verschieben"
+
+msgid "Move {n} Items to Trash"
+msgstr "{n} Objekte in den Papierkorb legen"
+
+msgid "Paste 1 Item"
+msgstr "1 Objekt einfügen"
+
+msgid "Paste {n} Items"
+msgstr "{n} Objekte einfügen"
+
+# ---- notfinder/workspace/file_ops_tags.rs ----
+
+msgid "New Tag…"
+msgstr "Neuer Tag …"
+
+msgid "Remove All Tags"
+msgstr "Alle Tags entfernen"
+
+msgid "Tags"
+msgstr "Tags"
+
+msgid "Changing the tags of {}"
+msgstr "Tags ändern: {}"
+
+msgid "Tags can't be changed in the Trash"
+msgstr "Im Papierkorb lassen sich keine Tags ändern"
+
+# ---- notfinder/workspace/file_ops_transfer.rs ----
+
+msgid "Partial move"
+msgstr "Teilweises Verschieben"
+
+msgid "Cancelled; {} were already done and can be undone"
+msgstr "Abgebrochen; schon erledigt: {} (lässt sich rückgängig machen)"
+
+msgid "Cancelled"
+msgstr "Abgebrochen"
+
+msgid "Nothing to paste"
+msgstr "Nichts zum Einfügen da"
+
+# ---- notfinder/workspace/file_ops_trash.rs ----
+
+msgid " Locked items are unlocked first."
+msgstr " Bei geschützten Objekten wird vorher der Schutz aufgehoben."
+
+msgid "Moving {} to the Trash"
+msgstr "{} in den Papierkorb legen"
+
+msgid "“{name}” can't be moved to the Trash on this volume; use Delete Immediately instead"
+msgstr "„{name}“ kann auf diesem Volume nicht in den Papierkorb gelegt werden; verwende stattdessen „Sofort löschen“"
+
+msgid "Couldn't move {} to the Trash: {}"
+msgstr "{} nicht in den Papierkorb gelegt: {}"
+
+msgid "Delete “{}” immediately?"
+msgstr "„{}“ sofort löschen?"
+
+msgid "Delete {} immediately?"
+msgstr "{} sofort löschen?"
+
+msgid "This can't be undone."
+msgstr "Das kann nicht rückgängig gemacht werden."
+
+msgid "This can't be undone. The items won't go to the Trash."
+msgstr "Das kann nicht rückgängig gemacht werden. Dabei landet nichts im Papierkorb."
+
+msgid "This can't be undone, and no copy of {} would be left."
+msgstr "Das kann nicht rückgängig gemacht werden, und von {} bliebe keine Kopie übrig."
+
+msgid "file"
+msgstr "Datei"
+
+msgid "files"
+msgstr "Dateien"
+
+msgid "Deleting {}"
+msgstr "{} löschen"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "The Trash is already empty"
+msgstr "Der Papierkorb ist schon leer"
+
+msgid "Empty the Trash?"
+msgstr "Papierkorb entleeren?"
+
+msgid "Empty Trash"
+msgstr "Papierkorb entleeren"
+
+msgid "Emptying the Trash"
+msgstr "Papierkorb entleeren"
+
+msgid "Emptied the Trash"
+msgstr "Papierkorb entleert"
+
+msgid "Couldn't empty the Trash: {}"
+msgstr "Der Papierkorb konnte nicht entleert werden: {}"
+
+msgid "Couldn't delete {}: {first}"
+msgstr "{} nicht gelöscht: {first}"
+
+msgid "Cancelled; {} already deleted"
+msgstr "Abgebrochen; schon gelöscht: {}"
+
+# ---- notfinder/workspace/go_to_folder.rs ----
+
+msgid "Enter a folder path"
+msgstr "Gib den Pfad eines Ordners ein"
+
+msgid "There is no folder at “{}”."
+msgstr "Unter „{}“ gibt es keinen Ordner."
+
+msgid "Go to Folder"
+msgstr "Gehe zu Ordner"
+
+msgid "Return opens the folder · Esc cancels"
+msgstr "Return öffnet den Ordner · Esc bricht ab"
+
+# ---- notfinder/workspace/trash_menu.rs ----
+
+msgid "Cut {n} Items"
+msgstr "{n} Objekte ausschneiden"
+
+msgid "Move to “{}”"
+msgstr "Nach „{}“ verschieben"
+
+msgid "Delete {n} Items Immediately…"
+msgstr "{n} Objekte sofort löschen …"
+
+# ---- notfinder/listing/columns.rs ----
+
+msgid "Found in"
+msgstr "Gefunden in"
+
+msgid "Date Last Opened"
+msgstr "Zuletzt geöffnet"
+
+msgid "Date Taken"
+msgstr "Aufnahmedatum"
+
+msgid "Dimensions"
+msgstr "Bildmaße"
+
+msgid "Duration"
+msgstr "Dauer"
+
+msgid "Pages"
+msgstr "Seiten"
+
+# ---- notfinder/listing/drag_drop.rs ----
+
+msgid "Dropping files here isn't supported yet"
+msgstr "Dateien lassen sich hier noch nicht ablegen"
+
+# ---- notfinder/listing/filter.rs ----
+
+msgid "kind: ext: size: date: tag: content:"
+msgstr "kind: ext: size: date: tag: content:"
+
+# ---- notfinder/listing/filter_bar.rs ----
+
+msgid "searching…"
+msgstr "suche …"
+
+msgid "item"
+msgstr "Objekt"
+
+msgid "items"
+msgstr "Objekte"
+
+msgid "Filter"
+msgstr "Filter"
+
+# ---- notfinder/listing/flat.rs ----
+
+msgid "The list is incomplete: only the first {} files are shown"
+msgstr "Die Liste ist unvollständig: Es werden nur die ersten {} Dateien angezeigt"
+
+msgid "Files in subfolders can only be shown for folders on this Mac"
+msgstr "Dateien aus Unterordnern lassen sich nur bei Ordnern auf diesem Mac anzeigen"
+
+msgid "Showing the files in all subfolders (up to {})"
+msgstr "Zeigt die Dateien aus allen Unterordnern (bis zu {})"
+
+# ---- notfinder/listing/gallery_view.rs ----
+
+msgid "Select an item"
+msgstr "Wähl ein Objekt aus"
+
+# ---- notfinder/listing/icon_view.rs ----
+
+msgid "Loading…"
+msgstr "Laden …"
+
+msgid "No visible items"
+msgstr "Keine sichtbaren Objekte"
+
+# ---- notfinder/listing/list_view.rs ----
+
+msgid "Directory"
+msgstr "Ordner"
+
+# ---- notfinder/listing/mod.rs ----
+
+msgid "Opening files from this location isn't supported yet"
+msgstr "Dateien von diesem Ort lassen sich noch nicht öffnen"
+
+# ---- notfinder/listing/recents.rs ----
+
+msgid "Spotlight didn't answer: {e}"
+msgstr "Spotlight hat nicht geantwortet: {e}"
+
+# ---- notfinder/listing/rename.rs ----
+
+msgid "Renaming isn't available here yet"
+msgstr "Umbenennen ist hier noch nicht möglich"
+
+msgid "Couldn't rename “{old}”: {reason}"
+msgstr "„{old}“ konnte nicht umbenannt werden: {reason}"
+
+# ---- notfinder/listing/results.rs ----
+
+msgid "Searching…"
+msgstr "Suche läuft …"
+
+msgid "item found"
+msgstr "Objekt gefunden"
+
+msgid "items found"
+msgstr "Objekte gefunden"
+
+msgid "First {} items found"
+msgstr "Die ersten {} Objekte gefunden"
+
+msgid "Search results aren't"
+msgstr "Suchergebnisse sind"
+
+msgid "Recents isn't"
+msgstr "„Zuletzt benutzt“ ist"
+
+msgid "The Trash isn't"
+msgstr "Der Papierkorb ist"
+
+msgid "{what} a folder: paste or create files in a real folder"
+msgstr "{what} kein Ordner: Einfügen und Dateien anlegen geht nur in einem echten Ordner"
+
+# ---- notfinder/listing/states.rs ----
+
+msgid "Open Privacy Settings"
+msgstr "Datenschutzeinstellungen öffnen"
+
+msgid "Try Again"
+msgstr "Erneut versuchen"
+
+msgid "macOS keeps NotFinder out of “{folder}” until you allow it. To see it, {}, then try again."
+msgstr "macOS lässt NotFinder erst in „{folder}“, wenn du es erlaubst. Um den Inhalt zu sehen, {} und versuch es dann noch einmal."
+
+msgid " macOS may ask you to reopen NotFinder after the change."
+msgstr " Vielleicht bittet dich macOS danach, NotFinder neu zu öffnen."
+
+msgid " This copy runs outside NotFinder.app, so macOS asks on behalf of the app that started it (for example your terminal): allow that app instead, or run the bundled NotFinder.app."
+msgstr " Diese Kopie läuft außerhalb von NotFinder.app, deshalb fragt macOS im Namen der App, die sie gestartet hat (zum Beispiel dein Terminal): Erlaub es dieser App, oder starte die fertige NotFinder.app."
+
+# ---- notfinder/listing/tag_edit.rs ----
+
+msgid "Edit tags  {key}"
+msgstr "Tags bearbeiten  {key}"
+
+msgid "Edit tags"
+msgstr "Tags bearbeiten"
+
+# ---- notfinder/listing/trash.rs ----
+
+msgid "The Trash is empty"
+msgstr "Der Papierkorb ist leer"
+
+msgid "Nothing found"
+msgstr "Nichts gefunden"
+
+msgid "Folder is empty"
+msgstr "Der Ordner ist leer"
+
+# ---- notfinder/listing/view_actions.rs ----
+
+msgid "Reset Column Order"
+msgstr "Reihenfolge der Spalten zurücksetzen"
+
+msgid "Show Package Contents"
+msgstr "Paketinhalt zeigen"
+
+# ---- notfinder/listing/view_mode.rs ----
+
+msgid "List"
+msgstr "Liste"
+
+msgid "Icons"
+msgstr "Symbole"
+
+msgid "Columns"
+msgstr "Spalten"
+
+msgid "Gallery"
+msgstr "Galerie"
+
+# ---- notfinder/pane/location.rs ----
+
+msgid "Find Files"
+msgstr "Dateien suchen"
+
+msgid "Search: {}"
+msgstr "Suche: {}"
+
+msgid "⚙ Settings"
+msgstr "⚙ Einstellungen"
+
+msgid "Disk Usage: {}"
+msgstr "Speicherbelegung: {}"
+
+msgid "Duplicates: {}"
+msgstr "Duplikate: {}"
+
+# ---- notfinder/pane/menus.rs ----
+
+msgid "Duplicate Tab"
+msgstr "Tab duplizieren"
+
+msgid "Close Other Tabs"
+msgstr "Andere Tabs schließen"
+
+# ---- notfinder/pane/path_bar.rs ----
+
+msgid "Up to “{}”"
+msgstr "Nach oben zu „{}“"
+
+msgid "Actions for this folder…"
+msgstr "Aktionen für diesen Ordner …"
+
+msgid "Save Search…"
+msgstr "Suche sichern …"
+
+msgid "Keep this search in the sidebar"
+msgstr "Diese Suche in der Seitenleiste behalten"
+
+msgid "Find Files in “{}”"
+msgstr "Dateien suchen in „{}“"
+
+msgid "Search results for “{}” in all of {}"
+msgstr "Suchergebnisse für „{}“ in {} und Unterordnern"
+
+msgid "Search results for “{}”"
+msgstr "Suchergebnisse für „{}“"
+
+msgid "Duplicates in “{name}”"
+msgstr "Duplikate in „{name}“"
+
+# ---- notfinder/pane/tab.rs ----
+
+msgid "“{name}” is gone; showing the folder that held it"
+msgstr "„{name}“ gibt es nicht mehr; stattdessen siehst du den Ordner, in dem es lag"
+
+# ---- notfinder/pane/toolbar.rs ----
+
+msgid "Select an item to share it"
+msgstr "Wähl ein Objekt aus, um es zu teilen"
+
+msgid "Select items to delete them"
+msgstr "Wähl Objekte aus, um sie zu löschen"
+
+msgid "Select items to move them to the Trash"
+msgstr "Wähl Objekte aus, um sie in den Papierkorb zu legen"
+
+msgid "Search"
+msgstr "Suche"
+
+msgid "{} view"
+msgstr "Darstellung: {}"
+
+msgid "Sorting isn't available in Column view"
+msgstr "In der Spaltendarstellung lässt sich nicht sortieren"
+
+msgid "{label} isn't available yet"
+msgstr "„{label}“ gibt es noch nicht"
+
+# ---- notfinder/pane/trash_header.rs ----
+
+msgid "Delete everything in the Trash ({keys})"
+msgstr "Alles im Papierkorb löschen ({keys})"
+
+msgid "Delete everything in the Trash"
+msgstr "Alles im Papierkorb löschen"
+
+# ---- notfinder/sidebar/bookmark_dialog.rs ----
+
+msgid "Use File Name"
+msgstr "Dateinamen verwenden"
+
+msgid "Only the name in the sidebar changes. The file is still called “{name}”."
+msgstr "Nur der Name in der Seitenleiste ändert sich. Die Datei heißt weiterhin „{name}“."
+
+msgid "Use Folder Name"
+msgstr "Ordnernamen verwenden"
+
+msgid "Only the name in the sidebar changes. The folder is still called “{name}”."
+msgstr "Nur der Name in der Seitenleiste ändert sich. Der Ordner heißt weiterhin „{name}“."
+
+msgid "Rename Bookmark"
+msgstr "Lesezeichen umbenennen"
+
+# ---- notfinder/sidebar/bookmarks.rs ----
+
+msgid "Bookmarks"
+msgstr "Lesezeichen"
+
+msgid "Pin current folder"
+msgstr "Aktuellen Ordner anheften"
+
+msgid "Click + to pin a folder"
+msgstr "Mit + Ordner anheften"
+
+msgid "Doesn't exist at the moment"
+msgstr "Gibt es gerade nicht"
+
+msgid "bookmarks.json can't be read"
+msgstr "bookmarks.json ist nicht lesbar"
+
+# ---- notfinder/sidebar/cloud.rs ----
+
+msgid "Cloud"
+msgstr "Cloud"
+
+# ---- notfinder/sidebar/devices.rs ----
+
+msgid "Devices"
+msgstr "Geräte"
+
+# ---- notfinder/sidebar/eject.rs ----
+
+msgid "Ejecting “{name}”…"
+msgstr "„{name}“ wird ausgeworfen …"
+
+msgid "Ejected “{name}”"
+msgstr "„{name}“ ausgeworfen"
+
+msgid "Couldn't eject “{name}”: {reason}"
+msgstr "„{name}“ konnte nicht ausgeworfen werden: {reason}"
+
+# ---- notfinder/sidebar/favorites.rs ----
+
+msgid "Favorites"
+msgstr "Favoriten"
+
+msgid "What takes up the space on this Mac"
+msgstr "Was auf diesem Mac den Speicherplatz belegt"
+
+msgid "Files you opened lately"
+msgstr "Dateien, die du zuletzt geöffnet hast"
+
+msgid "Deleted files, until you empty the Trash"
+msgstr "Gelöschte Dateien, bis du den Papierkorb entleerst"
+
+# ---- notfinder/sidebar/group_dialog.rs ----
+
+msgid "Group name"
+msgstr "Name der Gruppe"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Create"
+msgstr "Anlegen"
+
+msgid "New Group"
+msgstr "Neue Gruppe"
+
+# ---- notfinder/sidebar/groups.rs ----
+
+msgid "Groups"
+msgstr "Gruppen"
+
+msgid "Right-click a file to add it"
+msgstr "Dateien per Rechtsklick"
+
+# ---- notfinder/sidebar/item.rs ----
+
+msgid "Eject “{name}”"
+msgstr "„{name}“ auswerfen"
+
+# ---- notfinder/sidebar/menus.rs ----
+
+msgid "Remove from Favorites"
+msgstr "Aus Favoriten entfernen"
+
+msgid "Remove from Group"
+msgstr "Aus der Gruppe entfernen"
+
+msgid "Move Up"
+msgstr "Nach oben"
+
+msgid "Move Down"
+msgstr "Nach unten"
+
+msgid "Rename Bookmark…"
+msgstr "Lesezeichen umbenennen …"
+
+msgid "Remove Bookmark"
+msgstr "Lesezeichen entfernen"
+
+msgid "Delete Group"
+msgstr "Gruppe löschen"
+
+msgid "Eject"
+msgstr "Auswerfen"
+
+msgid "Add to Bookmarks"
+msgstr "Zu Lesezeichen hinzufügen"
+
+msgid "Add to Group"
+msgstr "Zu Gruppe hinzufügen"
+
+# ---- notfinder/sidebar/mod.rs ----
+
+msgid "Expand sidebar"
+msgstr "Seitenleiste ausklappen"
+
+msgid "Collapse sidebar"
+msgstr "Seitenleiste einklappen"
+
+# ---- notfinder/sidebar/network.rs ----
+
+msgid "Network"
+msgstr "Netzwerk"
+
+msgid "Find Computers…"
+msgstr "Computer finden …"
+
+msgid "Find Macs, file servers, NAS drives and Windows PCs on your network"
+msgstr "Findet Macs, Dateiserver, NAS-Laufwerke und Windows-PCs in deinem Netzwerk"
+
+msgid "Network access is off"
+msgstr "Der Netzwerkzugriff ist aus"
+
+msgid "Open System Settings…"
+msgstr "Systemeinstellungen öffnen …"
+
+msgid "Allow NotFinder under Privacy & Security › Local Network"
+msgstr "Erlaub NotFinder unter Datenschutz & Sicherheit › Lokales Netzwerk"
+
+msgid "No computers found"
+msgstr "Keine Computer gefunden"
+
+# ---- notfinder/sidebar/recents.rs ----
+
+msgid "Recent Folders"
+msgstr "Zuletzt besuchte Ordner"
+
+msgid "No recent folders"
+msgstr "Noch keine Ordner besucht"
+
+# ---- notfinder/sidebar/saved_searches.rs ----
+
+msgid "Saved Searches"
+msgstr "Gesicherte Suchen"
+
+# ---- notfinder/sidebar/servers.rs ----
+
+msgid "Servers"
+msgstr "Server"
+
+msgid "Connect to Server…"
+msgstr "Mit Server verbinden …"
+
+# ---- notfinder/sidebar/store/bookmarks/sync.rs ----
+
+msgid "Couldn't change the bookmarks: bookmarks.json can't be read ({problem})"
+msgstr "Die Lesezeichen konnten nicht geändert werden: bookmarks.json ist nicht lesbar ({problem})"
+
+msgid "Couldn't save the bookmarks: {reason}"
+msgstr "Die Lesezeichen konnten nicht gesichert werden: {reason}"
+
+# ---- notfinder/sidebar/this_mac.rs ----
+
+msgid "This Mac"
+msgstr "Dieser Mac"
+
+# ---- notfinder/sidebar/tree/rows.rs ----
+
+msgid "“{name}” doesn't exist at the moment"
+msgstr "„{name}“ gibt es gerade nicht"
+
+# ---- notfinder/sidebar/waterfall.rs ----
+
+msgid "Waterfall"
+msgstr "Ordnerbaum"
+
+msgid "No subfolders"
+msgstr "Keine Unterordner"
+
+# ---- notfinder/settings/customization/colors.rs ----
+
+msgid "Background"
+msgstr "Hintergrund"
+
+msgid "The main window and the file list."
+msgstr "Das Hauptfenster und die Dateiliste."
+
+msgid "Text"
+msgstr "Text"
+
+msgid "Primary text."
+msgstr "Die normale Textfarbe."
+
+msgid "Mouseover"
+msgstr "Unter dem Mauszeiger"
+
+msgid "The highlight behind hovered rows and buttons."
+msgstr "Die Hervorhebung von Zeilen und Knöpfen unter dem Mauszeiger."
+
+msgid "Match macOS appearance is on: these edits are replaced the next time the appearance switches."
+msgstr "„Erscheinungsbild von macOS übernehmen“ ist eingeschaltet: Diese Änderungen werden ersetzt, sobald das Erscheinungsbild wechselt."
+
+msgid "Colors"
+msgstr "Farben"
+
+msgid "Core interface colors; each edit changes only that color."
+msgstr "Die Grundfarben der Oberfläche. Jede Änderung betrifft nur diese eine Farbe."
+
+# ---- notfinder/settings/customization/icons.rs ----
+
+msgid "Choose Background Image"
+msgstr "Hintergrundbild auswählen"
+
+msgid "Couldn't use that image as the icon background: {e}"
+msgstr "Dieses Bild lässt sich nicht als Hintergrund für das Symbol verwenden: {e}"
+
+msgid "Pick a colour below or upload an image for the icon's background. PNG or JPG; square looks best."
+msgstr "Wähl unten eine Farbe oder lade ein Bild für den Hintergrund des Symbols. PNG oder JPG, am besten quadratisch."
+
+msgid "Upload Background…"
+msgstr "Hintergrund laden …"
+
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+msgid "App Icon"
+msgstr "App-Symbol"
+
+msgid "The Dock icon."
+msgstr "Das Symbol im Dock."
+
+msgid "Choose Icon Pack"
+msgstr "Symbolpaket auswählen"
+
+msgid "Current pack: {}"
+msgstr "Aktuelles Paket: {}"
+
+msgid "Using macOS icons"
+msgstr "Es werden die Symbole von macOS verwendet"
+
+msgid "Choose Folder…"
+msgstr "Ordner auswählen …"
+
+msgid "Use macOS icons"
+msgstr "Symbole von macOS verwenden"
+
+msgid "Name the images folder.png, file.png, <extension>.png (pdf.png, rs.png) and applications, desktop, documents, downloads, pictures, music, movies, home or computer for the sidebar. PNG, JPG, GIF, TIFF, BMP or WebP; square PNGs with transparency work best. Missing images keep the macOS icon."
+msgstr "Nenn die Bilder folder.png, file.png, <Endung>.png (pdf.png, rs.png) und für die Seitenleiste applications, desktop, documents, downloads, pictures, music, movies, home oder computer. PNG, JPG, GIF, TIFF, BMP oder WebP; quadratische PNGs mit Transparenz funktionieren am besten. Wo ein Bild fehlt, bleibt das Symbol von macOS."
+
+msgid "Icon Pack"
+msgstr "Symbolpaket"
+
+msgid "Replace macOS file icons with your own image set."
+msgstr "Ersetzt die Dateisymbole von macOS durch deine eigenen Bilder."
+
+# ---- notfinder/settings/customization/menu.rs ----
+
+msgid "A live preview of NotFinder's own pop-up menus (right-click menus, the sidebar's menus, dropdowns). Until you pick a menu colour they follow the theme."
+msgstr "Eine Vorschau der Menüs von NotFinder (Kontextmenüs, die Menüs der Seitenleiste, Aufklappmenüs). Solange du keine Menüfarbe wählst, folgen sie dem Theme."
+
+msgid "Menu color"
+msgstr "Menüfarbe"
+
+msgid "The menu background."
+msgstr "Der Hintergrund der Menüs."
+
+msgid "Letter color"
+msgstr "Schriftfarbe"
+
+msgid "The menu text."
+msgstr "Der Text der Menüs."
+
+msgid "Opacity"
+msgstr "Deckkraft"
+
+msgid "How opaque the menu background is."
+msgstr "Wie deckend der Hintergrund der Menüs ist."
+
+msgid "Text size"
+msgstr "Textgröße"
+
+msgid "The menu font size, 9–24 px."
+msgstr "Die Schriftgröße der Menüs, 9–24 px."
+
+msgid "Menu"
+msgstr "Menü"
+
+msgid "How NotFinder's pop-up menus look."
+msgstr "Wie die Menüs von NotFinder aussehen."
+
+# ---- notfinder/settings/customization/mod.rs ----
+
+msgid "Customization"
+msgstr "Anpassen"
+
+msgid "Make NotFinder yours: palette, menus, app icon."
+msgstr "Mach NotFinder zu deinem: Farben, Menüs, App-Symbol."
+
+msgid "Reset Customization to Default"
+msgstr "„Anpassen“ auf Standard zurücksetzen"
+
+# ---- notfinder/settings/customization/rows.rs ----
+
+msgid "These show in List view once Alternate row colors is on, in General › Explorer."
+msgstr "Diese Farben siehst du in der Listendarstellung, wenn unter Allgemein › Explorer „Zeilen abwechselnd einfärben“ eingeschaltet ist."
+
+msgid "Row color"
+msgstr "Zeilenfarbe"
+
+msgid "The first row and every second one after it."
+msgstr "Die erste Zeile und danach jede zweite."
+
+msgid "Alternate row color"
+msgstr "Abwechselnde Zeilenfarbe"
+
+msgid "The rows in between."
+msgstr "Die Zeilen dazwischen."
+
+msgid "Follow the theme"
+msgstr "Dem Theme folgen"
+
+msgid "Until you pick a color, the rows use the theme's background and a light shade of it."
+msgstr "Solange du keine Farbe wählst, verwenden die Zeilen den Hintergrund des Themes und eine leichte Abstufung davon."
+
+msgid "List Rows"
+msgstr "Listenzeilen"
+
+msgid "The two row colors of List view. Light and dark themes each keep their own."
+msgstr "Die beiden Zeilenfarben der Listendarstellung. Helle und dunkle Themes merken sich jeweils ihre eigenen."
+
+# ---- notfinder/settings/customization/themes.rs ----
+
+msgid "Follow macOS light and dark mode. Light mode: {} · Dark mode: {}. Clicking a preset assigns it to the mode that fits its brightness."
+msgstr "Folgt dem hellen und dunklen Erscheinungsbild von macOS. Hell: {} · Dunkel: {}. Klickst du ein Theme an, gilt es für das Erscheinungsbild, zu dem seine Helligkeit passt."
+
+msgid "Match macOS appearance"
+msgstr "Erscheinungsbild von macOS übernehmen"
+
+msgid "Light mode"
+msgstr "Hell"
+
+msgid "Dark mode"
+msgstr "Dunkel"
+
+msgid "Theme"
+msgstr "Theme"
+
+msgid "Pick a starting palette, then fine-tune the colors below."
+msgstr "Wähl eine Farbpalette als Ausgangspunkt und passe unten die einzelnen Farben an."
+
+# ---- notfinder/settings/general.rs ----
+
+msgid "The size of file and folder names in List and Column view, the sidebar and the tabs, 11–20 px."
+msgstr "Die Größe der Datei- und Ordnernamen in der Listen- und Spaltendarstellung, der Seitenleiste und den Tabs, 11–20 px."
+
+msgid "Open folders in NotFinder"
+msgstr "Ordner in NotFinder öffnen"
+
+msgid "Makes NotFinder the default app for folders, so `open .` in Terminal and folders opened from other apps show up here. Finder keeps working; turning it off hands folders back to Finder."
+msgstr "Macht NotFinder zur Standard-App für Ordner: `open .` im Terminal und Ordner, die andere Apps öffnen, landen dann hier. Der Finder funktioniert weiterhin. Schaltest du es aus, öffnet wieder der Finder die Ordner."
+
+msgid "Open Settings in a tab"
+msgstr "Einstellungen in einem Tab öffnen"
+
+msgid "Settings opens as a tab in the main window instead of its own window."
+msgstr "Die Einstellungen öffnen sich als Tab im Hauptfenster statt in einem eigenen Fenster."
+
+msgid "Show \"..\" (up one level)"
+msgstr "„..“ anzeigen (eine Ebene höher)"
+
+msgid "List view starts with a \"..\" row that goes to the enclosing folder."
+msgstr "Die Listendarstellung beginnt mit einer Zeile „..“, die in den übergeordneten Ordner führt."
+
+msgid "Alternate row colors"
+msgstr "Zeilen abwechselnd einfärben"
+
+msgid "List view shades every second row, as in Finder. The colors follow the theme; pick your own in Customization › List Rows."
+msgstr "Die Listendarstellung schattiert jede zweite Zeile, wie der Finder. Die Farben folgen dem Theme; eigene wählst du unter Anpassen › Listenzeilen."
+
+msgid "Resize columns to fit filenames"
+msgstr "Spaltengröße an Dateinamen anpassen"
+
+msgid "In Column view, each column gets as wide as its longest name (140–460 px). Dragging a column's edge still works."
+msgstr "In der Spaltendarstellung wird jede Spalte so breit wie ihr längster Name (140–460 px). Den Rand einer Spalte kannst du trotzdem ziehen."
+
+msgid "Double-click to open folders"
+msgstr "Ordner mit Doppelklick öffnen"
+
+msgid "A single click only selects a folder; a double-click opens it, as in Finder. Off: a single click opens folders."
+msgstr "Ein einfacher Klick wählt einen Ordner nur aus, ein Doppelklick öffnet ihn, wie im Finder. Aus: Ein einfacher Klick öffnet Ordner."
+
+msgid "Return opens items"
+msgstr "Return öffnet Objekte"
+
+msgid "Return opens the selected folder or file. Off: Return renames, as in Finder (F2 always renames)."
+msgstr "Return öffnet den ausgewählten Ordner oder die ausgewählte Datei. Aus: Return benennt um, wie im Finder (F2 benennt immer um)."
+
+msgid "Filter button"
+msgstr "Filter-Knopf"
+
+msgid "Shows the \"Filter\" pill in each pane's bottom-right corner. \"/\" opens the filter either way."
+msgstr "Zeigt den Knopf „Filter“ rechts unten in jedem Bereich. „/“ öffnet den Filter in jedem Fall."
+
+msgid "Ask before moving to Trash"
+msgstr "Vor dem Papierkorb nachfragen"
+
+msgid "Move to Trash asks first, from the keyboard, the menus and the context menu. Off: items go to the Trash at once (⌘Z puts them back)."
+msgstr "„In den Papierkorb legen“ fragt vorher nach, bei Tastatur, Menüs und Kontextmenü. Aus: Objekte landen sofort im Papierkorb (⌘Z holt sie zurück)."
+
+msgid "Sounds"
+msgstr "Töne"
+
+msgid "Plays Finder's sounds when items go to the Trash, are deleted, or are done copying or moving. macOS can turn off all interface sounds in System Settings › Sound."
+msgstr "Spielt die Töne des Finders, wenn Objekte in den Papierkorb gelegt, gelöscht oder fertig kopiert oder verschoben sind. In macOS kannst du unter Systemeinstellungen › Ton alle Töne der Oberfläche ausschalten."
+
+msgid "Terminal mode"
+msgstr "Terminalmodus"
+
+msgid "Shows the command bar at the bottom of the window."
+msgstr "Zeigt die Befehlszeile am unteren Rand des Fensters."
+
+msgid "Terminal history"
+msgstr "Terminalverlauf"
+
+msgid "Shows typed commands and their output above the terminal input."
+msgstr "Zeigt eingegebene Befehle und ihre Ausgabe über der Eingabezeile des Terminals."
+
+msgid "Explorer"
+msgstr "Explorer"
+
+msgid "Navigation and the file list."
+msgstr "Navigation und Dateiliste."
+
+msgid "Preview"
+msgstr "Vorschau"
+
+msgid "Clicking a file shows its preview in the inspector. {key} toggles it too."
+msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau im Inspector. Das Kürzel {key} blendet sie ebenfalls ein und aus."
+
+msgid "Clicking a file shows its preview in the inspector."
+msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau im Inspector."
+
+msgid "Preview page controls"
+msgstr "Seiten in der Vorschau"
+
+msgid "PDFs scroll through every page and can be zoomed; off: the first page only."
+msgstr "In PDFs kannst du durch alle Seiten scrollen und zoomen. Aus: nur die erste Seite."
+
+msgid "Information"
+msgstr "Informationen"
+
+msgid "Shows the focused item's details (kind, size, dates, dimensions, signature)."
+msgstr "Zeigt Details zum ausgewählten Objekt (Art, Größe, Datum, Bildmaße, Signatur)."
+
+msgid "Inspector"
+msgstr "Inspector"
+
+msgid "The side panel shown when you click a file."
+msgstr "Der Bereich an der Seite, der erscheint, wenn du eine Datei anklickst."
+
+msgid "Search window opacity"
+msgstr "Deckkraft des Suchfensters"
+
+msgid "Opacity of the command palette panel, 20–100 %."
+msgstr "Deckkraft der Befehlspalette, 20–100 %."
+
+msgid "Command palette history"
+msgstr "Verlauf der Befehlspalette"
+
+msgid "⌘P keeps its own query history; ↑ and ↓ cycle through previous searches."
+msgstr "⌘P merkt sich deine Suchen; mit ↑ und ↓ blätterst du durch die früheren."
+
+msgid "The ⌘P search and actions."
+msgstr "Suche und Aktionen mit ⌘P."
+
+msgid "↩ Open"
+msgstr "↩ Öffnen"
+
+msgid "esc Close"
+msgstr "esc Schließen"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "Explorer folder tree"
+msgstr "Ordnerbaum wie im Explorer"
+
+msgid "Turns the sidebar into a navigation tree like Windows Explorer: folders get disclosure triangles, a This Mac section appears, and the open folder is revealed."
+msgstr "Macht aus der Seitenleiste einen Navigationsbaum wie im Windows Explorer: Ordner lassen sich aufklappen, ein Abschnitt „Dieser Mac“ kommt dazu, und der offene Ordner wird im Baum gezeigt."
+
+msgid "Sidebar groups"
+msgstr "Gruppen in der Seitenleiste"
+
+msgid "Custom groups of files and folders in the sidebar (create them from the sidebar's right-click menu)."
+msgstr "Eigene Gruppen aus Dateien und Ordnern in der Seitenleiste (du legst sie über das Kontextmenü der Seitenleiste an)."
+
+msgid "Show computers on the network"
+msgstr "Computer im Netzwerk anzeigen"
+
+msgid "A Network section lists the Macs, file servers, NAS drives and Windows PCs on your local network. Click one to open its shared folders."
+msgstr "Der Abschnitt „Netzwerk“ listet die Macs, Dateiserver, NAS-Laufwerke und Windows-PCs in deinem lokalen Netzwerk auf. Ein Klick öffnet ihre freigegebenen Ordner."
+
+msgid "Waterfall folder tree"
+msgstr "Ordnerbaum am unteren Rand"
+
+msgid "An expandable tree of the current folder's subfolders at the bottom of the sidebar."
+msgstr "Ein aufklappbarer Baum mit den Unterordnern des aktuellen Ordners, ganz unten in der Seitenleiste."
+
+msgid "Recent folders"
+msgstr "Zuletzt besuchte Ordner"
+
+msgid "How many recently visited folders the sidebar lists, 0–12. 0 hides the section."
+msgstr "Wie viele zuletzt besuchte Ordner die Seitenleiste zeigt, 0–12. Bei 0 ist der Abschnitt ausgeblendet."
+
+msgid "Sidebar"
+msgstr "Seitenleiste"
+
+msgid "Show Disk Usage in Favorites"
+msgstr "„Speicherbelegung“ in den Favoriten zeigen"
+
+msgid "What takes up the space on this Mac, as a map of rectangles."
+msgstr "Was auf diesem Mac den Speicherplatz belegt, als Karte aus Rechtecken."
+
+msgid "Show Recents in Favorites"
+msgstr "„Zuletzt benutzt“ in den Favoriten zeigen"
+
+msgid "The files you opened lately, as Spotlight knows them."
+msgstr "Die Dateien, die du zuletzt geöffnet hast, laut Spotlight."
+
+msgid "Show Trash in Favorites"
+msgstr "„Papierkorb“ in den Favoriten zeigen"
+
+msgid "Deleted files of every drive. Drop files on it to move them there."
+msgstr "Gelöschte Dateien aller Laufwerke. Zieh Dateien darauf, um sie in den Papierkorb zu legen."
+
+msgid "Show {label} in Favorites"
+msgstr "„{label}“ in den Favoriten zeigen"
+
+msgid "Reload"
+msgstr "Neu laden"
+
+msgid "Open Scripts Folder"
+msgstr "Skriptordner öffnen"
+
+msgid "Run script actions"
+msgstr "Skript-Aktionen ausführen"
+
+msgid "Shows your own scripts from the Scripts folder in the right-click menu of matching items and runs them with the selected paths. Only scripts you put there run — treat it like your ~/bin."
+msgstr "Zeigt deine eigenen Skripte aus dem Skriptordner im Kontextmenü passender Objekte und startet sie mit den ausgewählten Pfaden. Es laufen nur Skripte, die du selbst dort ablegst. Behandle den Ordner wie dein ~/bin."
+
+msgid "Scripts folder"
+msgstr "Skriptordner"
+
+msgid "Script Actions"
+msgstr "Skript-Aktionen"
+
+msgid "Run your own shell scripts from the right-click menu."
+msgstr "Starte eigene Shell-Skripte über das Kontextmenü."
+
+msgid "Check for Updates"
+msgstr "Nach Updates suchen"
+
+msgid "Checking…"
+msgstr "Suche läuft …"
+
+msgid "You're up to date."
+msgstr "Auf dem neuesten Stand."
+
+msgid "Check Again"
+msgstr "Erneut suchen"
+
+msgid "Couldn't reach GitHub — try again."
+msgstr "GitHub ist nicht erreichbar. Versuch es noch einmal."
+
+msgid "Install & Relaunch"
+msgstr "Installieren und neu starten"
+
+msgid "Download manually"
+msgstr "Manuell laden"
+
+msgid "{} is available."
+msgstr "{} ist verfügbar."
+
+msgid "Installing {}… the app will relaunch."
+msgstr "{} wird installiert … NotFinder startet danach neu."
+
+msgid "Checks GitHub for a newer release and installs it in place: the app replaces itself and relaunches."
+msgstr "Sucht auf GitHub nach einer neueren Version und installiert sie direkt: Die App ersetzt sich selbst und startet neu."
+
+msgid "Software Update"
+msgstr "Softwareupdate"
+
+msgid "Frame rate meter"
+msgstr "Bildraten-Anzeige"
+
+msgid "Shows a live FPS readout in the top-right of the window (costs some CPU)."
+msgstr "Zeigt rechts oben im Fenster laufend die Bilder pro Sekunde an (kostet etwas Rechenleistung)."
+
+msgid "Developer"
+msgstr "Entwickler"
+
+msgid "Diagnostics for checking performance."
+msgstr "Diagnosewerkzeuge für die Geschwindigkeit."
+
+msgid "General"
+msgstr "Allgemein"
+
+msgid "How the explorer behaves and what the side panels show."
+msgstr "Wie sich der Explorer verhält und was die seitlichen Bereiche zeigen."
+
+msgid "Reset General to Default"
+msgstr "„Allgemein“ auf Standard zurücksetzen"
+
+# ---- notfinder/settings/keybinds.rs ----
+
+msgid "built-in {description}"
+msgstr "fest eingebaut: {description}"
+
+msgid "Also used by {} — only one will run"
+msgstr "Auch belegt durch {}; nur eines davon wird ausgeführt"
+
+msgid "Preset"
+msgstr "Belegung"
+
+msgid "Start from macOS or Windows Explorer shortcuts; your own changes are kept on top."
+msgstr "Als Ausgangspunkt dienen die Tastenkürzel von macOS oder vom Windows Explorer; deine eigenen Änderungen bleiben erhalten."
+
+msgid "Press keys… (⌫ clear, esc cancel)"
+msgstr "Tasten drücken … (⌫ entfernt, esc bricht ab)"
+
+msgid "Unbound"
+msgstr "Nicht belegt"
+
+msgid "Keybinds"
+msgstr "Tastenkürzel"
+
+msgid "Click a shortcut, then press the keys. ⌫ clears it, Esc cancels."
+msgstr "Klick auf ein Tastenkürzel und drück dann die Tasten. ⌫ entfernt es, Esc bricht ab."
+
+msgid "shortcut conflicts"
+msgstr "Tastenkürzel ist doppelt belegt"
+
+msgid "shortcuts conflict"
+msgstr "Tastenkürzel sind doppelt belegt"
+
+msgid "Rebind or clear one shortcut of each pair; otherwise only one of them runs."
+msgstr "Ändere oder entferne aus jedem Paar ein Tastenkürzel, sonst funktioniert nur eines davon."
+
+msgid "Reset Shortcuts to Default"
+msgstr "Tastenkürzel auf Standard zurücksetzen"
+
+# ---- notfinder/settings/language.rs ----
+
+msgid "Like macOS ({})"
+msgstr "Wie macOS ({})"
+
+msgid "Language"
+msgstr "Sprache"
+
+msgid "The language of menus, buttons and messages. The names of your files and folders stay as they are."
+msgstr "Die Sprache von Menüs, Knöpfen und Meldungen. Die Namen deiner Dateien und Ordner bleiben, wie sie sind."
+
+# ---- notfinder/settings/mod.rs ----
+
+msgid "Search settings"
+msgstr "Suchen"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+# ---- notfinder/settings/search.rs ----
+
+msgid "No settings match."
+msgstr "Keine passende Einstellung gefunden."
+
+msgid "Click a setting to go to it."
+msgstr "Klick auf eine Einstellung, um sie zu öffnen."
+
+msgid "Results"
+msgstr "Ergebnisse"
+
+msgid "english german deutsch sprache translation"
+msgstr "sprache englisch deutsch übersetzung"
+
+msgid "window preferences"
+msgstr "fenster optionen"
+
+msgid "parent row dot dot list view"
+msgstr "übergeordnet punkt punkt zeile listendarstellung"
+
+msgid "font bigger larger smaller names list column sidebar tabs"
+msgstr "schrift schriftgröße größer kleiner namen liste spalten seitenleiste tabs"
+
+msgid "zebra stripes striped shading list view background colours"
+msgstr "zebra streifen gestreift schattiert schattierung listendarstellung hintergrund farben"
+
+msgid "column view width wide long names auto fit"
+msgstr "spaltendarstellung breite breit lange namen automatisch"
+
+msgid "single click finder"
+msgstr "einfacher klick einfachklick finder"
+
+msgid "enter rename f2 keyboard"
+msgstr "enter eingabetaste umbenennen f2 tastatur"
+
+msgid "default app folder handler finder open ."
+msgstr "standard-app standardprogramm ordner finder öffnen ."
+
+msgid "pill search slash"
+msgstr "schaltfläche button suche schrägstrich"
+
+msgid "confirm confirmation delete dialog"
+msgstr "bestätigen bestätigung löschen dialog rückfrage"
+
+msgid "audio sound effects mute quiet silent volume trash copy finder"
+msgstr "audio sound geräusche klang stumm leise lautstärke papierkorb kopieren finder"
+
+msgid "command bar shell"
+msgstr "befehlszeile kommandozeile shell"
+
+msgid "scrollback output commands"
+msgstr "ausgabe befehle historie"
+
+msgid "space quick look inspector panel"
+msgstr "leertaste quick look inspector bereich"
+
+msgid "pdf pages zoom"
+msgstr "pdf seiten zoom"
+
+msgid "details kind size dates dimensions signature"
+msgstr "details art größe datum bildmaße signatur"
+
+msgid "palette transparency"
+msgstr "palette transparenz durchsichtig"
+
+msgid "recent searches"
+msgstr "letzte suchen historie"
+
+msgid "windows navigation tree this mac"
+msgstr "windows navigationsbereich baum dieser mac"
+
+msgid "custom groups collections"
+msgstr "eigene gruppen sammlungen"
+
+msgid "network nas windows pc smb bonjour shares discover servers"
+msgstr "netzwerk nas windows pc smb bonjour freigaben server finden"
+
+msgid "subfolders tree"
+msgstr "unterordner baum"
+
+msgid "recents history"
+msgstr "verlauf historie"
+
+msgid "recent files opened spotlight"
+msgstr "zuletzt geöffnete dateien spotlight"
+
+msgid "deleted files bin empty recycle"
+msgstr "gelöschte dateien mülleimer entleeren"
+
+msgid "Show Home in Favorites"
+msgstr "„Benutzerordner“ in den Favoriten zeigen"
+
+msgid "home folder user"
+msgstr "home privatordner benutzer"
+
+msgid "Show Applications in Favorites"
+msgstr "„Programme“ in den Favoriten zeigen"
+
+msgid "apps"
+msgstr "apps anwendungen"
+
+msgid "Show Desktop in Favorites"
+msgstr "„Schreibtisch“ in den Favoriten zeigen"
+
+msgid "Show Documents in Favorites"
+msgstr "„Dokumente“ in den Favoriten zeigen"
+
+msgid "Show Downloads in Favorites"
+msgstr "„Downloads“ in den Favoriten zeigen"
+
+msgid "Show Pictures in Favorites"
+msgstr "„Bilder“ in den Favoriten zeigen"
+
+msgid "photos images"
+msgstr "fotos"
+
+msgid "Show Music in Favorites"
+msgstr "„Musik“ in den Favoriten zeigen"
+
+msgid "songs audio"
+msgstr "lieder audio"
+
+msgid "Show Movies in Favorites"
+msgstr "„Filme“ in den Favoriten zeigen"
+
+msgid "videos films"
+msgstr "videos"
+
+msgid "sftp ssh keys agent server remote"
+msgstr "sftp ssh schlüssel agent server entfernt"
+
+msgid "scripts shell right-click menu"
+msgstr "skripte shell rechtsklick kontextmenü"
+
+msgid "scripts location"
+msgstr "skripte speicherort"
+
+msgid "updates version check install relaunch github"
+msgstr "updates aktualisierung version prüfen installieren neu starten github"
+
+msgid "fps performance"
+msgstr "fps leistung geschwindigkeit bilder pro sekunde"
+
+msgid "presets palette dark light"
+msgstr "vorlagen farbpalette dunkel hell design"
+
+msgid "dark mode light mode system follow"
+msgstr "dunkelmodus dunkel hell system folgen"
+
+msgid "color colour window file list"
+msgstr "farbe fenster dateiliste"
+
+msgid "color colour letters"
+msgstr "farbe schrift buchstaben"
+
+msgid "color colour hover highlight"
+msgstr "farbe hover hervorhebung maus"
+
+msgid "colour list view background"
+msgstr "farbe listendarstellung hintergrund"
+
+msgid "colour zebra stripes striped shading list view background"
+msgstr "farbe zebra streifen gestreift schattierung listendarstellung hintergrund"
+
+msgid "colour background pop-up menu"
+msgstr "farbe hintergrund kontextmenü"
+
+msgid "colour menu text"
+msgstr "farbe menü text"
+
+msgid "menu transparency"
+msgstr "menü transparenz durchsichtig"
+
+msgid "menu font size"
+msgstr "menü schriftgröße"
+
+msgid "dock icon"
+msgstr "dock icon"
+
+msgid "file icons images folder"
+msgstr "dateisymbole icons bilder ordner"
+
+msgid "shortcuts keys keyboard rebind preset macos windows explorer"
+msgstr "shortcuts kurzbefehle tasten tastatur belegen belegung macos windows explorer"
+
+# ---- notfinder/settings/shortcuts.rs ----
+
+msgid "Open the selection"
+msgstr "Auswahl öffnen"
+
+msgid "Move the selection"
+msgstr "Auswahl bewegen"
+
+msgid "Extend the selection"
+msgstr "Auswahl erweitern"
+
+msgid "⇧ + arrows"
+msgstr "⇧ + Pfeiltasten"
+
+msgid "First / last item"
+msgstr "Erstes / letztes Objekt"
+
+msgid "Home / End"
+msgstr "Pos1 / Ende"
+
+msgid "Page up / down"
+msgstr "Seite nach oben / unten"
+
+msgid "PgUp / PgDn"
+msgstr "Bild ↑ / Bild ↓"
+
+msgid "Enclosing folder"
+msgstr "Übergeordneter Ordner"
+
+msgid "fn ⌫"
+msgstr "fn ⌫"
+
+msgid "Clear the selection"
+msgstr "Auswahl aufheben"
+
+msgid "Esc"
+msgstr "Esc"
+
+msgid "Filter this folder"
+msgstr "Diesen Ordner filtern"
+
+msgid "type any letter"
+msgstr "einfach lostippen"
+
+msgid "Palette actions for a result"
+msgstr "Aktionen für einen Treffer in der Palette"
+
+msgid "⌘K in the palette"
+msgstr "⌘K in der Palette"
+
+msgid "Save the palette's search"
+msgstr "Suche der Palette sichern"
+
+msgid "⌘S in the palette"
+msgstr "⌘S in der Palette"
+
+msgid "Type to filter…"
+msgstr "Tippen, um zu filtern …"
+
+msgid "Keyboard Shortcuts"
+msgstr "Tastenkürzel"
+
+msgid "Rebind in Settings · F1 / Esc to close"
+msgstr "Ändern in den Einstellungen · F1 / Esc schließt"
+
+# ---- notfinder/actions/chrome.rs ----
+
+msgid "Copy folder path"
+msgstr "Ordnerpfad kopieren"
+
+msgid "Reveal folder in Finder"
+msgstr "Ordner im Finder anzeigen"
+
+msgid "Show / hide terminal bar"
+msgstr "Terminalleiste ein-/ausblenden"
+
+msgid "Focus terminal bar"
+msgstr "In die Terminalleiste wechseln"
+
+# ---- notfinder/actions/file_ops.rs ----
+
+msgid "Copy files"
+msgstr "Dateien kopieren"
+
+msgid "Cut files (paste moves them)"
+msgstr "Dateien ausschneiden (Einfügen verschiebt sie)"
+
+msgid "Paste files"
+msgstr "Dateien einfügen"
+
+msgid "Move pasted files here"
+msgstr "Eingefügte Dateien hierher verschieben"
+
+msgid "New file"
+msgstr "Neue Datei"
+
+msgid "New folder"
+msgstr "Neuer Ordner"
+
+msgid "Rename selected items…"
+msgstr "Ausgewählte Objekte umbenennen …"
+
+msgid "Make alias"
+msgstr "Alias erzeugen"
+
+msgid "Make symlink (in the other pane when split)"
+msgstr "Symlink erzeugen (bei geteilter Ansicht auf der anderen Seite)"
+
+msgid "Also ⌦ (forward delete, fn⌫)"
+msgstr "Auch ⌦ (Entf, fn⌫)"
+
+msgid "Delete immediately…"
+msgstr "Sofort löschen …"
+
+msgid "Undo last file operation"
+msgstr "Letzte Dateiaktion rückgängig machen"
+
+msgid "Show the context menu"
+msgstr "Kontextmenü anzeigen"
+
+# ---- notfinder/actions/help.rs ----
+
+msgid "Keyboard shortcuts"
+msgstr "Tastenkürzel"
+
+# ---- notfinder/actions/navigation.rs ----
+
+msgid "Also ⌫"
+msgstr "Auch ⌫"
+
+msgid "Go to folder…"
+msgstr "Gehe zu Ordner …"
+
+msgid "Go to Home"
+msgstr "Gehe zu: Benutzerordner"
+
+msgid "Go to Desktop"
+msgstr "Gehe zu: Schreibtisch"
+
+msgid "Go to Downloads"
+msgstr "Gehe zu: Downloads"
+
+msgid "Go to Documents"
+msgstr "Gehe zu: Dokumente"
+
+msgid "Go to Applications"
+msgstr "Gehe zu: Programme"
+
+msgid "Go to Computer"
+msgstr "Gehe zu: Computer"
+
+msgid "Go to Recents"
+msgstr "Gehe zu: Zuletzt benutzt"
+
+msgid "Go to Trash"
+msgstr "Gehe zu: Papierkorb"
+
+msgid "Go to Disk Usage"
+msgstr "Gehe zu: Speicherbelegung"
+
+# ---- notfinder/actions/preview.rs ----
+
+msgid "Show / hide preview"
+msgstr "Vorschau ein-/ausblenden"
+
+msgid "Scroll preview up"
+msgstr "Vorschau nach oben scrollen"
+
+msgid "Scroll preview down"
+msgstr "Vorschau nach unten scrollen"
+
+msgid "Zoom in"
+msgstr "Vergrößern"
+
+msgid "Zoom out"
+msgstr "Verkleinern"
+
+msgid "Reset zoom"
+msgstr "Zoom zurücksetzen"
+
+msgid "The PDF in the preview, or else the icons in Icon view"
+msgstr "Das PDF in der Vorschau, sonst die Symbole in der Symboldarstellung"
+
+# ---- notfinder/actions/scripts.rs ----
+
+msgid "Open Scripts folder"
+msgstr "Skriptordner öffnen"
+
+msgid "Reload scripts"
+msgstr "Skripte neu laden"
+
+msgid "Stop running scripts"
+msgstr "Laufende Skripte stoppen"
+
+msgid "Turn script actions on or off"
+msgstr "Skript-Aktionen ein-/ausschalten"
+
+# ---- notfinder/actions/search.rs ----
+
+msgid "Command palette"
+msgstr "Befehlspalette"
+
+msgid "Search (opens / closes the palette)"
+msgstr "Suchen (öffnet / schließt die Palette)"
+
+msgid "Filter current folder"
+msgstr "Diesen Ordner filtern"
+
+msgid "Flat view on / off"
+msgstr "„Alles in einer Liste“ ein-/ausschalten"
+
+msgid "Palette: cursor to start"
+msgstr "Palette: Cursor an den Anfang"
+
+msgid "Palette: cursor to end"
+msgstr "Palette: Cursor ans Ende"
+
+msgid "Palette: select all"
+msgstr "Palette: alles auswählen"
+
+msgid "Palette: delete to start"
+msgstr "Palette: bis zum Anfang löschen"
+
+msgid "Palette: previous history"
+msgstr "Palette: vorherige Suche"
+
+msgid "Palette: next history"
+msgstr "Palette: nächste Suche"
+
+# ---- notfinder/actions/selection.rs ----
+
+msgid "Select all"
+msgstr "Alles auswählen"
+
+# ---- notfinder/actions/tabs.rs ----
+
+msgid "New tab"
+msgstr "Neuer Tab"
+
+msgid "Close tab"
+msgstr "Tab schließen"
+
+msgid "Next tab"
+msgstr "Nächster Tab"
+
+msgid "Also ⌘⇧]"
+msgstr "Auch ⌘⇧]"
+
+msgid "Previous tab"
+msgstr "Vorheriger Tab"
+
+msgid "Also ⌘⇧["
+msgstr "Auch ⌘⇧["
+
+msgid "Switch split pane"
+msgstr "Auf die andere Seite der geteilten Ansicht wechseln"
+
+msgid "Split: move tab to the right pane"
+msgstr "Teilen: Tab auf die rechte Seite verschieben"
+
+msgid "Select tab 1"
+msgstr "Tab 1 auswählen"
+
+msgid "Select tab 2"
+msgstr "Tab 2 auswählen"
+
+msgid "Select tab 3"
+msgstr "Tab 3 auswählen"
+
+msgid "Select tab 4"
+msgstr "Tab 4 auswählen"
+
+msgid "Select tab 5"
+msgstr "Tab 5 auswählen"
+
+msgid "Select tab 6"
+msgstr "Tab 6 auswählen"
+
+msgid "Select tab 7"
+msgstr "Tab 7 auswählen"
+
+msgid "Select tab 8"
+msgstr "Tab 8 auswählen"
+
+msgid "Select last tab"
+msgstr "Letzten Tab auswählen"
+
+# ---- notfinder/actions/view.rs ----
+
+msgid "View as List"
+msgstr "Als Liste anzeigen"
+
+msgid "View as Icons"
+msgstr "Als Symbole anzeigen"
+
+msgid "View as Columns"
+msgstr "Als Spalten anzeigen"
+
+msgid "View as Gallery"
+msgstr "Als Galerie anzeigen"
+
+msgid "Show / hide hidden files"
+msgstr "Unsichtbare Dateien ein-/ausblenden"
+
+msgid "Hide / show sidebar"
+msgstr "Seitenleiste ein-/ausblenden"
+
+msgid "Sort by None"
+msgstr "Nicht sortieren"
+
+msgid "Sort by Name"
+msgstr "Nach Name sortieren"
+
+msgid "Sort by Kind"
+msgstr "Nach Art sortieren"
+
+msgid "Sort by Date Modified"
+msgstr "Nach Änderungsdatum sortieren"
+
+msgid "Sort by Date Created"
+msgstr "Nach Erstellungsdatum sortieren"
+
+msgid "Sort by Size"
+msgstr "Nach Größe sortieren"
+
+msgid "Sort by Date Last Opened (Recents)"
+msgstr "Nach „Zuletzt geöffnet“ sortieren (Zuletzt benutzt)"
+
+msgid "Keep folders on top"
+msgstr "Ordner oben behalten"
+
+# ---- notfinder/keymap/mod.rs ----
+
+msgid "Also {key}"
+msgstr "Auch {key}"
+
+# ---- notfinder/keymap/conflicts.rs ----
+
+msgid "↩ (rename / open)"
+msgstr "↩ (Umbenennen / Öffnen)"
+
+msgid "⌫ (enclosing folder)"
+msgstr "⌫ (Übergeordneter Ordner)"
+
+msgid "fn⌫ (Move to Trash)"
+msgstr "fn⌫ (In den Papierkorb legen)"
+
+msgid "Esc (clear selection)"
+msgstr "Esc (Auswahl aufheben)"
+
+msgid "↑ (move selection)"
+msgstr "↑ (Auswahl bewegen)"
+
+msgid "↓ (move selection)"
+msgstr "↓ (Auswahl bewegen)"
+
+msgid "← (move selection)"
+msgstr "← (Auswahl bewegen)"
+
+msgid "→ (move selection)"
+msgstr "→ (Auswahl bewegen)"
+
+msgid "Home (first item)"
+msgstr "Pos1 (erstes Objekt)"
+
+msgid "End (last item)"
+msgstr "Ende (letztes Objekt)"
+
+msgid "PgUp (page up)"
+msgstr "Bild ↑ (Seite nach oben)"
+
+msgid "PgDn (page down)"
+msgstr "Bild ↓ (Seite nach unten)"
+
+# ---- notfinder/keymap/keystroke.rs ----
+
+msgid "Space"
+msgstr "Leertaste"
+
+msgctxt "key"
+msgid "Home"
+msgstr "Pos1"
+
+msgid "End"
+msgstr "Ende"
+
+msgid "PgUp"
+msgstr "Bild ↑"
+
+msgid "PgDn"
+msgstr "Bild ↓"
+
+# ---- notfinder/keymap/registry.rs ----
+
+msgid "Palette & search"
+msgstr "Palette und Suche"
+
+msgid "Tabs & panes"
+msgstr "Tabs und geteilte Ansicht"
+
+msgid "Navigation"
+msgstr "Navigation"
+
+msgid "Selection & clipboard"
+msgstr "Auswahl und Zwischenablage"
+
+msgid "File operations"
+msgstr "Dateiaktionen"
+
+msgid "Palette text editing"
+msgstr "Textbearbeitung in der Palette"
+
+# ---- notfinder/dialogs/archive_password.rs ----
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "“{name}” needs a password"
+msgstr "„{name}“ braucht ein Passwort"
+
+msgid "That password didn't work. Try again."
+msgstr "Das Passwort stimmt nicht. Versuch es noch einmal."
+
+msgid "Return extracts the archive, Esc cancels."
+msgstr "Return entpackt das Archiv, Esc bricht ab."
+
+msgid "Extract"
+msgstr "Entpacken"
+
+# ---- notfinder/dialogs/batch_rename.rs ----
+
+msgid "Find"
+msgstr "Suchen"
+
+msgid "Replace with"
+msgstr "Ersetzen"
+
+msgid "Replace Text"
+msgstr "Text ersetzen"
+
+msgid "Add Text"
+msgstr "Text hinzufügen"
+
+msgid "Number"
+msgstr "Nummerieren"
+
+msgctxt "where text is added to a name"
+msgid "Where"
+msgstr "Position"
+
+msgid "after name"
+msgstr "nach dem Namen"
+
+msgid "before name"
+msgstr "vor dem Namen"
+
+msgid "Start at"
+msgstr "Beginnen mit"
+
+msgid "…and {} more"
+msgstr "… und noch {}"
+
+msgid "Rename {} Items"
+msgstr "{} Objekte umbenennen"
+
+msgid "Extensions are kept. Return renames, Esc cancels."
+msgstr "Die Dateiendungen bleiben. Return benennt um, Esc bricht ab."
+
+# ---- notfinder/dialogs/conflict.rs ----
+
+msgid "Apply to all ({remaining} items)"
+msgstr "Für alle übernehmen ({remaining} Objekte)"
+
+msgid "An item named “{}” already exists in “{}”."
+msgstr "„{}“ gibt es in „{}“ schon."
+
+msgid "Replacing it moves the existing item to the Trash; Undo puts it back."
+msgstr "Beim Ersetzen kommt das vorhandene Objekt in den Papierkorb; „Rückgängig“ holt es zurück."
+
+msgid "Stop"
+msgstr "Stoppen"
+
+msgid "Skip"
+msgstr "Überspringen"
+
+msgid "Keep Both"
+msgstr "Beide behalten"
+
+msgid "Replace"
+msgstr "Ersetzen"
+
+# ---- notfinder/dialogs/connect_server.rs ----
+
+msgid "smb://host/share  or  sftp://user@host"
+msgstr "smb://host/freigabe  oder  sftp://benutzer@host"
+
+msgid "Shown in the sidebar"
+msgstr "Wird in der Seitenleiste angezeigt"
+
+msgid "user name"
+msgstr "Benutzername"
+
+msgid "Stored in the Keychain"
+msgstr "Liegt im Schlüsselbund"
+
+msgid "Name (optional)"
+msgstr "Name (optional)"
+
+msgid "Host"
+msgstr "Host"
+
+msgid "Username"
+msgstr "Benutzername"
+
+msgid "Port (optional)"
+msgstr "Port (optional)"
+
+msgid "Private key (optional)"
+msgstr "Privater Schlüssel (optional)"
+
+msgid "Reconnect on launch"
+msgstr "Beim Start neu verbinden"
+
+msgid "Connect"
+msgstr "Verbinden"
+
+msgid "Connect to Server"
+msgstr "Mit Server verbinden"
+
+msgid "Quick Connect"
+msgstr "Schnell verbinden"
+
+msgid "Credentials"
+msgstr "Anmeldedaten"
+
+msgid "Accepted: smb://, afp:// and ftp:// (mounted by macOS), and sftp://user@host or an SSH alias to browse a server over SSH."
+msgstr "Möglich sind smb://, afp:// und ftp:// (macOS bindet sie ein) sowie sftp://benutzer@host oder ein SSH-Alias, um einen Server über SSH zu durchsuchen."
+
+msgid "RECENT"
+msgstr "ZULETZT"
+
+msgid "Addresses you connect to appear here."
+msgstr "Hier erscheinen die Adressen, mit denen du dich verbindest."
+
+msgid "Uses your ~/.ssh configuration"
+msgstr "Verwendet deine ~/.ssh-Konfiguration"
+
+msgid "The password is stored in the macOS Keychain; leave it empty to keep the saved one. Tab moves between fields."
+msgstr "Das Passwort wird im Schlüsselbund von macOS gespeichert. Lass das Feld leer, um das gespeicherte zu behalten. Mit Tab springst du von Feld zu Feld."
+
+# ---- notfinder/dialogs/connect_server_choice.rs ----
+
+msgid "Recommended"
+msgstr "Empfohlen"
+
+msgid "Connect over SSH"
+msgstr "Über SSH verbinden"
+
+msgid "How should NotFinder sign in to SFTP servers? You can change this later in Settings › General › Connections."
+msgstr "Wie soll sich NotFinder bei SFTP-Servern anmelden? Du kannst das später unter Einstellungen › Allgemein › Verbindungen ändern."
+
+msgid "Use my ~/.ssh configuration"
+msgstr "Meine ~/.ssh-Konfiguration verwenden"
+
+msgid "Connect with your existing SSH keys, agent, config aliases and known_hosts. Nothing is stored in NotFinder."
+msgstr "Verbinde dich mit deinen vorhandenen SSH-Schlüsseln, dem Agent, den Aliassen aus der Konfiguration und known_hosts. NotFinder speichert nichts."
+
+msgid "Enter credentials per server"
+msgstr "Anmeldedaten pro Server eingeben"
+
+msgid "Type a user name and password for each server. Passwords are kept in the macOS Keychain."
+msgstr "Gib für jeden Server einen Benutzernamen und ein Passwort ein. Passwörter liegen im Schlüsselbund von macOS."
+
+# ---- notfinder/dialogs/date_picker/mod.rs ----
+
+msgid "Clear"
+msgstr "Leeren"
+
+msgid "Today"
+msgstr "Heute"
+
+# ---- notfinder/dialogs/date_picker/month.rs ----
+
+msgid "Mo"
+msgstr "Mo"
+
+msgid "Tu"
+msgstr "Di"
+
+msgid "We"
+msgstr "Mi"
+
+msgid "Th"
+msgstr "Do"
+
+msgid "Fr"
+msgstr "Fr"
+
+msgid "Sa"
+msgstr "Sa"
+
+msgid "Su"
+msgstr "So"
+
+# ---- notfinder/dialogs/folder_picker/render.rs ----
+
+msgid "Choose"
+msgstr "Auswählen"
+
+msgid "Click selects · double-click or → expands · Return chooses"
+msgstr "Klick wählt aus · Doppelklick oder → klappt auf · Return übernimmt"
+
+msgid "Double-click expands a folder or picks a file · ← collapses"
+msgstr "Doppelklick klappt einen Ordner auf oder wählt eine Datei · ← klappt zu"
+
+msgid "Reading…"
+msgstr "Wird gelesen …"
+
+msgid "No folders here"
+msgstr "Hier gibt es keine Ordner"
+
+msgid "Nothing to choose here"
+msgstr "Hier gibt es nichts auszuwählen"
+
+# ---- notfinder/dialogs/get_info.rs ----
+
+msgid "Get Info isn't available for this location"
+msgstr "Für diesen Ort gibt es keine Informationen"
+
+msgid "Done"
+msgstr "Fertig"
+
+# ---- notfinder/dialogs/new_tag.rs ----
+
+msgid "“{}” exists already. Return adds it to {}."
+msgstr "Den Tag „{}“ gibt es schon. Return fügt ihn hinzu ({})."
+
+msgid "Return adds the tag to {}, Esc cancels."
+msgstr "Return fügt den Tag hinzu ({}), Esc bricht ab."
+
+msgid "New Tag"
+msgstr "Neuer Tag"
+
+msgid "Add Tag"
+msgstr "Tag hinzufügen"
+
+# ---- notfinder/dialogs/tag_picker/mod.rs ----
+
+msgid "Find or create a tag"
+msgstr "Tag suchen oder anlegen"
+
+msgid "{n} of {}"
+msgstr "{n} von {}"
+
+msgid "New Tag “{name}”"
+msgstr "Neuer Tag „{name}“"
+
+msgid "↩ Remove"
+msgstr "↩ Entfernen"
+
+msgid "↩ Add"
+msgstr "↩ Hinzufügen"
+
+msgid "↩ Done"
+msgstr "↩ Fertig"
+
+msgid "← → Color"
+msgstr "← → Farbe"
+
+msgid "Esc Cancel"
+msgstr "Esc Abbrechen"
+
+# ---- notfinder/ops/history.rs ----
+
+msgid "Nothing to undo"
+msgstr "Es gibt nichts rückgängig zu machen"
+
+msgid "Nothing to redo"
+msgstr "Es gibt nichts zu wiederholen"
+
+msgid "Undoing {}"
+msgstr "Rückgängig machen: {}"
+
+msgid "Redoing {}"
+msgstr "Wiederholen: {}"
+
+# ---- notfinder/ops/jobs.rs ----
+
+msgid "Couldn't start “{label}”: {e}"
+msgstr "„{label}“ konnte nicht gestartet werden: {e}"
+
+msgid "“{label}” stopped unexpectedly"
+msgstr "„{label}“ wurde unerwartet beendet"
+
+msgid "Cancelling…"
+msgstr "Wird abgebrochen …"
+
+# ---- notfinder/ops/messages.rs ----
+
+msgid "Copied {}"
+msgstr "{} kopiert"
+
+msgid "Moved {}"
+msgstr "{} verschoben"
+
+msgid "Copying {} to {folder}"
+msgstr "{} nach „{folder}“ kopieren"
+
+msgid "Moving {} to {folder}"
+msgstr "{} nach „{folder}“ verschieben"
+
+msgid "Duplicating {}"
+msgstr "{} duplizieren"
+
+msgid "Preparing…"
+msgstr "Vorbereiten …"
+
+msgid "{} of {}"
+msgstr "{} von {}"
+
+msgid "Cut {} — paste to move"
+msgstr "{} ausgeschnitten: zum Verschieben einfügen"
+
+msgid "Moved {} to the Trash"
+msgstr "{} in den Papierkorb gelegt"
+
+msgid "{} is already in the Trash"
+msgstr "{} ist schon im Papierkorb"
+
+msgid "{} are already in the Trash"
+msgstr "{} sind schon im Papierkorb"
+
+msgid "{}{size} will be deleted. This can't be undone."
+msgstr "Endgültig gelöscht wird: {}{size}. Das kann nicht rückgängig gemacht werden."
+
+msgid "Copied path"
+msgstr "Pfad kopiert"
+
+msgid "Copied {n} paths"
+msgstr "{n} Pfade kopiert"
+
+msgid "No tags changed"
+msgstr "Keine Tags geändert"
+
+msgid "Changed the tags"
+msgstr "Tags geändert"
+
+msgid "Changed the tags of {}"
+msgstr "Tags geändert ({})"
+
+msgid "Added the tag {}"
+msgstr "Tag {} hinzugefügt"
+
+msgid "Added the tag {} to {}"
+msgstr "Tag {} hinzugefügt ({})"
+
+msgid "Removed the tag {}"
+msgstr "Tag {} entfernt"
+
+msgid "Removed the tag {} from {}"
+msgstr "Tag {} entfernt ({})"
+
+msgid "Removed all tags"
+msgstr "Alle Tags entfernt"
+
+msgid "Removed all tags from {}"
+msgstr "Alle Tags entfernt ({})"
+
+# ---- notfinder/cloud/jobs.rs ----
+
+msgid "Everything in “{name}” is already downloaded"
+msgstr "In „{name}“ ist schon alles geladen"
+
+msgid "Nothing in “{name}” is downloaded"
+msgstr "In „{name}“ ist nichts geladen"
+
+msgid "Couldn't free up space for “{name}”: {reason}"
+msgstr "Der Speicherplatz von „{name}“ konnte nicht freigegeben werden: {reason}"
+
+msgid "Couldn't download “{name}”: {reason}"
+msgstr "„{name}“ konnte nicht geladen werden: {reason}"
+
+msgid "Couldn't download {} files (e.g. “{name}”: {reason})"
+msgstr "{} Dateien konnten nicht geladen werden (z. B. „{name}“: {reason})"
+
+# ---- notfinder/cloud/mod.rs ----
+
+msgid "Sync Now"
+msgstr "Jetzt synchronisieren"
+
+msgid "Download Contents"
+msgstr "Inhalt laden"
+
+msgid "Free Up Space in Folder"
+msgstr "Speicherplatz des Ordners freigeben"
+
+msgid "Download Now"
+msgstr "Jetzt laden"
+
+msgid "Free Up Space"
+msgstr "Speicherplatz freigeben"
+
+msgid "Sync Now with {provider}"
+msgstr "Jetzt mit {provider} synchronisieren"
+
+# ---- notfinder/cloud/sync.rs ----
+
+msgid "Up to date with {provider}."
+msgstr "{provider} ist auf dem neuesten Stand."
+
+msgid "Synced 1 change from {provider} — folder updated."
+msgstr "1 Änderung von {provider} synchronisiert, der Ordner ist aktuell."
+
+msgid "Synced {n} changes from {provider} — folder updated."
+msgstr "{n} Änderungen von {provider} synchronisiert, der Ordner ist aktuell."
+
+msgid "{provider} is still syncing in the background; the folder shows what has arrived so far."
+msgstr "{provider} synchronisiert im Hintergrund weiter. Der Ordner zeigt, was bisher angekommen ist."
+
+msgid "Syncing changes with {provider}…"
+msgstr "Änderungen werden mit {provider} synchronisiert …"
+
+msgid "Syncing changes with {provider}… {n} so far"
+msgstr "Änderungen werden mit {provider} synchronisiert … bisher {n}"
+
+msgid "Syncing changes with {provider}… 1 item transferring"
+msgstr "Änderungen werden mit {provider} synchronisiert … 1 Objekt wird übertragen"
+
+msgid "Syncing changes with {provider}… {n} items transferring"
+msgstr "Änderungen werden mit {provider} synchronisiert … {n} Objekte werden übertragen"
+
+msgid "Started {app} — syncing changes…"
+msgstr "{app} gestartet, Änderungen werden synchronisiert …"
+
+# ---- notfinder/disk_usage/header.rs ----
+
+msgid "Rescan"
+msgstr "Neu scannen"
+
+msgid "Stop scanning"
+msgstr "Scan stoppen"
+
+msgid "Scan this folder again"
+msgstr "Diesen Ordner noch einmal scannen"
+
+msgid "{} not readable"
+msgstr "{} nicht lesbar"
+
+msgid "folder"
+msgstr "Ordner"
+
+msgid "folders"
+msgstr "Ordner"
+
+msgid "macOS keeps these folders private. Give NotFinder Full Disk Access in System Settings to count them, then rescan."
+msgstr "macOS hält diese Ordner privat. Gib NotFinder in den Systemeinstellungen Festplattenvollzugriff, um sie mitzuzählen, und scanne dann neu."
+
+msgid "Changed since the scan"
+msgstr "Seit dem Scan geändert"
+
+msgid "Scanning… {} · {}"
+msgstr "Scannen … {} · {}"
+
+msgid "Couldn't scan: {reason}"
+msgstr "Scannen nicht möglich: {reason}"
+
+msgid "scan stopped"
+msgstr "Scan gestoppt"
+
+msgid "scanned {} in {}"
+msgstr "{} gescannt (Dauer: {})"
+
+msgid "{} in {} · {when}"
+msgstr "{} in {} · {when}"
+
+msgid "just now"
+msgstr "gerade eben"
+
+msgid "{} min ago"
+msgstr "vor {} Min."
+
+msgid "{} h ago"
+msgstr "vor {} Std."
+
+# ---- notfinder/disk_usage/list.rs ----
+
+msgid "Largest files in “{shown}”"
+msgstr "Größte Dateien in „{shown}“"
+
+msgid "Largest folders in “{shown}”"
+msgstr "Größte Ordner in „{shown}“"
+
+msgid "Files"
+msgstr "Dateien"
+
+msgid "Folders"
+msgstr "Ordner"
+
+msgid "Where"
+msgstr "Ort"
+
+msgid "Last Opened"
+msgstr "Zuletzt geöffnet"
+
+msgid "The list fills in when the scan is done."
+msgstr "Die Liste erscheint, sobald der Scan fertig ist."
+
+msgid "Nothing here."
+msgstr "Hier gibt es nichts."
+
+# ---- notfinder/disk_usage/map.rs ----
+
+msgid "{} smaller files"
+msgstr "{} kleinere Dateien"
+
+msgid "{} more items"
+msgstr "{} weitere Objekte"
+
+msgid "System and other"
+msgstr "System und Sonstiges"
+
+msgid "Scanning…"
+msgstr "Scannen …"
+
+msgid "Couldn't scan “{name}”: {reason}"
+msgstr "„{name}“ konnte nicht gescannt werden: {reason}"
+
+msgid "The scan was stopped. Click Rescan to start it again."
+msgstr "Der Scan wurde gestoppt. Klick auf „Neu scannen“, um ihn noch einmal zu starten."
+
+msgid "“{name}” is no longer there."
+msgstr "„{name}“ gibt es nicht mehr."
+
+msgid "“{name}” takes up no space."
+msgstr "„{name}“ belegt keinen Speicherplatz."
+
+# ---- notfinder/disk_usage/menu.rs ----
+
+msgid "Open Disk Usage in New Tab"
+msgstr "Speicherbelegung in neuem Tab öffnen"
+
+msgid "Open Folder"
+msgstr "Ordner öffnen"
+
+msgid "Show in Enclosing Folder"
+msgstr "Im übergeordneten Ordner zeigen"
+
+# ---- notfinder/duplicates/header.rs ----
+
+msgid "Select Duplicates ▾"
+msgstr "Duplikate auswählen ▾"
+
+msgid "Keep one copy of each file and select the others"
+msgstr "Von jeder Datei eine Kopie behalten und die anderen auswählen"
+
+msgid "Move {} to Trash · {}"
+msgstr "{} in den Papierkorb legen · {}"
+
+msgid "Move the selected copies to the Trash"
+msgstr "Die ausgewählten Kopien in den Papierkorb legen"
+
+msgid "Search Again"
+msgstr "Neu suchen"
+
+msgid "Stop searching"
+msgstr "Suche stoppen"
+
+msgid "Search this folder again"
+msgstr "Diesen Ordner noch einmal durchsuchen"
+
+msgid "macOS keeps these folders private. Give NotFinder Full Disk Access in System Settings to search them, then search again."
+msgstr "macOS hält diese Ordner privat. Gib NotFinder in den Systemeinstellungen Festplattenvollzugriff, um sie zu durchsuchen, und such dann noch einmal."
+
+msgid "Changed since the search"
+msgstr "Seit der Suche geändert"
+
+msgid "{} · {} · {} could be freed"
+msgstr "{} · {} · {} einsparbar"
+
+msgid "set"
+msgstr "Gruppe"
+
+msgid "sets"
+msgstr "Gruppen"
+
+msgid "Looking for files… {}"
+msgstr "Dateien werden gesucht … {}"
+
+msgid "Comparing… {} of {}"
+msgstr "Vergleichen … {} von {}"
+
+msgid "{text} · {} found"
+msgstr "{text} · {} gefunden"
+
+msgid "Couldn't search: {reason}"
+msgstr "Suche nicht möglich: {reason}"
+
+msgid "{found_text} · search stopped"
+msgstr "{found_text} · Suche gestoppt"
+
+msgid "Search stopped"
+msgstr "Suche gestoppt"
+
+msgid "searched {} in {}"
+msgstr "{} durchsucht (Dauer: {})"
+
+msgid "No duplicates left · {when}"
+msgstr "Keine Duplikate mehr übrig · {when}"
+
+msgid "No duplicates among {} · {when}"
+msgstr "Keine Duplikate unter {} · {when}"
+
+# ---- notfinder/duplicates/list.rs ----
+
+msgid "Duplicates appear here as they are found."
+msgstr "Duplikate erscheinen hier, sobald sie gefunden sind."
+
+msgid "The search was stopped before it found duplicates."
+msgstr "Die Suche wurde gestoppt, bevor sie Duplikate gefunden hat."
+
+msgid "No duplicates in “{name}”."
+msgstr "Keine Duplikate in „{name}“."
+
+# ---- notfinder/duplicates/menu.rs ----
+
+msgid "Keep This One"
+msgstr "Diese behalten"
+
+msgid "Keep the Oldest"
+msgstr "Die älteste behalten"
+
+msgid "Keep the Newest"
+msgstr "Die neueste behalten"
+
+msgid "Keep the Shortest Path"
+msgstr "Die mit dem kürzesten Pfad behalten"
+
+# ---- notfinder/duplicates/rows.rs ----
+
+msgid "{} · {} each · {} to free"
+msgstr "{} · je {} · {} einsparbar"
+
+msgid "copy"
+msgstr "Kopie"
+
+msgid "copies"
+msgstr "Kopien"
+
+msgid "Move every copy of “{name}” to the Trash?"
+msgstr "Alle Kopien von „{name}“ in den Papierkorb legen?"
+
+msgid "Move every copy of {} to the Trash?"
+msgstr "Alle Kopien von {} in den Papierkorb legen?"
+
+msgid "No copy would be left outside the Trash. Undo puts them back."
+msgstr "Außerhalb des Papierkorbs bliebe keine Kopie übrig. „Rückgängig“ holt sie zurück."
+
+# ---- notfinder/find/form.rs ----
+
+msgid "bytes"
+msgstr "Byte"
+
+msgid "width"
+msgstr "Breite"
+
+msgid "height"
+msgstr "Höhe"
+
+msgid "duration"
+msgstr "Dauer"
+
+msgid "number of pages"
+msgstr "Seitenzahl"
+
+msgid "“{levels}” is not a number of levels."
+msgstr "„{levels}“ ist keine gültige Anzahl von Ebenen."
+
+msgid "The first date is after the second."
+msgstr "Das erste Datum liegt nach dem zweiten."
+
+msgid "The minimum size is larger than the maximum."
+msgstr "Die kleinste Größe liegt über der größten."
+
+msgid "Choose a folder to search in."
+msgstr "Wähl einen Ordner aus, der durchsucht werden soll."
+
+msgid "“{}” is not a folder."
+msgstr "„{}“ ist kein Ordner."
+
+msgid "“{text}” is not a date (2026-12-31 or 31.12.2026)."
+msgstr "„{text}“ ist kein Datum (2026-12-31 oder 31.12.2026)."
+
+msgid "“{text}” is not a {what}."
+msgstr "„{text}“ ist keine gültige {what}."
+
+msgid "The minimum {what} is larger than the maximum."
+msgstr "{what}: Der kleinste Wert liegt über dem größten."
+
+msgid "“{text}” is not a size."
+msgstr "„{text}“ ist keine gültige Größe."
+
+# ---- notfinder/find/panel.rs ----
+
+msgctxt "button"
+msgid "Search"
+msgstr "Suchen"
+
+msgid "Location"
+msgstr "Ort"
+
+msgid "Date & Size"
+msgstr "Datum und Größe"
+
+msgid "Media"
+msgstr "Medien"
+
+msgid "cloud-only file not searched"
+msgstr "Datei nur in der Cloud, nicht durchsucht"
+
+msgid "cloud-only files not searched"
+msgstr "Dateien nur in der Cloud, nicht durchsucht"
+
+msgid "item looked at"
+msgstr "Objekt geprüft"
+
+msgid "items looked at"
+msgstr "Objekte geprüft"
+
+msgid "Searching… {found} · {looked}{cloud}"
+msgstr "Suche läuft … {found} · {looked}{cloud}"
+
+msgid "Stopped · {found}{cloud}"
+msgstr "Gestoppt · {found}{cloud}"
+
+msgid "Choose…"
+msgstr "Auswählen …"
+
+msgid "File name"
+msgstr "Dateiname"
+
+msgid "Look for"
+msgstr "Suchen nach"
+
+msgid "Files and folders"
+msgstr "Dateien und Ordner"
+
+msgid "Contained text"
+msgstr "Enthaltener Text"
+
+msgid "Download cloud-only files to search their text"
+msgstr "Dateien, die nur in der Cloud liegen, laden und ihren Text durchsuchen"
+
+msgid "Search in"
+msgstr "Suchen in"
+
+msgid "Search subfolders down to level"
+msgstr "Unterordner durchsuchen bis Ebene"
+
+msgid "0 = all levels"
+msgstr "0 = alle Ebenen"
+
+msgid "Exclude"
+msgstr "Ausschließen"
+
+msgid "Date"
+msgstr "Datum"
+
+msgid "Any"
+msgstr "Beliebig"
+
+msgid "Modified"
+msgstr "Geändert"
+
+msgid "Created"
+msgstr "Erstellt"
+
+msgid "Taken"
+msgstr "Aufgenommen"
+
+msgid "between"
+msgstr "zwischen"
+
+msgid "and"
+msgstr "und"
+
+msgid "either may stay empty"
+msgstr "beide Felder dürfen leer bleiben"
+
+msgid "from"
+msgstr "von"
+
+msgid "to"
+msgstr "bis"
+
+msgid "pixels"
+msgstr "Pixel"
+
+msgid "3:25, 90s, 10m or 1.5h"
+msgstr "3:25, 90s, 10m oder 1,5h"
+
+msgid "Any field may stay empty. Only images and videos have dimensions, audio and video a duration, PDFs and documents pages."
+msgstr "Felder dürfen leer bleiben. Bildmaße: Bilder und Videos. Dauer: Audio und Video. Seiten: PDFs, Dokumente."
+
+# ---- notfinder/find/view.rs ----
+
+msgid "*.pdf; report*  (empty: every name)"
+msgstr "*.pdf; bericht*  (leer: jeder Name)"
+
+msgid "text inside the files"
+msgstr "Text in den Dateien"
+
+msgid "/path or ~/path"
+msgstr "/pfad oder ~/pfad"
+
+msgid "node_modules; *.tmp"
+msgstr "node_modules; *.tmp"
+
+# ---- notfinder/image_tools/formats.rs ----
+
+msgid "{} (no background)"
+msgstr "{} (ohne Hintergrund)"
+
+# ---- notfinder/image_tools/mod.rs ----
+
+msgid "Quick Actions"
+msgstr "Schnellaktionen"
+
+msgid "No quick actions"
+msgstr "Keine Schnellaktionen"
+
+msgid "Markup"
+msgstr "Markierung"
+
+msgid "Rotate Left"
+msgstr "Nach links drehen"
+
+msgid "Rotate Right"
+msgstr "Nach rechts drehen"
+
+msgid "Create PDF"
+msgstr "PDF erstellen"
+
+msgid "Convert to {}"
+msgstr "In {} umwandeln"
+
+msgid "Remove Background"
+msgstr "Hintergrund entfernen"
+
+msgid "Set Desktop Picture"
+msgstr "Als Schreibtischbild verwenden"
+
+msgid "Open in {}"
+msgstr "In {} öffnen"
+
+msgid "No services"
+msgstr "Keine Dienste"
+
+msgid "Created “{}”"
+msgstr "„{}“ erstellt"
+
+msgid "Rotated “{name}”"
+msgstr "„{name}“ gedreht"
+
+msgid "Couldn't rotate “{name}”: {reason}"
+msgstr "„{name}“ konnte nicht gedreht werden: {reason}"
+
+msgid "Couldn't convert “{}” to {}"
+msgstr "„{}“ konnte nicht in {} umgewandelt werden"
+
+msgid "Couldn't create a PDF from “{}”"
+msgstr "Aus „{}“ konnte kein PDF erstellt werden"
+
+msgid "Couldn't remove the background of “{}”"
+msgstr "Der Hintergrund von „{}“ konnte nicht entfernt werden"
+
+msgid "Removing the background of “{}”…"
+msgstr "Hintergrund von „{}“ wird entfernt …"
+
+msgid "Couldn't open Preview"
+msgstr "„Vorschau“ konnte nicht geöffnet werden"
+
+msgid "Couldn't open {}"
+msgstr "{} konnte nicht geöffnet werden"
+
+msgid "Couldn't open the terminal"
+msgstr "Das Terminal konnte nicht geöffnet werden"
+
+msgid "Desktop picture set"
+msgstr "Schreibtischbild geändert"
+
+msgid "Couldn't set the desktop picture: {reason}"
+msgstr "Das Schreibtischbild konnte nicht geändert werden: {reason}"
+
+# ---- notfinder/image_tools/naming.rs ----
+
+msgid "no free name left"
+msgstr "kein freier Name mehr"
+
+# ---- notfinder/image_tools/ops.rs ----
+
+msgid "the file has no folder"
+msgstr "die Datei liegt in keinem Ordner"
+
+msgid "the tool wrote no file"
+msgstr "das Werkzeug hat keine Datei geschrieben"
+
+msgid "it took too long and was stopped"
+msgstr "es hat zu lange gedauert und wurde gestoppt"
+
+msgid "it was stopped"
+msgstr "es wurde gestoppt"
+
+msgid "can't start {}: {e}"
+msgstr "{} konnte nicht gestartet werden: {e}"
+
+# ---- notfinder/network/menu.rs ----
+
+msgid "Connect As…"
+msgstr "Verbinden als …"
+
+msgid "Open over SFTP"
+msgstr "Über SFTP öffnen"
+
+msgid "Copy Address"
+msgstr "Adresse kopieren"
+
+msgid "Add to Servers"
+msgstr "Zu Servern hinzufügen"
+
+# ---- notfinder/network/open.rs ----
+
+msgid "Address copied"
+msgstr "Adresse kopiert"
+
+msgid "Added “{}” to Servers"
+msgstr "„{}“ zu den Servern hinzugefügt"
+
+msgid "That computer isn’t on the network any more."
+msgstr "Dieser Computer ist nicht mehr im Netzwerk."
+
+msgid "Connecting to “{name}”…"
+msgstr "Verbinden mit „{name}“ …"
+
+msgid "“{name}” is connected already."
+msgstr "„{name}“ ist schon verbunden."
+
+msgid "Couldn’t connect to “{name}”: {}"
+msgstr "Verbinden mit „{name}“ nicht möglich: {}"
+
+# ---- notfinder/palette/commands.rs ----
+
+msgid "settings, preferences, config"
+msgstr "einstellungen, voreinstellungen, optionen"
+
+msgid "disk usage, storage, space, large files, treemap"
+msgstr "speicherbelegung, speicher, speicherplatz, große dateien, platzfresser"
+
+msgid "find duplicates, duplicates, dupes, identical files, same files"
+msgstr "duplikate finden, duplikate, doppelte dateien, gleiche dateien, identische dateien"
+
+msgid "trash, empty trash, deleted files, recycle bin"
+msgstr "papierkorb, papierkorb entleeren, gelöschte dateien, mülleimer"
+
+msgid "find files, search files, file search, search folder, find in folder"
+msgstr "dateien suchen, dateisuche, suche, ordner durchsuchen, im ordner suchen"
+
+msgid "Open NotFinder settings"
+msgstr "Die Einstellungen von NotFinder öffnen"
+
+msgid "See what takes up the space in your home folder"
+msgstr "Zeigt, was in deinem Benutzerordner den Speicherplatz belegt"
+
+msgid "Find files with the same contents in your home folder"
+msgstr "Findet Dateien mit gleichem Inhalt in deinem Benutzerordner"
+
+msgid "See, take out or delete what is in the Trash"
+msgstr "Zeigt, was im Papierkorb liegt, zum Zurückholen oder Löschen"
+
+msgid "Search a folder by name, contained text, date and size"
+msgstr "Durchsucht einen Ordner nach Name, enthaltenem Text, Datum und Größe"
+
+# ---- notfinder/palette/mod.rs ----
+
+msgid "Type a path, or a file or folder name…"
+msgstr "Gib einen Pfad oder den Namen einer Datei oder eines Ordners ein …"
+
+# ---- notfinder/palette/render.rs ----
+
+msgid "Indexing…"
+msgstr "Index wird erstellt …"
+
+msgid "Partial index"
+msgstr "Index unvollständig"
+
+msgid "Show in folder"
+msgstr "Im Ordner zeigen"
+
+msgid "All results"
+msgstr "Alle Ergebnisse"
+
+msgid "Save"
+msgstr "Sichern"
+
+msgid "Actions"
+msgstr "Aktionen"
+
+msgid "Navigate"
+msgstr "Navigieren"
+
+msgid "Close"
+msgstr "Schließen"
+
+# ---- notfinder/palette/rows.rs ----
+
+msgid "Open folder"
+msgstr "Ordner öffnen"
+
+msgid "Open file"
+msgstr "Datei öffnen"
+
+msgid "Show in enclosing folder"
+msgstr "Im übergeordneten Ordner zeigen"
+
+msgid "Open in new tab"
+msgstr "In neuem Tab öffnen"
+
+msgid "Open folder in new tab"
+msgstr "Ordner in neuem Tab öffnen"
+
+msgid "Copy path"
+msgstr "Pfad kopieren"
+
+msgid "Copy current directory"
+msgstr "Aktuellen Ordnerpfad kopieren"
+
+msgid "Path not found"
+msgstr "Pfad nicht gefunden"
+
+msgid "Run"
+msgstr "Ausführen"
+
+# ---- notfinder/preview/image.rs ----
+
+msgid "No preview"
+msgstr "Keine Vorschau"
+
+# ---- notfinder/preview/info.rs ----
+
+msgid "INFORMATION"
+msgstr "INFORMATIONEN"
+
+# ---- notfinder/preview/listings.rs ----
+
+msgid "Empty folder"
+msgstr "Leerer Ordner"
+
+msgid "Archive · {}"
+msgstr "Archiv · {}"
+
+# ---- notfinder/preview/media.rs ----
+
+msgid "This format can't play here — open it in its app"
+msgstr "Dieses Format lässt sich hier nicht abspielen. Öffne es in der passenden App"
+
+# ---- notfinder/preview/pane.rs ----
+
+msgid "Loading preview…"
+msgstr "Vorschau wird geladen …"
+
+# ---- notfinder/preview/pdf.rs ----
+
+msgid "Fit"
+msgstr "Einpassen"
+
+# ---- notfinder/preview/table.rs ----
+
+msgid "Showing the first rows"
+msgstr "Nur die ersten Zeilen"
+
+# ---- notfinder/preview/text.rs ----
+
+msgid "Showing the first 1 MB"
+msgstr "Nur das erste MB"
+
+# ---- notfinder/remote/clipboard.rs ----
+
+msgid "Copied {what} from “{place}”. Paste into a Mac folder to download."
+msgstr "{what} von „{place}“ kopiert. Zum Laden in einen Ordner auf dem Mac einfügen."
+
+# ---- notfinder/remote/connect.rs ----
+
+msgid "Still connecting to the server."
+msgstr "Die Verbindung zum Server wird noch aufgebaut."
+
+# ---- notfinder/remote/drag.rs ----
+
+msgid "Files can’t be dropped here."
+msgstr "Dateien lassen sich hier nicht ablegen."
+
+# ---- notfinder/remote/guard.rs ----
+
+msgid "Share"
+msgstr "Teilen"
+
+msgid "Script actions"
+msgstr "Skript-Aktionen"
+
+msgid "iCloud actions"
+msgstr "iCloud-Aktionen"
+
+msgid "Renaming several items"
+msgstr "Mehrere Objekte umbenennen"
+
+msgctxt "command that isn't available"
+msgid "This"
+msgstr "diese Aktion"
+
+msgid "{} isn’t available for items on a phone."
+msgstr "Für Objekte auf einem Handy nicht verfügbar: {}."
+
+msgid "{} isn’t available for items on a server."
+msgstr "Für Objekte auf einem Server nicht verfügbar: {}."
+
+# ---- notfinder/remote/intercept.rs ----
+
+msgid "Only files on this Mac can go to the Trash"
+msgstr "Nur Dateien auf diesem Mac lassen sich in den Papierkorb legen"
+
+msgid "These items are no longer shown."
+msgstr "Diese Objekte werden nicht mehr angezeigt."
+
+# ---- notfinder/remote/menu.rs ----
+
+msgid "Open (Download)"
+msgstr "Öffnen (lädt die Datei)"
+
+msgid "Download to Downloads"
+msgstr "In den Ordner „Downloads“ laden"
+
+msgid "Copy to “{other}”"
+msgstr "Nach „{other}“ kopieren"
+
+msgid "Delete from Phone…"
+msgstr "Vom Handy löschen …"
+
+msgid "Delete from Server…"
+msgstr "Vom Server löschen …"
+
+msgid "Delete {n} Items from Phone…"
+msgstr "{n} Objekte vom Handy löschen …"
+
+msgid "Delete {n} Items from Server…"
+msgstr "{n} Objekte vom Server löschen …"
+
+# ---- notfinder/remote/mod.rs ----
+
+msgid "Storages are fixed by the phone and can’t be renamed."
+msgstr "Die Speicher gibt das Handy vor; umbenennen lassen sie sich nicht."
+
+# ---- notfinder/remote/ops.rs ----
+
+msgid "{} paths copied"
+msgstr "{} Pfade kopiert"
+
+msgid "untitled folder"
+msgstr "Neuer Ordner"
+
+msgid "untitled file"
+msgstr "Neue Datei"
+
+msgid "There are too many untitled items here."
+msgstr "Hier gibt es schon zu viele Objekte ohne eigenen Namen."
+
+msgid "Phone items can only be renamed within their folder."
+msgstr "Objekte auf dem Handy lassen sich nur innerhalb ihres Ordners umbenennen."
+
+msgid "Storages are fixed by the phone and can’t be deleted."
+msgstr "Die Speicher gibt das Handy vor; löschen lassen sie sich nicht."
+
+# ---- notfinder/remote/phones.rs ----
+
+msgid "{}\nAndroid phone (MTP) on USB"
+msgstr "{}\nAndroid-Handy (MTP) über USB"
+
+msgid "\nNot set up for file transfer"
+msgstr "\nNicht für die Dateiübertragung eingestellt"
+
+msgid "The phone isn’t connected any more."
+msgstr "Das Handy ist nicht mehr verbunden."
+
+# ---- notfinder/remote/prompts.rs ----
+
+msgid "Delete “{first}” from “{place}”?"
+msgstr "„{first}“ von „{place}“ löschen?"
+
+msgid "Delete {count} items from “{place}”?"
+msgstr "{count} Objekte von „{place}“ löschen?"
+
+msgid "This item will be deleted from the phone permanently, folders with everything in them. There is no Trash on a phone, so this can’t be undone and you won’t be able to get it back."
+msgstr "Dieses Objekt wird endgültig vom Handy gelöscht, ein Ordner mit allem, was darin liegt. Auf einem Handy gibt es keinen Papierkorb: Das lässt sich nicht rückgängig machen, und du bekommst das Objekt nicht zurück."
+
+msgid "This item will be deleted from the server permanently, folders with everything in them. There is no Trash on a server, so this can’t be undone and you won’t be able to get it back."
+msgstr "Dieses Objekt wird endgültig vom Server gelöscht, ein Ordner mit allem, was darin liegt. Auf einem Server gibt es keinen Papierkorb: Das lässt sich nicht rückgängig machen, und du bekommst das Objekt nicht zurück."
+
+msgid "These items will be deleted from the phone permanently, folders with everything in them. There is no Trash on a phone, so this can’t be undone and you won’t be able to get them back."
+msgstr "Diese Objekte werden endgültig vom Handy gelöscht, Ordner mit allem, was darin liegt. Auf einem Handy gibt es keinen Papierkorb: Das lässt sich nicht rückgängig machen, und du bekommst die Objekte nicht zurück."
+
+msgid "These items will be deleted from the server permanently, folders with everything in them. There is no Trash on a server, so this can’t be undone and you won’t be able to get them back."
+msgstr "Diese Objekte werden endgültig vom Server gelöscht, Ordner mit allem, was darin liegt. Auf einem Server gibt es keinen Papierkorb: Das lässt sich nicht rückgängig machen, und du bekommst die Objekte nicht zurück."
+
+# ---- notfinder/remote/servers.rs ----
+
+msgid "Edit…"
+msgstr "Bearbeiten …"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "That server isn’t saved any more."
+msgstr "Dieser Server ist nicht mehr gespeichert."
+
+msgid "Removed “{name}”"
+msgstr "„{name}“ entfernt"
+
+# ---- notfinder/remote/settings.rs ----
+
+msgid "On: connect with your SSH keys, agent, ~/.ssh/config aliases and known_hosts; nothing is stored in NotFinder. Off: ignore ~/.ssh/config and offer only the private key set for each server."
+msgstr "An: Verbindet mit deinen SSH-Schlüsseln, dem Agent, den Aliassen aus ~/.ssh/config und known_hosts; NotFinder speichert nichts. Aus: Ignoriert ~/.ssh/config und verwendet nur den privaten Schlüssel, der beim jeweiligen Server eingetragen ist."
+
+msgid "No saved servers. Add one from the sidebar's \"Connect to Server…\" by entering sftp://user@host or an SSH alias."
+msgstr "Keine gespeicherten Server. Füg in der Seitenleiste über „Mit Server verbinden …“ einen hinzu: Gib sftp://benutzer@host oder einen SSH-Alias ein."
+
+msgid " · password in the Keychain"
+msgstr " · Passwort im Schlüsselbund"
+
+msgid " · reconnects on launch"
+msgstr " · verbindet beim Start neu"
+
+msgid "Connections"
+msgstr "Verbindungen"
+
+msgid "SFTP servers — browse remote hosts over SSH from the sidebar."
+msgstr "SFTP-Server: entfernte Computer über SSH in der Seitenleiste durchsuchen."
+
+# ---- notfinder/remote/transfer.rs ----
+
+msgid "Cut isn’t supported on a server or phone. Copy instead, paste into a Mac folder, then delete."
+msgstr "Ausschneiden geht auf einem Server oder Handy nicht. Kopiere stattdessen, füg die Objekte in einen Ordner auf dem Mac ein und lösche sie danach."
+
+msgid "Paste or drop these items in a Mac folder. Copying between phones and servers isn’t supported."
+msgstr "Füg diese Objekte in einen Ordner auf dem Mac ein oder leg sie dort ab. Zwischen Handys und Servern kann NotFinder nicht kopieren."
+
+msgid "Downloading {what} from “{place}”"
+msgstr "{what} von „{place}“ laden"
+
+msgid "Downloaded {what} to “{folder}”"
+msgstr "{what} nach „{folder}“ geladen"
+
+msgid "Download failed: {reason}"
+msgstr "Laden nicht möglich: {reason}"
+
+msgid "Download failed ({} of {count} done): {reason}"
+msgstr "Laden abgebrochen ({} von {count} erledigt): {reason}"
+
+msgid "Uploading {what} to “{place}”"
+msgstr "{what} auf „{place}“ laden"
+
+msgid "Uploaded {what} to “{place}”"
+msgstr "{what} auf „{place}“ geladen"
+
+msgid "Upload failed: {}"
+msgstr "Hochladen nicht möglich: {}"
+
+msgid "Open one of the phone’s storages first."
+msgstr "Öffne zuerst einen der Speicher des Handys."
+
+# ---- notfinder/scripts/mod.rs ----
+
+msgid "Script actions are on"
+msgstr "Skript-Aktionen sind eingeschaltet"
+
+msgid "Script actions are off"
+msgstr "Skript-Aktionen sind ausgeschaltet"
+
+msgid "Couldn't create the Scripts folder: {e}"
+msgstr "Der Skriptordner konnte nicht angelegt werden: {e}"
+
+msgid "Looking for scripts…"
+msgstr "Skripte werden gesucht …"
+
+msgid "The Scripts folder can't be read: {error}"
+msgstr "Der Skriptordner ist nicht lesbar: {error}"
+
+msgid "No Scripts folder yet. Turning script actions on or opening the folder creates it with a README and two examples."
+msgstr "Noch kein Skriptordner. Er wird mit einer README und zwei Beispielen angelegt, sobald du die Skript-Aktionen einschaltest oder den Ordner öffnest."
+
+msgid "script"
+msgstr "Skript"
+
+msgid "scripts"
+msgstr "Skripte"
+
+msgid "{count} loaded — the README there explains the format."
+msgstr "{count} geladen. Die README im Ordner erklärt das Format."
+
+msgid "Stop “{}”"
+msgstr "„{}“ stoppen"
+
+msgid "Stop {} Scripts"
+msgstr "{} Skripte stoppen"
+
+# ---- notfinder/scripts/process.rs ----
+
+msgid "exit status {code}"
+msgstr "Exit-Status {code}"
+
+msgid "killed by signal {signal}"
+msgstr "durch Signal {signal} beendet"
+
+# ---- notfinder/scripts/run.rs ----
+
+msgid "Running “{notice_name}”…"
+msgstr "„{notice_name}“ läuft …"
+
+msgid "“{name}” finished"
+msgstr "„{name}“ ist fertig"
+
+msgid "“{name}” failed"
+msgstr "„{name}“ ist fehlgeschlagen"
+
+msgid "“{name}” failed: {}"
+msgstr "„{name}“ ist fehlgeschlagen: {}"
+
+msgid "“{name}” was stopped after {} (its time limit)"
+msgstr "„{name}“ wurde nach {} gestoppt (Zeitlimit)"
+
+msgid "“{name}” was stopped (time limit)"
+msgstr "„{name}“ wurde gestoppt (Zeitlimit)"
+
+msgid "Stopped “{name}”"
+msgstr "„{name}“ gestoppt"
+
+msgid "“{name}” couldn't start: {}"
+msgstr "„{name}“ konnte nicht starten: {}"
+
+msgid "it needs a #! line such as #!/bin/sh"
+msgstr "es braucht eine erste Zeile mit #!, zum Beispiel #!/bin/sh"
+
+msgid "it isn't executable (chmod +x) or its interpreter can't run"
+msgstr "es ist nicht ausführbar (chmod +x), oder sein Interpreter lässt sich nicht starten"
+
+msgid "it is no longer in the Scripts folder, or its interpreter is missing"
+msgstr "es liegt nicht mehr im Skriptordner, oder sein Interpreter fehlt"
+
+msgid "{m} min"
+msgstr "{m} Min."
+
+msgid "{h} h {m} min"
+msgstr "{h} Std. {m} Min."
+
+# ---- notfinder/search/menu.rs ----
+
+msgid "Hide Files in Subfolders"
+msgstr "Dateien aus Unterordnern ausblenden"
+
+msgid "Show Files in Subfolders"
+msgstr "Dateien aus Unterordnern anzeigen"
+
+msgid "Rename Saved Search…"
+msgstr "Gesicherte Suche umbenennen …"
+
+msgid "Remove Saved Search"
+msgstr "Gesicherte Suche entfernen"
+
+# ---- notfinder/search/rename_dialog.rs ----
+
+msgid "Only the name in the sidebar changes. It still finds {}."
+msgstr "Nur der Name in der Seitenleiste ändert sich. Gefunden wird weiterhin {}."
+
+msgid "Use Search Text"
+msgstr "Suchtext verwenden"
+
+msgid "Rename Saved Search"
+msgstr "Gesicherte Suche umbenennen"
+
+# ---- notfinder/search/save_dialog.rs ----
+
+msgid "Only “{folder}”"
+msgstr "Nur „{folder}“"
+
+msgid "“{folder}” and its subfolders"
+msgstr "„{folder}“ und Unterordner"
+
+msgid "The whole home folder"
+msgstr "Der ganze Benutzerordner"
+
+msgid "Finds “{}”. Without a name, the sidebar shows the search itself."
+msgstr "Findet „{}“. Ohne Namen zeigt die Seitenleiste die Suche selbst."
+
+msgid "Save Search"
+msgstr "Suche sichern"
+
+# ---- notfinder/search/saved.rs ----
+
+msgid "“{}” in {}"
+msgstr "„{}“ in {}"
+
+msgid "“{}” in all of {}"
+msgstr "„{}“ in {} und Unterordnern"
+
+msgid "“{}” in Home"
+msgstr "„{}“ im Benutzerordner"
+
+msgid "Saved {} in the sidebar"
+msgstr "In der Seitenleiste gesichert: {}"
+
+msgid "Removed the saved search {}"
+msgstr "Gesicherte Suche {} entfernt"
+
+# ---- notfinder/search/saved_actions.rs ----
+
+msgid "There is no search to save here: filter a folder or press ⇧↩ in the palette"
+msgstr "Hier gibt es keine Suche zum Sichern: Filtere einen Ordner oder drück ⇧↩ in der Palette"
+
+msgid "The folder “{name}” is gone"
+msgstr "Den Ordner „{name}“ gibt es nicht mehr"
+
+# ---- notfinder/status_bar/icon_size.rs ----
+
+msgid "Icon size  {}"
+msgstr "Symbolgröße  {}"
+
+# ---- notfinder/status_bar/mod.rs ----
+
+msgid "F1 · Shortcuts"
+msgstr "F1 · Tastenkürzel"
+
+# ---- notfinder/status_bar/text.rs ----
+
+msgid "{count} items selected of {total}"
+msgstr "{count} von {total} Objekten ausgewählt"
+
+msgid "{} selected{size} of {total}"
+msgstr "{} von {total} ausgewählt{size}"
+
+msgid "{items}, {} available of {}"
+msgstr "{items}, {} von {} verfügbar"
+
+msgid "✂ {} to move"
+msgstr "✂ {} zum Verschieben"
+
+# ---- notfinder/terminal_bar/mod.rs ----
+
+msgid "Terminal mode only works in folders on this Mac."
+msgstr "Der Terminalmodus funktioniert nur in Ordnern auf diesem Mac."
+
+msgid "cd: no such directory: {arg}"
+msgstr "cd: diesen Ordner gibt es nicht: {arg}"
+
+msgid "error: {e}"
+msgstr "Fehler: {e}"
+
+msgid "running… ⌃C stops"
+msgstr "läuft … ⌃C stoppt"
+
+msgid "Type a command · cd changes the folder · Tab completes"
+msgstr "Befehl eingeben · cd wechselt den Ordner · Tab vervollständigt"
+
+# ---- notfinder/title_strip.rs ----
+
+msgid "Find Files in {}"
+msgstr "Dateien suchen in {}"
+
+msgid "Click to copy path"
+msgstr "Klick kopiert den Pfad"
+
+msgid "Copied"
+msgstr "Kopiert"
+
+# ---- notfinder/ui/menu.rs ----
+
+msgid "No actions"
+msgstr "Keine Aktionen"
+
+# ---- notfinder/updater/github.rs ----
+
+msgid "unexpected response"
+msgstr "unerwartete Antwort"
+
+msgid "the response has no release tag"
+msgstr "in der Antwort fehlt die Versionsnummer"
+
+msgid "can't run curl"
+msgstr "curl lässt sich nicht starten"
+
+msgid "GitHub didn't answer: {}"
+msgstr "GitHub hat nicht geantwortet: {}"
+
+# ---- notfinder/updater/install.rs ----
+
+msgid "couldn't locate the app bundle"
+msgstr "die App wurde nicht gefunden"
+
+msgid "this build can't update itself"
+msgstr "diese Version kann sich nicht selbst aktualisieren"
+
+msgid "couldn't download"
+msgstr "das Laden hat nicht geklappt"
+
+msgid "couldn't mount"
+msgstr "das Disk-Image ließ sich nicht öffnen"
+
+msgid "didn't contain the app"
+msgstr "die App war nicht enthalten"
+
+msgid "invalid signature"
+msgstr "ungültige Signatur"
+
+msgid "not notarized by Apple"
+msgstr "nicht von Apple beglaubigt"
+
+msgid "signed by an unexpected developer"
+msgstr "von einem unerwarteten Entwickler signiert"
+
+msgid "couldn't start the installer"
+msgstr "die Installation ließ sich nicht starten"
+
+# ---- notfinder/updater/toast.rs ----
+
+msgid "Update"
+msgstr "Aktualisieren"
+
+msgid "NotFinder {} is available (you have v{})."
+msgstr "NotFinder {} ist verfügbar (du hast v{})."
+
+msgid "Later"
+msgstr "Später"
+
+msgid "Downloading NotFinder {}… the app will relaunch itself."
+msgstr "NotFinder {} wird geladen … Die App startet danach von selbst neu."
+
+msgid "Update failed: {reason}."
+msgstr "Das Update hat nicht geklappt: {reason}."
+
+# ---- notfinder/updater/version.rs ----
+
+msgid "Version {CURRENT} ({})"
+msgstr "Version {CURRENT} ({})"
+
+# ---- nf-core/date_group.rs ----
+
+msgid "Yesterday"
+msgstr "Gestern"
+
+msgid "Previous 7 Days"
+msgstr "Letzte 7 Tage"
+
+msgid "Previous 30 Days"
+msgstr "Letzte 30 Tage"
+
+msgid "No Date"
+msgstr "Ohne Datum"
+
+msgid "January"
+msgstr "Januar"
+
+msgid "February"
+msgstr "Februar"
+
+msgid "March"
+msgstr "März"
+
+msgid "April"
+msgstr "April"
+
+msgid "May"
+msgstr "Mai"
+
+msgid "June"
+msgstr "Juni"
+
+msgid "July"
+msgstr "Juli"
+
+msgid "August"
+msgstr "August"
+
+msgid "September"
+msgstr "September"
+
+msgid "October"
+msgstr "Oktober"
+
+msgid "November"
+msgstr "November"
+
+msgid "December"
+msgstr "Dezember"
+
+# ---- nf-core/disk_usage/category.rs ----
+
+msgid "Videos"
+msgstr "Videos"
+
+msgid "Images"
+msgstr "Bilder"
+
+msgid "Audio"
+msgstr "Audio"
+
+msgid "Archives and disk images"
+msgstr "Archive und Disk-Images"
+
+msgid "Apps"
+msgstr "Apps"
+
+msgctxt "kind of files"
+msgid "Developer"
+msgstr "Entwicklung"
+
+msgid "Other"
+msgstr "Sonstiges"
+
+# ---- nf-core/entry.rs ----
+
+msgid "Document"
+msgstr "Dokument"
+
+# ---- nf-core/group.rs ----
+
+msgid "Office"
+msgstr "Office"
+
+msgid "PDF"
+msgstr "PDF"
+
+msgid "Text & Code"
+msgstr "Text und Code"
+
+msgid "Archives"
+msgstr "Archive"
+
+msgid "Apps & Installers"
+msgstr "Apps und Installer"
+
+# ---- nf-core/info/format.rs ----
+
+msgid "1 byte"
+msgstr "1 Byte"
+
+msgid "{} bytes"
+msgstr "{} Byte"
+
+msgid "{} on disk · {}"
+msgstr "{} auf dem Laufwerk · {}"
+
+msgid "{} kbps"
+msgstr "{} kbit/s"
+
+msgid "{} kHz"
+msgstr "{} kHz"
+
+msgid "Mono"
+msgstr "Mono"
+
+msgid "Stereo"
+msgstr "Stereo"
+
+msgid "{n} channels"
+msgstr "{n} Kanäle"
+
+# ---- nf-core/info/media.rs ----
+
+msgid "Title"
+msgstr "Titel"
+
+msgid "Artist"
+msgstr "Interpret"
+
+msgid "Album"
+msgstr "Album"
+
+msgid "Codecs"
+msgstr "Codecs"
+
+msgid "Bit rate"
+msgstr "Bitrate"
+
+msgid "Sample rate"
+msgstr "Abtastrate"
+
+msgid "Channels"
+msgstr "Kanäle"
+
+# ---- nf-core/info/mod.rs ----
+
+msgid "Grayscale"
+msgstr "Graustufen"
+
+msgid "Grayscale + Alpha"
+msgstr "Graustufen + Alpha"
+
+msgid "RGB"
+msgstr "RGB"
+
+msgid "RGB + Alpha"
+msgstr "RGB + Alpha"
+
+msgid "Last opened"
+msgstr "Geöffnet"
+
+msgid "Signature"
+msgstr "Signatur"
+
+msgid "Calculating…"
+msgstr "Wird berechnet …"
+
+msgid "Signed"
+msgstr "Signiert"
+
+msgid "Owner"
+msgstr "Eigentümer"
+
+msgid "Permissions"
+msgstr "Zugriffsrechte"
+
+msgid "Color"
+msgstr "Farbe"
+
+# ---- nf-core/info/signature.rs ----
+
+msgid "Not signed"
+msgstr "Nicht signiert"
+
+# ---- nf-core/kind.rs ----
+
+msgid "Package"
+msgstr "Paket"
+
+msgid "Microsoft Excel"
+msgstr "Microsoft Excel"
+
+msgid "Microsoft Word"
+msgstr "Microsoft Word"
+
+msgid "Microsoft PowerPoint"
+msgstr "Microsoft PowerPoint"
+
+msgid "PDF Document"
+msgstr "PDF-Dokument"
+
+msgid "Text Document"
+msgstr "Textdokument"
+
+msgid "CSV File"
+msgstr "CSV-Datei"
+
+msgid "JPEG Image"
+msgstr "JPEG-Bild"
+
+msgid "{upper} Image"
+msgstr "{upper}-Bild"
+
+msgid "{upper} Video"
+msgstr "{upper}-Video"
+
+msgid "{upper} Audio"
+msgstr "{upper}-Audio"
+
+msgid "{upper} Archive"
+msgstr "{upper}-Archiv"
+
+msgid "Application"
+msgstr "Programm"
+
+msgid "Source Code"
+msgstr "Quellcode"
+
+msgid "{upper} File"
+msgstr "{upper}-Datei"
+
+msgid "App Extension"
+msgstr "App-Erweiterung"
+
+msgid "Bundle"
+msgstr "Bundle"
+
+msgid "Framework"
+msgstr "Framework"
+
+msgid "Plug-in"
+msgstr "Plug-in"
+
+msgid "Kernel Extension"
+msgstr "Kernel-Erweiterung"
+
+msgid "XPC Service"
+msgstr "XPC-Dienst"
+
+msgid "System Settings Pane"
+msgstr "Systemeinstellung"
+
+msgid "Screen Saver"
+msgstr "Bildschirmschoner"
+
+msgid "RTFD Document"
+msgstr "RTFD-Dokument"
+
+msgid "Pages Document"
+msgstr "Pages-Dokument"
+
+msgid "Numbers Spreadsheet"
+msgstr "Numbers-Tabelle"
+
+msgid "Keynote Presentation"
+msgstr "Keynote-Präsentation"
+
+msgid "Photos Library"
+msgstr "Fotos-Mediathek"
+
+msgid "Music Library"
+msgstr "Musikmediathek"
+
+msgid "TV Library"
+msgstr "TV-Mediathek"
+
+msgid "Xcode Project"
+msgstr "Xcode-Projekt"
+
+msgid "Xcode Workspace"
+msgstr "Xcode-Workspace"
+
+msgid "Xcode Playground"
+msgstr "Xcode-Playground"
+
+msgid "Xcode Archive"
+msgstr "Xcode-Archiv"
+
+msgid "Installer Package"
+msgstr "Installationspaket"
+
+msgid "Script Bundle"
+msgstr "Skript-Bundle"
+
+msgid "GarageBand Project"
+msgstr "GarageBand-Projekt"
+
+msgid "Logic Pro Project"
+msgstr "Logic-Pro-Projekt"
+
+msgid "Final Cut Pro Library"
+msgstr "Final-Cut-Pro-Mediathek"
+
+msgid "iMovie Library"
+msgstr "iMovie-Mediathek"
+
+msgid "Debug Symbols"
+msgstr "Debug-Symbole"
+
+msgid "Documentation Set"
+msgstr "Dokumentationspaket"
+
+msgid "Automator Workflow"
+msgstr "Automator-Arbeitsablauf"
+
+msgid "Automator Action"
+msgstr "Automator-Aktion"
+
+msgid "Sparse Bundle Disk Image"
+msgstr "Mitwachsendes Bundle-Image"
+
+msgid "{} Package"
+msgstr "{}-Paket"
+
+# ---- nf-core/listing.rs ----
+
+msgid "No Permission"
+msgstr "Keine Berechtigung"
+
+msgid "macOS Blocked Access"
+msgstr "macOS verweigert den Zugriff"
+
+msgid "Folder Not Found"
+msgstr "Ordner nicht gefunden"
+
+msgid "Not a Folder"
+msgstr "Kein Ordner"
+
+msgid "Can't Open Folder"
+msgstr "Der Ordner lässt sich nicht öffnen"
+
+msgid "You don't have permission to see the contents of “{folder}”. Its owner can change that in Get Info › Sharing & Permissions."
+msgstr "Du hast keine Berechtigung, den Inhalt von „{folder}“ zu sehen. Der Eigentümer kann das im Finder unter Informationen › Teilen & Zugriffsrechte ändern."
+
+msgid "macOS doesn't let NotFinder see the contents of “{folder}” yet. Allow it in System Settings › Privacy & Security."
+msgstr "macOS lässt NotFinder den Inhalt von „{folder}“ noch nicht sehen. Erlaub es unter Systemeinstellungen › Datenschutz & Sicherheit."
+
+msgid "“{folder}” can't be found. It may have been moved, renamed or deleted."
+msgstr "„{folder}“ wurde nicht gefunden. Vielleicht wurde der Ordner verschoben, umbenannt oder gelöscht."
+
+msgid "“{folder}” is not a folder."
+msgstr "„{folder}“ ist kein Ordner."
+
+msgid "“{folder}” can't be opened: {detail}"
+msgstr "„{folder}“ lässt sich nicht öffnen: {detail}"
+
+# ---- nf-core/ops/archive.rs ----
+
+msgid "couldn't start {:?}: {e}"
+msgstr "{} ließ sich nicht starten: {e}"
+
+msgid "it failed"
+msgstr "es hat nicht geklappt"
+
+msgid "no free name"
+msgstr "kein freier Name"
+
+msgid "nothing to compress"
+msgstr "nichts zu komprimieren"
+
+msgid "Archive.zip"
+msgstr "Archiv.zip"
+
+msgid "not a supported archive"
+msgstr "dieses Archivformat wird nicht unterstützt"
+
+msgid "it has encrypted symlinks. Open it with Archive Utility instead"
+msgstr "es enthält verschlüsselte Symlinks. Öffne es stattdessen mit dem Archivierungsprogramm"
+
+msgid "its download protection couldn't be passed on: {}"
+msgstr "der Download-Schutz ließ sich nicht übertragen: {}"
+
+# ---- nf-core/ops/batch.rs ----
+
+msgid "can't be empty"
+msgstr "darf nicht leer sein"
+
+msgid "“/” and “:” aren't allowed"
+msgstr "„/“ und „:“ sind nicht erlaubt"
+
+msgid "already taken"
+msgstr "schon vergeben"
+
+# ---- nf-core/ops/create.rs ----
+
+msgid "A new folder can't be created here"
+msgstr "Hier lässt sich kein neuer Ordner anlegen"
+
+msgid "A new file can't be created here"
+msgstr "Hier lässt sich keine neue Datei anlegen"
+
+msgid "macOS keeps the top level of the system disk read-only"
+msgstr "macOS schützt die oberste Ebene der Systemplatte vor Änderungen"
+
+msgid "the disk is read-only"
+msgstr "das Laufwerk ist schreibgeschützt"
+
+msgid "you don't have permission to write there"
+msgstr "dort fehlen dir die Schreibrechte"
+
+msgid "Couldn't create a new folder in “{folder}”: {why}."
+msgstr "In „{folder}“ konnte kein neuer Ordner angelegt werden: {why}."
+
+msgid "Couldn't create a new file in “{folder}”: {why}."
+msgstr "In „{folder}“ konnte keine neue Datei angelegt werden: {why}."
+
+msgid "symlink"
+msgstr "Symlink"
+
+# ---- nf-core/ops/journal.rs ----
+
+msgid "1 item"
+msgstr "1 Objekt"
+
+msgid "{n} items"
+msgstr "{n} Objekte"
+
+msgid "Move of {}"
+msgstr "Verschieben ({})"
+
+msgid "Copy of {}"
+msgstr "Kopieren ({})"
+
+msgid "Move to Trash of {}"
+msgstr "In den Papierkorb legen ({})"
+
+msgid "Tag Change of {}"
+msgstr "Tags ändern ({})"
+
+msgid "Move “{}” to the Trash?"
+msgstr "„{}“ in den Papierkorb legen?"
+
+msgid "Move {} to the Trash?"
+msgstr "{} in den Papierkorb legen?"
+
+msgid "“{}” is locked. Move it to the Trash anyway?"
+msgstr "„{}“ ist geschützt. Trotzdem in den Papierkorb legen?"
+
+msgid "{} are locked. Move them to the Trash anyway?"
+msgstr "{} sind geschützt. Trotzdem in den Papierkorb legen?"
+
+msgid "“{}” is locked. Delete it anyway?"
+msgstr "„{}“ ist geschützt. Trotzdem löschen?"
+
+msgid "{} are locked. Delete them anyway?"
+msgstr "{} sind geschützt. Trotzdem löschen?"
+
+msgid "You can put it back from the Trash, or undo with ⌘Z."
+msgstr "Du kannst es aus dem Papierkorb zurücklegen oder mit ⌘Z zurückholen."
+
+msgid "You can put them back from the Trash, or undo with ⌘Z."
+msgstr "Du kannst sie aus dem Papierkorb zurücklegen oder mit ⌘Z zurückholen."
+
+msgid "Rename of “{one}”"
+msgstr "Umbenennen in „{one}“"
+
+msgid "Rename of {}"
+msgstr "Umbenennen ({})"
+
+msgid "New “{one}”"
+msgstr "„{one}“ anlegen"
+
+msgid "New {}"
+msgstr "Anlegen ({})"
+
+# ---- nf-core/ops/naming.rs ----
+
+msgid "{stem} copy{ext}"
+msgstr "{stem} Kopie{ext}"
+
+# ---- nf-core/ops/rename.rs ----
+
+msgid "Names can't contain “/”"
+msgstr "Namen dürfen kein „/“ enthalten"
+
+msgid "Names can't contain “:”"
+msgstr "Namen dürfen kein „:“ enthalten"
+
+msgid "This name is reserved"
+msgstr "Dieser Name ist reserviert"
+
+msgid "The name is too long"
+msgstr "Der Name ist zu lang"
+
+msgid "Another item already has this name"
+msgstr "Diesen Namen hat schon ein anderes Objekt"
+
+msgid "Names that begin with a dot are hidden"
+msgstr "Namen, die mit einem Punkt beginnen, sind unsichtbar"
+
+msgid "“{}” was left as “{}”: {}"
+msgstr "„{}“ heißt weiterhin „{}“: {}"
+
+msgid "Couldn't rename “{}”: {}"
+msgstr "„{}“ konnte nicht umbenannt werden: {}"
+
+# ---- nf-core/ops/sys.rs ----
+
+msgid "the path contains an invalid character"
+msgstr "der Pfad enthält ein ungültiges Zeichen"
+
+msgid "it is locked"
+msgstr "das Objekt ist geschützt"
+
+msgid "permission denied"
+msgstr "keine Berechtigung"
+
+msgid "an item with that name already exists"
+msgstr "ein Objekt mit diesem Namen gibt es schon"
+
+msgid "it no longer exists"
+msgstr "das Objekt gibt es nicht mehr"
+
+msgid "the disk is full"
+msgstr "das Laufwerk ist voll"
+
+msgid "the name is too long"
+msgstr "der Name ist zu lang"
+
+msgid "it is in use"
+msgstr "das Objekt wird gerade verwendet"
+
+msgid "input/output error"
+msgstr "Ein-/Ausgabefehler"
+
+msgid "invalid argument"
+msgstr "ungültiger Wert"
+
+msgid "operation not supported"
+msgstr "das wird hier nicht unterstützt"
+
+msgid "directory not empty"
+msgstr "der Ordner ist nicht leer"
+
+msgid "operation timed out"
+msgstr "Zeitüberschreitung"
+
+msgid "host is down"
+msgstr "der Computer ist nicht erreichbar"
+
+msgid "no route to host"
+msgstr "kein Weg zum Computer im Netzwerk"
+
+msgid "cancelled"
+msgstr "abgebrochen"
+
+# ---- nf-core/ops/tagging.rs ----
+
+msgid "Couldn't change the tags of “{}”: {}"
+msgstr "Die Tags von „{}“ konnten nicht geändert werden: {}"
+
+# ---- nf-core/ops/transfer.rs ----
+
+msgctxt "can't …"
+msgid "copy"
+msgstr "kopiert"
+
+msgctxt "can't …"
+msgid "move"
+msgstr "verschoben"
+
+msgid "The destination folder {} no longer exists"
+msgstr "Den Zielordner {} gibt es nicht mehr"
+
+msgid "Can't {} “{}”"
+msgstr "„{1}“ kann nicht {0} werden"
+
+msgid "{} no longer exists"
+msgstr "{} gibt es nicht mehr"
+
+msgid "Couldn't {} {}: a folder can't be {} into itself or its own subfolder"
+msgstr "{1} konnte nicht {0} werden: Ein Ordner lässt sich nicht in sich selbst oder einen seiner Unterordner {2}"
+
+msgctxt "a folder can't be … into itself"
+msgid "copied"
+msgstr "kopieren"
+
+msgctxt "a folder can't be … into itself"
+msgid "moved"
+msgstr "verschieben"
+
+msgid "{} can't replace itself"
+msgstr "{} kann sich nicht selbst ersetzen"
+
+msgid "{} wasn't moved: the item it would replace contains it"
+msgstr "{} wurde nicht verschoben: Das Objekt, das ersetzt würde, enthält es"
+
+msgid "Couldn't move the existing {} to the Trash ({}), so it was left in place"
+msgstr "Das vorhandene Objekt {} konnte nicht in den Papierkorb gelegt werden ({}) und bleibt daher, wo es ist"
+
+msgid "{} already exists there"
+msgstr "{} gibt es dort schon"
+
+msgid "Couldn't {action} {}: {reason}"
+msgstr "{} konnte nicht {action} werden: {reason}"
+
+msgid "Left out {} (sockets, pipes or devices) in {}"
+msgstr "In {1} ausgelassen: {0} (Sockets, Pipes oder Geräte)"
+
+msgid "special file"
+msgstr "Spezialdatei"
+
+msgid "special files"
+msgstr "Spezialdateien"
+
+msgid "Couldn't flush the copy of {} to the disk ({}), so the original was kept"
+msgstr "Die Kopie von {} ließ sich nicht sicher auf das Laufwerk schreiben ({}), daher bleibt das Original erhalten"
+
+msgid "{} changed during the move; kept the original"
+msgstr "{} hat sich beim Verschieben geändert, das Original bleibt erhalten"
+
+msgid "Moved {}, but cleaning up the original was incomplete: {} ({})"
+msgstr "{} wurde verschoben, aber das Original ließ sich nicht vollständig entfernen: {} ({})"
+
+msgid "error"
+msgstr "Fehler"
+
+msgid "errors"
+msgstr "Fehler"
+
+# ---- nf-core/ops/trash.rs ----
+
+msgid "no file name"
+msgstr "kein Dateiname"
+
+# ---- nf-core/ops/undo.rs ----
+
+msgid "“{}” can't be put back: its place in the Trash is unknown"
+msgstr "„{}“ lässt sich nicht zurücklegen: Der Platz im Papierkorb ist unbekannt"
+
+msgid "Couldn't move “{}” to the Trash: {}"
+msgstr "„{}“ konnte nicht in den Papierkorb gelegt werden: {}"
+
+msgid "Undid"
+msgstr "Rückgängig gemacht"
+
+msgctxt "the … of"
+msgid "undo"
+msgstr "Rückgängigmachen"
+
+msgid "Redid"
+msgstr "Wiederholt"
+
+msgctxt "the … of"
+msgid "redo"
+msgstr "Wiederholen"
+
+msgid "Cancelled the {verb} of {label}; the completed steps remain reversible"
+msgstr "{verb} abgebrochen: {label}. Die erledigten Schritte lassen sich weiterhin umkehren"
+
+msgid "Cancelled the {verb} of {label}"
+msgstr "{verb} abgebrochen: {label}"
+
+msgid "Couldn't {verb} {label} — changed since, so left in place"
+msgstr "{verb} nicht möglich: {label}. Seitdem hat sich etwas geändert, deshalb bleibt alles, wie es ist"
+
+msgid "Couldn't {verb} {label} — the items have moved since"
+msgstr "{verb} nicht möglich: {label}. Die Objekte sind inzwischen woanders"
+
+msgid "{did} {label}, but {}"
+msgstr "{did}: {label}. Aber: {}"
+
+msgid "{did} {label}"
+msgstr "{did}: {label}"
+
+msgid "; left {} changed since in place"
+msgstr "; seitdem geändert und daher belassen: {}"
+
+msgid "; {} had moved since"
+msgstr "; inzwischen woanders: {}"
+
+msgid "{first} (+{} more)"
+msgstr "{first} (+{} weitere)"
+
+# ---- nf-core/ops/zip_scan.rs ----
+
+msgid "not a complete zip archive"
+msgstr "kein vollständiges ZIP-Archiv"
+
+# ---- nf-core/places.rs ----
+
+msgid "Utilities"
+msgstr "Dienstprogramme"
+
+msgid "Pictures"
+msgstr "Bilder"
+
+msgid "Music"
+msgstr "Musik"
+
+msgid "Movies"
+msgstr "Filme"
+
+# ---- nf-core/privacy.rs ----
+
+msgid "turn on “{switch}” for {app} in System Settings › Privacy & Security › Files and Folders"
+msgstr "schalte unter Systemeinstellungen › Datenschutz & Sicherheit › Dateien & Ordner bei {app} „{switch}“ ein"
+
+msgid "turn on {app} in System Settings › Privacy & Security › Full Disk Access"
+msgstr "schalte {app} unter Systemeinstellungen › Datenschutz & Sicherheit › Festplattenvollzugriff ein"
+
+msgid "Desktop Folder"
+msgstr "Ordner Schreibtisch"
+
+msgid "Documents Folder"
+msgstr "Ordner Dokumente"
+
+msgid "Downloads Folder"
+msgstr "Ordner Downloads"
+
+msgid "iCloud Drive"
+msgstr "iCloud Drive"
+
+msgid "Removable Volumes"
+msgstr "Entfernbare Volumes"
+
+# ---- nf-core/sort.rs ----
+
+msgid "Relevance"
+msgstr "Relevanz"
+
+# ---- nf-core/tags/store.rs ----
+
+msgid "its tags are in a form NotFinder doesn't know"
+msgstr "die Tags haben ein Format, das NotFinder nicht kennt"
+
+# ---- nf-macos/cloud_helper.rs ----
+
+msgid "can't start {HELPER_NAME}: {e}"
+msgstr "{HELPER_NAME} konnte nicht gestartet werden: {e}"
+
+msgid "{HELPER_NAME} failed: {e}"
+msgstr "{HELPER_NAME} ist fehlgeschlagen: {e}"
+
+msgid "{HELPER_NAME} failed ({status})"
+msgstr "{HELPER_NAME} ist fehlgeschlagen ({status})"
+
+msgid "timed out talking to the cloud provider"
+msgstr "Der Cloud-Anbieter hat nicht rechtzeitig geantwortet"
+
+# ---- nf-macos/default_handler.rs ----
+
+msgid "⚠ This version of macOS doesn't let apps replace Finder for folders. Open With › NotFinder and dropping folders on NotFinder's Dock icon still work."
+msgstr "⚠ Diese Version von macOS lässt nicht zu, dass Apps den Finder für Ordner ersetzen. „Öffnen mit“ › NotFinder und das Ablegen von Ordnern auf dem Symbol von NotFinder im Dock funktionieren trotzdem."
+
+msgid "⚠ Couldn't change the default folder app: macOS refused the change (error {status})."
+msgstr "⚠ Die Standard-App für Ordner konnte nicht geändert werden: macOS hat die Änderung abgelehnt (Fehler {status})."
+
+# ---- nf-macos/eject.rs ----
+
+msgid "can't run diskutil: {e}"
+msgstr "diskutil konnte nicht gestartet werden: {e}"
+
+msgid "diskutil {verb} failed ({})"
+msgstr "diskutil {verb} ist fehlgeschlagen ({})"
+
+# ---- nf-macos/netfs.rs ----
+
+msgid "The name or password wasn’t accepted."
+msgstr "Der Name oder das Passwort wurde nicht akzeptiert."
+
+msgid "The server can’t be reached."
+msgstr "Der Server ist nicht erreichbar."
+
+msgid "The server has no shares you can open."
+msgstr "Auf dem Server gibt es keine Freigaben, die du öffnen kannst."
+
+msgid "macOS reported error {code}."
+msgstr "macOS meldet Fehler {code}."
+
+# ---- nf-macos/services.rs ----
+
+msgid "no displays found"
+msgstr "keine Bildschirme gefunden"
+
+# ---- nf-macos/workspace.rs ----
+
+msgid "no application can open “{}”"
+msgstr "keine App kann „{}“ öffnen"
+
+# ---- nf-mtp/connection.rs ----
+
+msgid "Files and folders go inside one of the phone's storages, such as “Internal shared storage”."
+msgstr "Dateien und Ordner gehören in einen der Speicher des Handys, zum Beispiel „Interner gemeinsamer Speicher“."
+
+# ---- nf-mtp/discovery.rs ----
+
+msgid "{vendor} phone"
+msgstr "{vendor}-Handy"
+
+msgid "Phone"
+msgstr "Handy"
+
+# ---- nf-mtp/error.rs ----
+
+msgid "{device} is locked. Unlock the phone to see its files, and tap “Allow” if it asks about access to phone data."
+msgstr "{device} ist gesperrt. Entsperr das Handy, um seine Dateien zu sehen, und tipp auf „Zulassen“, falls es nach dem Zugriff auf Telefondaten fragt."
+
+msgid "{device} is not set up for file transfer. On the phone, tap the “USB” notification and choose “File transfer”."
+msgstr "{device} ist nicht für die Dateiübertragung eingestellt. Tipp auf dem Handy auf die USB-Benachrichtigung und wähl „Dateiübertragung“."
+
+msgid "{device} was disconnected. Plug it in again to continue."
+msgstr "{device} wurde getrennt. Steck das Handy wieder an, um weiterzumachen."
+
+msgid "{device} stopped responding. Try again; if that doesn't help, unplug the phone and plug it in again."
+msgstr "{device} antwortet nicht mehr. Versuch es noch einmal. Wenn das nicht hilft, steck das Handy ab und wieder an."
+
+msgid "{device} is in use by another app. Quit Android File Transfer, Image Capture, Photos, or any other app that may be using the phone, then try again."
+msgstr "{device} wird gerade von einer anderen App verwendet. Beende Android File Transfer, Digitale Bilder, Fotos und andere Apps, die auf das Handy zugreifen könnten, und versuch es noch einmal."
+
+msgid "macOS did not allow access to {device}."
+msgstr "{device}: macOS hat den Zugriff nicht erlaubt."
+
+msgid "{device} is busy. Wait a moment and try again."
+msgstr "{device} ist beschäftigt. Warte einen Moment und versuch es noch einmal."
+
+msgid "{device} did not allow this. The storage may be read-only or the item protected."
+msgstr "{device} hat das nicht erlaubt. Vielleicht ist der Speicher schreibgeschützt oder das Objekt geschützt."
+
+msgid "There is not enough free space on {device}."
+msgstr "{device}: Es ist nicht genug Speicherplatz frei."
+
+msgid "{device} does not support {action}."
+msgstr "{device} unterstützt {action} nicht."
+
+msgid "“{path}” is not on the phone."
+msgstr "„{path}“ ist nicht auf dem Handy."
+
+msgid "An item named “{name}” already exists there."
+msgstr "„{name}“ gibt es dort schon."
+
+msgid "“{name}” is not a folder."
+msgstr "„{name}“ ist kein Ordner."
+
+msgid "“{name}” can't be used as a name: {reason}."
+msgstr "„{name}“ geht als Name nicht: {reason}."
+
+msgid "The transfer was cancelled."
+msgstr "Die Übertragung wurde abgebrochen."
+
+msgid "Something went wrong while talking to {device} ({detail})."
+msgstr "{device}: Bei der Übertragung ist etwas schiefgegangen ({detail})."
+
+msgid "this operation"
+msgstr "diesen Vorgang"
+
+msgid "it is too long"
+msgstr "er ist zu lang"
+
+# ---- nf-mtp/names.rs ----
+
+msgid "names can't be empty"
+msgstr "Namen dürfen nicht leer sein"
+
+msgid "this name is reserved"
+msgstr "dieser Name ist reserviert"
+
+msgid "names can't contain “/”"
+msgstr "Namen dürfen kein „/“ enthalten"
+
+msgid "names can't contain control characters"
+msgstr "Namen dürfen keine Steuerzeichen enthalten"
+
+# ---- nf-mtp/ops.rs ----
+
+msgid "The phone's storages can't be renamed."
+msgstr "Die Speicher des Handys lassen sich nicht umbenennen."
+
+msgid "A whole storage can't be deleted. Open it and delete the items inside instead."
+msgstr "Ein ganzer Speicher lässt sich nicht löschen. Öffne ihn und lösche stattdessen die Objekte darin."
+
+# ---- nf-mtp/phone.rs ----
+
+msgid "The phone"
+msgstr "Das Handy"
+
+# ---- nf-mtp/transfer.rs ----
+
+msgid "Choose a storage or folder on the phone to copy."
+msgstr "Wähl zum Kopieren einen Speicher oder Ordner auf dem Handy aus."
+
+msgid "“{name}” is not a regular file or folder."
+msgstr "„{name}“ ist weder eine normale Datei noch ein Ordner."
+
+msgid "{} has no name"
+msgstr "{} hat keinen Namen"
+
+msgid "it is not valid Unicode"
+msgstr "er ist kein gültiges Unicode"
+
+# ---- nf-remote/config.rs ----
+
+msgid "Enter a host name."
+msgstr "Gib einen Hostnamen ein."
+
+msgid "The host name can't start with “-” or contain spaces."
+msgstr "Der Hostname darf nicht mit „-“ beginnen und keine Leerzeichen enthalten."
+
+msgid "Enter just the host name; the user name has its own field."
+msgstr "Gib nur den Hostnamen ein; für den Benutzernamen gibt es ein eigenes Feld."
+
+msgid "The user name can't start with “-” or contain spaces."
+msgstr "Der Benutzername darf nicht mit „-“ beginnen und keine Leerzeichen enthalten."
+
+msgid "The port must be between 1 and 65535."
+msgstr "Der Port muss zwischen 1 und 65535 liegen."
+
+# ---- nf-remote/error.rs ----
+
+msgid "No saved password — edit the server to set it."
+msgstr "Kein Passwort gespeichert. Bearbeite den Server, um es einzutragen."
+
+msgid "The server refused the login. Check the username and password."
+msgstr "Der Server hat die Anmeldung abgelehnt. Prüf Benutzernamen und Passwort."
+
+msgid "The server refused the login. Check your SSH key or agent, or add the server with a password on the Credentials tab."
+msgstr "Der Server hat die Anmeldung abgelehnt. Prüf deinen SSH-Schlüssel oder Agent, oder trag den Server unter „Anmeldedaten“ mit einem Passwort ein."
+
+msgid "The host “{host}” can't be found."
+msgstr "Der Host „{host}“ wurde nicht gefunden."
+
+msgid "The connection timed out."
+msgstr "Zeitüberschreitung bei der Verbindung."
+
+msgid "The server’s host key has changed since the last connection, so NotFinder didn’t connect. If the change is expected, remove the server’s old line from ~/.ssh/known_hosts."
+msgstr "Der Host-Schlüssel des Servers hat sich seit der letzten Verbindung geändert, deshalb hat sich NotFinder nicht verbunden. Wenn du mit der Änderung gerechnet hast, entferne die alte Zeile des Servers aus ~/.ssh/known_hosts."
+
+msgid "The server doesn’t offer SFTP."
+msgstr "Der Server bietet kein SFTP an."
+
+msgid "Couldn’t connect to the server ({detail})."
+msgstr "Die Verbindung zum Server hat nicht geklappt ({detail})."
+
+msgid "The connection to the server was lost. Try again."
+msgstr "Die Verbindung zum Server ist abgebrochen. Versuch es noch einmal."
+
+msgid "“{name}” isn’t on the server (any more)."
+msgstr "„{name}“ gibt es auf dem Server nicht (mehr)."
+
+msgid "You don’t have permission to change or read “{name}” on the server."
+msgstr "Dir fehlt die Berechtigung, „{name}“ auf dem Server zu ändern oder zu lesen."
+
+msgid "“{name}” can't be used as a name: {reason}"
+msgstr "„{name}“ geht als Name nicht: {reason}"
+
+msgid "The ssh tools can’t be started ({detail})."
+msgstr "Die SSH-Werkzeuge lassen sich nicht starten ({detail})."
+
+msgid "the server refused the connection"
+msgstr "der Server hat die Verbindung abgelehnt"
+
+msgid "the server can’t be reached"
+msgstr "der Server ist nicht erreichbar"
+
+msgid "no details"
+msgstr "keine Details"
+
+msgid "The server reported an error without details."
+msgstr "Der Server hat einen Fehler ohne Einzelheiten gemeldet."
+
+msgid "The server said: {line}"
+msgstr "Antwort des Servers: {line}"
+
+# ---- nf-remote/names.rs ----
+
+msgid "A name can't be empty."
+msgstr "Der Name darf nicht leer sein."
+
+msgid "“.” and “..” can't be used as names."
+msgstr "„.“ und „..“ gehen als Namen nicht."
+
+msgid "A name can't contain “/”."
+msgstr "Der Name darf kein „/“ enthalten."
+
+msgid "A name can't contain line breaks."
+msgstr "Der Name darf keinen Zeilenumbruch enthalten."
+
+# ---- nf-remote/quote.rs ----
+
+msgid "“{}” contains a line break, which sftp can't handle"
+msgstr "„{}“ enthält einen Zeilenumbruch, mit dem sftp nicht zurechtkommt"
+
+# ---- nf-remote/session.rs ----
+
+msgid "The server didn’t say which folder to start in."
+msgstr "Der Server hat nicht mitgeteilt, in welchem Ordner er beginnt."
+
+msgid "NotFinder can’t hand passwords to ssh here."
+msgstr "NotFinder kann ssh hier keine Passwörter übergeben."
+
+# ---- nf-remote/sftp.rs ----
+
+msgid "nothing to upload"
+msgstr "nichts zum Hochladen"
+
+msgid "The server’s root folder can’t be deleted."
+msgstr "Der Hauptordner des Servers lässt sich nicht löschen."
+
+# ---- helpers/nf-cloud.swift ----
+
+msgid "“{name}” doesn't exist"
+msgstr "„{name}“ gibt es nicht"
+
+msgid "Freeing up space is only supported for iCloud Drive here; use the provider's app"
+msgstr "Speicherplatz freigeben geht hier nur bei iCloud Drive. Verwende die App des Anbieters"
+
+msgid "{provider} isn't installed, so this folder can't sync"
+msgstr "{provider} ist nicht installiert, daher wird dieser Ordner nicht synchronisiert"
+
+msgid "{provider} couldn't be started: {reason}"
+msgstr "{provider} konnte nicht gestartet werden: {reason}"
+
+msgid "{provider} couldn't be started (no answer)"
+msgstr "{provider} konnte nicht gestartet werden (keine Antwort)"
+
+msgid "“{name}” isn't a folder"
+msgstr "„{name}“ ist kein Ordner"
+
+# ---- helpers/nf-cutout.swift ----
+
+msgid "cannot read the image “{name}”"
+msgstr "Das Bild „{name}“ ist nicht lesbar"
+
+msgid "Vision couldn't analyse the image: {reason}"
+msgstr "Das Bild konnte nicht analysiert werden: {reason}"
+
+msgid "no foreground subject found"
+msgstr "Im Vordergrund wurde kein Motiv gefunden"
+
+msgid "Vision couldn't build the mask: {reason}"
+msgstr "Das Motiv konnte nicht freigestellt werden: {reason}"
+
+msgid "could not render the image (CIBlendWithMask is missing)"
+msgstr "Das Bild konnte nicht erstellt werden (CIBlendWithMask fehlt)"
+
+msgid "could not render the image"
+msgstr "Das Bild konnte nicht erstellt werden"
+
+msgid "could not write the PNG: {reason}"
+msgstr "Das PNG konnte nicht gespeichert werden: {reason}"
+
+msgid "Remove Background needs macOS 14 or later"
+msgstr "„Hintergrund entfernen“ braucht macOS 14 oder neuer"
+
+# ---- packaging/Info.plist.in: what macOS shows about the app ----
+
+msgid "NotFinder contributors. MIT License."
+msgstr "Die Mitwirkenden von NotFinder. MIT-Lizenz."
+
+msgid "NotFinder shows and manages the files on your Desktop."
+msgstr "NotFinder zeigt und verwaltet die Dateien auf deinem Schreibtisch."
+
+msgid "NotFinder shows and manages the files in your Documents folder."
+msgstr "NotFinder zeigt und verwaltet die Dateien in deinem Ordner „Dokumente“."
+
+msgid "NotFinder shows and manages the files in your Downloads folder."
+msgstr "NotFinder zeigt und verwaltet die Dateien in deinem Ordner „Downloads“."
+
+msgid "NotFinder shows and manages the files on USB sticks and external drives."
+msgstr "NotFinder zeigt und verwaltet die Dateien auf USB-Sticks und externen Laufwerken."
+
+msgid "NotFinder shows and manages the files on network shares."
+msgstr "NotFinder zeigt und verwaltet die Dateien auf Netzwerkfreigaben."
+
+msgid "NotFinder finds the Macs, file servers, NAS drives and Windows PCs on your network, so you can open them from the sidebar."
+msgstr "NotFinder findet die Macs, Dateiserver, NAS-Laufwerke und Windows-PCs in deinem Netzwerk, damit du sie in der Seitenleiste öffnen kannst."
+
+msgid "Folder"
+msgstr "Ordner"

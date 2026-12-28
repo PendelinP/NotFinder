@@ -13,6 +13,7 @@ use gpui::{
     div, prelude::*, px, App, ClipboardItem, Global, IntoElement, ParentElement, Pixels,
     SharedString, Styled, TextRun, Window,
 };
+use nf_i18n::{tf, tr};
 
 use crate::pane::TabLocation;
 use crate::theme::ActiveTheme;
@@ -37,11 +38,11 @@ impl Global for CopiedBadge {}
 pub fn title_text(location: &TabLocation) -> Option<String> {
     match location {
         TabLocation::Local(path) => Some(path.display().to_string()),
-        TabLocation::DiskUsage(place) => Some(format!("Disk Usage: {}", place.path.display())),
-        TabLocation::Duplicates(root) => Some(format!("Duplicates: {}", root.display())),
+        TabLocation::DiskUsage(place) => Some(tf!("Disk Usage: {}", place.path.display())),
+        TabLocation::Duplicates(root) => Some(tf!("Duplicates: {}", root.display())),
         TabLocation::Remote(remote) => Some(remote.vfs.display_url(&remote.path)),
         TabLocation::SearchResults(query) if query.find.is_some() => {
-            Some(format!("Find Files in {}", query.find.as_ref()?.folder()))
+            Some(tf!("Find Files in {}", query.find.as_ref()?.folder()))
         }
         TabLocation::SearchResults(_) | TabLocation::Recents | TabLocation::Trash => {
             Some(location.title(""))
@@ -137,7 +138,7 @@ pub fn render(location: &TabLocation, window: &mut Window, cx: &App) -> impl Int
             .cursor_pointer()
             .text_color(theme.text_dim)
             .hover(move |s| s.text_color(bright))
-            .tooltip(crate::ui::tooltip("Click to copy path"))
+            .tooltip(crate::ui::tooltip(tr("Click to copy path")))
             .child(shown)
             .on_click(move |event, _, cx| {
                 // The second click of a double-click is the title-bar action.
@@ -155,7 +156,7 @@ pub fn render(location: &TabLocation, window: &mut Window, cx: &App) -> impl Int
             .bg(theme.accent_tint)
             .text_color(theme.text)
             .text_size(px(11.))
-            .child("Copied")
+            .child(tr("Copied"))
     });
     div()
         .id("title-strip")

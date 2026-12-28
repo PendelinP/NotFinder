@@ -7,11 +7,15 @@ use gpui::{
     div, prelude::*, px, App, Context, DismissEvent, Entity, EventEmitter, FocusHandle, Focusable,
     IntoElement, Render, Subscription, Window,
 };
+use nf_i18n::{tf, tr};
 
 use super::saved::{self, SavedSearch};
 use crate::dialogs::common::{button, card, note, title, ButtonKind};
 use crate::theme::ActiveTheme;
 use crate::ui::{TextInput, TextInputEvent};
+
+/// The dialog's width where the buttons fit into it.
+const MIN_WIDTH: f32 = 400.;
 
 pub struct RenameSavedSearchDialog {
     search: SavedSearch,
@@ -67,7 +71,7 @@ impl RenameSavedSearchDialog {
 impl Render for RenameSavedSearchDialog {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme().clone();
-        let hint = format!(
+        let hint = tf!(
             "Only the name in the sidebar changes. It still finds {}.",
             self.search.summary()
         );
@@ -75,16 +79,25 @@ impl Render for RenameSavedSearchDialog {
             button(id, label, ButtonKind::Normal, true, cx)
         };
         let reset = self.search.name.is_some().then(|| {
-            normal("rename-search-reset", "Use Search Text", cx)
+            normal("rename-search-reset", tr("Use Search Text"), cx)
                 .on_click(cx.listener(|this, _, _, cx| this.finish(None, cx)))
         });
-        let cancel = normal("rename-search-cancel", "Cancel", cx)
+        let cancel = normal("rename-search-cancel", tr("Cancel"), cx)
             .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent)));
-        let rename = button("rename-search-ok", "Rename", ButtonKind::Primary, true, cx)
-            .on_click(cx.listener(|this, _, _, cx| this.rename(cx)));
+        let rename = button(
+            "rename-search-ok",
+            tr("Rename"),
+            ButtonKind::Primary,
+            true,
+            cx,
+        )
+        .on_click(cx.listener(|this, _, _, cx| this.rename(cx)));
         div().id("rename-search").child(
-            card(400., cx)
-                .child(title("Rename Saved Search"))
+            // As wide as the buttons need in the language, side by side.
+            card(MIN_WIDTH, cx)
+                .w_auto()
+                .min_w(px(MIN_WIDTH))
+                .child(title(tr("Rename Saved Search")))
                 .child(
                     div()
                         .flex()
@@ -96,7 +109,8 @@ impl Render for RenameSavedSearchDialog {
                         .border_color(theme.accent)
                         .child(self.input.clone()),
                 )
-                .child(note(hint, cx))
+                // Only the buttons make it wider, not this text.
+                .child(note(hint, cx).max_w(px(MIN_WIDTH - 38.)))
                 .child(
                     div()
                         .pt(px(6.))
