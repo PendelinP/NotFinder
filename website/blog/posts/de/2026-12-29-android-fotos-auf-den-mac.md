@@ -44,7 +44,7 @@ Wer ganze Ordner kopiert, will meistens den kompletten Speicher des Handys sehen
 
 ## Mit NotFinder
 
-NotFinder kann das von Haus aus, weil „Handy anstecken und Fotos kopieren“ eine der ersten Windows-Gewohnheiten auf meiner Liste war, die ich mitnehmen wollte. Stell das Handy auf **Dateiübertragung** („File transfer“), entsperr es, und es erscheint in der Seitenleiste unter **Devices**, wie ein USB-Stick. Ab da funktioniert es wie jeder andere Ordner:
+NotFinder kann das von Haus aus, weil „Handy anstecken und Fotos kopieren“ eine der ersten Windows-Gewohnheiten auf meiner Liste war, die ich mitnehmen wollte. Stell das Handy auf **Dateiübertragung** („File transfer“), entsperr es, und es erscheint in der Seitenleiste unter **Geräte**, wie ein USB-Stick. Ab da funktioniert es wie jeder andere Ordner:
 
 - du siehst alle Ordner auf dem Handy, nicht nur die Fotos,
 - du kopierst in beide Richtungen, per Drag & Drop oder mit [[⌘C]] und [[⌘V]], auch ganze Ordner,

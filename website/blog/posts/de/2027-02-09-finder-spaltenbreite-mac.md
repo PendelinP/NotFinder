@@ -70,9 +70,9 @@ Als Erstes habe ich geändert, wo ein Name gekürzt wird. NotFinder nimmt jetzt 
 
 Als Zweites kam die Trennlinie. Ziehen, Doppelklick und [[⌥]] funktionieren wie im Finder. Eine Breite gehört zum Platz der Spalte im Fenster und nicht zum Ordner darin, deshalb springt nichts, während du dich durch die Ordner klickst.
 
-![NotFinder in der Spaltendarstellung mit angepassten Spalten: Jeder PDF-Name ist ganz zu lesen](/img/screenshot-columns-fit.png "Derselbe Ordner mit eingeschaltetem „Resize columns to fit filenames“.")
+![NotFinder in der Spaltendarstellung mit angepassten Spalten: Jeder PDF-Name ist ganz zu lesen](/img/screenshot-columns-fit.png "Derselbe Ordner mit eingeschaltetem „Spaltengröße an Dateinamen anpassen“.")
 
-Die Automatik findest du unter Settings › General › Explorer, sie heißt auch hier **Resize columns to fit filenames**. Sie misst alle Namen im Ordner, nicht nur die sichtbaren. Eingeschaltet ist sie nicht von selbst, weil manche lieber Spalten haben, die bleiben, wo sie sind.
+Die Automatik findest du unter Einstellungen › Allgemein › Explorer, sie heißt auch hier **Spaltengröße an Dateinamen anpassen**. Sie misst alle Namen im Ordner, nicht nur die sichtbaren. Eingeschaltet ist sie nicht von selbst, weil manche lieber Spalten haben, die bleiben, wo sie sind.
 
 Zwei Grenzen gibt es, Stand Version 0.1.23. Eine angepasste Spalte wird höchstens 460 Pixel breit, damit ein einziger absurd langer Name nicht alles andere aus dem Fenster schiebt; von Hand kannst du sie weiter aufziehen. Und selbst eingestellte Breiten halten so lange wie der Tab. Nach einem Neustart fängst du von vorn an.
 

@@ -31,12 +31,12 @@ Harmlos sind Duplikate damit trotzdem nicht. Klone laufen auseinander, sobald du
 
 ## Duplikate finden mit NotFinder
 
-Klick mit der rechten Maustaste auf einen Ordner und wähl **Find Duplicates**, oder nimm **Go › Duplicates** für deinen Benutzerordner. NotFinder vergleicht die Dateien Byte für Byte: zuerst nach Größe, dann über eine Prüfsumme der ganzen Datei. Namen und Datum spielen keine Rolle, `photo.jpg` und `photo (1).jpg` gelten also als dieselbe Datei, wenn ihr Inhalt übereinstimmt.
+Klick mit der rechten Maustaste auf einen Ordner und wähl **Duplikate finden**, oder nimm **Gehe zu › Duplikate** für deinen Benutzerordner. NotFinder vergleicht die Dateien Byte für Byte: zuerst nach Größe, dann über eine Prüfsumme der ganzen Datei. Namen und Datum spielen keine Rolle, `photo.jpg` und `photo (1).jpg` gelten also als dieselbe Datei, wenn ihr Inhalt übereinstimmt.
 
 Die Ergebnisse erscheinen als Gruppen, ganz oben die, die am meisten Platz freigeben, und zu jeder Kopie siehst du Speicherort und letzte Änderung. Dann:
 
-- **Select Duplicates** behält von jeder Gruppe eine Kopie und wählt den Rest aus. Du bestimmst, welche bleibt: die älteste, die neueste oder die mit dem kürzesten Pfad (`photo.jpg` statt `Backup/photo copy.jpg`).
-- **Keep This One** im Kontextmenü einer Kopie behält genau die, die du ausgesucht hast.
+- **Duplikate auswählen** behält von jeder Gruppe eine Kopie und wählt den Rest aus. Du bestimmst, welche bleibt: die älteste, die neueste oder die mit dem kürzesten Pfad (`photo.jpg` statt `Backup/photo copy.jpg`).
+- **Diese behalten** im Kontextmenü einer Kopie behält genau die, die du ausgesucht hast.
 - [[⌘⌫]] legt die Auswahl in den Papierkorb, und [[⌘Z]] holt sie zurück.
 
 Ein paar Sicherheitsnetze sind mir wichtig: Apps, Mediatheken, dein `Library`-Ordner und Entwicklerordner (`node_modules`, `.git`, Build-Ausgaben) werden nie verglichen, außer du durchsuchst sie direkt, denn dort aufzuräumen ist Sache des Paketmanagers. Und wenn eine Auswahl jede Kopie einer Datei in den Papierkorb schicken würde, fragt NotFinder vorher nach, selbst wenn du die Rückfrage beim Papierkorb ausgeschaltet hast. Dateien mit Hardlinks zählen nur einmal.
@@ -45,7 +45,7 @@ Ein paar Sicherheitsnetze sind mir wichtig: Apps, Mediatheken, dein `Library`-Or
 
 ## Eine Routine, die funktioniert
 
-1. Lass zuerst [Disk Usage](/de/blog/was-belegt-speicher-auf-dem-mac/) laufen. Duplikate erklären selten einen vollen Mac; ein vergessener Ordner mit Rohvideos meistens schon.
+1. Lass zuerst die [Speicherbelegung](/de/blog/was-belegt-speicher-auf-dem-mac/) laufen. Duplikate erklären selten einen vollen Mac; ein vergessener Ordner mit Rohvideos meistens schon.
 2. Such nach Duplikaten in den Ordnern, in denen sie sich sammeln: Downloads, Schreibtisch, Exporte, alte Backups.
 3. Behalte die älteste Kopie (meist das Original) oder die mit dem kürzesten Pfad, und sieh dir die größten Gruppen an, bevor du etwas in den Papierkorb legst.
 4. Leer den Papierkorb erst, wenn du ein, zwei Tage lang nichts vermisst hast.
