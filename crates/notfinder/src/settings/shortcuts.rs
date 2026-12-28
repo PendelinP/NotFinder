@@ -287,16 +287,20 @@ mod tests {
             found.find(|l| l.label == label).map(|l| l.keys)
         };
         let mut file = KeymapFile::default();
-        assert_eq!(keys(&file, "Show / hide preview").unwrap(), "Space");
-        assert_eq!(keys(&file, "Quick Look").unwrap(), "⌘Y / ⇧Space");
-        let quick_look = "preview.quicklook".to_string();
-        file.overrides.insert(quick_look, Some("space".into()));
-        assert_eq!(keys(&file, "Show / hide preview"), None);
-        assert_eq!(keys(&file, "Quick Look").unwrap(), "Space / ⇧Space");
+        assert_eq!(keys(&file, "Quick Look").unwrap(), "⌘Y / Space");
+        assert_eq!(keys(&file, "Show / hide preview").unwrap(), "⌘⇧P / ⇧Space");
         let toggle = "preview.toggle".to_string();
-        file.overrides.insert(toggle, Some("shift-space".into()));
-        assert_eq!(keys(&file, "Show / hide preview").unwrap(), "⇧Space");
-        assert_eq!(keys(&file, "Quick Look").unwrap(), "Space");
+        file.overrides.insert(toggle, Some("space".into()));
+        assert_eq!(keys(&file, "Quick Look").unwrap(), "⌘Y");
+        assert_eq!(
+            keys(&file, "Show / hide preview").unwrap(),
+            "Space / ⇧Space"
+        );
+        let quick_look = "preview.quicklook".to_string();
+        file.overrides
+            .insert(quick_look, Some("shift-space".into()));
+        assert_eq!(keys(&file, "Quick Look").unwrap(), "⇧Space");
+        assert_eq!(keys(&file, "Show / hide preview").unwrap(), "Space");
     }
 
     #[test]

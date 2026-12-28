@@ -184,7 +184,7 @@ area's own file plus at most one registration line elsewhere.
 |---|---|
 | A command | Declare it in `actions/<area>.rs` (`actions!`, or `#[derive(Action)]` with `#[action(no_json)]` for data). If it is rebindable, add a `KeyAction` line to that file's `key_actions()` with macOS defaults and, where they differ, `.windows(&[…])`. A new area file: one line in `actions::registry()`. |
 | Its handler | Workspace-wide commands (they act on the active pane/tab): `workspace/actions.rs`, or your own `register(div, cx)` called from there. Keys of the focused list: `listing/keyboard.rs`. App-level: `app/mod.rs`. |
-| A fixed key | One line in `keymap/fixed.rs` (contexts: `Listing`, `!TextInput`, or global). A second key of a rebindable action that others may take: `.extra(…)` on its `KeyAction` (⇧Space for Quick Look). |
+| A fixed key | One line in `keymap/fixed.rs` (contexts: `Listing`, `!TextInput`, or global). A second key of a rebindable action that others may take: `.mac_extra(…)` / `.windows_extra(…)` on its `KeyAction` (Space for Quick Look). |
 | A menu item | The menu's function in `app/menus.rs`. Shortcuts are shown automatically. |
 | A preference | A field with a default in the section struct (`prefs/<section>.rs`); a new section is one field in `Prefs`. Change it with `prefs::update(cx, \|p\| …)`; react with `cx.observe_global::<PrefsGlobal>`. |
 | A color role | `nf_theme::roles::ThemeColors` (derived from the 11-color palette) and the list in `theme.rs`'s `colors!`. A preset: one file in `nf-theme/src/presets/` plus one line in `presets::builtin()`. Switch themes with `theme::set_theme`. |

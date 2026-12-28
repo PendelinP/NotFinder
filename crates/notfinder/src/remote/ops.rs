@@ -120,6 +120,11 @@ pub fn run_op(
             let at = window.mouse_position();
             super::menu::show(ws, &pane, at, item, window, cx);
         }
+        // A Quick Look panel still open from a Mac tab closes first.
+        RemoteOp::TogglePreview if nf_macos::quicklook::is_visible() => {
+            nf_macos::quicklook::close();
+        }
+        RemoteOp::TogglePreview => crate::preview::actions::toggle_preview(cx),
     }
 }
 

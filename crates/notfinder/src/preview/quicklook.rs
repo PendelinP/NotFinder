@@ -1,7 +1,8 @@
-//! Quick Look (spec 22 "Quick Look", spec 32 §5): ⇧Space and ⌘Y show the
+//! Quick Look (spec 22 "Quick Look", spec 32 §5): Space and ⌘Y show the
 //! system Quick Look panel for the selection (or the focused item), local
 //! items only. While it is open the panel follows the selection, and arrow
-//! keys pressed in the panel move the list.
+//! keys pressed in the panel move the list. On servers and phones the
+//! command shows or hides the preview instead (`remote/guard.rs`).
 
 use std::path::PathBuf;
 
@@ -38,7 +39,7 @@ pub fn ns_view(window: &Window) -> Option<*mut std::ffi::c_void> {
     }
 }
 
-/// ⇧Space / ⌘Y: open the panel, or close it if it is open.
+/// Space / ⌘Y: open the panel, or close it if it is open.
 pub fn toggle(listing: &Listing, window: &Window, _cx: &App) {
     if nf_macos::quicklook::is_visible() {
         nf_macos::quicklook::close();

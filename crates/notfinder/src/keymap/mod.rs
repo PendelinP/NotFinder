@@ -54,19 +54,25 @@ fn taken(key: &str, action: &KeyAction, registry: &[KeyAction], file: &KeymapFil
 
 /// The action's extra key (canonical form) unless another action has it.
 fn extra_key(action: &KeyAction, registry: &[KeyAction], file: &KeymapFile) -> Option<String> {
-    keystroke::normalize(action.extra?)
+    keystroke::normalize(action.extra(file.preset)?)
         .filter(|key| !effective(action, file).contains(key))
         .filter(|key| !taken(key, action, registry, file))
 }
 
-/// The keystrokes that really run `action`: those bound to it and its extra
-/// key, without the ones that gave way to another action (spec 35 §4). Its
-/// own shortcut comes first. This is what menus and texts show.
-pub fn active(action: &KeyAction, registry: &[KeyAction], file: &KeymapFile) -> Vec<String> {
+/// The keystrokes bound to `action` without the defaults that gave way to
+/// another action (spec 35 §4).
+fn own_keys(action: &KeyAction, registry: &[KeyAction], file: &KeymapFile) -> Vec<String> {
     let mut keys = effective(action, file);
     if action.gives_way && !file.overrides.contains_key(action.id) {
         keys.retain(|key| !taken(key, action, registry, file));
     }
+    keys
+}
+
+/// The keystrokes that really run `action`: its own ones, then its extra
+/// key. This is what the shortcut reference and texts show.
+pub fn active(action: &KeyAction, registry: &[KeyAction], file: &KeymapFile) -> Vec<String> {
+    let mut keys = own_keys(action, registry, file);
     keys.extend(extra_key(action, registry, file));
     keys
 }
@@ -103,17 +109,20 @@ fn find_conflicts(
                 .collect(),
         })
         .collect();
-    // Whoever gave an action a shortcut of their own (or none) may put
-    // something else on its extra key.
-    let released = |key: &str| {
-        registry
-            .iter()
-            .any(|a| a.extra == Some(key) && file.overrides.contains_key(a.id))
-    };
-    let fixed: Vec<_> = conflicts::FIXED_BROWSER_KEYS
+    // Extra keys count as fixed ones, until the user gives their action a
+    // shortcut of its own (or none): then something else may go there.
+    let extras: Vec<_> = registry
         .iter()
-        .copied()
-        .filter(|(key, _)| !released(key))
+        .filter(|a| !file.overrides.contains_key(a.id))
+        .filter_map(|a| {
+            let key = keystroke::normalize(a.extra(file.preset)?)?;
+            let description = format!("{} ({})", keystroke::display(&key), a.label);
+            Some((key, description))
+        })
+        .collect();
+    let extras = extras.iter().map(|(k, d)| (k.as_str(), d.as_str()));
+    let fixed: Vec<_> = extras
+        .chain(conflicts::FIXED_BROWSER_KEYS.iter().copied())
         .collect();
     conflicts::find_conflicts(&bound, &fixed)
 }
@@ -182,12 +191,11 @@ fn bindings(registry: &[KeyAction], file: &KeymapFile, return_opens: bool) -> Ve
     // Later bindings win in GPUI. Register in reverse canonical order so the
     // first action in canonical order wins a shared keystroke (spec 35 §6).
     for action in registry.iter().rev() {
-        let mut keys = active(action, registry, file);
-        // The menu bar shows the binding registered first: the user's own
-        // key if there is one, else the last default.
-        if !file.overrides.contains_key(action.id) {
-            keys.reverse();
-        }
+        // The menu bar shows the binding registered first: the last default
+        // (or the user's own key), and the extra key only without one.
+        let mut keys = own_keys(action, registry, file);
+        keys.reverse();
+        keys.extend(extra_key(action, registry, file));
         let predicates = std::iter::once(action.context.predicate()).chain(action.also_in);
         for predicate in predicates.map(parse_predicate) {
             for key in &keys {
@@ -321,15 +329,30 @@ mod tests {
         assert!(effective(new_tab, &file).is_empty());
     }
 
+    #[test]
+    fn windows_preset_keys() {
+        let registry = crate::actions::registry();
+        let file = KeymapFile {
+            preset: Preset::WindowsExplorer,
+            ..Default::default()
+        };
+        let get = |id: &str| effective(registry.iter().find(|a| a.id == id).unwrap(), &file);
+        assert_eq!(get("nav.open")[0], "enter");
+        assert_eq!(get("nav.back"), vec!["backspace", "alt-left"]);
+        assert_eq!(get("nav.parent"), vec!["alt-up"]);
+        assert_eq!(get("nav.refresh"), vec!["f5"]);
+        assert_eq!(get("tab.new"), vec!["cmd-t"]);
+    }
+
     /// A keymap.json with these overrides ("" is unbound).
-    fn keymap_with(overrides: &[(&str, &str)]) -> KeymapFile {
+    fn keymap_with(preset: Preset, overrides: &[(&str, &str)]) -> KeymapFile {
         let overrides = overrides.iter().map(|(id, key)| {
             let key = (!key.is_empty()).then(|| key.to_string());
             (id.to_string(), key)
         });
         KeymapFile {
+            preset,
             overrides: overrides.collect(),
-            ..Default::default()
         }
     }
 
@@ -349,159 +372,207 @@ mod tests {
         Some(keystroke::display(&first.keystrokes()[0].unparse()))
     }
 
-    /// What Settings says about `id`: keys that work, hint, and conflicts.
-    fn shown(id: &str, file: &KeymapFile) -> (Vec<String>, Option<String>, usize) {
+    /// The keys that run `id` and the hint under its label.
+    fn shown(id: &str, file: &KeymapFile) -> (Vec<String>, Option<String>) {
         let registry = crate::actions::registry();
         let action = registry.iter().find(|a| a.id == id).unwrap();
-        let conflicts = find_conflicts(&registry, file);
-        (
-            active(action, &registry, file),
-            hint(action, &registry, file),
-            conflicts.get(id).map_or(0, Vec::len),
-        )
+        let hint = hint(action, &registry, file);
+        (active(action, &registry, file), hint)
     }
 
     const PREVIEW: &str = "preview::TogglePreview";
     const QUICK_LOOK: &str = "preview::QuickLook";
 
-    #[test]
-    fn preview_and_quick_look_defaults() {
-        use crate::actions::preview::{QuickLook, TogglePreview};
-        for preset in Preset::ALL {
-            let file = KeymapFile {
-                preset,
-                ..Default::default()
-            };
-            assert_eq!(pressed("space", &file), Some(PREVIEW));
-            assert_eq!(pressed("shift-space", &file), Some(QUICK_LOOK));
-            assert_eq!(pressed("cmd-y", &file), Some(QUICK_LOOK));
-            assert_eq!(in_menu(TogglePreview, &file).as_deref(), Some("Space"));
-            assert_eq!(in_menu(QuickLook, &file).as_deref(), Some("⇧Space"));
-            assert_eq!(
-                shown("preview.toggle", &file),
-                (vec!["space".into()], None, 0)
-            );
-            let keys = vec!["cmd-y".into(), "shift-space".into()];
-            assert_eq!(
-                shown("preview.quicklook", &file),
-                (keys, Some("Also ⇧Space".into()), 0)
-            );
-        }
+    /// The labels and keys Settings names as conflicts of `id`.
+    fn conflicts_of(id: &str, file: &KeymapFile) -> Vec<String> {
+        let found = find_conflicts(&crate::actions::registry(), file).remove(id);
+        let text = |c| match c {
+            conflicts::ConflictWith::Action { label, .. } => label,
+            conflicts::ConflictWith::Fixed { description, .. } => description,
+        };
+        found.unwrap_or_default().into_iter().map(text).collect()
     }
 
     #[test]
-    fn swapping_preview_and_quick_look_is_no_conflict() {
+    fn macos_preset_has_finders_quick_look_and_preview_keys() {
         use crate::actions::preview::{QuickLook, TogglePreview};
+        let file = keymap_with(Preset::Macos, &[]);
+        assert_eq!(pressed("space", &file), Some(QUICK_LOOK));
+        assert_eq!(pressed("cmd-y", &file), Some(QUICK_LOOK));
+        assert_eq!(pressed("cmd-shift-p", &file), Some(PREVIEW));
+        assert_eq!(pressed("shift-space", &file), Some(PREVIEW));
+        // The menu bar shows the same ones as Finder's.
+        assert_eq!(in_menu(QuickLook, &file).as_deref(), Some("⌘Y"));
+        assert_eq!(in_menu(TogglePreview, &file).as_deref(), Some("⌘⇧P"));
+        let keys = vec!["cmd-y".into(), "space".into()];
+        let quick_look = (keys, Some("Also Space".into()));
+        assert_eq!(shown("preview.quicklook", &file), quick_look);
+        let keys = vec!["cmd-shift-p".into(), "shift-space".into()];
+        let preview = (keys, Some("Also ⇧Space".into()));
+        assert_eq!(shown("preview.toggle", &file), preview);
+    }
+
+    #[test]
+    fn windows_preset_keeps_space_for_the_preview() {
+        use crate::actions::preview::{QuickLook, TogglePreview};
+        let file = keymap_with(Preset::WindowsExplorer, &[]);
+        assert_eq!(pressed("space", &file), Some(PREVIEW));
+        assert_eq!(pressed("cmd-shift-p", &file), None);
+        assert_eq!(pressed("shift-space", &file), Some(QUICK_LOOK));
+        assert_eq!(pressed("cmd-y", &file), Some(QUICK_LOOK));
+        assert_eq!(in_menu(TogglePreview, &file).as_deref(), Some("Space"));
+        assert_eq!(in_menu(QuickLook, &file).as_deref(), Some("⌘Y"));
+        assert_eq!(shown("preview.toggle", &file), (vec!["space".into()], None));
+        let keys = vec!["cmd-y".into(), "shift-space".into()];
+        let quick_look = (keys, Some("Also ⇧Space".into()));
+        assert_eq!(shown("preview.quicklook", &file), quick_look);
+    }
+
+    /// Whoever moved Quick Look to Space before it was the default there
+    /// (its key was the only one of the two that could be changed).
+    #[test]
+    fn an_older_keymap_with_quick_look_on_space_has_no_conflict() {
+        use crate::actions::preview::QuickLook;
+        let file = keymap_with(Preset::Macos, &[("preview.quicklook", "space")]);
+        assert!(find_conflicts(&crate::actions::registry(), &file).is_empty());
+        assert_eq!(pressed("space", &file), Some(QUICK_LOOK));
+        assert_eq!(pressed("shift-space", &file), Some(PREVIEW));
+        assert_eq!(pressed("cmd-shift-p", &file), Some(PREVIEW));
+        assert_eq!(pressed("cmd-y", &file), None);
+        assert_eq!(in_menu(QuickLook, &file).as_deref(), Some("Space"));
+        let quick_look = (vec!["space".into()], None);
+        assert_eq!(shown("preview.quicklook", &file), quick_look);
+    }
+
+    #[test]
+    fn swapping_space_and_shift_space_is_no_conflict() {
+        use crate::actions::preview::{QuickLook, TogglePreview};
+        let finder = [
+            ("preview.quicklook", "space"),
+            ("preview.toggle", "shift-space"),
+        ];
+        let before = [
+            ("preview.quicklook", "shift-space"),
+            ("preview.toggle", "space"),
+        ];
         for preset in Preset::ALL {
-            let mut file = keymap_with(&[
-                ("preview.quicklook", "space"),
-                ("preview.toggle", "shift-space"),
-            ]);
-            file.preset = preset;
+            let file = keymap_with(preset, &finder);
             assert!(find_conflicts(&crate::actions::registry(), &file).is_empty());
             assert_eq!(pressed("space", &file), Some(QUICK_LOOK));
             assert_eq!(pressed("shift-space", &file), Some(PREVIEW));
-            assert_eq!(pressed("cmd-y", &file), None);
             assert_eq!(in_menu(QuickLook, &file).as_deref(), Some("Space"));
             assert_eq!(in_menu(TogglePreview, &file).as_deref(), Some("⇧Space"));
-            assert_eq!(
-                shown("preview.quicklook", &file),
-                (vec!["space".into()], None, 0)
-            );
+
+            let file = keymap_with(preset, &before);
+            assert!(find_conflicts(&crate::actions::registry(), &file).is_empty());
+            assert_eq!(pressed("space", &file), Some(PREVIEW));
+            assert_eq!(pressed("shift-space", &file), Some(QUICK_LOOK));
+            for own in ["cmd-y", "cmd-shift-p"] {
+                assert_eq!(pressed(own, &file), None);
+            }
         }
     }
 
-    /// The first half of the swap, and every keymap.json from before the
-    /// preview's key could be changed: Quick Look has Space, as it had then.
     #[test]
-    fn only_quick_look_moved_to_space() {
-        use crate::actions::preview::{QuickLook, TogglePreview};
-        let file = keymap_with(&[("preview.quicklook", "space")]);
+    fn half_a_swap_says_which_key_was_taken() {
+        let half = |preset, id, key| keymap_with(preset, &[(id, key)]);
+
+        let file = half(Preset::Macos, "preview.toggle", "space");
+        assert_eq!(pressed("space", &file), Some(PREVIEW));
+        assert_eq!(pressed("shift-space", &file), Some(PREVIEW));
+        assert_eq!(pressed("cmd-y", &file), Some(QUICK_LOOK));
+        assert_eq!(
+            conflicts_of("preview.toggle", &file),
+            ["Space (Quick Look)"]
+        );
+        // Space is no longer promised for Quick Look.
+        let quick_look = (vec!["cmd-y".into()], None);
+        assert_eq!(shown("preview.quicklook", &file), quick_look);
+
+        let file = half(Preset::Macos, "preview.quicklook", "shift-space");
         assert_eq!(pressed("space", &file), Some(QUICK_LOOK));
         assert_eq!(pressed("shift-space", &file), Some(QUICK_LOOK));
-        assert_eq!(in_menu(QuickLook, &file).as_deref(), Some("Space"));
-        assert_eq!(in_menu(TogglePreview, &file), None);
-        // Both are on Space, so both rows say so; the preview has no key.
-        assert_eq!(shown("preview.toggle", &file), (vec![], None, 1));
-        assert_eq!(shown("preview.quicklook", &file).2, 1);
-        // Clearing the preview's key settles it.
-        let file = keymap_with(&[("preview.quicklook", "space"), ("preview.toggle", "")]);
-        assert!(find_conflicts(&crate::actions::registry(), &file).is_empty());
-    }
+        assert_eq!(pressed("cmd-shift-p", &file), Some(PREVIEW));
+        assert_eq!(
+            conflicts_of("preview.quicklook", &file),
+            ["⇧Space (Show / hide preview)"]
+        );
 
-    #[test]
-    fn only_the_preview_moved_to_shift_space() {
-        let file = keymap_with(&[("preview.toggle", "shift-space")]);
-        assert_eq!(pressed("shift-space", &file), Some(PREVIEW));
+        // Both are bound to Space in the Windows Explorer preset, so both
+        // rows say so; the preview has no key until it gets another one.
+        let file = half(Preset::WindowsExplorer, "preview.quicklook", "space");
+        assert_eq!(pressed("space", &file), Some(QUICK_LOOK));
+        assert_eq!(shown("preview.toggle", &file), (vec![], None));
+        assert_eq!(conflicts_of("preview.toggle", &file), ["Quick Look"]);
+        assert_eq!(
+            conflicts_of("preview.quicklook", &file),
+            ["Show / hide preview"]
+        );
+        let file = half(Preset::WindowsExplorer, "preview.toggle", "shift-space");
         assert_eq!(pressed("space", &file), None);
         assert_eq!(pressed("cmd-y", &file), Some(QUICK_LOOK));
-        // It took Quick Look's extra key, which is no longer promised there.
-        assert_eq!(shown("preview.toggle", &file).2, 1);
         assert_eq!(
-            shown("preview.quicklook", &file),
-            (vec!["cmd-y".into()], None, 0)
+            conflicts_of("preview.toggle", &file),
+            ["⇧Space (Quick Look)"]
         );
     }
 
     #[test]
-    fn keys_elsewhere_leave_the_other_one_alone() {
-        let file = keymap_with(&[("preview.toggle", "cmd-shift-p")]);
-        assert_eq!(pressed("cmd-shift-p", &file), Some(PREVIEW));
-        assert_eq!(pressed("space", &file), None);
-        assert_eq!(pressed("shift-space", &file), Some(QUICK_LOOK));
-        assert!(find_conflicts(&crate::actions::registry(), &file).is_empty());
+    fn extra_keys_stay_when_the_shortcut_changes() {
+        for own in ["ctrl-alt-y", ""] {
+            let file = keymap_with(
+                Preset::Macos,
+                &[("preview.quicklook", own), ("preview.toggle", own)],
+            );
+            assert_eq!(pressed("space", &file), Some(QUICK_LOOK));
+            assert_eq!(pressed("shift-space", &file), Some(PREVIEW));
+            assert_eq!(pressed("cmd-y", &file), None);
+            assert_eq!(pressed("cmd-shift-p", &file), None);
 
-        // ⇧Space stays with Quick Look whatever its own shortcut is.
-        for own in ["cmd-shift-y", "shift-space", ""] {
-            let file = keymap_with(&[("preview.quicklook", own)]);
+            let file = keymap_with(Preset::WindowsExplorer, &[("preview.quicklook", own)]);
             assert_eq!(pressed("space", &file), Some(PREVIEW));
             assert_eq!(pressed("shift-space", &file), Some(QUICK_LOOK));
-            assert_eq!(pressed("cmd-y", &file), None);
             assert!(find_conflicts(&crate::actions::registry(), &file).is_empty());
         }
     }
 
-    /// Any action put on Space or ⇧Space runs, as when these were fixed
-    /// keys, and is reported as a conflict.
+    /// Whatever the user put on one of these keys runs, as it did before
+    /// they were defaults, and is reported as a conflict.
     #[test]
-    fn space_keys_give_way_to_every_action_and_warn() {
+    fn default_preview_keys_give_way_to_every_action_and_warn() {
         for action in crate::actions::registry() {
             let own = ["preview.toggle", "preview.quicklook"].contains(&action.id);
             if own || action.context != registry::KeyContext::Browser {
                 continue;
             }
-            for key in ["space", "shift-space"] {
-                let file = keymap_with(&[(action.id, key)]);
-                assert_eq!(pressed(key, &file), Some((action.build)().name()));
-                assert_eq!(shown(action.id, &file).2, 1, "{} on {key}", action.id);
+            let expected = Some((action.build)().name());
+            for preset in Preset::ALL {
+                for key in ["space", "shift-space"] {
+                    let file = keymap_with(preset, &[(action.id, key)]);
+                    assert_eq!(pressed(key, &file), expected);
+                    let conflicts = conflicts_of(action.id, &file);
+                    assert_eq!(conflicts.len(), 1, "{} on {key}", action.id);
+                }
             }
+            let file = keymap_with(Preset::Macos, &[(action.id, "cmd-shift-p")]);
+            assert_eq!(pressed("cmd-shift-p", &file), expected);
+            assert_eq!(conflicts_of(action.id, &file), ["Show / hide preview"]);
+            assert_eq!(shown("preview.toggle", &file).0, ["shift-space"]);
         }
     }
 
     #[test]
-    fn a_double_binding_still_conflicts_after_the_swap() {
-        let file = keymap_with(&[
+    fn a_double_binding_still_conflicts_after_a_swap() {
+        let swapped = [
             ("preview.quicklook", "space"),
             ("preview.toggle", "shift-space"),
             ("file.info", "shift-space"),
-        ]);
-        let conflicts = find_conflicts(&crate::actions::registry(), &file);
-        let ids: Vec<_> = conflicts.keys().map(String::as_str).collect();
-        assert_eq!(ids, ["file.info", "preview.toggle"]);
-    }
-
-    #[test]
-    fn windows_preset_keys() {
-        let registry = crate::actions::registry();
-        let file = KeymapFile {
-            preset: Preset::WindowsExplorer,
-            ..Default::default()
-        };
-        let get = |id: &str| effective(registry.iter().find(|a| a.id == id).unwrap(), &file);
-        assert_eq!(get("nav.open")[0], "enter");
-        assert_eq!(get("nav.back"), vec!["backspace", "alt-left"]);
-        assert_eq!(get("nav.parent"), vec!["alt-up"]);
-        assert_eq!(get("nav.refresh"), vec!["f5"]);
-        assert_eq!(get("tab.new"), vec!["cmd-t"]);
+        ];
+        for preset in Preset::ALL {
+            let file = keymap_with(preset, &swapped);
+            let conflicts = find_conflicts(&crate::actions::registry(), &file);
+            let ids: Vec<_> = conflicts.keys().map(String::as_str).collect();
+            assert_eq!(ids, ["file.info", "preview.toggle"]);
+        }
     }
 }

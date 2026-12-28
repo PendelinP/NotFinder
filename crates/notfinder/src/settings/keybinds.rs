@@ -301,7 +301,7 @@ mod tests {
             },
             ConflictWith::Fixed {
                 keystroke: "enter".into(),
-                description: "↩ (rename / open)",
+                description: "↩ (rename / open)".into(),
             },
         ]);
         assert_eq!(

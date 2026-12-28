@@ -207,7 +207,7 @@ preview/inspector spec; this feature covers placement and sizing.
   the border, cursor shows resize-left-right, tinted accent on hover and while
   dragging) to resize: dragging left widens. Width is clamped to
   **260–1100 px**. Double-clicking the grip resets it to 380 px.
-- Space (rebindable) toggles the Preview feature on and off (spec 12, keyboard),
+- ⇧⌘P (rebindable) toggles the Preview feature on and off (spec 12, keyboard),
   which shows or hides the inspector accordingly.
 
 ### Details & edge cases

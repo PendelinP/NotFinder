@@ -96,9 +96,13 @@ pub struct KeyAction {
     pub context: KeyContext,
     /// A fixed extra key shown under the label, e.g. "Also ⌫".
     pub hint: Option<&'static str>,
-    /// A built-in extra key that stays when the action gets another
-    /// shortcut, but gives way to any action bound to it (spec 35 §4).
-    pub extra: Option<&'static str>,
+    /// A built-in extra key of the macOS preset. It stays when the action
+    /// gets another shortcut, but gives way to any action bound to it
+    /// (spec 35 §4).
+    pub mac_extra: Option<&'static str>,
+    /// The same for the Windows Explorer preset, which doesn't take over
+    /// the macOS one.
+    pub windows_extra: Option<&'static str>,
     /// The default keys give way to any other action bound to them.
     pub gives_way: bool,
     /// Creates the GPUI action.
@@ -143,7 +147,8 @@ impl KeyAction {
                 KeyContext::Browser
             },
             hint: None,
-            extra: None,
+            mac_extra: None,
+            windows_extra: None,
             gives_way: false,
             build,
             mac: &[],
@@ -175,9 +180,16 @@ impl KeyAction {
         self
     }
 
-    /// A built-in extra key; the Keybinds page shows it as "Also …".
-    pub fn extra(mut self, key: &'static str) -> Self {
-        self.extra = Some(key);
+    /// A built-in extra key of the macOS preset; the Keybinds page shows it
+    /// as "Also …".
+    pub fn mac_extra(mut self, key: &'static str) -> Self {
+        self.mac_extra = Some(key);
+        self
+    }
+
+    /// The built-in extra key of the Windows Explorer preset.
+    pub fn windows_extra(mut self, key: &'static str) -> Self {
+        self.windows_extra = Some(key);
         self
     }
 
@@ -185,6 +197,14 @@ impl KeyAction {
     pub fn gives_way(mut self) -> Self {
         self.gives_way = true;
         self
+    }
+
+    /// The preset's built-in extra key.
+    pub fn extra(&self, preset: Preset) -> Option<&'static str> {
+        match preset {
+            Preset::Macos => self.mac_extra,
+            Preset::WindowsExplorer => self.windows_extra,
+        }
     }
 
     /// The preset's default keystrokes.
