@@ -12,9 +12,8 @@
 //! `action:file::NewFolder` dispatches an action by name,
 //! `action:sort-menu` / `action:view-menu` open the toolbar's menus,
 //! `action:columns-menu` the column header's, and
-//! `click:x:y` and `dblclick:x:y` click at a point of the window (in
-//! points, from its top left; right clicks can't be simulated, use
-//! `action:file::ShowContextMenu`). `press:x:y`, `drag:x:y` and
+//! `click:x:y`, `dblclick:x:y` and `rightclick:x:y` click at a point of the
+//! window (in points, from its top left). `press:x:y`, `drag:x:y` and
 //! `release:x:y` press the left button, move with it held and let go, one
 //! step each, so a drag is drawn like a real one. `move:x:y` moves the
 //! pointer there without a button (hover). `back:x:y` and `forward:x:y`
