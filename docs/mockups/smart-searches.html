@@ -5,7 +5,10 @@
 <!-- Issue #63: saved searches with a name, over whole folder trees, saved from ⌘F.
      Variant A (a small dialog) is the recommendation, step by step; B (a star, named in the
      sidebar) and C (an editor with rules, as in Finder) are the alternatives. A9 and D are
-     ideas for later: editing a saved search, and Finder's own Smart Folders. -->
+     ideas for later: editing a saved search, and Finder's own Smart Folders.
+     E and F are about Find Files (⌥⌘F), which takes kind:, ext: and so on for a name today.
+     E (its File name field understands them, as the filter does) is the recommendation, F
+     (the form gets a Kind of its own) the alternative. -->
 <link rel="stylesheet" href="app.css">
 <style>
   .dim { color: var(--dim); }
@@ -78,6 +81,25 @@
   .rules .field { flex: none; height: 24px; border-radius: 5px; font-size: 12px; }
   .rules .round { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--surface); border: 1px solid var(--strong-border); }
   .rules .button { flex: none; height: 24px; }
+
+  /* Variants E and F: the Find Files form (find/panel.rs) */
+  .find { flex: none; padding: 12px; display: flex; flex-direction: column; gap: 6px; border-bottom: 1px solid var(--strong-border); font-size: 12px; }
+  .find .line { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+  .find .line > label { flex: none; width: 112px; color: var(--muted); }
+  .find .line > label.understood { color: var(--accent); }
+  .find .top { display: flex; align-items: center; gap: 4px; margin-bottom: 2px; }
+  .find .status { margin: 0 8px 0 auto; color: var(--muted); }
+  .find .field { height: 26px; }
+  .find .caret + .placeholder { margin-left: 1px; }
+  .find .field.short { flex: none; width: 48px; }
+  .find .seg { flex: none; height: 22px; padding: 0 8px; display: flex; align-items: center; border-radius: 5px; color: var(--muted); }
+  .find .seg.on { background: #7aa2f729; color: var(--accent); }
+  .find .button { flex: none; padding: 0 12px; }
+  .find .button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .find .switch { flex: none; width: 38px; height: 20px; padding: 1px; display: flex; border-radius: 10px; background: var(--surface); border: 1px solid var(--strong-border); }
+  .find .switch::after { content: ""; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+  .find .switch.on { justify-content: flex-end; background: var(--accent); border-color: var(--accent); }
+  .find .hint { color: var(--warning); }
 </style>
 <body>
 <script src="build/glyphs.js"></script>
@@ -143,8 +165,8 @@
         <div class="path-bar">
           ${tool("chevron-left")}${tool("chevron-right")}${tool("arrow-up")}
           <div class="breadcrumb">${crumb}</div>${bar}
-          ${each(["new-folder", "share", "trash", "search"], (n) => tool(n))}${tool("view-list", "on")}
-          ${each(["view-icons", "view-columns", "view-gallery"], (n) => tool(n))}${tool("sort")}
+          ${each(["new-folder", "share", "trash", "search"], (n) => tool(n))}
+          ${each(["view-icons", "view-list", "view-columns", "view-gallery"], (n) => tool(n, n === "view-list" && "on"))}${tool("sort")}
         </div>
         ${above}
         <div class="columns"><span>Name</span><span>Found in</span><span>Date Modified</span><span>Size</span></div>
@@ -206,6 +228,41 @@
       <div class="note">Only the name in the sidebar changes. It still finds ${INVOICES_IN_HOME}.</div>
       <div class="buttons">${reset}${button("Cancel")}${button("Rename", "primary")}</div>
     </div></div>${over}`;
+
+  /** The Find Files form. `name`: its File name field; `understood`: it has operators; `more`: lines after Look for. */
+  const findForm = ({ name, understood, status = "", hint = "", more = "", exclude = "drafts" }) => {
+    const line = (label, content, state = "") => `<div class="line"><label class="${state}">${label}</label>${content}</div>`;
+    const idle = (text) => field(text, "idle");
+    const placeholder = (text) => idle(`<span class="placeholder">${text}</span>`);
+    return `
+      <div class="find">
+        <div class="top">${segments(["Location", "Date &amp; Size", "Media"], "Location")}<span class="status">${status}</span>${button("Search", "primary")}</div>
+        ${line("File name", name, understood && "understood")}
+        ${hint && line("", `<span class="hint">${hint}</span>`)}
+        ${line("Look for", segments(["Files and folders", "Files", "Folders"], "Files and folders"))}
+        ${more && line("Kind", more)}
+        ${line("Contained text", placeholder("text inside the files"))}
+        ${line("", `<span class="switch"></span>Download cloud-only files to search their text`)}
+        ${line("Search in", idle("/Users/anna/Projects") + button("Choose…"))}
+        ${line("", `<span class="switch on"></span>Search subfolders down to level${field(`<span class="placeholder">0</span>`, "idle", "short")}<span class="dim">0 = all levels</span>`)}
+        ${line("Exclude", exclude ? idle(exclude) : placeholder("node_modules; *.tmp"))}
+      </div>`;
+  };
+  const segments = (labels, on) => each(labels, (l) => `<span class="${classes("seg", l === on && "on")}">${l}</span>`);
+  /** A Find Files tab searching ~/Projects. `form`: findForm()'s options; `bar`: as in results(). */
+  const inFindFiles = ({ form, files = [], bar, name, ...options }) => appWindow({
+    title: name || "Find Files in /Users/anna/Projects",
+    side: side({ saved: saved(INVOICES, PHOTOS) }),
+    panes: results({
+      tabs: ["Projects", name || "Find Files"], files, bar, above: findForm(form),
+      crumb: name ? named(name, `Find Files in ${q("/Users/anna/Projects")}`) : `<b>Find Files in ${q("/Users/anna/Projects")}</b>`,
+    }),
+    status: files.length ? `${files.length} items found` : "0 items",
+    ...options,
+  });
+  const fresh = invoices.filter((f) => f.folder.startsWith("~/Projects"));
+  const FRESH = "invoice kind:pdf date:month";
+  const SAVE = (state) => `<div class="${classes("button bar-button", state)}">Save Search…</div>`;
 
   // The middle of the first saved search's row, in window coordinates.
   const ROW = 497;
@@ -290,6 +347,33 @@
       panes: results({ tabs: ["Tax receipts"], crumb: named("Tax receipts", "Smart Folder from Finder"), files: invoices.slice(0, 4) }),
       status: "4 items found",
       over: contextMenu(96, 594, [["Open in New Tab"], "-", ["Edit in Finder…", "", "hovered"], ["Show in Finder"]]) + pointer(262, 648),
+    }),
+    "E1-empty-form": () => inFindFiles({
+      form: { name: empty("*.pdf; report* &nbsp;or&nbsp; kind:image size:&gt;1mb &nbsp;(empty: every name)"), exclude: "" },
+    }),
+    "E2-operators": () => inFindFiles({
+      form: { name: typed(FRESH), understood: true, status: "2 items found" }, files: fresh, bar: SAVE(),
+    }),
+    "E3-save": () => inFindFiles({
+      form: { name: field(FRESH, "idle"), understood: true, status: "2 items found" }, files: fresh, bar: SAVE("hovered"),
+      over: `
+        <div class="backdrop"><div class="dialog">
+          <b>Save Search</b>
+          ${typed("New invoices")}
+          <div class="note">Saves the whole form: ${q(FRESH)} in Projects and its subfolders, without ${q("drafts")}.</div>
+          <div class="buttons">${button("Cancel")}${button("Save", "primary")}</div>
+        </div></div>`,
+    }),
+    "E4-saved": () => inFindFiles({
+      name: "New invoices",
+      form: { name: field(FRESH, "idle"), understood: true, status: "2 items found" }, files: fresh,
+      side: side({ current: "New invoices", saved: saved(INVOICES, PHOTOS, "New invoices") }),
+    }),
+    "F-kind-in-the-form": () => inFindFiles({
+      form: {
+        name: typed("invoice kind:pdf"), hint: `${q("kind:pdf")} is searched as part of the name here. Choose the kind below.`,
+        more: segments(["Any", "Images", "Videos", "Audio", "PDFs", "Documents", "Archives", "Code", "Apps"], "Any"), status: "0 items found",
+      },
     }),
   });
 </script>
