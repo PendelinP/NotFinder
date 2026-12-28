@@ -10,7 +10,8 @@
 //! * `list_view.rs`, `list_header.rs`, `columns.rs`, `rows.rs`,
 //!   `hscroll.rs`, `scrollbar.rs`, `states.rs` — List view;
 //!   `header_order.rs` — its columns' order (spec 40 F36)
-//! * `icon_view.rs` — Icon view; `column_view.rs`, `column_state.rs` —
+//! * `icon_view.rs` — Icon view, `icon_grid.rs` its layout for an icon
+//!   size; `column_view.rs`, `column_state.rs` —
 //!   Column view, `column_preview.rs` its preview column,
 //!   `column_widths.rs`, `column_resize.rs` its column widths (spec 40
 //!   F35); `name_fit.rs` — names shortened in the middle; `marquee.rs` —
@@ -36,6 +37,7 @@ mod flat;
 mod gallery_view;
 mod header_order;
 mod hscroll;
+mod icon_grid;
 mod icon_view;
 mod keyboard;
 mod list_header;
@@ -171,6 +173,7 @@ impl Listing {
             if this.arrangement(cx) != this.arranged_with {
                 this.rearrange(cx);
             }
+            this.sync_icon_size(cx);
             cx.notify();
         });
         let observe_tag_colors = cx.observe_global::<crate::tags::ColorsKnown>(|this, cx| {
@@ -213,6 +216,7 @@ impl Listing {
             flat: Default::default(),
             trash: Default::default(),
         };
+        listing.sync_icon_size(cx);
         listing.navigate(location, None, cx);
         listing
     }

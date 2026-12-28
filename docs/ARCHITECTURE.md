@@ -85,6 +85,7 @@ keymap/                    KeyAction registry, presets, keymap.json overrides, f
 prefs/                     Prefs (prefs.json), one struct per section: explorer,
   mod.rs  …                  listing, sidebar, palette, terminal, inspector,
                              interface, developer; prefs::update() is the one setter
+                             (update_unsaved() + save() while dragging)
 language.rs                the language chosen in Settings or in macOS (spec 42);
                              LanguageGlobal tells who keeps translated texts
 paths.rs                   Application Support locations, atomic writes, JSON reads
@@ -95,7 +96,8 @@ notices.rs                 notice toasts (6 s / sticky) and error toasts, from a
 toasts/                    the bottom-right toast column above the job panel:
   mod.rs  card.rs  model.rs  view, card parts, replace/auto-hide/hover rules (tested)
 status_bar/                24 px bar: selection summary, folder totals (F12), drive
-                             space (F13), results text (F19), flashes (F09)
+                             space (F13), results text (F19), flashes (F09), the
+                             slider for the icon size
 title_strip.rs             34 px strip: the full path, click to copy (F20)
 inspector.rs               the right-hand panel: header, preview, Information
 ui/                        shared widgets: icon_button, tooltip, TextInput (one-line

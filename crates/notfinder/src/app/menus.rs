@@ -100,6 +100,10 @@ fn view_menu() -> Menu {
             MenuItem::action(tr("as Columns"), view::ViewAsColumns),
             MenuItem::action(tr("as Gallery"), view::ViewAsGallery),
             MenuItem::separator(),
+            MenuItem::action(tr("Zoom In"), crate::actions::preview::ZoomPreviewIn),
+            MenuItem::action(tr("Zoom Out"), crate::actions::preview::ZoomPreviewOut),
+            MenuItem::action(tr("Reset Zoom"), crate::actions::preview::ZoomPreviewFit),
+            MenuItem::separator(),
             MenuItem::submenu(Menu {
                 name: tr("Sort By").into(),
                 items: vec![

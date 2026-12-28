@@ -7,9 +7,12 @@
 //! generic folder or document icon is shown; those two are rendered at
 //! startup so the first frame never shows a gap.
 
+mod large;
+
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Instant;
 
 use gpui::{App, Global, RenderImage};
 use image::{Frame, RgbaImage};
@@ -21,6 +24,10 @@ use smallvec::SmallVec;
 const SCALE: u32 = 2;
 /// List and sidebar icon size in points.
 pub const SMALL: u32 = 16;
+/// The sizes in points Icon view's icons are rendered at. Those between are
+/// drawn from the next larger one, so that the slider doesn't render every
+/// icon for each of its steps. 52 is the default size: always exact.
+const GRID_SIZES: [u32; 5] = [32, 52, 72, 96, 128];
 
 enum Slot {
     Loading,
@@ -28,9 +35,52 @@ enum Slot {
     Failed,
 }
 
+type SlotKey = (IconKey, u32);
+
 pub struct IconCache {
-    slots: HashMap<(IconKey, u32), Slot>,
+    /// The 16 pt icons, kept for good.
+    slots: HashMap<SlotKey, Slot>,
+    large: large::LargeIcons<SlotKey, Slot>,
     home: PathBuf,
+}
+
+impl IconCache {
+    fn slot(&mut self, key: &SlotKey) -> Option<&Slot> {
+        match key.1 {
+            SMALL => self.slots.get(key),
+            _ => self.large.get(key, Instant::now()),
+        }
+    }
+
+    /// Returns the icons that made room for it.
+    fn insert(&mut self, key: SlotKey, slot: Slot) -> Vec<Slot> {
+        if key.1 == SMALL {
+            return self.slots.insert(key, slot).into_iter().collect();
+        }
+        let bytes = match &slot {
+            Slot::Ready(image) => image.as_bytes(0).map_or(0, <[u8]>::len),
+            Slot::Loading | Slot::Failed => 0,
+        };
+        self.large.insert(key, slot, bytes, Instant::now())
+    }
+
+    fn ready(&mut self, key: &IconKey, points: u32) -> Option<Arc<RenderImage>> {
+        match self.slot(&(key.clone(), points)) {
+            Some(Slot::Ready(image)) => Some(image.clone()),
+            _ => None,
+        }
+    }
+
+    /// The best image of `key` to show at `points` while that size renders:
+    /// the next larger one, or else the largest.
+    fn stand_in(&mut self, key: &IconKey, points: u32) -> Option<Arc<RenderImage>> {
+        let larger = GRID_SIZES.into_iter().filter(|&s| s > points);
+        let smaller = GRID_SIZES.into_iter().rev().filter(|&s| s < points);
+        larger
+            .chain(smaller)
+            .chain([SMALL])
+            .find_map(|size| self.ready(key, size))
+    }
 }
 
 impl Global for IconCache {}
@@ -38,6 +88,7 @@ impl Global for IconCache {}
 pub fn init(cx: &mut App) {
     let mut cache = IconCache {
         slots: HashMap::new(),
+        large: large::LargeIcons::new(large::BUDGET),
         home: nf_core::places::home_dir(),
     };
     // A plain system folder and a missing file give the generic icons.
@@ -70,7 +121,7 @@ fn pack_or_render(
 ) -> Option<Arc<RenderImage>> {
     use crate::theme::icon_pack;
     pack.and_then(|dir| icon_pack::image_for(&dir, key, home))
-        .and_then(|file| icon_pack::load(&file))
+        .and_then(|file| icon_pack::load(&file, points * SCALE))
         .or_else(|| render(path, points))
 }
 
@@ -106,13 +157,12 @@ fn generic(key: &IconKey, cx: &App) -> Option<Arc<RenderImage>> {
 /// Returns a generic icon until it is ready.
 fn get(key: IconKey, path: &Path, points: u32, cx: &mut App) -> Option<Arc<RenderImage>> {
     let slot_key = (key.clone(), points);
-    match cx.global::<IconCache>().slots.get(&slot_key) {
+    match cx.global_mut::<IconCache>().slot(&slot_key) {
         Some(Slot::Ready(image)) => return Some(image.clone()),
         Some(Slot::Loading | Slot::Failed) => return generic(&key, cx),
         None => {}
     }
     cx.global_mut::<IconCache>()
-        .slots
         .insert(slot_key.clone(), Slot::Loading);
     let path = path.to_path_buf();
     let (pack, home) = (
@@ -127,7 +177,11 @@ fn get(key: IconKey, path: &Path, points: u32, cx: &mut App) -> Option<Arc<Rende
         let image = task.await;
         cx.update(|cx| {
             let slot = image.map(Slot::Ready).unwrap_or(Slot::Failed);
-            cx.global_mut::<IconCache>().slots.insert(slot_key, slot);
+            for gone in cx.global_mut::<IconCache>().insert(slot_key, slot) {
+                if let Slot::Ready(image) = gone {
+                    crate::preview::image::release(image, cx);
+                }
+            }
             cx.refresh_windows();
         })
         .ok();
@@ -227,8 +281,28 @@ pub fn computer_icon(model: Option<&str>, cx: &mut App) -> Option<Arc<RenderImag
     None
 }
 
+/// The icon of a listing entry in Icon view, shown at `points` pt.
+pub fn grid_icon(
+    entry: &Entry,
+    is_local: bool,
+    points: u16,
+    cx: &mut App,
+) -> Option<Arc<RenderImage>> {
+    entry_icon_at(entry, is_local, grid_size(points as u32), cx)
+}
+
+/// The size to render an icon at that Icon view shows at `points`.
+fn grid_size(points: u32) -> u32 {
+    let [.., largest] = GRID_SIZES;
+    GRID_SIZES
+        .into_iter()
+        .find(|&size| size >= points)
+        .unwrap_or(largest)
+}
+
 /// The icon of a listing entry at `points` pt (Icon view, inspector header,
-/// Gallery, "No preview"). Shows the 16 pt icon until the larger one is ready.
+/// Gallery, "No preview"). Shows the closest size there is until this one is
+/// ready.
 pub fn entry_icon_at(
     entry: &Entry,
     is_local: bool,
@@ -238,29 +312,37 @@ pub fn entry_icon_at(
     if points == SMALL {
         return entry_icon(entry, is_local, cx);
     }
-    if !is_local {
-        let (key, path) = if entry.is_dir {
-            (IconKey::Folder, Path::new("/usr"))
-        } else {
-            (IconKey::Document, Path::new("/.notfinder-generic-document"))
-        };
-        return get(key, path, points, cx);
+    let (key, path) = match (is_local, entry.is_dir) {
+        (true, _) => {
+            let home = &cx.global::<IconCache>().home;
+            (icon_key(entry, home), entry.path.as_path())
+        }
+        (false, true) => (IconKey::Folder, Path::new("/usr")),
+        (false, false) => (IconKey::Document, Path::new("/.notfinder-generic-document")),
+    };
+    let image = get(key.clone(), path, points, cx);
+    let cache = cx.global_mut::<IconCache>();
+    if cache.ready(&key, points).is_some() {
+        return image;
     }
-    let key = icon_key(entry, &cx.global::<IconCache>().home);
-    let small = matches!(
-        cx.global::<IconCache>().slots.get(&(key.clone(), SMALL)),
-        Some(Slot::Ready(_))
-    );
-    match get(key, &entry.path, points, cx) {
-        // `get` falls back to the generic icon; the entry's own small icon
-        // is a better stand-in while the large one renders.
-        image if small && !is_ready(entry, points, cx) => entry_icon(entry, is_local, cx).or(image),
-        image => image,
-    }
+    // One of its own is better than the generic icon `get` falls back to.
+    cache.stand_in(&key, points).or(image)
 }
 
-fn is_ready(entry: &Entry, points: u32, cx: &App) -> bool {
-    let cache = cx.global::<IconCache>();
-    let key = icon_key(entry, &cache.home);
-    matches!(cache.slots.get(&(key, points)), Some(Slot::Ready(_)))
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::prefs::ListingPrefs;
+
+    #[test]
+    fn icons_are_rendered_at_least_as_large_as_shown() {
+        for points in ListingPrefs::ICON_SIZE_MIN..=ListingPrefs::ICON_SIZE_MAX {
+            let size = grid_size(points as u32);
+            // And not much larger, or scaling them down makes them coarse.
+            let ratio = size as f32 / points as f32;
+            assert!((1.0..1.7).contains(&ratio), "{points}: {size}");
+        }
+        assert_eq!(grid_size(ListingPrefs::ICON_SIZE_DEFAULT as u32), 52);
+        assert_eq!(grid_size(500), 128);
+    }
 }

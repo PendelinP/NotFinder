@@ -1,4 +1,5 @@
-//! Handlers for the preview commands (spec 32 §5, spec 29): registered on
+//! Handlers for the preview commands (spec 32 §5, spec 29) and for zooming,
+//! which Icon view shares with the PDF preview (spec 12): registered on
 //! the workspace root by one line in `workspace/actions.rs`.
 
 use gpui::{prelude::*, Context, Div, Stateful};
@@ -32,22 +33,22 @@ pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful
                 .clone()
                 .update(cx, |i, cx| i.scroll_preview(SCROLL_STEP, cx));
         }))
-        .on_action(cx.listener(|ws, _: &ZoomPreviewIn, _, cx| {
-            ws.inspector()
-                .clone()
-                .update(cx, |i, cx| i.zoom_preview(1, cx));
-        }))
-        .on_action(cx.listener(|ws, _: &ZoomPreviewOut, _, cx| {
-            ws.inspector()
-                .clone()
-                .update(cx, |i, cx| i.zoom_preview(-1, cx));
-        }))
-        .on_action(cx.listener(|ws, _: &ZoomPreviewFit, _, cx| {
-            ws.inspector()
-                .clone()
-                .update(cx, |i, cx| i.zoom_preview(0, cx));
-        }))
+        .on_action(cx.listener(|ws, _: &ZoomPreviewIn, _, cx| zoom(ws, 1, cx)))
+        .on_action(cx.listener(|ws, _: &ZoomPreviewOut, _, cx| zoom(ws, -1, cx)))
+        .on_action(cx.listener(|ws, _: &ZoomPreviewFit, _, cx| zoom(ws, 0, cx)))
         .on_action(cx.listener(|ws, _: &GetInfo, window, cx| {
             crate::dialogs::get_info::open(ws, window, cx);
         }))
+}
+
+/// Zoom the PDF in the inspector or, when there is none, the icons of Icon
+/// view (spec 12).
+fn zoom(ws: &mut Workspace, steps: isize, cx: &mut Context<Workspace>) {
+    let inspector = ws.inspector().clone();
+    if inspector.update(cx, |i, cx| i.zoom_preview(steps, cx)) {
+        return;
+    }
+    if let Some(listing) = ws.active_listing(cx) {
+        listing.update(cx, |l, cx| l.zoom_icons(steps, cx));
+    }
 }

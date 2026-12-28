@@ -177,6 +177,15 @@ msgstr "Als Spalten"
 msgid "as Gallery"
 msgstr "Als Galerie"
 
+msgid "Zoom In"
+msgstr "Vergrößern"
+
+msgid "Zoom Out"
+msgstr "Verkleinern"
+
+msgid "Reset Zoom"
+msgstr "Zoom zurücksetzen"
+
 msgid "Sort By"
 msgstr "Sortieren nach"
 
@@ -1818,14 +1827,17 @@ msgstr "Vorschau nach oben scrollen"
 msgid "Scroll preview down"
 msgstr "Vorschau nach unten scrollen"
 
-msgid "Zoom preview in"
-msgstr "Vorschau vergrößern"
+msgid "Zoom in"
+msgstr "Vergrößern"
 
-msgid "Zoom preview out"
-msgstr "Vorschau verkleinern"
+msgid "Zoom out"
+msgstr "Verkleinern"
 
-msgid "Zoom preview to fit"
-msgstr "Vorschau einpassen"
+msgid "Reset zoom"
+msgstr "Zoom zurücksetzen"
+
+msgid "The PDF in the preview, or else the icons in Icon view"
+msgstr "Das PDF in der Vorschau, sonst die Symbole in der Symboldarstellung"
 
 # ---- notfinder/actions/scripts.rs ----
 
@@ -3423,6 +3435,11 @@ msgstr "Gesicherte Suche {label} entfernt"
 
 msgid "Saved the search {label}"
 msgstr "Suche {label} gesichert"
+
+# ---- notfinder/status_bar/icon_size.rs ----
+
+msgid "Icon size  {}"
+msgstr "Symbolgröße  {}"
 
 # ---- notfinder/status_bar/mod.rs ----
 

@@ -293,11 +293,13 @@ impl PreviewPane {
         cx.notify();
     }
 
-    /// ⌘= / ⌘− / ⌘0 on a PDF.
-    pub fn zoom(&mut self, steps: isize, cx: &mut Context<Self>) {
-        if let Some(pdf) = &self.pdf {
-            pdf.update(cx, |pdf, cx| pdf.zoom(steps, cx));
-        }
+    /// ⌘= / ⌘− / ⌘0 on a PDF. `false` when it shows none.
+    pub fn zoom(&mut self, steps: isize, cx: &mut Context<Self>) -> bool {
+        let Some(pdf) = &self.pdf else {
+            return false;
+        };
+        pdf.update(cx, |pdf, cx| pdf.zoom(steps, cx));
+        true
     }
 
     fn loading(&self) -> bool {
