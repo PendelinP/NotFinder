@@ -86,7 +86,7 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
   the first **file** in the folder, and starts loading its large preview.
 
 ### Shortcuts
-- ⌘1 List, ⌘2 Icons, ⌘3 Columns, ⌘4 Gallery (rebindable).
+- ⌘1 Icons, ⌘2 List, ⌘3 Columns, ⌘4 Gallery, as in Finder (rebindable).
 
 ---
 
@@ -860,7 +860,7 @@ text field, dialog or menu has the keyboard. "Focused item" = the anchor item.
 ### Views, sort, display
 | Keys | Action |
 |---|---|
-| ⌘1 / ⌘2 / ⌘3 / ⌘4 *(R)* | List / Icons / Columns / Gallery |
+| ⌘1 / ⌘2 / ⌘3 / ⌘4 *(R)* | Icons / List / Columns / Gallery |
 | ⇧⌘. *(R)* | Show / hide hidden files |
 | ⌘R *(R)* | Refresh (sync for cloud folders) |
 | Space | Show / hide the Preview inspector |

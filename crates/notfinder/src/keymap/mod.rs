@@ -263,6 +263,19 @@ mod tests {
         assert!(effective(new_tab, &file).is_empty());
     }
 
+    /// Finder's own shortcuts for its View menu (issue #72).
+    #[test]
+    fn macos_preset_matches_finders_view_menu() {
+        let registry = crate::actions::registry();
+        let file = KeymapFile::default();
+        let get = |id: &str| effective(registry.iter().find(|a| a.id == id).unwrap(), &file);
+        assert_eq!(get("view.icons"), vec!["cmd-1"]);
+        assert_eq!(get("view.list"), vec!["cmd-2"]);
+        assert_eq!(get("view.columns"), vec!["cmd-3"]);
+        assert_eq!(get("view.gallery"), vec!["cmd-4"]);
+        assert_eq!(get("view.sidebar"), vec!["cmd-ctrl-s"]);
+    }
+
     #[test]
     fn windows_preset_keys() {
         let registry = crate::actions::registry();
