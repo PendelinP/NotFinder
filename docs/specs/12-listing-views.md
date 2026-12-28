@@ -130,8 +130,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 - Each label has a resize handle on its right edge: an 11 px wide grab zone
   centred on a 1 px strong-border line, resize cursor, selection-colour hover.
 - Right-clicking the header offers the optional columns Date Created, Date
-  Taken, Dimensions, Duration and Pages (spec 40 F30) and Tags (F38), which
-  follow Size.
+  Added, Date Taken, Dimensions, Duration and Pages (spec 40 F30) and Tags
+  (F38), which follow Size.
 - Dragging a label sideways moves its column; the header's menu puts the
   columns back (spec 40 F36).
 
@@ -233,15 +233,15 @@ Folder → "Directory". Files by extension (case-insensitive):
 
 ### Behaviour
 - Sort keys: **None** (default), **Name**, **Kind**, **Date Modified**,
-  **Date Created**, **Size**; ascending or descending. Per tab, persisted with
-  the session.
+  **Date Created**, **Date Added** (spec 40 F30), **Size**; ascending or
+  descending. Per tab, persisted with the session.
 - **None** = folders first, then files, each group by natural name ascending.
   It has no direction.
 - **Name** = natural name order, **folders and files mixed**.
 - **Kind** = by the Kind label (case-insensitive), folders and files mixed
   (folders sort under "Directory").
-- **Date Modified / Date Created / Size** = by that value; items without a
-  value sort first when ascending. Size sorts by each item's own byte size
+- **Date Modified / Date Created / Date Added / Size** = by that value; items
+  without a value sort first when ascending. Size sorts by each item's own byte size
   (folders by their small on-disk entry size, not by the computed total).
 - Ties are always broken by natural name **A→Z**, even when the main order is
   descending, so equal items keep one stable order across reloads.
@@ -249,8 +249,9 @@ Folder → "Directory". Files by extension (case-insensitive):
   - clicking a column header: if it is already the sort key, flip the
     direction; otherwise switch to it, ascending;
   - the toolbar's Sort button opens a "Sort By" menu at the pointer (minimum
-    180 px wide): None, Name, Kind, Date Modified, Date Created, Size. The
-    current key is marked (• for None, ▲/▼ for the others, accent colour).
+    180 px wide): None, Name, Kind, Date Modified, Date Created, Date
+    Added, Size. The current key is marked (• for None, ▲/▼ for the others,
+    accent colour).
     Choosing the current key flips its direction; choosing another selects it
     ascending. Below a separator: **Group by Kind** with a check mark when on.
   - there is no way back to None from the header; use the menu.

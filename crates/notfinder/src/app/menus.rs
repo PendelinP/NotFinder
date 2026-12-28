@@ -112,6 +112,7 @@ fn view_menu() -> Menu {
                     MenuItem::action(tr("Kind"), view::SortByKind),
                     MenuItem::action(tr("Date Modified"), view::SortByDateModified),
                     MenuItem::action(tr("Date Created"), view::SortByDateCreated),
+                    MenuItem::action(tr("Date Added"), view::SortByDateAdded),
                     MenuItem::action(tr("Size"), view::SortBySize),
                     MenuItem::separator(),
                     MenuItem::action(tr("Keep Folders on Top"), view::ToggleFoldersFirst),

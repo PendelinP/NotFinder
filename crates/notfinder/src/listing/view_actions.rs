@@ -26,7 +26,7 @@ pub fn sort_keys(location: &TabLocation, optional: &[Column]) -> Vec<SortKey> {
     if matches!(location, TabLocation::Recents) {
         keys.push(SortKey::DateLastOpened);
     }
-    // Date Created is always there.
+    // Date Created and Date Added are always there.
     let shown = optional.iter().map(|c| c.sort_key());
     keys.extend(shown.filter(|key| !SortKey::ALL.contains(key)));
     keys
@@ -66,6 +66,7 @@ pub fn sort_menu(sort: SortSpec, grouped: bool, keys: &[SortKey]) -> Vec<MenuEnt
                 SortKey::Kind => MenuItem::new(key.label(), view::SortByKind),
                 SortKey::DateModified => MenuItem::new(key.label(), view::SortByDateModified),
                 SortKey::DateCreated => MenuItem::new(key.label(), view::SortByDateCreated),
+                SortKey::DateAdded => MenuItem::new(key.label(), view::SortByDateAdded),
                 SortKey::Size => MenuItem::new(key.label(), view::SortBySize),
                 SortKey::DateLastOpened => MenuItem::new(key.label(), view::SortByDateLastOpened),
                 SortKey::DateTaken
@@ -225,15 +226,16 @@ mod tests {
             direction: SortDirection::Descending,
         };
         let entries = sort_menu(sort, true, &SortKey::ALL);
-        assert_eq!(entries.len(), 8);
-        assert!(matches!(entries[6], MenuEntry::Separator));
+        assert_eq!(entries.len(), 9);
+        assert!(matches!(entries[7], MenuEntry::Separator));
         let items = labels_and_marks(&entries);
         assert_eq!(items[0], ("None".into(), None, false));
-        assert_eq!(items[5], ("Size".into(), Some("▼".into()), false));
-        assert_eq!(items[6], ("Group by Kind".into(), None, true));
+        assert_eq!(items[5], ("Date Added".into(), None, false));
+        assert_eq!(items[6], ("Size".into(), Some("▼".into()), false));
+        assert_eq!(items[7], ("Group by Kind".into(), None, true));
         let none = labels_and_marks(&sort_menu(SortSpec::default(), false, &SortKey::ALL));
         assert_eq!(none[0].1.as_deref(), Some("•"));
-        assert!(!none[6].2);
+        assert!(!none[7].2);
     }
 
     #[test]
@@ -248,7 +250,7 @@ mod tests {
         };
         let items = labels_and_marks(&sort_menu(sort, false, &keys));
         assert_eq!(
-            items[6],
+            items[7],
             ("Date Last Opened".into(), Some("▼".into()), false)
         );
     }
@@ -256,21 +258,27 @@ mod tests {
     #[test]
     fn metadata_columns_add_their_sort_keys_and_menu() {
         let folder = crate::pane::TabLocation::local("/tmp");
-        let shown = [Column::DateCreated, Column::Duration, Column::Tags];
+        let shown = [
+            Column::DateCreated,
+            Column::DateAdded,
+            Column::Duration,
+            Column::Tags,
+        ];
         let keys = sort_keys(&folder, &shown);
-        // Date Created is always offered; the others while their column shows.
+        // Date Created and Date Added are always offered; the others while their column shows.
         assert_eq!(
             &keys[SortKey::ALL.len()..],
             &[SortKey::Duration, SortKey::Tags]
         );
         let items = labels_and_marks(&sort_menu(SortSpec::default(), false, &keys));
-        assert_eq!(items[6].0, "Duration");
+        assert_eq!(items[7].0, "Duration");
         let menu = labels_and_marks(&columns_menu(&[Column::Pages], &[]));
         let labels: Vec<_> = menu.iter().map(|i| i.0.as_str()).collect();
         assert_eq!(
             labels,
             [
                 "Date Created",
+                "Date Added",
                 "Date Taken",
                 "Dimensions",
                 "Duration",

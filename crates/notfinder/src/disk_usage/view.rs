@@ -512,6 +512,7 @@ fn entry_for(tree: &Tree, item: Item, path: PathBuf) -> Entry {
         size: Some(bytes),
         modified: time(modified),
         created: None,
+        added: None,
         last_opened: None,
         media: None,
         tags: Vec::new(),
