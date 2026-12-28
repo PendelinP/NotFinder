@@ -271,11 +271,9 @@ impl Inspector {
         }
     }
 
-    /// ⌘= / ⌘− / ⌘0 (PDFs).
-    pub fn zoom_preview(&mut self, steps: isize, cx: &mut Context<Self>) {
-        if self.shown && self.show_preview {
-            self.preview.update(cx, |p, cx| p.zoom(steps, cx));
-        }
+    /// ⌘= / ⌘− / ⌘0 (PDFs). `false` when no PDF is shown.
+    pub fn zoom_preview(&mut self, steps: isize, cx: &mut Context<Self>) -> bool {
+        self.shown && self.show_preview && self.preview.update(cx, |p, cx| p.zoom(steps, cx))
     }
 
     fn render_header(&self, subject: &Subject, cx: &mut App) -> impl IntoElement {

@@ -19,16 +19,18 @@ actions!(
         ScrollPreviewUp,
         /// Scroll the preview down by 120 px without moving the list focus.
         ScrollPreviewDown,
-        /// PDF zoom in.
+        /// Zoom in: the PDF in the preview, else the icons of Icon view.
         ZoomPreviewIn,
-        /// PDF zoom out.
+        /// Zoom out, likewise.
         ZoomPreviewOut,
-        /// PDF zoom to fit the width (100 %).
+        /// The PDF to fit the width (100 %), else the default icon size.
         ZoomPreviewFit,
         /// The Get Info card for the selection's first item.
         GetInfo,
     ]
 );
+
+const ZOOM_HINT: &str = "The PDF in the preview, or else the icons in Icon view";
 
 pub fn key_actions() -> Vec<KeyAction> {
     use Category::Preview as C;
@@ -54,9 +56,15 @@ pub fn key_actions() -> Vec<KeyAction> {
         KeyAction::new::<ScrollPreviewDown>("preview.scroll_down", "Scroll preview down", C)
             .mac(&["alt-down"])
             .windows(&[]),
-        KeyAction::new::<ZoomPreviewIn>("preview.zoom_in", "Zoom preview in", C).mac(&["cmd-="]),
-        KeyAction::new::<ZoomPreviewOut>("preview.zoom_out", "Zoom preview out", C).mac(&["cmd--"]),
-        KeyAction::new::<ZoomPreviewFit>("preview.zoom_fit", "Zoom preview to fit", C)
-            .mac(&["cmd-0"]),
+        // ⌘+ is ⇧⌘= on a US keyboard, and a key of its own on others.
+        KeyAction::new::<ZoomPreviewIn>("preview.zoom_in", "Zoom in", C)
+            .mac(&["cmd-=", "cmd-+"])
+            .hint(ZOOM_HINT),
+        KeyAction::new::<ZoomPreviewOut>("preview.zoom_out", "Zoom out", C)
+            .mac(&["cmd--"])
+            .hint(ZOOM_HINT),
+        KeyAction::new::<ZoomPreviewFit>("preview.zoom_fit", "Reset zoom", C)
+            .mac(&["cmd-0"])
+            .hint(ZOOM_HINT),
     ]
 }

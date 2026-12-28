@@ -148,9 +148,9 @@ Keybinds page groups rows under the category headings in this order.
 | `preview.toggle` | Show / hide preview | ⇧⌘P | The preview pane (32 §5). Hint: "Also ⇧Space" while ⇧Space is its extra key. Its default gives way to any other action on it (section 4) |
 | `preview.scroll_up` | Scroll preview up | ⌥↑ | 120 px |
 | `preview.scroll_down` | Scroll preview down | ⌥↓ | 120 px |
-| `preview.zoom_in` | Zoom preview in | ⌘= | PDF zoom |
-| `preview.zoom_out` | Zoom preview out | ⌘- | |
-| `preview.zoom_fit` | Zoom preview to fit | ⌘0 | 100 % = fit width |
+| `preview.zoom_in` | Zoom in | ⌘=, ⌘+ | The PDF in the preview; without one, the icons in Icon view (12) |
+| `preview.zoom_out` | Zoom out | ⌘- | Likewise |
+| `preview.zoom_fit` | Reset zoom | ⌘0 | The PDF to 100 % = fit width, or the default icon size |
 
 ### Help
 
@@ -410,6 +410,10 @@ shortcuts and act on the focused main window's active pane.
 | | as List | `view.list` | ⌘2 |
 | | as Columns | `view.columns` | ⌘3 |
 | | as Gallery | `view.gallery` | ⌘4 |
+| | — separator — | | |
+| | Zoom In | `preview.zoom_in` | ⌘= |
+| | Zoom Out | `preview.zoom_out` | ⌘- |
+| | Reset Zoom | `preview.zoom_fit` | ⌘0 |
 | | — separator — | | |
 | | Hide/Show Sidebar | `view.sidebar`: toggles the sidebar between full width and the icon-only rail (persisted) | ⌃⌘S |
 | | Search… | `palette.search` (opens the palette if closed) | ⌘F |

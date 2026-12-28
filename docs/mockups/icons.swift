@@ -4,7 +4,7 @@ import AppKit
 import UniformTypeIdentifiers
 
 let out = URL(fileURLWithPath: CommandLine.arguments[1])
-let size = 128
+let size = 256
 
 func save(_ icon: NSImage, as name: String) throws {
     let bitmap = NSBitmapImageRep(

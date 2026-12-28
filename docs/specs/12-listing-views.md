@@ -316,9 +316,10 @@ Apps & Installers and `.pages`/`.numbers`/`.key` documents in Office.)
 - A virtualised grid. Each cell is **108 px** wide with 8 px padding, rounded
   corners: a **52 px** icon centred in a 56 px tall area, 4 px gap, then the
   name in small (12 px) text on a single line with an ellipsis. Folder names
-  are accent-coloured.
-- Columns = floor(list width / 108), at least 1 (width treated as at least
-  240 px). Each grid row has 8 px side padding.
+  are accent-coloured. These are the sizes for the default icon size; see
+  "Icon size" below.
+- Columns = floor(list width / cell width), at least 1 (width treated as at
+  least 240 px). Each grid row has 8 px side padding.
 - Cell states match list rows (hover, selected, pressed, menu target).
 - Click, ⌘-click, ⇧-click, double-click and right-click behave as in List
   view. Pressing a cell and moving starts a file drag (spec 15). Folder cells
@@ -331,11 +332,31 @@ Apps & Installers and `.pages`/`.numbers`/`.key` documents in Office.)
   nothing (selection is kept). Right-clicking empty space does nothing in the
   baseline. *Recommended [important]:* support the marquee and the background
   menu here as in List view.
-- Icon size is fixed; there is no zoom slider or pinch-to-zoom in the baseline.
-  *Recommended [nice]:* ⌘+ / ⌘− or pinch to scale cells between about 64 and
-  160 px.
 - Inline rename has no visible field in this view in the baseline (see Inline
   rename).
+
+### Icon size [nice]
+- Icons can be **32 to 128 px**, 52 by default. A cell is 56 px wider than its
+  icon but never narrower than 108 px, so names have at least the room they
+  have at the default size, and 40 px taller. The name stays 12 px; the cloud
+  badge grows with the icon (11 to 24 px).
+- Ways to change it:
+  - the slider in the status bar (spec 14), in steps of 4 px;
+  - ⌘= (or ⌘+) and ⌘−, or View › Zoom In and Zoom Out: through 32, 40, 52,
+    64, 80, 96, 112 and 128 px;
+  - ⌘0, View › Reset Zoom or a double-click on the slider: back to 52 px.
+- The zoom shortcuts are shared with the PDF preview (spec 32 §4.2): while the
+  inspector shows a PDF they zoom that. Only without one, and in Icon view,
+  they change the icon size.
+- What the user looks at stays in its place: the focused item if it is in
+  view, else the first item in view. Moving the slider back and forth ends
+  where it started. A marquee in progress ends.
+- Marquee, arrow and page keys, inline rename, file drags and the tag picker
+  work the same at every size. The picture under the pointer during a file
+  drag stays 48 px.
+- There is no pinch-to-zoom: GPUI 0.2 doesn't pass the gesture on.
+- Persisted preference (`listing.icon_size`), one for all folders, tabs and
+  panes.
 
 ---
 
@@ -451,8 +472,14 @@ Apps & Installers and `.pages`/`.numbers`/`.key` documents in Office.)
   colour separates it from the icon. Local files have no badge.
 
 ### Details & edge cases
-- Sizes: 16 px in List and Column view, 52 px in Icon view, 44 px in the
-  filmstrip, 128 px as the Gallery fallback.
+- Sizes: 16 px in List and Column view, 32 to 128 px in Icon view (52 px by
+  default), 44 px in the filmstrip, 128 px as the Gallery fallback.
+- Icon view's icons are rendered at 32, 52, 72, 96 and 128 px (twice that in
+  pixels). Sizes in between are scaled down from the next larger one, so
+  moving the slider doesn't render every icon for every step. Until a size is
+  ready, the closest one there is stands in.
+- Icons above 16 px have a budget of 96 MB: beyond it, those not drawn for the
+  longest time are dropped, but never one that is on screen.
 - Content thumbnails in the listing (Icon view showing image contents) are not
   in the baseline. *Recommended [nice]:* Quick Look thumbnails for images, videos
   and PDFs in Icon view, generated off-thread and cached.
@@ -866,7 +893,7 @@ text field, dialog or menu has the keyboard. "Focused item" = the anchor item.
 | Space, ⌘Y *(R)* | Quick Look |
 | ⇧Space, ⇧⌘P *(R)* | Show / hide the Preview inspector |
 | ⌥↑ / ⌥↓ *(R)* | Scroll the preview up / down |
-| ⌘= / ⌘− / ⌘0 *(R)* | Zoom the preview in / out / fit |
+| ⌘= / ⌘− / ⌘0 *(R)* | Zoom in / out / reset: the PDF in the preview, else the icons in Icon view |
 
 ### Items (details in the file-operations spec)
 | Keys | Action |

@@ -17,7 +17,8 @@ use smallvec::SmallVec;
 /// Image extensions, tried in this order; the first existing file wins.
 pub const IMAGE_EXTENSIONS: [&str; 7] = ["png", "jpg", "jpeg", "gif", "tiff", "bmp", "webp"];
 
-/// Pack images are decoded at this size (stretched to square).
+/// Pack images are decoded at this size (stretched to square), or larger
+/// for larger icons.
 pub const SIZE: u32 = 128;
 
 /// The pack image named `stem` in `dir`, if there is one. Blocks.
@@ -77,12 +78,14 @@ pub fn image_for(pack: &Path, key: &IconKey, home: &Path) -> Option<PathBuf> {
         .find_map(|stem| find_image(pack, stem))
 }
 
-/// Decode a pack image at 128 × 128 for the icon cache. Blocks.
-pub fn load(path: &Path) -> Option<Arc<RenderImage>> {
+/// Decode a pack image for an icon `pixels` wide, at 128 × 128 or more.
+/// Blocks.
+pub fn load(path: &Path, pixels: u32) -> Option<Arc<RenderImage>> {
+    let size = pixels.max(SIZE);
     let image = image::open(path)
         .map_err(|e| log::warn!("icon pack image {}: {e}", path.display()))
         .ok()?
-        .resize_exact(SIZE, SIZE, FilterType::Lanczos3)
+        .resize_exact(size, size, FilterType::Lanczos3)
         .to_rgba8();
     // GPUI wants BGRA.
     let mut bgra = image;

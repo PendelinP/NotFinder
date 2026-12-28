@@ -16,7 +16,6 @@ use nf_core::tags::{name_key, Tag, TagChange};
 use nf_core::Entry;
 
 use super::columns::{Column, Fitted};
-use super::icon_view::{CELL_HEIGHT, CELL_WIDTH, GRID_PADDING};
 use super::list_view::{row_height, text_cell};
 use super::{Listing, ViewMode};
 use crate::actions::file_ops::{Command, FileCommand};
@@ -132,12 +131,10 @@ impl Listing {
                 (left, row * height, size(px(width), px(height)))
             }
             ViewMode::Icons => {
-                let column = (item.ix % self.icon_columns()) as f32;
-                (
-                    GRID_PADDING + column * CELL_WIDTH,
-                    row * CELL_HEIGHT,
-                    size(px(CELL_WIDTH), px(CELL_HEIGHT)),
-                )
+                let grid = self.icon_grid();
+                let (left, top) = grid.cell_origin(item.ix, self.icon_columns());
+                let cell = size(px(grid.cell_width()), px(grid.cell_height()));
+                (left, top, cell)
             }
             ViewMode::Columns | ViewMode::Gallery => return None,
         };

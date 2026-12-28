@@ -254,8 +254,8 @@ Drawn above the main layout, in roughly this stacking order:
 ### Behaviour
 - App menu: "Settings…" (⌘,), separator, "Quit NotFinder" (⌘Q).
 - File: New Tab, New Folder, separator, Close Tab, Move to Trash.
-- View: as Icons, as List, as Columns, as Gallery, separator, Hide/Show Sidebar,
-  Search… (opens the palette).
+- View: as Icons, as List, as Columns, as Gallery, separator, Zoom In, Zoom Out,
+  Reset Zoom, separator, Hide/Show Sidebar, Search… (opens the palette).
 - Go: Back, Forward, separator, Home, Applications, Computer (the root of the
   startup disk).
 - Menu commands act on the active pane.
