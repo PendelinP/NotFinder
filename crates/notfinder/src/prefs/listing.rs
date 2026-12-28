@@ -15,8 +15,8 @@ pub struct ListingPrefs {
     /// Font size in px of the rows in List and Column view (11–20).
     pub text_size: u8,
     /// The optional List view columns turned on (spec 40 F30, F38), by id:
-    /// `date_created`, `date_taken`, `dimensions`, `duration`, `pages`,
-    /// `tags`. Unknown ids are ignored.
+    /// `date_created`, `date_added`, `date_taken`, `dimensions`,
+    /// `duration`, `pages`, `tags`. Unknown ids are ignored.
     pub columns: Vec<String>,
     /// The order the user dragged the List view columns into (spec 40 F36),
     /// left to right, by id: `name`, `kind`, `date_modified`, `size` and

@@ -1733,22 +1733,28 @@ That is only in Get Info, one file at a time.
 ### Behaviour
 
 * **Right-click the List view's column header** for a menu of optional
-  columns, the ones shown checked: **Date Created**, **Date Taken**,
-  **Dimensions**, **Duration**, **Pages**. Choosing one shows or hides it in
-  every List view of every window (folders, search results, Recents). They
-  are off by default and remembered in `prefs.json` (`listing.columns`, by
-  id: `date_created`, `date_taken`, `dimensions`, `duration`, `pages`;
-  unknown ids are ignored).
+  columns, the ones shown checked: **Date Created**, **Date Added**,
+  **Date Taken**, **Dimensions**, **Duration**, **Pages**. Choosing one
+  shows or hides it in every List view of every window (folders, search
+  results, Recents). They are off by default and remembered in `prefs.json` (`listing.columns`, by
+  id: `date_created`, `date_added`, `date_taken`, `dimensions`, `duration`,
+  `pages`; unknown ids are ignored).
 * F38 adds **Tags** (`tags`) to them, after Pages.
 * The optional columns follow Size, in that order, unless the user moved
   them (F36). They resize, shrink and overflow like the others (spec 12
-  "Column widths and fitting"): preferred / minimum widths Date Created and
-  Date Taken 185 / 110,
+  "Column widths and fitting"): preferred / minimum widths Date Created,
+  Date Added and Date Taken 185 / 110,
   Dimensions 110 / 70, Duration 80 / 55, Pages 60 / 45. The last column's
   edge widens it, as Size's did. Dimensions, Duration and Pages are
   right-aligned.
 * Cells, `--` when unknown or not applicable (folders, other kinds):
   * **Date Created**: the file's creation date.
+  * **Date Added**: when the item came into the folder it is in, folders
+    included (issue #79). Moving it to another folder sets it again,
+    renaming it doesn't. Read from the file system with the other dates
+    (`ATTR_CMN_ADDEDTIME`), not from Spotlight, which lags behind and knows
+    nothing about folders it doesn't index. A symlink has its own. `--` on
+    disks that don't keep it (FAT, exFAT) and in server and phone tabs.
   * **Date Taken**: when a photo or video was taken (images: EXIF
     `DateTimeOriginal`, else Spotlight; videos: Spotlight). Images and
     videos only; a document's "content created" date is not shown here.
@@ -1759,7 +1765,8 @@ That is only in Get Info, one file at a time.
     Spotlight knows.
 * Clicking a column's label sorts by it (▲/▼ as for the others); the Sort
   By menu offers Date Taken, Dimensions (by pixel count), Duration and
-  Pages while their column shows. Items without a value sort first
+  Pages while their column shows. Date Created and Date Added are always in
+  it, as the Icon view has no columns to turn on. Items without a value sort first
   ascending, like other unknown dates.
 
 ### Where the values come from

@@ -204,6 +204,9 @@ msgstr "Änderungsdatum"
 msgid "Date Created"
 msgstr "Erstellungsdatum"
 
+msgid "Date Added"
+msgstr "Hinzugefügt am"
+
 msgid "Size"
 msgstr "Größe"
 
@@ -2007,6 +2010,9 @@ msgstr "Nach Änderungsdatum sortieren"
 
 msgid "Sort by Date Created"
 msgstr "Nach Erstellungsdatum sortieren"
+
+msgid "Sort by Date Added"
+msgstr "Nach „Hinzugefügt am“ sortieren"
 
 msgid "Sort by Size"
 msgstr "Nach Größe sortieren"

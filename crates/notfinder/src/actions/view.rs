@@ -20,6 +20,7 @@ actions!(
         SortByKind,
         SortByDateModified,
         SortByDateCreated,
+        SortByDateAdded,
         SortBySize,
         /// Recents only (spec 40 F27): not in the menu bar's Sort By.
         SortByDateLastOpened,
@@ -44,6 +45,7 @@ pub fn key_actions() -> Vec<KeyAction> {
         KeyAction::new::<SortByKind>("view.sort_kind", "Sort by Kind", C),
         KeyAction::new::<SortByDateModified>("view.sort_modified", "Sort by Date Modified", C),
         KeyAction::new::<SortByDateCreated>("view.sort_created", "Sort by Date Created", C),
+        KeyAction::new::<SortByDateAdded>("view.sort_added", "Sort by Date Added", C),
         KeyAction::new::<SortBySize>("view.sort_size", "Sort by Size", C),
         KeyAction::new::<SortByDateLastOpened>(
             "view.sort_last_opened",

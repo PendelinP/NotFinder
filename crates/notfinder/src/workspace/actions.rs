@@ -267,6 +267,9 @@ fn register_view(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Statefu
         .on_action(cx.listener(|ws, _: &view::SortByDateCreated, _, cx| {
             ws.sort_by(SortKey::DateCreated, cx)
         }))
+        .on_action(
+            cx.listener(|ws, _: &view::SortByDateAdded, _, cx| ws.sort_by(SortKey::DateAdded, cx)),
+        )
         .on_action(cx.listener(|ws, _: &view::SortBySize, _, cx| ws.sort_by(SortKey::Size, cx)))
         .on_action(cx.listener(|ws, _: &view::SortByDateLastOpened, _, cx| {
             ws.sort_by(SortKey::DateLastOpened, cx)

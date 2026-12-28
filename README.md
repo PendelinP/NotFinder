@@ -130,8 +130,8 @@ installer and the bloated `node_modules` stand out at a glance.
 * List, icon, column, and gallery views, with sorting, grouping by kind, and
   folder sizes. In column view, drag a column's edge to set its width, or let
   every column fit its longest name.
-* **Metadata columns** (right-click the column header): Date Taken,
-  Dimensions, Duration and Pages, sortable and filterable
+* **Metadata columns** (right-click the column header): Date Added,
+  Date Taken, Dimensions, Duration and Pages, sortable and filterable
   (`duration:>10m`, `width:>=1920`, `taken:>2024-01-01`). Drag a header
   sideways to put the columns in your own order.
 * **Flat view:** every file in all subfolders in one sortable list.
