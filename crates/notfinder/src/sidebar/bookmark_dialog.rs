@@ -18,6 +18,9 @@ use crate::dialogs::common::{button, card, note, title, ButtonKind};
 use crate::theme::ActiveTheme;
 use crate::ui::{TextInput, TextInputEvent};
 
+/// The dialog's width where the buttons fit into it.
+const MIN_WIDTH: f32 = 360.;
+
 pub struct RenameBookmarkDialog {
     path: PathBuf,
     /// What the item is really called.
@@ -130,7 +133,10 @@ impl Render for RenameBookmarkDialog {
         )
         .on_click(cx.listener(|this, _, _, cx| this.rename(cx)));
         div().id("rename-bookmark").child(
-            card(360., cx)
+            // As wide as the buttons need in the language, side by side.
+            card(MIN_WIDTH, cx)
+                .w_auto()
+                .min_w(px(MIN_WIDTH))
                 .child(title(tr("Rename Bookmark")))
                 .child(
                     div()
@@ -143,26 +149,18 @@ impl Render for RenameBookmarkDialog {
                         .border_color(theme.accent)
                         .child(self.input.clone()),
                 )
-                .child(note(hint, cx))
+                // Only the buttons make it wider, not this text.
+                .child(note(hint, cx).max_w(px(MIN_WIDTH - 38.)))
                 .child(
-                    // In a language with long words the reset button gets a
-                    // line of its own.
                     div()
                         .pt(px(6.))
                         .flex()
                         .flex_row()
-                        .flex_wrap()
                         .gap(px(8.))
                         .children(reset)
-                        .child(
-                            div()
-                                .flex()
-                                .flex_grow()
-                                .justify_end()
-                                .gap(px(8.))
-                                .child(cancel)
-                                .child(rename),
-                        ),
+                        .child(div().flex_1())
+                        .child(cancel)
+                        .child(rename),
                 ),
         )
     }

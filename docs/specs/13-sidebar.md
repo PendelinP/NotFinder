@@ -181,8 +181,9 @@ Help ([#44](https://github.com/PendelinP/NotFinder/issues/44)).
   - **Use Folder Name** ("Use File Name"), at the left end of the buttons and
     only while the bookmark has its own name, brings the item's back with one
     click. So does an empty field, whose placeholder is the item's name, and
-    typing exactly that name. Where the buttons don't fit into one line, as in
-    German, it has a line of its own.
+    typing exactly that name.
+  - The buttons always stand side by side: where they need more than 360 px, as
+    in German, the dialog is wider.
   - The own name shows wherever the bookmark does: the row, the chip while it is
     dragged, the rail's tooltip and the folder picker (spec 40). Tabs, the path
     bar and other sections show the folder, so they keep its real name.
