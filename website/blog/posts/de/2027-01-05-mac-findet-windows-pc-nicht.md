@@ -49,15 +49,15 @@ Die meisten NAS melden sich von Haus aus bei Macs. Taucht deines im Finder nicht
 
 ## Was NotFinder dagegen macht
 
-Wegen genau dieser Lücke hat NotFinder seit Version 0.1.16 einen Bereich **Network** in der Seitenleiste. Er hört wie der Finder auf Bonjour und stellt zusätzlich die WS-Discovery-Frage, auf die Windows-PCs antworten. Ein NAS, das auf beides antwortet, steht nur einmal da.
+Wegen genau dieser Lücke hat NotFinder seit Version 0.1.16 einen Bereich **Netzwerk** in der Seitenleiste. Er hört wie der Finder auf Bonjour und stellt zusätzlich die WS-Discovery-Frage, auf die Windows-PCs antworten. Ein NAS, das auf beides antwortet, steht nur einmal da.
 
-- Anfangs enthält der Bereich nur eine Zeile, **Find Computers…**, und erst nach einem Klick darauf schaut NotFinder ins Netzwerk, denn ab macOS 15 fragt macOS dabei, ob die App auf das lokale Netzwerk zugreifen darf. Falls du Nein gesagt hast, änderst du das unter Systemeinstellungen › Datenschutz & Sicherheit › „Lokales Netzwerk“.
+- Anfangs enthält der Bereich nur eine Zeile, **Computer finden …**, und erst nach einem Klick darauf schaut NotFinder ins Netzwerk, denn ab macOS 15 fragt macOS dabei, ob die App auf das lokale Netzwerk zugreifen darf. Falls du Nein gesagt hast, änderst du das unter Systemeinstellungen › Datenschutz & Sicherheit › „Lokales Netzwerk“.
 - Die Computer erscheinen mit ihrem Namen und dem Symbol, das macOS für ihr Modell hat. Eine Synology gibt sich als Xserve aus und bekommt deshalb das Server-Symbol.
-- Ein Klick darauf öffnet die Anmeldung von macOS selbst, mit dem Passwort aus deinem Schlüsselbund, falls du es dort gesichert hast. Dann wählst du einen freigegebenen Ordner, und er öffnet sich in einem Tab. Verbundene Freigaben stehen unter **Servers**.
-- Im Kontextmenü gibt es **Connect As…**, um dich als jemand anderes anzumelden, **Copy Address** und bei Macs mit entfernter Anmeldung **Open over SFTP**.
-- **Connect to Server…** in NotFinder öffnet `smb://`-Adressen jetzt genauso und zeigt die Freigabe in NotFinder statt im Finder.
+- Ein Klick darauf öffnet die Anmeldung von macOS selbst, mit dem Passwort aus deinem Schlüsselbund, falls du es dort gesichert hast. Dann wählst du einen freigegebenen Ordner, und er öffnet sich in einem Tab. Verbundene Freigaben stehen unter **Server**.
+- Im Kontextmenü gibt es **Verbinden als …**, um dich als jemand anderes anzumelden, **Adresse kopieren** und bei Macs mit entfernter Anmeldung **Über SFTP öffnen**.
+- **Mit Server verbinden …** in NotFinder öffnet `smb://`-Adressen jetzt genauso und zeigt die Freigabe in NotFinder statt im Finder.
 
-![NotFinder mit einem Demo-Ordner; in der Seitenleiste zeigt Network zwei Synology-NAS, NAS_Pendelin und Storage, mit Server-Symbol, und unter Servers steht die verbundene Freigabe data](/img/screenshot-network.png "Der Bereich Network mit meinen zwei Synology-NAS. Die verbundene Freigabe steht unter Servers.")
+![NotFinder mit einem Demo-Ordner; in der Seitenleiste zeigt Network zwei Synology-NAS, NAS_Pendelin und Storage, mit Server-Symbol, und unter Servers steht die verbundene Freigabe data](/img/screenshot-network.png "Der Bereich Netzwerk mit meinen zwei Synology-NAS, hier auf Englisch. Die verbundene Freigabe steht unter Servers.")
 
 Auf meiner Synology landen meine Backups. Bevor dieser Beitrag erschienen ist, habe ich die drei Dinge ausprobiert, die ich beim Bauen nicht testen konnte: mit Passwort anmelden und eine Freigabe wählen, einen echten Windows-PC und die Abfrage „Lokales Netzwerk“ in der fertigen App unter macOS 15. Alle drei haben funktioniert.
 
