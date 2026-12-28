@@ -279,8 +279,9 @@ palettes, 15–22 bold single-hue darks, 23–28 light themes.
   * `<img>` may be `png`, `jpg`, `jpeg`, `gif`, `tiff`, `bmp`, `webp`, tried in
     that order; the first existing file wins. PNG with transparency works best.
 * Pack images are decoded off the main thread and resized to **128 × 128**
-  (stretched to square; supply square images) — crisp in Icons/Gallery and
-  cleanly downscaled to 16 px in lists.
+  (stretched to square; supply square images), or up to 256 × 256 for large
+  icons in Icon view — crisp in Icons/Gallery and cleanly downscaled to 16 px
+  in lists.
 * Keys without a pack image keep the real macOS icon (fetched through
   `NSWorkspace`).
 * Applying or clearing a pack clears the icon cache and rebuilds all icons
