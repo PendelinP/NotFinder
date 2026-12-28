@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
+use nf_i18n::{tf, tr};
+
 use super::formats;
 use super::naming;
 use super::terminals::{self, Launch};
@@ -60,7 +62,7 @@ pub fn remove_background(helper: &Path, path: &Path) -> Result<PathBuf, String> 
     write_beside(path, &formats::cutout_stem(&name), "png", |tmp| {
         let spec = Spec::new(helper).arg(path).arg(tmp).timeout(CUTOUT_TIMEOUT);
         run_tool(&spec, |stderr| {
-            process::last_line(stderr).map(str::to_string)
+            process::last_line(stderr).map(nf_macos::helper_message::translated)
         })
     })
 }
@@ -104,12 +106,12 @@ fn write_beside(
 ) -> Result<PathBuf, String> {
     let dir = path
         .parent()
-        .ok_or_else(|| "the file has no folder".to_string())?;
+        .ok_or_else(|| tr("the file has no folder").to_string())?;
     let tmp = naming::temp_path(dir, ext);
     let result = write(&tmp).and_then(|()| {
         let written = std::fs::metadata(&tmp).is_ok_and(|m| m.is_file() && m.len() > 0);
         if !written {
-            return Err("the tool wrote no file".to_string());
+            return Err(tr("the tool wrote no file").to_string());
         }
         naming::place(&tmp, dir, stem, ext).map_err(|e| e.to_string())
     });
@@ -128,9 +130,9 @@ fn run_tool(spec: &Spec, explain: impl Fn(&str) -> Option<String>) -> Result<(),
         Outcome::Exited { status, stderr, .. } => {
             Err(explain(&stderr).unwrap_or_else(|| process::failure_reason(status, &stderr)))
         }
-        Outcome::TimedOut => Err("it took too long and was stopped".into()),
-        Outcome::Cancelled => Err("it was stopped".into()),
-        Outcome::NotStarted(e) => Err(format!("can't start {}: {e}", spec.program.display())),
+        Outcome::TimedOut => Err(tr("it took too long and was stopped").into()),
+        Outcome::Cancelled => Err(tr("it was stopped").into()),
+        Outcome::NotStarted(e) => Err(tf!("can't start {}: {e}", spec.program.display())),
     }
 }
 

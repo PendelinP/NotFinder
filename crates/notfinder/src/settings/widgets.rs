@@ -175,6 +175,42 @@ pub fn step_value(label: impl Into<SharedString>, theme: &Colors) -> Div {
         .child(label.into())
 }
 
+/// A few choices side by side, made with [`segment`].
+pub fn segments(choices: impl IntoIterator<Item = Stateful<Div>>, theme: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_row()
+        .p(px(2.))
+        .gap(px(2.))
+        .rounded(px(7.))
+        .bg(theme.surface)
+        .border_1()
+        .border_color(theme.border)
+        .children(choices)
+}
+
+/// One choice of [`segments`]; the `active` one is filled.
+pub fn segment(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    active: bool,
+    theme: &Colors,
+) -> Stateful<Div> {
+    let hover = theme.hover;
+    div()
+        .id(id)
+        .px(px(12.))
+        .py(px(4.))
+        .rounded(px(5.))
+        .text_size(px(12.))
+        .cursor_pointer()
+        .when(active, |d| d.bg(theme.accent).text_color(theme.on_accent))
+        .when(!active, |d| {
+            d.text_color(theme.text).hover(move |s| s.bg(hover))
+        })
+        .child(label.into())
+}
+
 /// A secondary button.
 pub fn button(
     id: impl Into<ElementId>,

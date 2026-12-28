@@ -12,6 +12,7 @@ use gpui::{
     div, App, Context, EventEmitter, IntoElement, ParentElement, Render, SharedString, Styled,
     Window,
 };
+use nf_i18n::tr;
 
 use super::motion::Fold;
 use super::places::path_label;
@@ -56,7 +57,7 @@ impl SidebarSection for Bookmarks {
     }
 
     fn title(&self) -> SharedString {
-        "Bookmarks".into()
+        tr("Bookmarks").into()
     }
 
     fn set_context(&mut self, context: &SectionContext, cx: &mut Context<Self>) {
@@ -67,7 +68,7 @@ impl SidebarSection for Bookmarks {
     fn header_accessory(&self) -> Option<HeaderAccessory> {
         Some(HeaderAccessory {
             glyph: "+",
-            tooltip: "Pin current folder",
+            tooltip: tr("Pin current folder"),
         })
     }
 
@@ -97,7 +98,7 @@ impl Render for Bookmarks {
             let context = self.context.clone();
             let plus = SidebarItem {
                 id: "bookmarks-pin".into(),
-                label: "Pin current folder".into(),
+                label: tr("Pin current folder").into(),
                 path: None,
                 glyph: Some("+"),
                 location: TabLocation::Settings,
@@ -105,7 +106,7 @@ impl Render for Bookmarks {
             let run = Rc::new(move |_: &mut Window, cx: &mut App| pin_current(&context, cx));
             let spec = RowSpec::new("bookmarks", plus, RowAction::Run(run))
                 .never_current()
-                .with_tooltip("Pin current folder");
+                .with_tooltip(tr("Pin current folder"));
             plus_row = Some(rows(spec, &self.context, &emit, cx, |row| row));
         }
         let mut blocks = Vec::new();
@@ -127,7 +128,7 @@ impl Render for Bookmarks {
             blocks.push(rows(spec, &self.context, &emit, cx, movable));
         }
         if paths.is_empty() && !self.context.rail {
-            let hint = super::empty_hint("Click + to pin a folder", cx);
+            let hint = super::empty_hint(tr("Click + to pin a folder"), cx);
             return self.context.column(self.id(), vec![hint]);
         }
         let blocks = self

@@ -10,6 +10,7 @@ use gpui::{
     Focusable, FontWeight, IntoElement, KeyDownEvent, Render, SharedString, Stateful, Subscription,
     Window,
 };
+use nf_i18n::tr;
 
 use crate::actions::help;
 use crate::keymap::registry::KeyContext;
@@ -34,7 +35,7 @@ pub fn lines(registry: &[KeyAction], file: &KeymapFile, return_opens_items: bool
         .filter_map(|a| {
             let keys = keymap::effective(a, file);
             (!keys.is_empty()).then(|| Line {
-                label: a.label.to_string(),
+                label: tr(a.label).to_string(),
                 keys: keys
                     .iter()
                     .map(|k| keystroke::display(k))
@@ -44,23 +45,23 @@ pub fn lines(registry: &[KeyAction], file: &KeymapFile, return_opens_items: bool
         })
         .collect();
     let enter = if return_opens_items {
-        "Open the selection"
+        tr("Open the selection")
     } else {
-        "Rename"
+        tr("Rename")
     };
     let fixed = [
-        ("Move the selection", "↑ ↓ ← →"),
-        ("Extend the selection", "⇧ + arrows"),
-        ("First / last item", "Home / End"),
-        ("Page up / down", "PgUp / PgDn"),
-        ("Show / hide the preview", "Space"),
-        ("System Quick Look", "⇧Space"),
+        (tr("Move the selection"), "↑ ↓ ← →"),
+        (tr("Extend the selection"), tr("⇧ + arrows")),
+        (tr("First / last item"), tr("Home / End")),
+        (tr("Page up / down"), tr("PgUp / PgDn")),
+        (tr("Show / hide the preview"), tr("Space")),
+        (tr("System Quick Look"), tr("⇧Space")),
         (enter, "↩"),
-        ("Enclosing folder", "⌫"),
-        ("Move to Trash", "fn ⌫"),
-        ("Clear the selection", "Esc"),
-        ("Filter this folder", "type any letter"),
-        ("Palette actions for a result", "⌘K in the palette"),
+        (tr("Enclosing folder"), "⌫"),
+        (tr("Move to Trash"), tr("fn ⌫")),
+        (tr("Clear the selection"), tr("Esc")),
+        (tr("Filter this folder"), tr("type any letter")),
+        (tr("Palette actions for a result"), tr("⌘K in the palette")),
     ];
     out.extend(fixed.iter().map(|(label, keys)| Line {
         label: label.to_string(),
@@ -99,7 +100,8 @@ impl Focusable for ShortcutReference {
 
 impl ShortcutReference {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let input = cx.new(|cx| TextInput::new(cx).with_placeholder("Type to filter…"));
+        let input =
+            cx.new(|cx| TextInput::new(cx).with_translated_placeholder(|| tr("Type to filter…")));
         let subscription = cx.subscribe_in(
             &input,
             window,
@@ -201,13 +203,13 @@ impl Render for ShortcutReference {
                             .text_size(px(16.))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(theme.text)
-                            .child("Keyboard Shortcuts"),
+                            .child(tr("Keyboard Shortcuts")),
                     )
                     .child(
                         div()
                             .text_size(px(11.))
                             .text_color(theme.text_dim)
-                            .child("Rebind in Settings · F1 / Esc to close"),
+                            .child(tr("Rebind in Settings · F1 / Esc to close")),
                     ),
             )
             .child(
@@ -237,9 +239,9 @@ impl Render for ShortcutReference {
 /// The Help menu: "Keyboard Shortcuts" (spec 35 §10, optional addition).
 pub fn help_menu() -> gpui::Menu {
     gpui::Menu {
-        name: "Help".into(),
+        name: tr("Help").into(),
         items: vec![gpui::MenuItem::action(
-            "Keyboard Shortcuts",
+            tr("Keyboard Shortcuts"),
             help::ShowShortcuts,
         )],
     }

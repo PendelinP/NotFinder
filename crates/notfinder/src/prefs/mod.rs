@@ -9,6 +9,7 @@ mod connections;
 mod developer;
 mod explorer;
 mod inspector;
+mod interface;
 mod listing;
 mod palette;
 mod scripts;
@@ -20,6 +21,7 @@ pub use connections::ConnectionsPrefs;
 pub use developer::DeveloperPrefs;
 pub use explorer::ExplorerPrefs;
 pub use inspector::InspectorPrefs;
+pub use interface::InterfacePrefs;
 pub use listing::ListingPrefs;
 pub use palette::PalettePrefs;
 pub use scripts::ScriptsPrefs;
@@ -33,6 +35,8 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Prefs {
+    /// General › Explorer: the language.
+    pub interface: InterfacePrefs,
     /// General › Explorer: how the file list behaves.
     pub explorer: ExplorerPrefs,
     /// Listing display options without a Settings control (hidden files,

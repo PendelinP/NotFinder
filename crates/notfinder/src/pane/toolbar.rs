@@ -13,6 +13,7 @@ use gpui::{
     div, prelude::*, px, Action, App, ClickEvent, Context, ElementId, IntoElement, ParentElement,
     Stateful, Styled, Window,
 };
+use nf_i18n::{tf, tr};
 
 use super::location::TabLocation;
 use super::tab::Tab;
@@ -81,7 +82,7 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
         command_button(
             "toolbar-new-folder",
             Glyph::NewFolder,
-            "New Folder",
+            tr("New Folder"),
             "file.new_folder",
             true,
             None,
@@ -93,18 +94,21 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
         command_button(
             "toolbar-share",
             Glyph::Share,
-            "Share…",
+            tr("Share…"),
             "file.share",
             state.has_target,
-            Some("Select an item to share it"),
+            Some(tr("Select an item to share it")),
             &theme,
             cx,
         )
     });
     let (trash_label, trash_hint) = if state.in_trash {
-        ("Delete Immediately…", "Select items to delete them")
+        (tr("Delete Immediately…"), tr("Select items to delete them"))
     } else {
-        ("Move to Trash", "Select items to move them to the Trash")
+        (
+            tr("Move to Trash"),
+            tr("Select items to move them to the Trash"),
+        )
     };
     let trash = local.then(|| {
         command_button(
@@ -119,14 +123,14 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
         )
     });
     let search = (!layout.hide_extras).then(|| {
-        let tip = with_shortcut("Search", "palette.toggle", cx);
+        let tip = with_shortcut(tr("Search"), "palette.toggle", cx);
         button("toolbar-search", Glyph::Search, true, false, &theme)
             .tooltip(tooltip(tip))
             .on_click(|_, window, cx| {
                 // "Search…" opens the palette and never closes it.
                 let action =
                     registered("palette.search", cx).or_else(|| registered("palette.toggle", cx));
-                dispatch_or_explain(action, "Search", window, cx);
+                dispatch_or_explain(action, tr("Search"), window, cx);
             })
     });
 
@@ -138,7 +142,7 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
                 .px(px(4.))
                 .gap(px(1.))
                 .child(glyph(Glyph::ChevronDown, 10., theme.text_dim))
-                .tooltip(tooltip("View"))
+                .tooltip(tooltip(tr("View")))
                 .on_click(|event: &ClickEvent, window, cx| {
                     window.dispatch_action(
                         Box::new(ShowViewMenu {
@@ -159,7 +163,7 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
                 selected,
                 &theme,
             )
-            .tooltip(tooltip(format!("{} view", mode.label())))
+            .tooltip(tooltip(tf!("{} view", mode.label())))
             .on_click(move |_, window, cx| window.dispatch_action(action.boxed_clone(), cx))
             .into_any_element()
         };
@@ -175,9 +179,9 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
     let sort_enabled = state.mode != Some(ViewMode::Columns);
     let sort = button("toolbar-sort", Glyph::Sort, sort_enabled, false, &theme)
         .tooltip(tooltip(if sort_enabled {
-            "Sort By"
+            tr("Sort By")
         } else {
-            "Sorting isn't available in Column view"
+            tr("Sorting isn't available in Column view")
         }))
         .when(sort_enabled, |d| {
             d.on_click(|event: &ClickEvent, window, cx| {
@@ -292,7 +296,7 @@ fn dispatch_or_explain(
 ) {
     match action {
         Some(action) => window.dispatch_action(action, cx),
-        None => crate::notices::show(cx, format!("{label} isn't available yet")),
+        None => crate::notices::show(cx, tf!("{label} isn't available yet")),
     }
 }
 

@@ -6,92 +6,96 @@
 //! `io::Error::kind()` gives a coarse category. Errors from the local file
 //! system (a full disk, a missing local folder) are passed through unchanged.
 
+use std::fmt;
 use std::io;
+
+use nf_i18n::{tf, tr};
 
 /// Something went wrong with a phone. `Display` is a complete sentence for the
 /// user.
-#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum PhoneError {
     /// The phone shows no storage, which Android does while it is locked.
-    #[error(
-        "{device} is locked. Unlock the phone to see its files, and tap \u{201c}Allow\u{201d} if it asks about access to phone data."
-    )]
     Locked { device: String },
 
     /// The phone is plugged in, but its USB connection is set to charging
     /// only (or another mode without file access).
-    #[error(
-        "{device} is not set up for file transfer. On the phone, tap the \u{201c}USB\u{201d} notification and choose \u{201c}File transfer\u{201d}."
-    )]
     NotInFileTransferMode { device: String },
 
     /// The phone is no longer plugged in.
-    #[error("{device} was disconnected. Plug it in again to continue.")]
     Disconnected { device: String },
 
     /// The phone is still plugged in but stopped answering. The next call
     /// starts a fresh connection.
-    #[error(
-        "{device} stopped responding. Try again; if that doesn't help, unplug the phone and plug it in again."
-    )]
     NotResponding { device: String },
 
     /// Another app holds the phone's USB connection.
-    #[error(
-        "{device} is in use by another app. Quit Android File Transfer, Image Capture, Photos, or any other app that may be using the phone, then try again."
-    )]
     InUseByAnotherApp { device: String },
 
     /// macOS refused access to the USB device.
-    #[error("macOS did not allow access to {device}.")]
     PermissionDenied { device: String },
 
     /// The phone is busy with something else; retrying soon may work.
-    #[error("{device} is busy. Wait a moment and try again.")]
     Busy { device: String },
 
     /// The phone refused the change: a read-only storage or a protected item.
-    #[error("{device} did not allow this. The storage may be read-only or the item protected.")]
     AccessDenied { device: String },
 
     /// The phone's storage is full.
-    #[error("There is not enough free space on {device}.")]
     StorageFull { device: String },
 
     /// The phone can't do this at all.
-    #[error("{device} does not support {action}.")]
     Unsupported { device: String, action: String },
 
     /// The item doesn't exist (any more).
-    #[error("\u{201c}{path}\u{201d} is not on the phone.")]
     NotFound { path: String },
 
     /// The name is already taken. Nothing is ever overwritten.
-    #[error("An item named \u{201c}{name}\u{201d} already exists there.")]
     AlreadyExists { name: String },
 
     /// A folder was expected.
-    #[error("\u{201c}{name}\u{201d} is not a folder.")]
     NotAFolder { name: String },
 
     /// The name can't be used on the phone.
-    #[error("\u{201c}{name}\u{201d} can't be used as a name: {reason}.")]
     InvalidName { name: String, reason: String },
 
     /// The operation makes no sense at this place, e.g. creating a folder next
     /// to the phone's storages or deleting a whole storage.
-    #[error("{message}")]
     NotAllowedHere { message: String },
 
     /// The transfer was cancelled.
-    #[error("The transfer was cancelled.")]
     Cancelled,
 
     /// Anything else. `detail` is technical and meant for logs.
-    #[error("Something went wrong while talking to {device} ({detail}).")]
     Other { device: String, detail: String },
 }
+
+impl fmt::Display for PhoneError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&match self {
+            PhoneError::Locked { device } => tf!("{device} is locked. Unlock the phone to see its files, and tap \u{201c}Allow\u{201d} if it asks about access to phone data."),
+            PhoneError::NotInFileTransferMode { device } => tf!("{device} is not set up for file transfer. On the phone, tap the \u{201c}USB\u{201d} notification and choose \u{201c}File transfer\u{201d}."),
+            PhoneError::Disconnected { device } => tf!("{device} was disconnected. Plug it in again to continue."),
+            PhoneError::NotResponding { device } => tf!("{device} stopped responding. Try again; if that doesn't help, unplug the phone and plug it in again."),
+            PhoneError::InUseByAnotherApp { device } => tf!("{device} is in use by another app. Quit Android File Transfer, Image Capture, Photos, or any other app that may be using the phone, then try again."),
+            PhoneError::PermissionDenied { device } => tf!("macOS did not allow access to {device}."),
+            PhoneError::Busy { device } => tf!("{device} is busy. Wait a moment and try again."),
+            PhoneError::AccessDenied { device } => tf!("{device} did not allow this. The storage may be read-only or the item protected."),
+            PhoneError::StorageFull { device } => tf!("There is not enough free space on {device}."),
+            PhoneError::Unsupported { device, action } => tf!("{device} does not support {action}."),
+            PhoneError::NotFound { path } => tf!("\u{201c}{path}\u{201d} is not on the phone."),
+            PhoneError::AlreadyExists { name } => tf!("An item named \u{201c}{name}\u{201d} already exists there."),
+            PhoneError::NotAFolder { name } => tf!("\u{201c}{name}\u{201d} is not a folder."),
+            PhoneError::InvalidName { name, reason } => tf!("\u{201c}{name}\u{201d} can't be used as a name: {reason}."),
+            PhoneError::NotAllowedHere { message } => message.clone(),
+            PhoneError::Cancelled => tr("The transfer was cancelled.").to_string(),
+            PhoneError::Other { device, detail } => tf!("Something went wrong while talking to {device} ({detail})."),
+        })
+    }
+}
+
+impl std::error::Error for PhoneError {}
 
 impl PhoneError {
     /// The `io::ErrorKind` this error is reported with.
@@ -152,7 +156,7 @@ impl PhoneError {
             E::PermissionDenied => PhoneError::PermissionDenied { device },
             E::Unsupported => PhoneError::Unsupported {
                 device,
-                action: "this operation".to_owned(),
+                action: tr("this operation").to_owned(),
             },
             E::Busy => PhoneError::Busy { device },
             E::StorageFull => PhoneError::StorageFull { device },
@@ -161,7 +165,7 @@ impl PhoneError {
             E::DeviceReset | E::Timeout => PhoneError::NotResponding { device },
             E::NameTooLong { .. } => PhoneError::InvalidName {
                 name: nf_core::vfs::file_name(path).to_owned(),
-                reason: "it is too long".to_owned(),
+                reason: tr("it is too long").to_owned(),
             },
             E::AlreadyExists => PhoneError::AlreadyExists {
                 name: nf_core::vfs::file_name(path).to_owned(),

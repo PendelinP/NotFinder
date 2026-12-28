@@ -9,6 +9,7 @@ use std::ops::Range;
 use gpui::{
     div, img, prelude::*, px, uniform_list, AnyElement, Context, MouseButton, SharedString, Window,
 };
+use nf_i18n::tr;
 
 use super::icon_grid::{self, rows_for, CELL_PADDING, LABEL_GAP, LABEL_HEIGHT};
 use super::{states, Listing, LoadState};
@@ -28,11 +29,11 @@ pub(super) fn render(
     let row_height = px(this.icon_grid().cell_height());
     let rows = rows_for(this.order.len(), columns);
     let hint = match &this.state {
-        LoadState::Loading { since } if since.elapsed().as_millis() >= 300 => Some("Loading…"),
+        LoadState::Loading { since } if since.elapsed().as_millis() >= 300 => Some(tr("Loading…")),
         LoadState::Ready if this.order.is_empty() => Some(if this.entries.is_empty() {
             this.empty_hint()
         } else {
-            "No visible items"
+            tr("No visible items")
         }),
         _ => None,
     };

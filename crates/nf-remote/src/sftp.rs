@@ -9,6 +9,7 @@ use std::time::SystemTime;
 
 use chrono::Local;
 use nf_core::vfs::{self, Progress, Vfs, VfsEntry, VfsKind};
+use nf_i18n::tr;
 
 use crate::command::Options;
 use crate::config::ServerConfig;
@@ -256,7 +257,7 @@ impl Vfs for SftpVfs {
         let name = local
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "nothing to upload"))?;
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, tr("nothing to upload")))?;
         let meta = std::fs::metadata(local)?;
         self.ensure_free(remote_dir, &name)?;
         let dest = vfs::join(remote_dir, &name);
@@ -319,7 +320,7 @@ impl Vfs for SftpVfs {
         if vfs::file_name(path).is_empty() {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
-                "The server\u{2019}s root folder can\u{2019}t be deleted.",
+                tr("The server\u{2019}s root folder can\u{2019}t be deleted."),
             ));
         }
         let entry = self.lookup(path)?;

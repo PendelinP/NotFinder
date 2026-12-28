@@ -14,6 +14,7 @@
 use std::path::{Path, PathBuf};
 
 use gpui::{App, Entity};
+use nf_i18n::tf;
 
 use super::Sidebar;
 use crate::pane::{Pane, TabLocation};
@@ -28,7 +29,7 @@ pub fn eject(
 ) {
     leave_volume(panes, &path, cx);
     sidebar.update(cx, |s, cx| s.forget_under(&path, cx));
-    crate::notices::show_sticky(cx, format!("Ejecting “{name}”…"));
+    crate::notices::show_sticky(cx, tf!("Ejecting “{name}”…"));
     let mount = path.clone();
     let task = cx
         .background_executor()
@@ -38,10 +39,8 @@ pub fn eject(
         let result = task.await;
         cx.update(|cx| {
             match result {
-                Ok(()) => crate::notices::show(cx, format!("Ejected “{name}”")),
-                Err(reason) => {
-                    crate::notices::show(cx, format!("Couldn't eject “{name}”: {reason}"))
-                }
+                Ok(()) => crate::notices::show(cx, tf!("Ejected “{name}”")),
+                Err(reason) => crate::notices::show(cx, tf!("Couldn't eject “{name}”: {reason}")),
             }
             if let Some(sidebar) = sidebar.upgrade() {
                 sidebar.update(cx, |s, cx| s.rescan_places(cx));

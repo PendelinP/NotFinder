@@ -7,6 +7,7 @@ use gpui::{
     IntoElement, KeyDownEvent, Render, Window,
 };
 use nf_core::ops::plan::Answer;
+use nf_i18n::{tf, tr};
 
 use super::common::{button, button_row, card, note, title, ButtonKind};
 use crate::theme::ActiveTheme;
@@ -127,7 +128,7 @@ impl Render for ConflictDialog {
                         .text_size(px(10.))
                         .child(if apply_all { "✓" } else { "" }),
                 )
-                .child(format!("Apply to all ({remaining} items)"))
+                .child(tf!("Apply to all ({remaining} items)"))
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.apply_all = !this.apply_all;
                     cx.notify();
@@ -152,34 +153,41 @@ impl Render for ConflictDialog {
             .on_key_down(cx.listener(|_, _: &KeyDownEvent, _, cx| cx.stop_propagation()))
             .child(
                 card(460., cx)
-                    .child(title(format!(
+                    .child(title(tf!(
                         "An item named “{}” already exists in “{}”.",
-                        question.name, question.folder
+                        question.name,
+                        question.folder
                     )))
                     .child(note(
-                        "Replacing it moves the existing item to the Trash; Undo puts it back.",
+                        tr("Replacing it moves the existing item to the Trash; Undo puts it back."),
                         cx,
                     ))
                     .children(checkbox)
                     .child(
                         button_row()
                             .child(
-                                button("conflict-stop", "Stop", ButtonKind::Normal, true, cx)
+                                button("conflict-stop", tr("Stop"), ButtonKind::Normal, true, cx)
                                     .on_click(cx.listener(|this, _, _, cx| this.stop(cx))),
                             )
                             .child(div().flex_1())
                             .child(
-                                button("conflict-skip", "Skip", ButtonKind::Normal, true, cx)
+                                button("conflict-skip", tr("Skip"), ButtonKind::Normal, true, cx)
                                     .on_click(answer(Answer::Skip)),
                             )
                             .child(
-                                button("conflict-keep", "Keep Both", ButtonKind::Normal, true, cx)
-                                    .on_click(answer(Answer::KeepBoth)),
+                                button(
+                                    "conflict-keep",
+                                    tr("Keep Both"),
+                                    ButtonKind::Normal,
+                                    true,
+                                    cx,
+                                )
+                                .on_click(answer(Answer::KeepBoth)),
                             )
                             .child(
                                 button(
                                     "conflict-replace",
-                                    "Replace",
+                                    tr("Replace"),
                                     ButtonKind::Primary,
                                     true,
                                     cx,

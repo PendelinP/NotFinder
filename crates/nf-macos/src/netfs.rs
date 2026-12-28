@@ -11,6 +11,7 @@ use std::ffi::c_void;
 use std::path::PathBuf;
 use std::ptr;
 
+use nf_i18n::{language, tf, tr, Language};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2_foundation::{NSArray, NSMutableDictionary, NSNumber, NSString, NSURL};
@@ -108,21 +109,21 @@ fn mount_points(points: *const c_void) -> Vec<PathBuf> {
 pub fn error_text(code: i32) -> String {
     match code {
         libc::EAUTH | libc::EACCES | libc::EPERM => {
-            "The name or password wasn\u{2019}t accepted.".into()
+            tr("The name or password wasn\u{2019}t accepted.").into()
         }
         libc::ENOENT
         | libc::EHOSTUNREACH
         | libc::EHOSTDOWN
         | libc::ENETUNREACH
         | libc::ETIMEDOUT
-        | libc::ECONNREFUSED => "The server can\u{2019}t be reached.".into(),
-        NO_SHARES => "The server has no shares you can open.".into(),
-        code if code > 0 => {
+        | libc::ECONNREFUSED => tr("The server can\u{2019}t be reached.").into(),
+        NO_SHARES => tr("The server has no shares you can open.").into(),
+        code if code > 0 && language() == Language::ENGLISH => {
             // SAFETY: strerror returns a valid C string for any code.
             let text = unsafe { std::ffi::CStr::from_ptr(libc::strerror(code)) };
             format!("{}.", text.to_string_lossy())
         }
-        code => format!("macOS reported error {code}."),
+        code => tf!("macOS reported error {code}."),
     }
 }
 

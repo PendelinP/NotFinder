@@ -95,7 +95,8 @@ ARCHITECTURE "Shared state"). Every control applies **immediately and live**
 * A setting matches when every typed word occurs, ignoring case, in its
   title, its section or page name, or a few related words (for example
   "dark mode" finds Match macOS appearance, "fps" the Frame rate meter).
-  Title matches come first, then rail order.
+  Title matches come first, then rail order. In another language the
+  English words find it too.
 * Clicking a result clears the field, opens its page and scrolls its
   section's card to the top, as the section links do. Esc in the field
   clears it.
@@ -135,6 +136,7 @@ Header: "General" — how the explorer behaves and what the side panels show.
 
 | Control | Type | Default | Effect |
 |---|---|---|---|
+| **Language** | segments | Like macOS | "Like macOS (English)" names the language it stands for; then "English", "Deutsch" and every other language there is, in a second line if needed. Changes the whole interface at once (spec 42) |
 | **Open Settings in a tab** | toggle | off | Settings opens as a main-window tab instead of its own window (⌘, switches to an existing Settings tab) |
 | **Show ".." (up one level)** | toggle | on | List view shows a leading ".." row that navigates to the parent folder (never at `/`, never while filtering) |
 | **Text size** | stepper | 13 px (11–20) | Font size of file and folder names in List and Column view, the sidebar rows and the tab titles (1 px smaller); rows and tabs grow with it above 13 px (spec 12) |
@@ -309,6 +311,7 @@ Sections and their behaviour are in `33-themes.md`:
 
 | Preference | Default | Where it is changed |
 |---|---|---|
+| Language | like macOS | General › Explorer |
 | Open Settings in a tab | off | General › Explorer |
 | Show ".." row | on | General › Explorer |
 | Text size (lists, sidebar, tabs) | 13 px (11–20) | General › Explorer |

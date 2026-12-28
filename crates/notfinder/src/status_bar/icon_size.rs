@@ -111,7 +111,7 @@ impl StatusBar {
         let dragging = self.slider.grabbed.is_some();
         let keys = ["preview.zoom_out", "preview.zoom_in"]
             .map(|id| crate::keymap::display_binding(id, cx).unwrap_or_default());
-        let tip = format!("Icon size  {}", keys.join(" "));
+        let tip = nf_i18n::tf!("Icon size  {}", keys.join(" "));
         Some(
             div()
                 .id("icon-size")

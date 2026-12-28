@@ -16,6 +16,7 @@ use bytes::Bytes;
 use futures::executor::block_on;
 use mtp_rs::{ByteRange, NewObjectInfo, ObjectHandle};
 use nf_core::vfs::{self, Progress};
+use nf_i18n::{tf, tr};
 
 use crate::cache::Node;
 use crate::connection::{Connection, StorageSlot, Target};
@@ -52,7 +53,7 @@ pub(crate) fn download(
     let mut counter = Counter { done: 0, progress };
     match resolved.target {
         Target::Root => Err(PhoneError::NotAllowedHere {
-            message: "Choose a storage or folder on the phone to copy.".to_owned(),
+            message: tr("Choose a storage or folder on the phone to copy.").to_owned(),
         }
         .into()),
         Target::Storage(slot) => {
@@ -199,7 +200,7 @@ pub(crate) fn upload(
         Ok(path)
     } else {
         Err(PhoneError::NotAllowedHere {
-            message: format!("\u{201c}{name}\u{201d} is not a regular file or folder."),
+            message: tf!("\u{201c}{name}\u{201d} is not a regular file or folder."),
         }
         .into())
     }
@@ -210,13 +211,13 @@ fn local_name(local: &Path) -> Result<String, Failure> {
     let name = local.file_name().ok_or_else(|| {
         Failure::Local(io::Error::new(
             io::ErrorKind::InvalidInput,
-            format!("{} has no name", local.display()),
+            tf!("{} has no name", local.display()),
         ))
     })?;
     name.to_str().map(str::to_owned).ok_or_else(|| {
         PhoneError::InvalidName {
             name: name.to_string_lossy().into_owned(),
-            reason: "it is not valid Unicode".to_owned(),
+            reason: tr("it is not valid Unicode").to_owned(),
         }
         .into()
     })

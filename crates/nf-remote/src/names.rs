@@ -1,5 +1,7 @@
 //! Names for new and downloaded items. Pure.
 
+use nf_i18n::tr;
+
 /// "untitled folder", then "untitled folder 2", "untitled folder 3", … the
 /// first one `taken` doesn't know. `None` past 999 (spec 24).
 pub fn untitled_name(base: &str, taken: impl Fn(&str) -> bool) -> Option<String> {
@@ -48,13 +50,13 @@ fn split_extension(name: &str, is_dir: bool) -> (&str, Option<&str>) {
 /// Why `name` can't be used for an item, if it can't.
 pub fn name_problem(name: &str) -> Option<&'static str> {
     if name.is_empty() {
-        Some("A name can't be empty.")
+        Some(tr("A name can't be empty."))
     } else if name == "." || name == ".." {
-        Some("“.” and “..” can't be used as names.")
+        Some(tr("“.” and “..” can't be used as names."))
     } else if name.contains('/') {
-        Some("A name can't contain “/”.")
+        Some(tr("A name can't contain “/”."))
     } else if name.chars().any(|c| c == '\n' || c == '\r' || c == '\0') {
-        Some("A name can't contain line breaks.")
+        Some(tr("A name can't contain line breaks."))
     } else {
         None
     }

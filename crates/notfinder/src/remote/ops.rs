@@ -12,6 +12,7 @@ use std::sync::Arc;
 use gpui::{App, AppContext, Context, Entity, Window};
 use nf_core::vfs::{self, Vfs, VfsKind};
 use nf_core::Entry;
+use nf_i18n::{tf, tr};
 
 use super::guard::RemoteOp;
 use super::prompts::{delete_wording, DeletePrompt};
@@ -188,9 +189,9 @@ fn copy_paths(remote: &RemoteLocation, entries: &[Entry], cx: &mut App) {
         .collect();
     nf_macos::pasteboard::write_text(&text.join("\n"));
     let notice = if text.len() == 1 {
-        "Path copied".to_string()
+        tr("Path copied").to_string()
     } else {
-        format!("{} paths copied", text.len())
+        tf!("{} paths copied", text.len())
     };
     crate::notices::show(cx, notice);
 }
@@ -239,20 +240,20 @@ fn run(
 /// inline, as in Mac folders.
 fn new_item(listing: Entity<Listing>, remote: RemoteLocation, folder: bool, cx: &mut App) {
     if transfer::is_phone_root(&remote) {
-        crate::notices::show(cx, PHONE_ROOT);
+        crate::notices::show(cx, tr(PHONE_ROOT));
         return;
     }
     let base = if folder {
-        "untitled folder"
+        tr("untitled folder")
     } else {
-        "untitled file"
+        tr("untitled file")
     };
     let (vfs, dir) = (remote.vfs.clone(), remote.path.clone());
     let place = vfs.display_name();
     let work = move || {
         let taken = vfs.list(&dir)?;
         let name = nf_remote::untitled_name(base, |n| taken.iter().any(|e| e.name == n))
-            .ok_or_else(|| io::Error::other("There are too many untitled items here."))?;
+            .ok_or_else(|| io::Error::other(tr("There are too many untitled items here.")))?;
         if folder {
             vfs.create_dir(&dir, &name)?;
         } else {
@@ -276,7 +277,7 @@ pub fn rename(
     if transfer::is_phone_root(&remote) {
         crate::notices::show(
             cx,
-            "Storages are fixed by the phone and can\u{2019}t be renamed.",
+            tr("Storages are fixed by the phone and can\u{2019}t be renamed."),
         );
         return;
     }
@@ -285,7 +286,7 @@ pub fn rename(
     }
     if let Some(problem) = nf_remote::name_problem(&new_name) {
         let message = if new_name.contains('/') && remote.vfs.kind() == VfsKind::Phone {
-            "Phone items can only be renamed within their folder."
+            tr("Phone items can only be renamed within their folder.")
         } else {
             problem
         };
@@ -321,7 +322,7 @@ fn confirm_delete(
     if transfer::is_phone_root(&remote) {
         crate::notices::show(
             cx,
-            "Storages are fixed by the phone and can\u{2019}t be deleted.",
+            tr("Storages are fixed by the phone and can\u{2019}t be deleted."),
         );
         return;
     }

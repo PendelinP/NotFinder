@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use gpui::Context;
+use nf_i18n::tf;
 use nf_macos::cloud_helper::{self, HelperCommand};
 
 use super::watch::{count_changes, snapshot, Outcome, SyncWatch};
@@ -26,10 +27,10 @@ pub fn provider(path: &std::path::Path) -> Option<String> {
 /// The final notice for a finished watch.
 pub fn outcome_message(outcome: Outcome, provider: &str) -> String {
     match outcome {
-        Outcome::UpToDate => format!("Up to date with {provider}."),
-        Outcome::Synced(1) => format!("Synced 1 change from {provider} — folder updated."),
-        Outcome::Synced(n) => format!("Synced {n} changes from {provider} — folder updated."),
-        Outcome::StillSyncing => format!(
+        Outcome::UpToDate => tf!("Up to date with {provider}."),
+        Outcome::Synced(1) => tf!("Synced 1 change from {provider} — folder updated."),
+        Outcome::Synced(n) => tf!("Synced {n} changes from {provider} — folder updated."),
+        Outcome::StillSyncing => tf!(
             "{provider} is still syncing in the background; the folder shows what has arrived so far."
         ),
     }
@@ -38,10 +39,10 @@ pub fn outcome_message(outcome: Outcome, provider: &str) -> String {
 /// The notice while the watch runs.
 pub fn progress_message(provider: &str, busy: u32, changes: usize) -> String {
     match (busy, changes) {
-        (0, 0) => format!("Syncing changes with {provider}…"),
-        (0, n) => format!("Syncing changes with {provider}… {n} so far"),
-        (1, _) => format!("Syncing changes with {provider}… 1 item transferring"),
-        (n, _) => format!("Syncing changes with {provider}… {n} items transferring"),
+        (0, 0) => tf!("Syncing changes with {provider}…"),
+        (0, n) => tf!("Syncing changes with {provider}… {n} so far"),
+        (1, _) => tf!("Syncing changes with {provider}… 1 item transferring"),
+        (n, _) => tf!("Syncing changes with {provider}… {n} items transferring"),
     }
 }
 
@@ -80,7 +81,7 @@ pub fn start(folder: PathBuf, ws: &mut Workspace, cx: &mut Context<Workspace>) {
             }
         };
         if let Some(app) = &launched {
-            let message = format!("Started {app} — syncing changes…");
+            let message = tf!("Started {app} — syncing changes…");
             cx.update(|cx| crate::notices::update_sticky(cx, notice, message))
                 .ok();
         }

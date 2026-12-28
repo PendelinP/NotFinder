@@ -3433,6 +3433,7 @@ dependencies = [
  "chrono",
  "libc",
  "log",
+ "nf-i18n",
  "notify",
  "plist",
  "rayon",
@@ -3451,6 +3452,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "nf-i18n"
+version = "0.1.28"
+dependencies = [
+ "nf-i18n-macros",
+]
+
+[[package]]
+name = "nf-i18n-macros"
+version = "0.1.28"
+
+[[package]]
 name = "nf-macos"
 version = "0.1.28"
 dependencies = [
@@ -3458,6 +3470,7 @@ dependencies = [
  "block2",
  "libc",
  "log",
+ "nf-i18n",
  "objc2",
  "objc2-app-kit",
  "objc2-av-foundation",
@@ -3468,6 +3481,8 @@ dependencies = [
  "objc2-image-io",
  "objc2-quick-look-thumbnailing",
  "objc2-quick-look-ui",
+ "serde",
+ "serde_json",
  "tempfile",
 ]
 
@@ -3481,10 +3496,10 @@ dependencies = [
  "log",
  "mtp-rs",
  "nf-core",
+ "nf-i18n",
  "nusb",
  "parking_lot",
  "tempfile",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3495,12 +3510,12 @@ dependencies = [
  "libc",
  "log",
  "nf-core",
+ "nf-i18n",
  "parking_lot",
  "security-framework",
  "serde",
  "serde_json",
  "tempfile",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3597,6 +3612,7 @@ dependencies = [
  "log",
  "nf-core",
  "nf-discovery",
+ "nf-i18n",
  "nf-macos",
  "nf-mtp",
  "nf-remote",

@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use gpui::{div, img, prelude::*, px, AnyElement, App, ObjectFit, RenderImage, StyledImage};
 use image::{Frame, RgbaImage};
+use nf_i18n::tr;
 use nf_macos::ImagePixels;
 use smallvec::SmallVec;
 
@@ -89,7 +90,7 @@ pub fn no_preview(icon: Option<Arc<RenderImage>>, theme: &Colors) -> AnyElement 
             div()
                 .text_size(px(12.))
                 .text_color(theme.text_dim)
-                .child("No preview"),
+                .child(tr("No preview")),
         )
         .into_any_element()
 }

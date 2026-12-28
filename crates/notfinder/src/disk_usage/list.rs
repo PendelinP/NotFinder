@@ -9,6 +9,7 @@ use gpui::{
     MouseDownEvent, ScrollHandle, SharedString, Window,
 };
 use nf_core::format::{format_date, format_size};
+use nf_i18n::{tf, tr};
 
 use super::colors;
 use super::view::{DiskUsageView, EmptyDragView, ListMode, SplitDrag};
@@ -51,8 +52,8 @@ pub(super) fn render(
     let folder_name = crate::sidebar::boot_volume_name(cx);
     let shown = super::super::pane::UsagePlace::name(&view.place, &folder_name);
     let title = match view.list_mode {
-        ListMode::Files => format!("Largest files in “{shown}”"),
-        ListMode::Folders => format!("Largest folders in “{shown}”"),
+        ListMode::Files => tf!("Largest files in “{shown}”"),
+        ListMode::Folders => tf!("Largest folders in “{shown}”"),
     };
 
     let mode_button = |mode: ListMode, label: &'static str, cx: &mut Context<DiskUsageView>| {
@@ -95,8 +96,8 @@ pub(super) fn render(
                 .font_weight(gpui::FontWeight::MEDIUM)
                 .child(title),
         )
-        .child(mode_button(ListMode::Files, "Files", cx))
-        .child(mode_button(ListMode::Folders, "Folders", cx));
+        .child(mode_button(ListMode::Files, tr("Files"), cx))
+        .child(mode_button(ListMode::Folders, tr("Folders"), cx));
 
     let (show_where, show_opened, show_modified) = columns_for(view.list_width.get());
     let columns = div()
@@ -109,16 +110,16 @@ pub(super) fn render(
         .text_size(px(11.))
         .text_color(theme.text_dim)
         .whitespace_nowrap()
-        .child(div().flex_1().min_w_0().truncate().child("Name"))
+        .child(div().flex_1().min_w_0().truncate().child(tr("Name")))
         .when(show_where, |d| {
-            d.child(div().flex_1().min_w_0().truncate().child("Where"))
+            d.child(div().flex_1().min_w_0().truncate().child(tr("Where")))
         })
-        .child(div().w(px(SIZE_W)).text_right().child("Size"))
+        .child(div().w(px(SIZE_W)).text_right().child(tr("Size")))
         .when(show_opened, |d| {
-            d.child(div().w(px(DATE_W)).child("Last Opened"))
+            d.child(div().w(px(DATE_W)).child(tr("Last Opened")))
         })
         .when(show_modified, |d| {
-            d.child(div().w(px(DATE_W)).child("Date Modified"))
+            d.child(div().w(px(DATE_W)).child(tr("Date Modified")))
         });
 
     let selected = view.selected.clone();
@@ -282,9 +283,9 @@ pub(super) fn render(
                                     .text_size(px(12.))
                                     .text_color(theme.text_dim)
                                     .child(if view.scan.is_running() {
-                                        "The list fills in when the scan is done."
+                                        tr("The list fills in when the scan is done.")
                                     } else {
-                                        "Nothing here."
+                                        tr("Nothing here.")
                                     }),
                             )
                         }),

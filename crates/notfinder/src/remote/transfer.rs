@@ -26,6 +26,7 @@ use std::time::Duration;
 use gpui::{App, Task};
 use nf_core::format::format_size;
 use nf_core::vfs::{Vfs, VfsKind};
+use nf_i18n::{tf, tr};
 
 use crate::ops::sounds::{self, Sound};
 use crate::pane::location::RemoteLocation;
@@ -80,7 +81,7 @@ pub fn is_phone_root(remote: &RemoteLocation) -> bool {
 pub fn refuse_cut(cx: &mut App) {
     crate::notices::show(
         cx,
-        "Cut isn\u{2019}t supported on a server or phone. Copy instead, paste into a Mac folder, then delete.",
+        tr("Cut isn\u{2019}t supported on a server or phone. Copy instead, paste into a Mac folder, then delete."),
     );
 }
 
@@ -89,7 +90,7 @@ pub fn refuse_cut(cx: &mut App) {
 pub fn refuse_remote_to_remote(cx: &mut App) {
     crate::notices::show(
         cx,
-        "Paste or drop these items in a Mac folder. Copying between phones and servers isn\u{2019}t supported.",
+        tr("Paste or drop these items in a Mac folder. Copying between phones and servers isn\u{2019}t supported."),
     );
 }
 
@@ -126,7 +127,7 @@ pub fn download(items: RemoteItems, local_dir: PathBuf, cx: &mut App) -> Task<Ve
         }
         (placed, None)
     });
-    let label = format!("Downloading {what} from \u{201c}{place}\u{201d}");
+    let label = tf!("Downloading {what} from \u{201c}{place}\u{201d}");
     run_job(
         job,
         bytes,
@@ -135,18 +136,19 @@ pub fn download(items: RemoteItems, local_dir: PathBuf, cx: &mut App) -> Task<Ve
         move |cx, placed: &Vec<PathBuf>, error| match error {
             None => {
                 sounds::play(Sound::Transferred, cx);
-                crate::notices::show(cx, format!("Downloaded {what} to \u{201c}{folder}\u{201d}"))
+                crate::notices::show(cx, tf!("Downloaded {what} to \u{201c}{folder}\u{201d}"))
             }
             Some(e) => {
-                let done = if placed.is_empty() {
-                    String::new()
+                let reason = super::errors::message(e);
+                let text = if placed.is_empty() {
+                    tf!("Download failed: {reason}")
                 } else {
-                    format!(" ({} of {count} done)", placed.len())
+                    tf!(
+                        "Download failed ({} of {count} done): {reason}",
+                        placed.len()
+                    )
                 };
-                super::errors::show_text(
-                    cx,
-                    format!("Download failed{done}: {}", super::errors::message(e)),
-                );
+                super::errors::show_text(cx, text);
             }
         },
     )
@@ -157,7 +159,7 @@ pub fn download(items: RemoteItems, local_dir: PathBuf, cx: &mut App) -> Task<Ve
 #[allow(dead_code)] // phase 2: paste and drag & drop
 pub fn upload(local_paths: Vec<PathBuf>, dest: RemoteLocation, cx: &mut App) -> Task<Vec<String>> {
     if is_phone_root(&dest) {
-        crate::notices::show(cx, PHONE_ROOT);
+        crate::notices::show(cx, tr(PHONE_ROOT));
         return Task::ready(Vec::new());
     }
     let count = local_paths.len();
@@ -184,15 +186,15 @@ pub fn upload(local_paths: Vec<PathBuf>, dest: RemoteLocation, cx: &mut App) -> 
         }
         (placed, None)
     });
-    let label = format!("Uploading {what} to \u{201c}{place}\u{201d}");
+    let label = tf!("Uploading {what} to \u{201c}{place}\u{201d}");
     run_job(job, bytes, label, cx, move |cx, _, error| match error {
         None => {
             super::errors::clear(cx);
             sounds::play(Sound::Transferred, cx);
-            crate::notices::show(cx, format!("Uploaded {what} to \u{201c}{place}\u{201d}"));
+            crate::notices::show(cx, tf!("Uploaded {what} to \u{201c}{place}\u{201d}"));
         }
         Some(e) => {
-            super::errors::show_text(cx, format!("Upload failed: {}", super::errors::message(e)))
+            super::errors::show_text(cx, tf!("Upload failed: {}", super::errors::message(e)))
         }
     })
 }
@@ -224,9 +226,9 @@ pub fn downloads_dir() -> PathBuf {
 /// "“photo.jpg”" or "3 items".
 fn describe(count: usize, first: &str) -> String {
     if count == 1 {
-        format!("\u{201c}{first}\u{201d}")
+        nf_i18n::quoted(first)
     } else {
-        format!("{count} items")
+        nf_core::ops::journal::items(count)
     }
 }
 

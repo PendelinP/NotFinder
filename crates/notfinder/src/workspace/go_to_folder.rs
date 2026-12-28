@@ -8,6 +8,7 @@ use gpui::{
     div, prelude::*, px, App, Context, DismissEvent, Entity, EventEmitter, FocusHandle, Focusable,
     FontWeight, IntoElement, Render, SharedString, Subscription, Window,
 };
+use nf_i18n::{tf, tr};
 
 use nf_core::package::GoTarget;
 
@@ -53,7 +54,7 @@ impl GoToFolder {
         let input = cx.new(|cx| {
             TextInput::new(cx)
                 .with_text(text)
-                .with_placeholder("Enter a folder path")
+                .with_placeholder(tr("Enter a folder path"))
         });
         let subscription = cx.subscribe_in(
             &input,
@@ -91,7 +92,7 @@ impl GoToFolder {
                     GoTarget::Reveal { folder, name } => GoToFolderEvent::Go(folder, Some(name)),
                     GoTarget::Missing => {
                         this.error =
-                            Some(format!("There is no folder at “{}”.", path.display()).into());
+                            Some(tf!("There is no folder at “{}”.", path.display()).into());
                         cx.notify();
                         return;
                     }
@@ -129,7 +130,7 @@ impl Render for GoToFolder {
                 div()
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(theme.text)
-                    .child("Go to Folder"),
+                    .child(tr("Go to Folder")),
             )
             .child(
                 div()
@@ -150,7 +151,7 @@ impl Render for GoToFolder {
                 None => div()
                     .text_size(px(12.))
                     .text_color(theme.text_dim)
-                    .child("Return opens the folder · Esc cancels"),
+                    .child(tr("Return opens the folder · Esc cancels")),
             })
     }
 }

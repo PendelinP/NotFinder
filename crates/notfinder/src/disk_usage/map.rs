@@ -14,6 +14,7 @@ use gpui::{
 use nf_core::disk_usage::tiles::{self, HEADER};
 use nf_core::disk_usage::{DirId, Item, Phase, Rect, Scan, Tile, TileKind, Tree};
 use nf_core::format::{format_size, group_thousands};
+use nf_i18n::{tf, tr};
 
 use super::colors;
 use super::view::DiskUsageView;
@@ -82,11 +83,9 @@ fn label(tree: &Tree, tile: &Tile) -> (SharedString, SharedString) {
     let name: SharedString = match tile.kind {
         TileKind::Item(Item::Dir(d)) => tree.dir(d).name.to_string().into(),
         TileKind::Item(Item::File { dir, index }) => tree.file(dir, index).name.to_string().into(),
-        TileKind::Smaller { count, .. } => {
-            format!("{} smaller files", group_thousands(count)).into()
-        }
-        TileKind::More { count, .. } => format!("{} more items", group_thousands(count)).into(),
-        TileKind::System => "System and other".into(),
+        TileKind::Smaller { count, .. } => tf!("{} smaller files", group_thousands(count)).into(),
+        TileKind::More { count, .. } => tf!("{} more items", group_thousands(count)).into(),
+        TileKind::System => tr("System and other").into(),
     };
     (name, format_size(tile.bytes).into())
 }
@@ -189,11 +188,11 @@ fn empty_text(view: &DiskUsageView) -> Option<SharedString> {
     }
     let name = nf_core::entry::display_name(&view.place.path);
     Some(match view.scan.phase() {
-        Phase::Running => "Scanning…".into(),
-        Phase::Failed(reason) => format!("Couldn't scan “{name}”: {reason}").into(),
-        Phase::Cancelled => "The scan was stopped. Click Rescan to start it again.".into(),
-        Phase::Done if view.dir.is_none() => format!("“{name}” is no longer there.").into(),
-        Phase::Done => format!("“{name}” takes up no space.").into(),
+        Phase::Running => tr("Scanning…").into(),
+        Phase::Failed(reason) => tf!("Couldn't scan “{name}”: {reason}").into(),
+        Phase::Cancelled => tr("The scan was stopped. Click Rescan to start it again.").into(),
+        Phase::Done if view.dir.is_none() => tf!("“{name}” is no longer there.").into(),
+        Phase::Done => tf!("“{name}” takes up no space.").into(),
     })
 }
 
