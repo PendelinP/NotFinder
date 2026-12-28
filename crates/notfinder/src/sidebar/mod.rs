@@ -16,13 +16,15 @@
 //! cloud locations, polled), `store/` (bookmarks, groups, recents),
 //! `menus.rs` (right-click menus as data), `actions.rs` (their handlers),
 //! `eject.rs`, `extra.rs` (rows added by other areas: phones, SFTP
-//! servers), `width.rs` (F02 width rules), `group_dialog.rs`, `network.rs`
+//! servers), `width.rs` (F02 width rules), `group_dialog.rs`,
+//! `bookmark_dialog.rs` (Rename Bookmark), `network.rs`
 //! (F34, computers on the local network), `reorder.rs`
 //! (dragging Favorites, F37, and Bookmarks into another order),
 //! `sections.rs` (dragging whole sections, F40), `order.rs` (the saved
 //! orders of F37 and F40).
 
 pub mod actions;
+mod bookmark_dialog;
 mod bookmarks;
 mod cloud;
 mod devices;
@@ -60,6 +62,7 @@ use gpui::{
 };
 use nf_i18n::tr;
 
+pub use bookmarks::bookmark_label;
 pub use devices::boot_volume_name;
 #[allow(unused_imports)] // Settings › General › Sidebar lists them
 pub use favorites::{

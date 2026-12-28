@@ -810,6 +810,23 @@ msgstr "Alles im Papierkorb löschen ({keys})"
 msgid "Delete everything in the Trash"
 msgstr "Alles im Papierkorb löschen"
 
+# ---- notfinder/sidebar/bookmark_dialog.rs ----
+
+msgid "Use File Name"
+msgstr "Dateinamen verwenden"
+
+msgid "Only the name in the sidebar changes. The file is still called “{name}”."
+msgstr "Nur der Name in der Seitenleiste ändert sich. Die Datei heißt weiterhin „{name}“."
+
+msgid "Use Folder Name"
+msgstr "Ordnernamen verwenden"
+
+msgid "Only the name in the sidebar changes. The folder is still called “{name}”."
+msgstr "Nur der Name in der Seitenleiste ändert sich. Der Ordner heißt weiterhin „{name}“."
+
+msgid "Rename Bookmark"
+msgstr "Lesezeichen umbenennen"
+
 # ---- notfinder/sidebar/bookmarks.rs ----
 
 msgid "Bookmarks"
@@ -820,6 +837,12 @@ msgstr "Aktuellen Ordner anheften"
 
 msgid "Click + to pin a folder"
 msgstr "Mit + Ordner anheften"
+
+msgid "Doesn't exist at the moment"
+msgstr "Gibt es gerade nicht"
+
+msgid "bookmarks.json can't be read"
+msgstr "bookmarks.json ist nicht lesbar"
 
 # ---- notfinder/sidebar/cloud.rs ----
 
@@ -897,6 +920,9 @@ msgstr "Nach oben"
 msgid "Move Down"
 msgstr "Nach unten"
 
+msgid "Rename Bookmark…"
+msgstr "Lesezeichen umbenennen …"
+
 msgid "Remove Bookmark"
 msgstr "Lesezeichen entfernen"
 
@@ -964,10 +990,23 @@ msgstr "Server"
 msgid "Connect to Server…"
 msgstr "Mit Server verbinden …"
 
+# ---- notfinder/sidebar/store/bookmarks/sync.rs ----
+
+msgid "Couldn't change the bookmarks: bookmarks.json can't be read ({problem})"
+msgstr "Die Lesezeichen konnten nicht geändert werden: bookmarks.json ist nicht lesbar ({problem})"
+
+msgid "Couldn't save the bookmarks: {reason}"
+msgstr "Die Lesezeichen konnten nicht gesichert werden: {reason}"
+
 # ---- notfinder/sidebar/this_mac.rs ----
 
 msgid "This Mac"
 msgstr "Dieser Mac"
+
+# ---- notfinder/sidebar/tree/rows.rs ----
+
+msgid "“{name}” doesn't exist at the moment"
+msgstr "„{name}“ gibt es gerade nicht"
 
 # ---- notfinder/sidebar/waterfall.rs ----
 

@@ -46,6 +46,13 @@ pub struct MoveBookmark {
     pub delta: isize,
 }
 
+/// Ask for a name of the bookmark's own (its folder keeps its name).
+#[derive(Clone, Debug, PartialEq, Action)]
+#[action(namespace = sidebar, no_json)]
+pub struct RenameBookmark {
+    pub path: PathBuf,
+}
+
 #[derive(Clone, Debug, PartialEq, Action)]
 #[action(namespace = sidebar, no_json)]
 pub struct DeleteGroup {

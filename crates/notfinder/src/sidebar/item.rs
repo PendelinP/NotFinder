@@ -76,6 +76,8 @@ pub struct RowStyle {
     pub icon: Option<Glyph>,
     /// A ready-made icon (computers in Network, spec 40 F34).
     pub image: Option<std::sync::Arc<gpui::RenderImage>>,
+    /// Pale: there is nothing at the row's path.
+    pub dimmed: bool,
 }
 
 /// Draw `item`. `on_click` runs when the row is clicked. With the Explorer
@@ -194,6 +196,7 @@ pub fn render_row(
                 .hover(move |s| s.bg(hover))
                 .active(move |s| s.bg(pressed))
         })
+        .when(style.dimmed, |d| d.opacity(0.6))
         .when_some(disclosure, |d, slot| d.gap(px(4.)).child(slot))
         .child(icon_el)
         .when(!rail, |d| {

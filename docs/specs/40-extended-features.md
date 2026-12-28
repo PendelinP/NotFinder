@@ -1827,8 +1827,8 @@ keys and look behind.
 
 * A dialog with its own title, opened at a given folder. Left: the
   sidebar's Favorites folders (those that exist and aren't hidden there,
-  F25), Devices, Bookmarks that are folders, and the 5 newest Recent
-  folders, in the sidebar's order (F40). A place is tinted while it is the
+  F25), Devices, Bookmarks that are folders (with their own names, spec
+  13), and the 5 newest Recent folders, in the sidebar's order (F40). A place is tinted while it is the
   selected folder.
 * Right: Up (dim at `/`), the path of the selected folder (`~` for home)
   and a **folder tree** that moves like the sidebar's Explorer tree (F01).
@@ -2444,7 +2444,7 @@ the folders. Finder lets you drag them into your own. (Asked for in
   back (`sidebar/order.rs`).
 * Where a row lands for a pointer position, next to an expanded folder and
   outside the section; where the line runs (`sidebar/reorder.rs`).
-* A bookmark dropped on every kind of edge (`sidebar/store/bookmarks.rs`).
+* A bookmark dropped on every kind of edge (`sidebar/store/bookmarks/mod.rs`).
 * The rows shown: hidden ones, folders that don't exist; the folder picker's
   order (`sidebar/favorites.rs`).
 

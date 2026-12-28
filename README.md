@@ -141,6 +141,8 @@ installer and the bloated `node_modules` stand out at a glance.
   ones you never use), Devices, cloud drives, bookmarks, recent folders, and
   **saved searches**. Drag a section by its title to move it, say Bookmarks
   to the top.
+* **Bookmarks with names of your own**, kept in a
+  [small file](docs/BOOKMARKS.md) that your setup scripts can write.
 
 **Find anything**
 * **Command palette** (`⌘P` / `⌘F`): millisecond fuzzy search over your home

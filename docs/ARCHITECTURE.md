@@ -304,6 +304,10 @@ processes may be running; never capture or kill those.
   `bookmarks.json`, `saved_searches.json`, and so on. Use serde JSON, tolerate
   missing or unknown fields (`#[serde(default)]`), and never crash on a broken
   file: fall back to defaults and log.
+* `bookmarks.json` is also written by users' scripts while the app runs, so it
+  has its own rules (`sidebar/store/bookmarks/sync.rs`, spec 13 "The bookmarks
+  file"): it is watched, keeps what NotFinder didn't change, and is never
+  written while it is broken. Change it only with `store::update_bookmarks`.
 
 ## Actions and keybindings
 

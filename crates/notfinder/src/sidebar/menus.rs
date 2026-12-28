@@ -29,9 +29,9 @@ pub fn entries(target: &SidebarTarget, cx: &App) -> Vec<MenuEntry> {
         SidebarTarget::Trash => trash_entries(),
         SidebarTarget::DiskUsage => disk_usage_entries(),
         SidebarTarget::Bookmark(path) => {
-            let marks = &store::store(cx).bookmarks;
+            let marks = store::bookmarks(cx);
             match marks.position(path) {
-                Some(index) => bookmark_entries(path, index, marks.paths.len(), path.is_dir()),
+                Some(index) => bookmark_entries(path, index, marks.len(), path.is_dir()),
                 None => Vec::new(),
             }
         }
@@ -150,7 +150,7 @@ pub fn trash_entries() -> Vec<MenuEntry> {
 
 /// Open in New Tab and a separator (folders), Move Up (unless first),
 /// Move Down (unless last), a separator when there is more than one
-/// bookmark, Remove Bookmark.
+/// bookmark, Rename Bookmark…, Remove Bookmark.
 pub fn bookmark_entries(path: &Path, index: usize, len: usize, is_dir: bool) -> Vec<MenuEntry> {
     let mut out = Vec::new();
     if is_dir {
@@ -179,6 +179,10 @@ pub fn bookmark_entries(path: &Path, index: usize, len: usize, is_dir: bool) -> 
     if len > 1 {
         out.push(MenuEntry::Separator);
     }
+    out.push(MenuEntry::item(
+        tr("Rename Bookmark…"),
+        act::RenameBookmark { path: path.clone() },
+    ));
     out.push(MenuEntry::item(
         tr("Remove Bookmark"),
         act::RemoveBookmark { path },
@@ -245,7 +249,7 @@ pub fn item_entries(path: &Path, cx: &App) -> Vec<MenuEntry> {
         .sidebar
         .groups_enabled
         .then_some(&store.groups);
-    item_entries_for(path, store.bookmarks.contains(path), groups)
+    item_entries_for(path, store::bookmarks(cx).contains(path), groups)
 }
 
 pub fn item_entries_for(path: &Path, bookmarked: bool, groups: Option<&Groups>) -> Vec<MenuEntry> {
@@ -307,23 +311,34 @@ mod tests {
         let p = Path::new("/a");
         assert_eq!(
             labels(&bookmark_entries(p, 0, 1, false)),
-            vec!["Remove Bookmark"]
+            vec!["Rename Bookmark…", "Remove Bookmark"]
         );
         assert_eq!(
             labels(&bookmark_entries(p, 0, 1, true)),
-            vec!["Open in New Tab", "—", "Remove Bookmark"]
+            vec![
+                "Open in New Tab",
+                "—",
+                "Rename Bookmark…",
+                "Remove Bookmark"
+            ]
         );
         assert_eq!(
             labels(&bookmark_entries(p, 0, 3, false)),
-            vec!["Move Down", "—", "Remove Bookmark"]
+            vec!["Move Down", "—", "Rename Bookmark…", "Remove Bookmark"]
         );
         assert_eq!(
             labels(&bookmark_entries(p, 1, 3, false)),
-            vec!["Move Up", "Move Down", "—", "Remove Bookmark"]
+            vec![
+                "Move Up",
+                "Move Down",
+                "—",
+                "Rename Bookmark…",
+                "Remove Bookmark"
+            ]
         );
         assert_eq!(
             labels(&bookmark_entries(p, 2, 3, false)),
-            vec!["Move Up", "—", "Remove Bookmark"]
+            vec!["Move Up", "—", "Rename Bookmark…", "Remove Bookmark"]
         );
     }
 
