@@ -183,7 +183,7 @@
 <p>Schnell, kostenlos und Open Source (GPL-3.0 seit 2024), mit dem klassischen Tastatur-Workflow eines Commanders, einem Betrachter, der mit mehreren Gigabyte großen Dateien zurechtkommt, und einem Terminal. Nimble Commander ist nativ und größtenteils in C++ geschrieben.</p>
 <p><strong>Der Haken:</strong> Am 1. November 2026 hat der Autor <a href="https://github.com/mikekazakov/nimble-commander/discussions/756">angekündigt, dass Version 1.9.0 die letzte ist</a>. Es gibt Forks aus der Community, aber das Original ist abgeschlossen.</p>
 <h2 id="notfinder">NotFinder</h2>
-<p>Meiner. Kostenlos, unter der MIT-Lizenz, in Rust mit GPUI geschrieben und auf der GPU gezeichnet, wie Shuffle, aus dem es entstanden ist. Gebaut für alle, die von Windows kommen: eine Tastenbelegung wie im Windows-Explorer, ein Ordnerbaum, echtes Ausschneiden und Einfügen, ein Bereich <strong>Devices</strong> mit jedem Laufwerk und Android-Handys über USB ohne zusätzliche Software. Dazu kommen geteilte Ansichten, Tabs, eine fehlertolerante Befehlspalette, <a href="https://notfinder.app/de/blog/was-belegt-speicher-auf-dem-mac/">Disk Usage</a> (eine Karte, die zeigt, was deinen Speicher füllt), <strong>Find Duplicates</strong>, SFTP-Server in Tabs, eine Terminal-Leiste und 30 Themes. NotFinder braucht macOS 12.</p>
+<p>Meiner. Kostenlos, unter der MIT-Lizenz, in Rust mit GPUI geschrieben und auf der GPU gezeichnet, wie Shuffle, aus dem es entstanden ist. Gebaut für alle, die von Windows kommen: eine Tastenbelegung wie im Windows-Explorer, ein Ordnerbaum, echtes Ausschneiden und Einfügen, ein Bereich <strong>Geräte</strong> mit jedem Laufwerk und Android-Handys über USB ohne zusätzliche Software. Dazu kommen geteilte Ansichten, Tabs, eine fehlertolerante Befehlspalette, <a href="https://notfinder.app/de/blog/was-belegt-speicher-auf-dem-mac/">Speicherbelegung</a> (eine Karte, die zeigt, was deinen Speicher füllt), <strong>Duplikate finden</strong>, SFTP-Server in Tabs, eine Terminal-Leiste und 30 Themes. NotFinder braucht macOS 12.</p>
 <p><strong>Der Haken:</strong> Es ist zwei Wochen alt. Die Unterstützung für Android-Handys und SFTP-Server ist bisher wenig mit echter Hardware getestet, es gibt kein FTP, WebDAV oder S3 und keine Ordnersynchronisation, und hinter dem Projekt stehen vor allem ein Entwickler und ein paar großzügige Mitwirkende. Neue Versionen erscheinen mehrmals pro Woche. Das ist gut für Fehlerbehebungen und weniger gut, wenn du willst, dass alles so bleibt, wie es ist.</p>
 <h2 id="path-finder">Path Finder</h2>
 <p>Der Veteran: Path Finder hatte 2026 seinen 25. Geburtstag. Zwei Bereiche, Tabs und Module, die du andocken kannst (Terminal, Info, Vorschau, Prozesse), dazu Drop Stack zum Sammeln von Dateien, ein Größen-Browser, Massenumbenennung und Ordnersynchronisation. Version 26 hat einen Ordnervergleich und eine Duplikatsuche gebracht.</p>
@@ -244,7 +244,7 @@
 <li><kbd>⌘X</kbd> und <kbd>⌘V</kbd> funktionieren mit Dateien. Nach <kbd>⌘X</kbd> steht in der Statusleiste „✂ 3 items to move“, so siehst du, dass noch etwas zum Einfügen bereitliegt.</li>
 <li>Kopierst du zwischendurch etwas anderes, wird beim Einfügen ganz normal kopiert. Nichts wird aus Versehen verschoben.</li>
 <li><kbd>⌥⌘V</kbd> geht auch, falls sich deine Finger schon an die Mac-Art gewöhnt haben.</li>
-<li>Ist ein Name vergeben, wählst du <strong>Replace</strong>, <strong>Keep Both</strong> oder <strong>Skip</strong>. <strong>Replace</strong> legt die alte Datei in den Papierkorb, also holt <kbd>⌘Z</kbd> sie zurück.</li>
+<li>Ist ein Name vergeben, wählst du <strong>Ersetzen</strong>, <strong>Beide behalten</strong> oder <strong>Überspringen</strong>. <strong>Ersetzen</strong> legt die alte Datei in den Papierkorb, also holt <kbd>⌘Z</kbd> sie zurück.</li>
 <li>Beim Ziehen gelten die Regeln des Finders: Auf demselben Laufwerk wird verschoben, auf ein anderes kopiert, <kbd>⌘</kbd> und <kbd>⌥</kbd> ändern das.</li>
 </ul>
 <p>Du kommst von Windows? Dann schalte in den Einstellungen gleich die Tastenbelegung <strong>Windows Explorer</strong> ein. Danach öffnet Return Dateien, <kbd>F2</kbd> benennt um, <kbd>Entf</kbd> (auf dem MacBook fn + Rückschritttaste) legt in den Papierkorb, und die Rückschritttaste geht zurück.</p>
@@ -300,7 +300,7 @@
     <pubDate>Sat, 12 Dec 2026 07:00:00 +0100</pubDate>
     <dc:creator>Philipp Pendelin</dc:creator>
     <description>Speicher-Einstellungen, Ordnergrößen im Finder und der Befehl du im Terminal: was jedes davon zeigt und welche 450 GB ich auf meinem eigenen Mac gefunden habe.</description>
-    <content:encoded><![CDATA[<p>Als ich die neue Ansicht <strong>Disk Usage</strong> von NotFinder zum ersten Mal auf meinen eigenen Benutzerordner losließ, füllten drei Rechtecke fast den ganzen Bildschirm:</p>
+    <content:encoded><![CDATA[<p>Als ich die neue Ansicht <strong>Speicherbelegung</strong> von NotFinder zum ersten Mal auf meinen eigenen Benutzerordner losließ, füllten drei Rechtecke fast den ganzen Bildschirm:</p>
 <ul>
 <li>rund <strong>300 GB Rohvideo</strong> von einem Drohnenflug,</li>
 <li><strong>50 GB</strong> in CapCut,</li>
@@ -328,14 +328,14 @@
 <p>Das listet jeden Ordner direkt in deinem Benutzerordner auf, versteckte eingeschlossen, nach Größe sortiert, den größten ganz unten (die allerletzte Zeile ist die Summe). <code>-h</code> zeigt Größen wie 12G statt Blockzahlen, <code>-d 1</code> hört eine Ebene tiefer auf, und <code>2&gt;/dev/null</code> blendet die Zeilen „Operation not permitted“ für Ordner aus, die macOS unter Verschluss hält. Dann lässt du es im größten Ordner noch einmal laufen, und noch einmal.</p>
 <p>Das ist genau und kostet nichts. Es ist aber auch viel Tipparbeit, wenn der Übeltäter fünf Ebenen tiefer sitzt.</p>
 <h2 id="alles-auf-einen-blick">Alles auf einen Blick</h2>
-<p>Ich wollte all das in einem einzigen Bild sehen, also habe ich es diese Woche in NotFinder eingebaut. Klick ganz oben in der Seitenleiste unter <strong>Favorites</strong> auf <strong>Disk Usage</strong>, und NotFinder durchsucht deinen Benutzerordner (oder das ganze Laufwerk) und zeichnet ihn als Karte: Je größer das Rechteck, desto mehr Platz belegt es.</p>
-<figure class="post-fig"><picture><source srcset="https://notfinder.app/img/screenshot-disk-usage.webp" type="image/webp"><img src="https://notfinder.app/img/screenshot-disk-usage.png" width="1600" height="1000" alt="Die Ansicht Disk Usage in NotFinder: ein Benutzerordner als verschachtelte Rechtecke, jeweils so groß wie der Platz, den Movies, Pictures, Library, Developer und Downloads belegen, nach Art eingefärbt, über einer Liste der größten Dateien" loading="lazy" decoding="async"></picture><figcaption>Disk Usage: oben die Karte, darunter die größten Dateien.</figcaption></figure>
+<p>Ich wollte all das in einem einzigen Bild sehen, also habe ich es diese Woche in NotFinder eingebaut. Klick ganz oben in der Seitenleiste unter <strong>Favoriten</strong> auf <strong>Speicherbelegung</strong>, und NotFinder durchsucht deinen Benutzerordner (oder das ganze Laufwerk) und zeichnet ihn als Karte: Je größer das Rechteck, desto mehr Platz belegt es.</p>
+<figure class="post-fig"><picture><source srcset="https://notfinder.app/img/screenshot-disk-usage.webp" type="image/webp"><img src="https://notfinder.app/img/screenshot-disk-usage.png" width="1600" height="1000" alt="Die Ansicht Speicherbelegung in NotFinder, hier auf Englisch: ein Benutzerordner als verschachtelte Rechtecke, jeweils so groß wie der Platz, den Movies, Pictures, Library, Developer und Downloads belegen, nach Art eingefärbt, über einer Liste der größten Dateien" loading="lazy" decoding="async"></picture><figcaption>Speicherbelegung, hier auf Englisch: oben die Karte, darunter die größten Dateien.</figcaption></figure>
 <ul>
 <li><strong>Farben zeigen die Dateiart</strong>: Videos, Fotos, Disk-Images und Entwickler-Kram. Meine Drohnenaufnahmen waren ein großer Block in Videofarbe und damit kaum zu übersehen.</li>
 <li><strong>Doppelklick</strong> auf einen Ordner zoomt hinein. Der Zurück-Knopf, die Pfadleiste oder <kbd>⌘[</kbd> bringen dich wieder heraus.</li>
 <li>Unter der Karte stehen die <strong>größten Dateien</strong> aus dem ganzen Ordner, den du gerade ansiehst, mit ihrem Speicherort und dem Datum, an dem du sie zuletzt geöffnet hast.</li>
 <li>Markier etwas und drück <kbd>⌘⌫</kbd>: Es wandert in den Papierkorb, und die Karte schrumpft sofort. <kbd>⌘Z</kbd> holt es zurück.</li>
-<li>Klick mit der rechten Maustaste auf einen Ordner oder ein Laufwerk und wähl <strong>Show Disk Usage</strong>, um dort anzufangen.</li>
+<li>Klick mit der rechten Maustaste auf einen Ordner oder ein Laufwerk und wähl <strong>Speicherbelegung anzeigen</strong>, um dort anzufangen.</li>
 </ul>
 <p>Wie <code>du</code> zählt die Karte, was auf dem Datenträger tatsächlich belegt ist. Dateien in iCloud, die nicht heruntergeladen sind, zählen deshalb als null, und eine Sparse-Datei wie das Disk-Image von Docker zeigt den Platz, den sie wirklich belegt, nicht das Maximum, auf das sie wachsen könnte. Im Hintergrund wird nichts indiziert: Der Scan läuft, wenn du ihn startest, und das Ergebnis bleibt im Arbeitsspeicher. Auf meinem M2 Max braucht ein Ordner mit rund 170.000 Dateien 0,2 Sekunden, <code>du</code> etwa eine Sekunde.</p>
 <h2 id="die-ublichen-verdachtigen">Die üblichen Verdächtigen</h2>
@@ -374,10 +374,10 @@ docker system prune -a   # jedes Image entfernen, das kein Container nutzt
 <h2 id="was-in-010-steckt">Was in 0.1.0 steckt</h2>
 <p>Die erste Version ist seit heute draußen. Für alle, die von Windows kommen:</p>
 <ul>
-<li>Ein optionaler <strong>Ordnerbaum</strong> in der Seitenleiste, mit einem Bereich <strong>This Mac</strong>, der den Ordner aufklappt, in dem du gerade bist.</li>
+<li>Ein optionaler <strong>Ordnerbaum</strong> in der Seitenleiste, mit einem Bereich <strong>Dieser Mac</strong>, der den Ordner aufklappt, in dem du gerade bist.</li>
 <li><strong>Ausschneiden und Einfügen</strong>, das Dateien wirklich verschiebt, und eine <strong>Tastenbelegung wie im Windows-Explorer</strong>: Return öffnet, <kbd>F2</kbd> benennt um, Entf legt in den Papierkorb, die Rückschritttaste geht zurück, <kbd>F5</kbd> aktualisiert. Ein einziger Schalter in den Einstellungen.</li>
-<li>Ein Bereich <strong>Devices</strong> mit der Systemfestplatte und jedem USB-Stick und jeder externen Festplatte, jeweils mit einem Knopf zum Auswerfen.</li>
-<li><strong>Android-Handys über USB</strong> unter <strong>Devices</strong>: Ordner ansehen, in beide Richtungen kopieren, umbenennen, löschen, ohne dass du zusätzlich etwas installieren musst.</li>
+<li>Ein Bereich <strong>Geräte</strong> mit der Systemfestplatte und jedem USB-Stick und jeder externen Festplatte, jeweils mit einem Knopf zum Auswerfen.</li>
+<li><strong>Android-Handys über USB</strong> unter <strong>Geräte</strong>: Ordner ansehen, in beide Richtungen kopieren, umbenennen, löschen, ohne dass du zusätzlich etwas installieren musst.</li>
 </ul>
 <p>Und für alle: Tabs und geteilte Ansichten, Ordnergrößen in der Listendarstellung, eine Befehlspalette (<kbd>⌘P</kbd>), die deinen Benutzerordner fehlertolerant durchsucht, Widerrufen für jede Dateiaktion, SFTP-Server in Tabs und 30 Themes. Das Ganze ist nativ, ohne Electron und ohne Web-View, und Listen mit 100.000 Dateien scrollen so flüssig wie solche mit 10.</p>
 <h2 id="was-es-noch-nicht-ist">Was es noch nicht ist</h2>
