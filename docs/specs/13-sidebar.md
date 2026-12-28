@@ -25,7 +25,7 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 - The first row is a **collapse / expand chevron**: « right-aligned when
   expanded (tooltip "Collapse sidebar"), » centred when collapsed (tooltip
   "Expand sidebar"). Dim, primary colour on hover.
-- The View menu's "Hide/Show Sidebar" toggles the same state.
+- The View menu's "Hide/Show Sidebar" (⌃⌘S) toggles the same state.
 
 ### Settings/persistence
 - Collapsed state: persisted preference, default **expanded**.

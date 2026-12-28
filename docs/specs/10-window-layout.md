@@ -130,7 +130,7 @@ Buttons, left to right (each 24 × 22 px, rounded, dim icon, hover background,
 | Share | Opens the macOS share popover (NSSharingServicePicker) anchored at the button for the selection | Share… (⇧⌘S) |
 | Move to Trash | Moves the selection to the Trash without asking (undoable with ⌘Z, a notice says what happened; see 00-decisions #3 and the file-operations spec) | Move to Trash |
 | Search | Opens the command palette | Search (⌘P) |
-| List / Icons / Columns / Gallery | Switches this pane's active tab to that view | List view, Icon view, Column view, Gallery view |
+| Icons / List / Columns / Gallery | Switches this pane's active tab to that view | Icon view, List view, Column view, Gallery view |
 | Sort | Opens the Sort By menu at the pointer (spec 12) | Sort By |
 
 - The button for the current view mode has the surface background and primary
@@ -146,7 +146,7 @@ Buttons, left to right (each 24 × 22 px, rounded, dim icon, hover background,
 - **Responsive folding** based on the pane's measured width:
   - Pane narrower than **640 px**: the four view buttons fold into a single
     view-menu button that shows the current view's icon plus a small ▾. Pressing
-    it opens a small menu with "as List", "as Icons", "as Columns",
+    it opens a small menu with "as Icons", "as List", "as Columns",
     "as Gallery", the current one checked.
   - Pane narrower than **470 px**: additionally the New Folder and Search
     buttons are hidden.
@@ -157,8 +157,8 @@ Buttons, left to right (each 24 × 22 px, rounded, dim icon, hover background,
   panes the path gives way first.
 
 ### Shortcuts
-- ⌘1 / ⌘2 / ⌘3 / ⌘4 switch view; ⇧⌘N new folder; ⇧⌘S share; ⌘⌫ move to Trash;
-  ⌘P palette. All rebindable (keybindings spec).
+- ⌘1 / ⌘2 / ⌘3 / ⌘4 switch view; ⌃⌘S hide/show sidebar; ⇧⌘N new folder;
+  ⇧⌘S share; ⌘⌫ move to Trash; ⌘P palette. All rebindable (keybindings spec).
 
 ---
 
@@ -254,7 +254,7 @@ Drawn above the main layout, in roughly this stacking order:
 ### Behaviour
 - App menu: "Settings…" (⌘,), separator, "Quit NotFinder" (⌘Q).
 - File: New Tab, New Folder, separator, Close Tab, Move to Trash.
-- View: as List, as Icons, as Columns, as Gallery, separator, Hide/Show Sidebar,
+- View: as Icons, as List, as Columns, as Gallery, separator, Hide/Show Sidebar,
   Search… (opens the palette).
 - Go: Back, Forward, separator, Home, Applications, Computer (the root of the
   startup disk).

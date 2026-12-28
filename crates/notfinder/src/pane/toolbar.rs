@@ -164,8 +164,8 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
             .into_any_element()
         };
         vec![
-            view_button(ViewMode::List, Box::new(ViewAsList)),
             view_button(ViewMode::Icons, Box::new(ViewAsIcons)),
+            view_button(ViewMode::List, Box::new(ViewAsList)),
             view_button(ViewMode::Columns, Box::new(ViewAsColumns)),
             view_button(ViewMode::Gallery, Box::new(ViewAsGallery)),
         ]
