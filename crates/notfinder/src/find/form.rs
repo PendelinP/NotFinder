@@ -6,7 +6,7 @@ use std::time::SystemTime;
 
 use chrono::{Days, NaiveDate, TimeZone};
 use nf_core::entry::Entry;
-use nf_i18n::{tf, tr, Language};
+use nf_i18n::{tf, tr};
 use nf_search::find::{pattern_list, DateField, DateFilter, FindSpec};
 use nf_search::query::media::{parse_count, parse_millis};
 use nf_search::query::{IntRange, MediaQuery, SizeRange};
@@ -260,26 +260,15 @@ pub(super) fn folder_path(text: &str, home: &std::path::Path) -> Result<PathBuf,
     Ok(path)
 }
 
-/// A day as `2026-12-31`, `31.12.2026` or `31.12.26`; empty is `None`.
+/// The day in a date field; empty is `None`.
 pub(super) fn parse_day(text: &str) -> Result<Option<NaiveDate>, String> {
     let text = text.trim();
     if text.is_empty() {
         return Ok(None);
     }
-    ["%Y-%m-%d", "%d.%m.%Y", "%d.%m.%y"]
-        .iter()
-        .find_map(|format| NaiveDate::parse_from_str(text, format).ok())
+    nf_core::format::parse_day(text)
         .map(Some)
         .ok_or_else(|| tf!("“{text}” is not a date (2026-12-31 or 31.12.2026)."))
-}
-
-/// A day from the calendar as its field shows it; [`parse_day`] reads both.
-pub(super) fn day_text(day: NaiveDate) -> String {
-    let format = match nf_i18n::language() {
-        Language::English => "%Y-%m-%d",
-        Language::German => "%d.%m.%Y",
-    };
-    day.format(format).to_string()
 }
 
 /// Whether any of the fields holds something.

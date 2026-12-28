@@ -77,7 +77,7 @@ mod tests {
     #[test]
     fn the_title_is_in_the_language_of_the_interface() {
         assert_eq!(title(date(2027, 3, 1)), "March 2027");
-        nf_i18n::with_language(nf_i18n::Language::German, || {
+        nf_i18n::with_language(nf_i18n::Language::GERMAN, || {
             assert_eq!(title(date(2027, 3, 1)), "März 2027");
         });
     }

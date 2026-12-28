@@ -13,6 +13,8 @@ nf-i18n.workspace = true
 anyhow.workspace = true
 log.workspace = true
 libc.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 objc2.workspace = true
 block2.workspace = true
 objc2-foundation = { workspace = true, features = ["NSString", "NSData", "NSURL", "NSArray", "NSError", "NSValue", "NSDictionary", "NSFileManager", "NSUserDefaults", "NSGeometry", "NSDate", "NSMetadata", "NSMetadataAttributes"] }

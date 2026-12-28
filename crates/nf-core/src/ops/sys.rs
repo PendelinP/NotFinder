@@ -552,7 +552,7 @@ pub fn reason(err: &io::Error) -> String {
             let mut chars = text.chars();
             match chars.next() {
                 // German nouns keep their capital.
-                _ if language() != Language::English => text.to_string(),
+                _ if language() != Language::ENGLISH => text.to_string(),
                 Some(c) => c.to_lowercase().chain(chars).collect(),
                 None => text.to_string(),
             }

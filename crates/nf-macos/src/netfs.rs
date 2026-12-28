@@ -118,7 +118,7 @@ pub fn error_text(code: i32) -> String {
         | libc::ETIMEDOUT
         | libc::ECONNREFUSED => tr("The server can\u{2019}t be reached.").into(),
         NO_SHARES => tr("The server has no shares you can open.").into(),
-        code if code > 0 && language() == Language::English => {
+        code if code > 0 && language() == Language::ENGLISH => {
             // SAFETY: strerror returns a valid C string for any code.
             let text = unsafe { std::ffi::CStr::from_ptr(libc::strerror(code)) };
             format!("{}.", text.to_string_lossy())

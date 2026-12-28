@@ -423,7 +423,7 @@ mod tests {
 
     #[test]
     fn german_finds_settings_by_german_and_english_words() {
-        nf_i18n::with_language(nf_i18n::Language::German, || {
+        nf_i18n::with_language(nf_i18n::Language::GERMAN, || {
             assert_eq!(titles("sprache"), ["Language"]);
             assert_eq!(titles("doppelklick"), ["Double-click to open folders"]);
             assert_eq!(titles("double-click"), ["Double-click to open folders"]);

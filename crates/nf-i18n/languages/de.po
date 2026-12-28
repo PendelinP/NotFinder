@@ -7,6 +7,39 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+# ---- The language itself: nf-i18n/language.rs, nf-i18n/format.rs ----
+
+#. Your language in your language, as Settings lists it: Deutsch, Français.
+msgctxt "the name of this language, in this language"
+msgid "English"
+msgstr "Deutsch"
+
+#. 1.5 MB is 1,5 MB in German.
+msgctxt "the sign before decimals"
+msgid "."
+msgstr ","
+
+#. 1,234 is 1.234 in German. In some languages it is a space.
+msgctxt "the sign between thousands"
+msgid ","
+msgstr "."
+
+#. Date and time in lists, only with digits: %d day, %m month, %Y year,
+#. %H hour from 0 to 23, %I hour from 1 to 12, %M minute, %p AM or PM.
+#. %-d is a day without a zero in front.
+msgctxt "date and time"
+msgid "%b %-d, %Y %-I:%M %p"
+msgstr "%d.%m.%Y %H:%M"
+
+#. A day in the date fields of Find Files, with %d, %m and %Y.
+msgctxt "day"
+msgid "%Y-%m-%d"
+msgstr "%d.%m.%Y"
+
+#. Any name in quotation marks.
+msgid "“{name}”"
+msgstr "„{name}“"
+
 # ---- notfinder/app/menus.rs ----
 
 msgid "Window"
@@ -132,11 +165,11 @@ msgstr "Alles auswählen"
 msgid "View"
 msgstr "Darstellung"
 
-msgid "as List"
-msgstr "Als Liste"
-
 msgid "as Icons"
 msgstr "Als Symbole"
+
+msgid "as List"
+msgstr "Als Liste"
 
 msgid "as Columns"
 msgstr "Als Spalten"
@@ -4516,3 +4549,75 @@ msgstr "nichts zum Hochladen"
 
 msgid "The server’s root folder can’t be deleted."
 msgstr "Der Hauptordner des Servers lässt sich nicht löschen."
+
+# ---- helpers/nf-cloud.swift ----
+
+msgid "“{name}” doesn't exist"
+msgstr "„{name}“ gibt es nicht"
+
+msgid "Freeing up space is only supported for iCloud Drive here; use the provider's app"
+msgstr "Speicherplatz freigeben geht hier nur bei iCloud Drive. Verwende die App des Anbieters"
+
+msgid "{provider} isn't installed, so this folder can't sync"
+msgstr "{provider} ist nicht installiert, daher wird dieser Ordner nicht synchronisiert"
+
+msgid "{provider} couldn't be started: {reason}"
+msgstr "{provider} konnte nicht gestartet werden: {reason}"
+
+msgid "{provider} couldn't be started (no answer)"
+msgstr "{provider} konnte nicht gestartet werden (keine Antwort)"
+
+msgid "“{name}” isn't a folder"
+msgstr "„{name}“ ist kein Ordner"
+
+# ---- helpers/nf-cutout.swift ----
+
+msgid "cannot read the image “{name}”"
+msgstr "Das Bild „{name}“ ist nicht lesbar"
+
+msgid "Vision couldn't analyse the image: {reason}"
+msgstr "Das Bild konnte nicht analysiert werden: {reason}"
+
+msgid "no foreground subject found"
+msgstr "Im Vordergrund wurde kein Motiv gefunden"
+
+msgid "Vision couldn't build the mask: {reason}"
+msgstr "Das Motiv konnte nicht freigestellt werden: {reason}"
+
+msgid "could not render the image (CIBlendWithMask is missing)"
+msgstr "Das Bild konnte nicht erstellt werden (CIBlendWithMask fehlt)"
+
+msgid "could not render the image"
+msgstr "Das Bild konnte nicht erstellt werden"
+
+msgid "could not write the PNG: {reason}"
+msgstr "Das PNG konnte nicht gespeichert werden: {reason}"
+
+msgid "Remove Background needs macOS 14 or later"
+msgstr "„Hintergrund entfernen“ braucht macOS 14 oder neuer"
+
+# ---- packaging/Info.plist.in: what macOS shows about the app ----
+
+msgid "NotFinder contributors. MIT License."
+msgstr "Die Mitwirkenden von NotFinder. MIT-Lizenz."
+
+msgid "NotFinder shows and manages the files on your Desktop."
+msgstr "NotFinder zeigt und verwaltet die Dateien auf deinem Schreibtisch."
+
+msgid "NotFinder shows and manages the files in your Documents folder."
+msgstr "NotFinder zeigt und verwaltet die Dateien in deinem Ordner „Dokumente“."
+
+msgid "NotFinder shows and manages the files in your Downloads folder."
+msgstr "NotFinder zeigt und verwaltet die Dateien in deinem Ordner „Downloads“."
+
+msgid "NotFinder shows and manages the files on USB sticks and external drives."
+msgstr "NotFinder zeigt und verwaltet die Dateien auf USB-Sticks und externen Laufwerken."
+
+msgid "NotFinder shows and manages the files on network shares."
+msgstr "NotFinder zeigt und verwaltet die Dateien auf Netzwerkfreigaben."
+
+msgid "NotFinder finds the Macs, file servers, NAS drives and Windows PCs on your network, so you can open them from the sidebar."
+msgstr "NotFinder findet die Macs, Dateiserver, NAS-Laufwerke und Windows-PCs in deinem Netzwerk, damit du sie in der Seitenleiste öffnen kannst."
+
+msgid "Folder"
+msgstr "Ordner"

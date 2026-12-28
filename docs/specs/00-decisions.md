@@ -84,4 +84,5 @@ and [41-android-phones.md](41-android-phones.md) are based on.
     language of the code, the specs and the search operators; German follows
     macOS or the choice in Settings, says **du**, and uses macOS's words.
     New items get a German name ("Neuer Ordner"), the file list shows the
-    real names of folders. `42-languages.md` has the details.
+    real names of folders. Every other language is one file that anyone can
+    add without code. `42-languages.md` has the details.

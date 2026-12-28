@@ -46,7 +46,8 @@ crates/
   nf-remote/               SFTP via the system `ssh`/`sftp`, implements nf_core::vfs::Vfs
   nf-mtp/                  Android phones over USB (MTP), implements nf_core::vfs::Vfs
   nf-i18n/                 the language of the interface: tr, tf!, formats, and the
-                           translations (de.po); nf-i18n-macros/ has the tf! macro
+                           translations (languages/*.po, one file per language);
+                           nf-i18n-macros/ has the tf! macro
   nf-discovery/            computers on the local network (F34): Bonjour (dns_sd)
                            and WS-Discovery (Windows PCs) on background threads,
                            merged into one list of hosts
@@ -189,7 +190,9 @@ area's own file plus at most one registration line elsewhere.
 
 | To add… | Do this |
 |---|---|
-| A text | `tr("New Tab")`, with values `tf!("Renamed “{old}”")`, where it is shown; a table keeps the English text and calls `tr` when it is drawn. Then paste what `cargo run -p nf-i18n --example untranslated` prints into `crates/nf-i18n/de.po`; the German may stay empty (spec 42). |
+| A text | `tr("New Tab")`, with values `tf!("Renamed “{old}”")`, where it is shown; a table keeps the English text and calls `tr` when it is drawn. Then paste what `cargo run -p nf-i18n --example untranslated` prints into `crates/nf-i18n/languages/de.po`; the German may stay empty (spec 42). |
+| A language | A file in `crates/nf-i18n/languages`, made with `cargo run -p nf-i18n --example language -- fr`; no code (spec 42, section 5). |
+| A date | `nf_core::format::format_date`, for a date field `format_day` and `parse_day`; never a format of your own (spec 42, "Dates"). |
 | A command | Declare it in `actions/<area>.rs` (`actions!`, or `#[derive(Action)]` with `#[action(no_json)]` for data). If it is rebindable, add a `KeyAction` line to that file's `key_actions()` with macOS defaults and, where they differ, `.windows(&[…])`. A new area file: one line in `actions::registry()`. |
 | Its handler | Workspace-wide commands (they act on the active pane/tab): `workspace/actions.rs`, or your own `register(div, cx)` called from there. Keys of the focused list: `listing/keyboard.rs`. App-level: `app/mod.rs`. |
 | A fixed key | One line in `keymap/fixed.rs` (contexts: `Listing`, `!TextInput`, or global). |

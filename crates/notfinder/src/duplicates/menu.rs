@@ -145,7 +145,7 @@ mod tests {
     #[test]
     fn german() {
         let a = PathBuf::from("/u/a.jpg");
-        nf_i18n::with_language(nf_i18n::Language::German, || {
+        nf_i18n::with_language(nf_i18n::Language::GERMAN, || {
             let one = labels(&copy_menu(&a, std::slice::from_ref(&a)));
             assert_eq!(one[0], "Öffnen");
             assert_eq!(one[3], "Diese behalten");

@@ -35,11 +35,11 @@ impl Catalog {
 
 /// The catalog of the interface's language; `None` for English.
 pub(crate) fn current() -> Option<&'static Catalog> {
-    static GERMAN: OnceLock<Catalog> = OnceLock::new();
-    match language() {
-        Language::English => None,
-        Language::German => Some(GERMAN.get_or_init(|| Catalog::new(po::GERMAN))),
-    }
+    static CATALOGS: [OnceLock<Catalog>; Language::TRANSLATIONS] =
+        [const { OnceLock::new() }; Language::TRANSLATIONS];
+    let language = language();
+    let catalog = &CATALOGS[language.translation()?];
+    Some(catalog.get_or_init(|| Catalog::new(language.po())))
 }
 
 /// Put values into a translated text: `{name}` by name, `{0}` by number and

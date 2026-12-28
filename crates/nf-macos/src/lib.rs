@@ -10,6 +10,7 @@ pub mod eject;
 pub mod file_meta;
 pub mod files;
 pub mod finder;
+pub mod helper_message;
 pub mod icons;
 pub mod image_props;
 pub mod media;

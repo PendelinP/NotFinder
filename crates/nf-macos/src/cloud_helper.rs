@@ -69,8 +69,8 @@ fn is_executable(path: &Path) -> bool {
 
 /// Run `helper <command> <path>`: stdin closed, stdout read, stderr drained
 /// on its own thread. Success is exit status 0 and returns the last stdout
-/// line (a small JSON object); failure returns the last non-empty stderr
-/// line. Past `deadline` the helper is killed and reaped and the request
+/// line (a small JSON object); failure returns what the last non-empty stderr
+/// line says. Past `deadline` the helper is killed and reaped and the request
 /// fails with [`TIMEOUT_MESSAGE`].
 pub fn run(
     helper: &Path,
@@ -81,7 +81,6 @@ pub fn run(
     let mut child = Command::new(helper)
         .arg(command.arg())
         .arg(path)
-        .env("NOTFINDER_LANGUAGE", nf_i18n::language().code())
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -107,7 +106,9 @@ pub fn run(
     if status.success() {
         Ok(last_line(&stdout).unwrap_or_default())
     } else {
-        Err(last_line(&stderr).unwrap_or_else(|| tf!("{HELPER_NAME} failed ({status})")))
+        let line = last_line(&stderr);
+        let message = line.map(|line| crate::helper_message::translated(&line));
+        Err(message.unwrap_or_else(|| tf!("{HELPER_NAME} failed ({status})")))
     }
 }
 

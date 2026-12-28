@@ -110,11 +110,11 @@ plutil -lint -s "$APP/Contents/Info.plist" || die "generated Info.plist is inval
 if grep -q '@[A-Z_]*@' "$APP/Contents/Info.plist"; then
     die "unreplaced placeholder in Info.plist"
 fi
-# The languages macOS knows the app has, with the translations of Info.plist.
-for lproj in "$NF_ROOT"/packaging/*.lproj; do
-    plutil -lint -s "$lproj/InfoPlist.strings" || die "$lproj/InfoPlist.strings is invalid"
-    cp -R "$lproj" "$APP/Contents/Resources/"
-done
+# The languages macOS knows the app has, with the translations of Info.plist
+# (from crates/nf-i18n/languages).
+(cd "$NF_ROOT" && cargo run -q --locked -p nf-i18n --example infoplist -- "$APP/Contents/Resources") ||
+    die "the translations of Info.plist could not be written"
+plutil -lint -s "$APP"/Contents/Resources/*.lproj/InfoPlist.strings || die "generated InfoPlist.strings are invalid"
 
 # --- Optional Swift helpers -------------------------------------------------
 

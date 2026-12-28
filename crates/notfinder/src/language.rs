@@ -49,12 +49,12 @@ pub fn system() -> Language {
 pub(crate) mod tests {
     use std::collections::HashSet;
 
-    use nf_i18n::po;
+    use nf_i18n::{po, Language};
 
     /// A table keeps its texts in English and translates them where they are
     /// shown, so the tests of `nf-i18n` can't tell that they need an entry.
     pub(crate) fn assert_listed<'a>(texts: impl IntoIterator<Item = &'a str>) {
-        let listed: HashSet<String> = po::parse(po::GERMAN)
+        let listed: HashSet<String> = po::parse(Language::GERMAN.po())
             .unwrap()
             .into_iter()
             .map(|entry| entry.english)
@@ -66,7 +66,7 @@ pub(crate) mod tests {
             .collect();
         assert!(
             missing.is_empty(),
-            "add these texts to crates/nf-i18n/de.po (the German may stay empty):\n\n{}",
+            "add these texts to crates/nf-i18n/languages/de.po (the German may stay empty):\n\n{}",
             missing.join("\n")
         );
     }

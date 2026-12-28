@@ -53,7 +53,7 @@ pub enum TextInputEvent {
 
 enum Placeholder {
     Text(SharedString),
-    Translated(fn() -> &'static str),
+    Translated(Box<dyn Fn() -> SharedString>),
 }
 
 pub struct TextInput {
@@ -124,8 +124,11 @@ impl TextInput {
 
     /// [`with_placeholder`](Self::with_placeholder) for a field that stays
     /// while the language can change: `|| tr("Search settings")`.
-    pub fn with_translated_placeholder(mut self, placeholder: fn() -> &'static str) -> Self {
-        self.placeholder = Placeholder::Translated(placeholder);
+    pub fn with_translated_placeholder<T: Into<SharedString>>(
+        mut self,
+        placeholder: impl Fn() -> T + 'static,
+    ) -> Self {
+        self.placeholder = Placeholder::Translated(Box::new(move || placeholder().into()));
         self
     }
 
@@ -390,7 +393,7 @@ impl Render for TextInput {
         );
         let placeholder = match &self.placeholder {
             Placeholder::Text(text) => text.clone(),
-            Placeholder::Translated(text) => text().into(),
+            Placeholder::Translated(text) => text(),
         };
         let text_color = self.text_color.unwrap_or(theme.text);
         let focus = self.focus_handle.clone();

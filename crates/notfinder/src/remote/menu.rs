@@ -285,7 +285,7 @@ mod tests {
 
     #[test]
     fn german() {
-        nf_i18n::with_language(nf_i18n::Language::German, || {
+        nf_i18n::with_language(nf_i18n::Language::GERMAN, || {
             let one = labels(&item_menu(&facts(&["a.txt"])));
             assert_eq!(one[0], "Öffnen (lädt die Datei)");
             assert!(one.contains(&"Vom Server löschen …".to_string()));

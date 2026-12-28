@@ -154,7 +154,7 @@ mod tests {
 
     #[test]
     fn german() {
-        nf_i18n::with_language(nf_i18n::Language::German, || {
+        nf_i18n::with_language(nf_i18n::Language::GERMAN, || {
             let today = day(2026, 12, 8);
             let label = |date| section_of_day(date, today).label();
             assert_eq!(label(day(2026, 12, 7)), "Gestern");

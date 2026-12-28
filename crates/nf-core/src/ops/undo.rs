@@ -420,7 +420,7 @@ pub fn with_more(first: String, total: usize) -> String {
 /// The start of a sentence in lower case, to follow a comma. German ones
 /// follow a colon and stay as they are.
 fn lower_first(text: &str) -> String {
-    if nf_i18n::language() != nf_i18n::Language::English {
+    if nf_i18n::language() != nf_i18n::Language::ENGLISH {
         return text.to_string();
     }
     let mut chars = text.chars();

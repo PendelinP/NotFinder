@@ -60,12 +60,9 @@ fn sips_to(path: &Path, format: &str, ext: &str) -> Result<PathBuf, String> {
 pub fn remove_background(helper: &Path, path: &Path) -> Result<PathBuf, String> {
     let name = nf_core::entry::display_name(path);
     write_beside(path, &formats::cutout_stem(&name), "png", |tmp| {
-        let mut spec = Spec::new(helper).arg(path).arg(tmp).timeout(CUTOUT_TIMEOUT);
-        let language = nf_i18n::language().code();
-        spec.env
-            .push(("NOTFINDER_LANGUAGE".into(), language.into()));
+        let spec = Spec::new(helper).arg(path).arg(tmp).timeout(CUTOUT_TIMEOUT);
         run_tool(&spec, |stderr| {
-            process::last_line(stderr).map(str::to_string)
+            process::last_line(stderr).map(nf_macos::helper_message::translated)
         })
     })
 }

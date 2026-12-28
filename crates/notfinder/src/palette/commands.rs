@@ -114,7 +114,7 @@ mod tests {
 
     #[test]
     fn german_finds_commands_by_german_and_english_words() {
-        nf_i18n::with_language(nf_i18n::Language::German, || {
+        nf_i18n::with_language(nf_i18n::Language::GERMAN, || {
             for query in ["einst", "Einstellungen", "settings"] {
                 let rows = matching(query);
                 assert_eq!(rows.len(), 1, "{query}");
