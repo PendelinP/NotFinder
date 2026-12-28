@@ -4,6 +4,7 @@
 //! storage"), then the folders and files below it, separated by `/`.
 
 use mtp_rs::StorageType;
+use nf_i18n::tr;
 
 use crate::error::PhoneError;
 
@@ -42,15 +43,15 @@ pub(crate) fn join_all<S: AsRef<str>>(parts: &[S]) -> String {
 /// Check that `name` can be created on a phone.
 pub(crate) fn validate_name(name: &str) -> Result<(), PhoneError> {
     let reason = if name.trim().is_empty() {
-        Some("names can't be empty")
+        Some(tr("names can't be empty"))
     } else if name == "." || name == ".." {
-        Some("this name is reserved")
+        Some(tr("this name is reserved"))
     } else if name.contains('/') {
-        Some("names can't contain \u{201c}/\u{201d}")
+        Some(tr("names can't contain \u{201c}/\u{201d}"))
     } else if name.contains('\0') {
-        Some("names can't contain control characters")
+        Some(tr("names can't contain control characters"))
     } else if name.encode_utf16().count() > MAX_NAME_UNITS {
-        Some("it is too long")
+        Some(tr("it is too long"))
     } else {
         None
     };

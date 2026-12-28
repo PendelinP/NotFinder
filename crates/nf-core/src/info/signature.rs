@@ -1,6 +1,8 @@
 //! The "Signed" / "Signature" row from `codesign -dv --verbose=2` output
 //! (docs/specs/29-get-info.md, 32 §6). Pure.
 
+use nf_i18n::tr;
+
 /// A code signature, as shown in the Information rows.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Signature {
@@ -16,8 +18,8 @@ impl Signature {
     pub fn label(&self) -> String {
         match self {
             Signature::Authority(name) => name.clone(),
-            Signature::Signed => "Signed".to_string(),
-            Signature::NotSigned => "Not signed".to_string(),
+            Signature::Signed => tr("Signed").to_string(),
+            Signature::NotSigned => tr("Not signed").to_string(),
         }
     }
 

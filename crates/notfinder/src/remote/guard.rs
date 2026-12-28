@@ -19,6 +19,8 @@
 
 use std::path::{Path, PathBuf};
 
+use nf_i18n::{tf, tr, tr_in};
+
 /// Where remote entries' paths live (see the module docs).
 pub const SENTINEL: &str = "/dev/null";
 
@@ -115,22 +117,22 @@ impl FileAction {
     /// The command's name in a refusal ("Duplicate isn't available …").
     fn label(self) -> &'static str {
         match self {
-            FileAction::Duplicate => "Duplicate",
-            FileAction::MakeAlias => "Make Alias",
-            FileAction::MakeSymlink => "Make Symlink",
-            FileAction::Compress => "Compress",
-            FileAction::Extract => "Extract",
-            FileAction::RevealInFinder => "Reveal in Finder",
-            FileAction::Share => "Share",
-            FileAction::OpenWith => "Open With",
-            FileAction::Tag => "Tags",
-            FileAction::GetInfo => "Get Info",
-            FileAction::ShowPackageContents => "Show Package Contents",
-            FileAction::RunScript => "Script actions",
-            FileAction::ImageTool => "Quick Actions",
-            FileAction::CloudAction => "iCloud actions",
-            FileAction::BatchRename => "Renaming several items",
-            _ => "This",
+            FileAction::Duplicate => tr("Duplicate"),
+            FileAction::MakeAlias => tr("Make Alias"),
+            FileAction::MakeSymlink => tr("Make Symlink"),
+            FileAction::Compress => tr("Compress"),
+            FileAction::Extract => tr("Extract"),
+            FileAction::RevealInFinder => tr("Reveal in Finder"),
+            FileAction::Share => tr("Share"),
+            FileAction::OpenWith => tr("Open With"),
+            FileAction::Tag => tr("Tags"),
+            FileAction::GetInfo => tr("Get Info"),
+            FileAction::ShowPackageContents => tr("Show Package Contents"),
+            FileAction::RunScript => tr("Script actions"),
+            FileAction::ImageTool => tr("Quick Actions"),
+            FileAction::CloudAction => tr("iCloud actions"),
+            FileAction::BatchRename => tr("Renaming several items"),
+            _ => tr_in("command that isn't available", "This"),
         }
     }
 }
@@ -175,7 +177,6 @@ pub const CUT_REFUSED: &str =
 /// phone. Never anything that would run the Mac file code.
 pub fn route(action: FileAction, phone: bool) -> Route {
     use FileAction as A;
-    let place = if phone { "a phone" } else { "a server" };
     match action {
         A::Open => Route::Remote(RemoteOp::Open),
         A::Copy => Route::Remote(RemoteOp::Copy),
@@ -189,9 +190,13 @@ pub fn route(action: FileAction, phone: bool) -> Route {
         A::ShowContextMenu => Route::Remote(RemoteOp::ShowMenu),
         // The system panel only shows Mac files; the preview steps in.
         A::QuickLook => Route::Remote(RemoteOp::TogglePreview),
-        A::Cut | A::MoveToOtherPane => Route::Refuse(CUT_REFUSED.into()),
-        other => Route::Refuse(format!(
-            "{} isn\u{2019}t available for items on {place}.",
+        A::Cut | A::MoveToOtherPane => Route::Refuse(tr(CUT_REFUSED).into()),
+        other if phone => Route::Refuse(tf!(
+            "{} isn\u{2019}t available for items on a phone.",
+            other.label()
+        )),
+        other => Route::Refuse(tf!(
+            "{} isn\u{2019}t available for items on a server.",
             other.label()
         )),
     }

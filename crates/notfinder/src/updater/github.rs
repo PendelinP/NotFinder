@@ -4,6 +4,7 @@
 use std::process::Command;
 
 use anyhow::{anyhow, bail, Context, Result};
+use nf_i18n::{tf, tr};
 
 /// The repository releases come from (decision 5).
 pub const REPOSITORY: &str = "PendelinP/NotFinder";
@@ -34,12 +35,12 @@ impl Release {
 
 /// Parse the REST API's "latest release" answer.
 pub fn parse_latest(json: &str) -> Result<Release> {
-    let value: serde_json::Value = serde_json::from_str(json).context("unexpected response")?;
+    let value: serde_json::Value = serde_json::from_str(json).context(tr("unexpected response"))?;
     let tag = value
         .get("tag_name")
         .and_then(|t| t.as_str())
         .filter(|t| !t.trim().is_empty())
-        .ok_or_else(|| anyhow!("the response has no release tag"))?;
+        .ok_or_else(|| anyhow!(tr("the response has no release tag")))?;
     let page = value.get("html_url").and_then(|u| u.as_str());
     Ok(Release::for_tag(tag.trim(), page))
 }
@@ -62,12 +63,12 @@ pub fn latest_release() -> Result<Release> {
             &url,
         ])
         .output()
-        .context("can't run curl")?;
+        .context(tr("can't run curl"))?;
     if !output.status.success() {
-        bail!(
+        bail!(tf!(
             "GitHub didn't answer: {}",
             String::from_utf8_lossy(&output.stderr).trim()
-        );
+        ));
     }
     parse_latest(&String::from_utf8_lossy(&output.stdout))
 }

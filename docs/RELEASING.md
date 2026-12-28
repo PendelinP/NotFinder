@@ -18,7 +18,13 @@ Every published asset also gets a signed
 
 ## Cutting a release
 
-1. Make sure `main` is green in CI and pull it.
+1. Make sure `main` is green in CI and pull it. Check that every text has its
+   German translation, and fill in what this lists:
+
+   ```sh
+   cargo run -p nf-i18n --example untranslated
+   ```
+
 2. Bump the version. This rewrites `[workspace.package] version` in the root
    `Cargo.toml`, refreshes `Cargo.lock`, and commits. It never tags or pushes.
 

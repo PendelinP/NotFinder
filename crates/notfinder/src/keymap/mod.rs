@@ -18,6 +18,7 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use gpui::{App, DummyKeyboardMapper, Global, KeyBinding, KeyBindingContextPredicate};
+use nf_i18n::{tf, tr};
 
 pub use registry::{Category, KeyAction, Preset};
 use store::KeymapFile;
@@ -80,8 +81,8 @@ pub fn active(action: &KeyAction, registry: &[KeyAction], file: &KeymapFile) -> 
 /// The small text under an action's label on the Keybinds page.
 pub fn hint(action: &KeyAction, registry: &[KeyAction], file: &KeymapFile) -> Option<String> {
     extra_key(action, registry, file)
-        .map(|key| format!("Also {}", keystroke::display(&key)))
-        .or(action.hint.map(str::to_string))
+        .map(|key| tf!("Also {key}", key = keystroke::display(&key)))
+        .or(action.hint.map(|hint| tr(hint).to_string()))
 }
 
 /// Conflicts for the current bindings (spec 35 §7).
@@ -99,7 +100,7 @@ fn find_conflicts(
         .iter()
         .map(|a| conflicts::Bound {
             id: a.id,
-            label: a.label,
+            label: tr(a.label),
             context: a.context,
             keystrokes: effective(a, file),
             from_preset: a
@@ -116,13 +117,14 @@ fn find_conflicts(
         .filter(|a| !file.overrides.contains_key(a.id))
         .filter_map(|a| {
             let key = keystroke::normalize(a.extra(file.preset)?)?;
-            let description = format!("{} ({})", keystroke::display(&key), a.label);
+            let description = format!("{} ({})", keystroke::display(&key), tr(a.label));
             Some((key, description))
         })
         .collect();
     let extras = extras.iter().map(|(k, d)| (k.as_str(), d.as_str()));
+    let built_in = conflicts::FIXED_BROWSER_KEYS;
     let fixed: Vec<_> = extras
-        .chain(conflicts::FIXED_BROWSER_KEYS.iter().copied())
+        .chain(built_in.iter().map(|(k, d)| (*k, tr(d))))
         .collect();
     conflicts::find_conflicts(&bound, &fixed)
 }
@@ -528,6 +530,21 @@ mod tests {
             conflicts_of("preview.toggle", &file),
             ["⇧Space (Quick Look)"]
         );
+    }
+
+    #[test]
+    fn keys_and_notes_are_translated() {
+        nf_i18n::with_language(nf_i18n::Language::GERMAN, || {
+            let file = keymap_with(Preset::Macos, &[("preview.toggle", "space")]);
+            assert_eq!(
+                shown("preview.toggle", &file).1.as_deref(),
+                Some("Auch ⇧Leertaste")
+            );
+            assert_eq!(
+                conflicts_of("preview.toggle", &file),
+                ["Leertaste (Quick Look)"]
+            );
+        });
     }
 
     #[test]

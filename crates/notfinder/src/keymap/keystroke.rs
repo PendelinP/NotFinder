@@ -5,6 +5,8 @@
 //! punctuation arrives as the shifted character without `shift` (⇧⌘. is
 //! `cmd->`), so bindings are stored that way.
 
+use nf_i18n::{tr, tr_in};
+
 /// Normalize a keystroke string, or `None` if it isn't one.
 pub fn normalize(source: &str) -> Option<String> {
     let source = source.trim();
@@ -103,12 +105,12 @@ fn key_symbol(key: &str) -> String {
         "down" => "↓".into(),
         "left" => "←".into(),
         "right" => "→".into(),
-        "space" => "Space".into(),
+        "space" => tr("Space").into(),
         "tab" => "⇥".into(),
-        "home" => "Home".into(),
-        "end" => "End".into(),
-        "pageup" => "PgUp".into(),
-        "pagedown" => "PgDn".into(),
+        "home" => tr_in("key", "Home").into(),
+        "end" => tr("End").into(),
+        "pageup" => tr("PgUp").into(),
+        "pagedown" => tr("PgDn").into(),
         other => other.to_uppercase(),
     }
 }

@@ -7,6 +7,7 @@ use gpui::{
     div, prelude::*, px, Context, IntoElement, MouseButton, MouseDownEvent, ParentElement, Styled,
     Window,
 };
+use nf_i18n::tr;
 
 use super::split::{TabDrag, TabDragChip};
 use super::{Pane, PaneEvent};
@@ -148,7 +149,7 @@ pub(super) fn render(
                 .cursor_pointer()
                 .hover(move |s| s.bg(plus_hover))
                 .child("+")
-                .tooltip(crate::ui::tooltip("New Tab"))
+                .tooltip(crate::ui::tooltip(tr("New Tab")))
                 .on_click(cx.listener(|pane, _, window, cx| pane.new_tab(window, cx))),
         )
 }

@@ -11,6 +11,7 @@ use gpui::{
     MouseButton, MouseDownEvent, SharedString, Window,
 };
 use nf_core::format::format_date;
+use nf_i18n::{tf, tr};
 
 use super::rows::{columns_for, place, set_summary, Line};
 use super::view::{entry_for, time, DuplicatesView};
@@ -45,13 +46,13 @@ pub(super) fn render(
                 .min_w_0()
                 .pl(px(INDENT))
                 .truncate()
-                .child("Name"),
+                .child(tr("Name")),
         )
         .when(show_where, |d| {
-            d.child(div().flex_1().min_w_0().truncate().child("Where"))
+            d.child(div().flex_1().min_w_0().truncate().child(tr("Where")))
         })
         .when(show_modified, |d| {
-            d.child(div().w(px(DATE_W)).flex_none().child("Date Modified"))
+            d.child(div().w(px(DATE_W)).flex_none().child(tr("Date Modified")))
         });
 
     let width = view.list_width.clone();
@@ -112,13 +113,13 @@ pub(super) fn render(
 fn empty_text(view: &DuplicatesView, cx: &Context<DuplicatesView>) -> SharedString {
     use nf_core::duplicates::Phase;
     match view.search.phase() {
-        Phase::Listing | Phase::Comparing => "Duplicates appear here as they are found.".into(),
+        Phase::Listing | Phase::Comparing => tr("Duplicates appear here as they are found.").into(),
         Phase::Failed(_) => SharedString::default(),
-        Phase::Cancelled => "The search was stopped before it found duplicates.".into(),
+        Phase::Cancelled => tr("The search was stopped before it found duplicates.").into(),
         Phase::Done => {
             let boot = crate::sidebar::boot_volume_name(cx);
             let name = crate::pane::location::folder_name(&view.root, &boot);
-            format!("No duplicates in “{name}”.").into()
+            tf!("No duplicates in “{name}”.").into()
         }
     }
 }

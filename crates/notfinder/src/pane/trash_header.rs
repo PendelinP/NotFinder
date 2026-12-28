@@ -2,6 +2,7 @@
 //! Trash…. Not shown when the Trash is empty or can't be read.
 
 use gpui::{div, prelude::*, px, App, IntoElement, ParentElement, Styled};
+use nf_i18n::{tf, tr};
 
 use super::tab::Tab;
 use crate::actions::file_ops::EmptyTrash;
@@ -13,8 +14,8 @@ pub(super) fn render(tab: &Tab, cx: &App) -> Option<impl IntoElement> {
     let theme = cx.theme();
     let hover = theme.hover;
     let tip = match crate::keymap::display_binding("file.empty_trash", cx) {
-        Some(keys) => format!("Delete everything in the Trash ({keys})"),
-        None => "Delete everything in the Trash".to_string(),
+        Some(keys) => tf!("Delete everything in the Trash ({keys})"),
+        None => tr("Delete everything in the Trash").to_string(),
     };
     let empty = div()
         .id("trash-empty")
@@ -29,7 +30,7 @@ pub(super) fn render(tab: &Tab, cx: &App) -> Option<impl IntoElement> {
         .text_color(theme.error)
         .cursor_pointer()
         .hover(move |s| s.bg(hover))
-        .child("Empty Trash…")
+        .child(tr("Empty Trash…"))
         .tooltip(tooltip(tip))
         .on_click(|_, window, cx| window.dispatch_action(Box::new(EmptyTrash), cx));
     Some(

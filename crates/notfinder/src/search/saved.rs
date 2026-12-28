@@ -5,6 +5,7 @@
 use std::path::{Path, PathBuf};
 
 use gpui::{App, Global};
+use nf_i18n::tf;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -24,7 +25,7 @@ impl SavedSearch {
 
 /// `“query” in Folder` (curly quotes, folder by display name).
 pub fn label(folder: &Path, query: &str) -> String {
-    format!(
+    tf!(
         "“{}” in {}",
         query.trim(),
         nf_core::entry::display_name(folder)
@@ -98,9 +99,9 @@ pub fn toggle(folder: PathBuf, query: String, cx: &mut App) {
     crate::notices::show(
         cx,
         if was_saved {
-            format!("Forgot the saved search {label}")
+            tf!("Forgot the saved search {label}")
         } else {
-            format!("Saved the search {label}")
+            tf!("Saved the search {label}")
         },
     );
     cx.background_executor()

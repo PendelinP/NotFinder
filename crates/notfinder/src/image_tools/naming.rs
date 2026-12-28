@@ -48,7 +48,7 @@ pub fn place(tmp: &Path, dir: &Path, stem: &str, ext: &str) -> io::Result<PathBu
     }
     Err(io::Error::new(
         io::ErrorKind::AlreadyExists,
-        "no free name left",
+        nf_i18n::tr("no free name left"),
     ))
 }
 

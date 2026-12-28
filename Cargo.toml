@@ -9,6 +9,8 @@ members = [
     "crates/nf-remote",
     "crates/nf-mtp",
     "crates/nf-discovery",
+    "crates/nf-i18n",
+    "crates/nf-i18n-macros",
 ]
 default-members = ["crates/notfinder"]
 # Vendored third-party crates are patched in below, not workspace members.
@@ -32,13 +34,14 @@ nf-macos = { path = "crates/nf-macos" }
 nf-remote = { path = "crates/nf-remote" }
 nf-mtp = { path = "crates/nf-mtp" }
 nf-discovery = { path = "crates/nf-discovery" }
+nf-i18n = { path = "crates/nf-i18n" }
+nf-i18n-macros = { path = "crates/nf-i18n-macros" }
 
 # UI
 gpui = "0.2.2"
 
 # General
 anyhow = "1"
-thiserror = "2"
 log = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

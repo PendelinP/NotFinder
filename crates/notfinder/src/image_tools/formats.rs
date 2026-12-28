@@ -2,6 +2,7 @@
 //! Pure and tested.
 
 use nf_core::entry::extension_of;
+use nf_i18n::tf;
 
 use crate::actions::image_tools::ImageFormat;
 
@@ -91,7 +92,7 @@ pub fn stem(name: &str) -> &str {
 
 /// The stem of Remove Background's result: "<stem> (no background)".
 pub fn cutout_stem(name: &str) -> String {
-    format!("{} (no background)", stem(name))
+    tf!("{} (no background)", stem(name))
 }
 
 #[cfg(test)]

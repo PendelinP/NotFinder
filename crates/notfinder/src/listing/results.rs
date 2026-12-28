@@ -6,6 +6,7 @@
 use gpui::{App, Context};
 use nf_core::format::format_count;
 use nf_core::{SortKey, SortSpec};
+use nf_i18n::{tf, tr};
 
 use super::load::ListResult;
 use super::Listing;
@@ -31,9 +32,9 @@ impl Listing {
             return None;
         }
         Some(if self.loader.is_loading() {
-            "Searching…".to_string()
+            tr("Searching…").to_string()
         } else {
-            format_count(self.order.len(), "item found", "items found")
+            format_count(self.order.len(), tr("item found"), tr("items found"))
         })
     }
 
@@ -87,14 +88,14 @@ impl Listing {
 /// Returns `true` when refused. The file-operations area calls this first.
 pub fn refuse_in_results(location: &TabLocation, cx: &mut App) -> bool {
     let what = match location {
-        TabLocation::SearchResults(_) => "Search results aren't",
-        TabLocation::Recents => "Recents isn't",
-        TabLocation::Trash => "The Trash isn't",
+        TabLocation::SearchResults(_) => tr("Search results aren't"),
+        TabLocation::Recents => tr("Recents isn't"),
+        TabLocation::Trash => tr("The Trash isn't"),
         _ => return false,
     };
     crate::notices::show(
         cx,
-        format!("{what} a folder: paste or create files in a real folder"),
+        tf!("{what} a folder: paste or create files in a real folder"),
     );
     true
 }

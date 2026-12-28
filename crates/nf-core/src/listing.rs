@@ -9,6 +9,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use nf_i18n::{tf, tr};
 use rayon::prelude::*;
 
 use crate::entry::Entry;
@@ -44,30 +45,30 @@ impl ListError {
     /// A short headline for the error state of a listing.
     pub fn title(&self) -> &'static str {
         match self {
-            ListError::PermissionDenied => "No Permission",
-            ListError::BlockedByPrivacy => "macOS Blocked Access",
-            ListError::NotFound => "Folder Not Found",
-            ListError::NotADirectory => "Not a Folder",
-            ListError::Other(_) => "Can't Open Folder",
+            ListError::PermissionDenied => tr("No Permission"),
+            ListError::BlockedByPrivacy => tr("macOS Blocked Access"),
+            ListError::NotFound => tr("Folder Not Found"),
+            ListError::NotADirectory => tr("Not a Folder"),
+            ListError::Other(_) => tr("Can't Open Folder"),
         }
     }
 
     /// A readable explanation mentioning the folder by name.
     pub fn message(&self, folder: &str) -> String {
         match self {
-            ListError::PermissionDenied => format!(
+            ListError::PermissionDenied => tf!(
                 "You don't have permission to see the contents of “{folder}”. \
                  Its owner can change that in Get Info › Sharing & Permissions."
             ),
-            ListError::BlockedByPrivacy => format!(
+            ListError::BlockedByPrivacy => tf!(
                 "macOS doesn't let NotFinder see the contents of “{folder}” yet. \
                  Allow it in System Settings › Privacy & Security."
             ),
             ListError::NotFound => {
-                format!("“{folder}” can't be found. It may have been moved, renamed or deleted.")
+                tf!("“{folder}” can't be found. It may have been moved, renamed or deleted.")
             }
-            ListError::NotADirectory => format!("“{folder}” is not a folder."),
-            ListError::Other(detail) => format!("“{folder}” can't be opened: {detail}"),
+            ListError::NotADirectory => tf!("“{folder}” is not a folder."),
+            ListError::Other(detail) => tf!("“{folder}” can't be opened: {detail}"),
         }
     }
 }

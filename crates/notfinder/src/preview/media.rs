@@ -16,6 +16,7 @@ use gpui::{
     SharedString, StyledImage, Window,
 };
 use nf_core::info::media::{MediaDetails, ATTRIBUTES};
+use nf_i18n::tr;
 use nf_macos::media::NativePlayer;
 
 use super::image::Picture;
@@ -240,7 +241,7 @@ pub fn render(
                     .flex_none()
                     .text_size(px(12.))
                     .text_color(theme.text_dim)
-                    .child("This format can't play here — open it in its app"),
+                    .child(tr("This format can't play here — open it in its app")),
             )
         })
         .when(!media.details.is_empty(), |d| {

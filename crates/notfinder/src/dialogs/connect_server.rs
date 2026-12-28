@@ -11,6 +11,7 @@ use gpui::{
     div, prelude::*, px, App, Context, DismissEvent, Entity, EventEmitter, FocusHandle, Focusable,
     FontWeight, IntoElement, KeyDownEvent, Render, SharedString, Subscription, WeakEntity, Window,
 };
+use nf_i18n::tr;
 use nf_remote::{parse_address, Address, ServerConfig};
 
 use crate::remote;
@@ -122,7 +123,7 @@ impl ConnectServerDialog {
         let address = cx.new(|cx| {
             TextInput::new(cx)
                 .with_text(quick)
-                .with_placeholder("smb://host/share  or  sftp://user@host")
+                .with_placeholder(tr("smb://host/share  or  sftp://user@host"))
         });
         let initial = |field: Field| match field {
             Field::Name => s.name.clone(),
@@ -378,23 +379,23 @@ fn credentials_server(host: &str, user: &str, port: Option<u16>) -> ServerConfig
 
 fn placeholder(field: Field) -> &'static str {
     match field {
-        Field::Name => "Shown in the sidebar",
+        Field::Name => tr("Shown in the sidebar"),
         Field::Host => "example.com",
-        Field::User => "user name",
+        Field::User => tr("user name"),
         Field::Port => "22",
-        Field::Password => "Stored in the Keychain",
+        Field::Password => tr("Stored in the Keychain"),
         Field::Key => "~/.ssh/id_ed25519",
     }
 }
 
 fn label(field: Field) -> &'static str {
     match field {
-        Field::Name => "Name (optional)",
-        Field::Host => "Host",
-        Field::User => "Username",
-        Field::Port => "Port (optional)",
-        Field::Password => "Password",
-        Field::Key => "Private key (optional)",
+        Field::Name => tr("Name (optional)"),
+        Field::Host => tr("Host"),
+        Field::User => tr("Username"),
+        Field::Port => tr("Port (optional)"),
+        Field::Password => tr("Password"),
+        Field::Key => tr("Private key (optional)"),
     }
 }
 
@@ -432,17 +433,21 @@ impl Render for ConnectServerDialog {
                     .text_size(px(10.))
                     .child(if reconnect { "✓" } else { "" }),
             )
-            .child(div().text_color(theme.text).child("Reconnect on launch"));
+            .child(
+                div()
+                    .text_color(theme.text)
+                    .child(tr("Reconnect on launch")),
+            );
         let buttons = div()
             .flex()
             .flex_row()
             .gap(px(8.))
             .child(
-                remote_button("connect-cancel", "Cancel", false, cx)
+                remote_button("connect-cancel", tr("Cancel"), false, cx)
                     .on_click(cx.listener(|this, _, window, cx| this.close(window, cx))),
             )
             .child(
-                remote_button("connect-ok", "Connect", true, cx)
+                remote_button("connect-ok", tr("Connect"), true, cx)
                     .on_click(cx.listener(|this, _, window, cx| this.submit(window, cx))),
             );
         div()
@@ -464,7 +469,7 @@ impl Render for ConnectServerDialog {
                 div()
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(theme.text)
-                    .child("Connect to Server"),
+                    .child(tr("Connect to Server")),
             )
             .child(self.page_switch(cx))
             .child(page)
@@ -510,13 +515,13 @@ impl ConnectServerDialog {
             .bg(theme.hover)
             .child(tab(
                 "connect-page-quick",
-                "Quick Connect",
+                tr("Quick Connect"),
                 Page::QuickConnect,
                 cx,
             ))
             .child(tab(
                 "connect-page-credentials",
-                "Credentials",
+                tr("Credentials"),
                 Page::Credentials,
                 cx,
             ))
@@ -547,8 +552,10 @@ impl ConnectServerDialog {
             .gap(px(8.))
             .child(field_box(self.address.clone(), cx))
             .child(caption(
-                "Accepted: smb://, afp:// and ftp:// (mounted by macOS), and sftp://user@host \
+                tr(
+                    "Accepted: smb://, afp:// and ftp:// (mounted by macOS), and sftp://user@host \
                  or an SSH alias to browse a server over SSH.",
+                ),
                 cx,
             ))
             .child(
@@ -557,7 +564,7 @@ impl ConnectServerDialog {
                     .text_size(px(11.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(theme.text_dim)
-                    .child("RECENT"),
+                    .child(tr("RECENT")),
             )
             .child(
                 div()
@@ -565,7 +572,7 @@ impl ConnectServerDialog {
                     .flex_col()
                     .children(rows)
                     .when(remote::recent_addresses(cx).is_empty(), |d| {
-                        d.child(caption("Addresses you connect to appear here.", cx))
+                        d.child(caption(tr("Addresses you connect to appear here."), cx))
                     }),
             )
     }
@@ -579,7 +586,7 @@ impl ConnectServerDialog {
                     .flex_1()
                     .text_color(theme.text_dim)
                     .text_size(px(12.))
-                    .child("Uses your ~/.ssh configuration")
+                    .child(tr("Uses your ~/.ssh configuration"))
                     .into_any_element()
             } else {
                 field_box(input.clone(), cx).flex_1().into_any_element()
@@ -604,8 +611,10 @@ impl ConnectServerDialog {
             .gap(px(6.))
             .children(rows)
             .child(caption(
-                "The password is stored in the macOS Keychain; leave it empty to keep the \
+                tr(
+                    "The password is stored in the macOS Keychain; leave it empty to keep the \
                  saved one. Tab moves between fields.",
+                ),
                 cx,
             ))
     }

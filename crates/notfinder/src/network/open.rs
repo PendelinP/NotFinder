@@ -12,6 +12,7 @@ use std::path::PathBuf;
 
 use gpui::{App, Context, SharedString, Window};
 use nf_discovery::Host;
+use nf_i18n::{tf, tr};
 use nf_macos::netfs::{self, Mounted};
 use nf_remote::ServerConfig;
 
@@ -52,7 +53,7 @@ pub fn open_over_sftp(
 pub fn copy_address(id: &str, cx: &mut App) {
     if let Some(host) = present(id, cx) {
         nf_macos::pasteboard::write_text(&nf_discovery::copy_address(&host));
-        crate::notices::show(cx, "Address copied");
+        crate::notices::show(cx, tr("Address copied"));
     }
 }
 
@@ -60,10 +61,7 @@ pub fn add_to_servers(id: &str, cx: &mut App) {
     if let Some(host) = present(id, cx).filter(Host::has_ssh) {
         let server = server_for(&host);
         crate::remote::save_server(cx, server, None);
-        crate::notices::show(
-            cx,
-            format!("Added \u{201c}{}\u{201d} to Servers", host.name),
-        );
+        crate::notices::show(cx, tf!("Added \u{201c}{}\u{201d} to Servers", host.name));
     }
 }
 
@@ -76,7 +74,10 @@ pub fn mount_address(url: &str, window: &mut Window, cx: &mut Context<Workspace>
 fn present(id: &str, cx: &mut App) -> Option<Host> {
     let host = super::host(cx, id);
     if host.is_none() {
-        crate::notices::show(cx, "That computer isn\u{2019}t on the network any more.");
+        crate::notices::show(
+            cx,
+            tr("That computer isn\u{2019}t on the network any more."),
+        );
     }
     host
 }
@@ -113,7 +114,7 @@ fn mount_and_open(
     cx: &mut Context<Workspace>,
 ) {
     let notice =
-        crate::notices::show_sticky(cx, format!("Connecting to \u{201c}{name}\u{201d}\u{2026}"));
+        crate::notices::show_sticky(cx, tf!("Connecting to \u{201c}{name}\u{201d}\u{2026}"));
     cx.spawn_in(window, async move |ws, cx| {
         let mounted_host = host.clone().filter(|_| !sign_in_again);
         let existing = cx
@@ -183,11 +184,11 @@ fn finish(
             }
         }
         Mounted::AlreadyMounted => {
-            crate::notices::show(cx, format!("\u{201c}{name}\u{201d} is connected already."))
+            crate::notices::show(cx, tf!("\u{201c}{name}\u{201d} is connected already."))
         }
         Mounted::Cancelled => {}
         Mounted::Failed(code) => {
-            let text = SharedString::from(format!(
+            let text = SharedString::from(tf!(
                 "Couldn\u{2019}t connect to \u{201c}{name}\u{201d}: {}",
                 netfs::error_text(code)
             ));

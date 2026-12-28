@@ -7,6 +7,7 @@
 use std::path::{Path, PathBuf};
 
 use nf_core::duplicates::Keep;
+use nf_i18n::tr;
 
 use crate::actions::duplicates::{KeepThisOne, SelectDuplicates, ShowCopyInFolder};
 use crate::actions::file_ops::{Command, FileCommand};
@@ -29,9 +30,9 @@ pub fn copy_menu(path: &Path, targets: &[PathBuf]) -> Vec<MenuEntry> {
     let many = targets.len() > 1;
     let pick = |single: &'static str, plural: &'static str| {
         if many {
-            plural.replace("{n}", &targets.len().to_string())
+            tr(plural).replace("{n}", &targets.len().to_string())
         } else {
-            single.to_string()
+            tr(single).to_string()
         }
     };
     vec![
@@ -45,23 +46,23 @@ pub fn copy_menu(path: &Path, targets: &[PathBuf]) -> Vec<MenuEntry> {
         ),
         MenuEntry::Separator,
         MenuEntry::item(
-            "Keep This One",
+            tr("Keep This One"),
             KeepThisOne {
                 path: path.to_path_buf(),
             },
         ),
         MenuEntry::Separator,
         MenuEntry::item(
-            "Show in Enclosing Folder",
+            tr("Show in Enclosing Folder"),
             ShowCopyInFolder {
                 path: path.to_path_buf(),
             },
         ),
         MenuEntry::item(
-            "Reveal in Finder",
+            tr("Reveal in Finder"),
             file_command(Command::RevealInFinder, targets),
         ),
-        MenuEntry::item("Get Info", file_command(Command::GetInfo, &one)),
+        MenuEntry::item(tr("Get Info"), file_command(Command::GetInfo, &one)),
         MenuEntry::item(
             pick("Copy Path", "Copy Paths"),
             file_command(Command::CopyPath, targets),
@@ -85,7 +86,7 @@ pub fn select_menu() -> Vec<MenuEntry> {
         ("Keep the Shortest Path", Keep::ShortestPath),
     ]
     .into_iter()
-    .map(|(label, keep)| MenuEntry::item(label, SelectDuplicates { keep }))
+    .map(|(label, keep)| MenuEntry::item(tr(label), SelectDuplicates { keep }))
     .collect()
 }
 
@@ -139,5 +140,19 @@ mod tests {
                 "Keep the Shortest Path"
             ]
         );
+    }
+
+    #[test]
+    fn german() {
+        let a = PathBuf::from("/u/a.jpg");
+        nf_i18n::with_language(nf_i18n::Language::GERMAN, || {
+            let one = labels(&copy_menu(&a, std::slice::from_ref(&a)));
+            assert_eq!(one[0], "Öffnen");
+            assert_eq!(one[3], "Diese behalten");
+            let two = labels(&copy_menu(&a, &[a.clone(), PathBuf::from("/u/b.jpg")]));
+            assert_eq!(two[0], "2 Objekte öffnen");
+            assert_eq!(two.last().unwrap(), "2 Objekte in den Papierkorb legen");
+            assert_eq!(labels(&select_menu())[0], "Die älteste behalten");
+        });
     }
 }

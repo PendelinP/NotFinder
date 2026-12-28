@@ -122,9 +122,10 @@ Image types: jpg, jpeg, png, gif, heic, heif, tiff, tif, bmp, webp
   request (the same technology as macOS's own "Remove Background"), generates
   the masked image for all detected instances without cropping to their
   extent, renders it and writes it as PNG.
-- Exit 0 on success; otherwise a one-line message on stderr (cannot read the
-  input, needs macOS 14 or later, no foreground subject found, could not
-  render/encode, Vision error) and a non-zero exit.
+- Exit 0 on success; otherwise one line on stderr (cannot read the input,
+  needs macOS 14 or later, no foreground subject found, could not
+  render/encode, Vision error) and a non-zero exit. The line is JSON with an
+  English text and its values, which NotFinder translates (spec 42).
 
 ---
 

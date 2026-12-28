@@ -14,6 +14,7 @@ use gpui::{
 };
 use nf_core::tags::{name_key, Tag, TagChange};
 use nf_core::Entry;
+use nf_i18n::{tf, tr};
 
 use super::columns::{Column, Fitted};
 use super::list_view::{row_height, text_cell};
@@ -192,8 +193,8 @@ impl Listing {
             .tooltip(|window, cx| {
                 let key = crate::keymap::display_binding("file.edit_tags", cx);
                 let text = match key {
-                    Some(key) => format!("Edit tags  {key}"),
-                    None => "Edit tags".to_string(),
+                    Some(key) => tf!("Edit tags  {key}"),
+                    None => tr("Edit tags").to_string(),
                 };
                 crate::ui::tooltip(text)(window, cx)
             })
