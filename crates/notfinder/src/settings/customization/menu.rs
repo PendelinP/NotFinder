@@ -73,13 +73,15 @@ pub fn render(view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyEle
         .py(px(14.))
         .flex()
         .flex_row()
+        .flex_wrap()
         .items_center()
-        .gap(px(20.))
+        .gap_x(px(20.))
+        .gap_y(px(12.))
         .child(sample_menu(cx))
         .child(
             div()
                 .flex_1()
-                .min_w_0()
+                .min_w(px(160.))
                 .text_size(px(12.))
                 .text_color(theme.text_muted)
                 .child(tr(
