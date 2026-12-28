@@ -41,6 +41,30 @@ changed, so that people see it at a glance. Release 0.1.29 is the example.
   with `gh release edit vX.Y.Z --notes-file notes.md`, and look at the page
   once.
 
+## Issues after a release
+
+Everyone who opens an issue hears from us once their topic is in a release, so
+that nobody is forgotten. When the release notes are done, go through the
+issues and comment wherever that news is still missing. The last reply in #70
+is the example.
+
+* **Find them all:** look up the issue or discussion behind every change in
+  `git log vOLD..vNEW` and the merged pull requests. Include closed issues:
+  most are closed by the merge, before the release is out.
+* **Check that it is really in:** `git tag --contains <commit>` must list the
+  version. #64 was merged on the day of 0.1.29, but isn't part of it.
+* **Say that it is released:** name the version, link the release, and say what
+  they can do now and where to find it. If an earlier reply already explained
+  it, a sentence or two is enough; "will be part of the next release" alone
+  doesn't count as the news. Mention others in the thread who asked for it too.
+* **If only a part is in,** say what is still missing and leave the issue open.
+  Otherwise close it if it is still open.
+* **Then look for people still waiting:** issues without any reply from us, or
+  with a question after our last one. Don't promise anything there; list them
+  for the maintainer.
+* **Finish with a short overview** for the maintainer: where you commented, and
+  which issues you left out and why.
+
 ## Mockups for feature ideas
 
 When an idea changes the UI, show it as mockups before building it. Issue #34

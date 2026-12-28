@@ -57,6 +57,9 @@ Every published asset also gets a signed
    release, above the part the workflow wrote. [CLAUDE.md](../CLAUDE.md)
    ("Release notes") says how.
 
+6. Tell the people who asked: comment on the issues whose topic is now
+   released. [CLAUDE.md](../CLAUDE.md) ("Issues after a release") says how.
+
 A version with a pre-release suffix (`0.3.0-beta.1`, tag `v0.3.0-beta.1`)
 becomes a GitHub pre-release and is not marked Latest, and the Homebrew cask
 stays at the last final version. Run
