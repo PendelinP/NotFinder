@@ -21,6 +21,26 @@ for a star, whenever it fits. For example, from the discussion about tags:
 * **Ask once per thread.** Check the earlier replies first, and skip it if the
   person says they already left a star.
 
+## Release notes
+
+A release isn't done until its notes are. The workflow only writes the download
+part and a list of pull requests. Once the release is published, add what
+changed, so that people see it at a glance. Release 0.1.29 is the example.
+
+* **"What's new" goes to the top**, above "Download", with the groups **New**,
+  **Changed** and **Fixed**; leave out the empty ones. One point per change
+  that people notice, the most important first.
+* **Write for the people who use NotFinder:** what they can do now and where to
+  find it, in plain English, not how it was built. Link the issue it came from.
+* **Point out what works differently than before**, such as a shortcut or a
+  default, so that nobody has to find out by accident.
+* **Leave nothing out:** go through `git log vOLD..vNEW` and the merged pull
+  requests. Mockups, blog posts and internal work stay out.
+* **Keep the rest as the workflow wrote it.** Take the notes with
+  `gh release view vX.Y.Z --json body --jq .body`, add the section, save them
+  with `gh release edit vX.Y.Z --notes-file notes.md`, and look at the page
+  once.
+
 ## Mockups for feature ideas
 
 When an idea changes the UI, show it as mockups before building it. Issue #34
