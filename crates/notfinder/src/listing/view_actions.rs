@@ -299,7 +299,9 @@ mod tests {
         let items = labels_and_marks(&view_menu(ViewMode::Columns));
         let checked: Vec<_> = items.iter().filter(|i| i.2).map(|i| i.0.as_str()).collect();
         assert_eq!(checked, vec!["as Columns"]);
-        assert_eq!(items.len(), 4);
+        // Finder's order, the same as ⌘1–⌘4.
+        let labels: Vec<_> = items.iter().map(|i| i.0.as_str()).collect();
+        assert_eq!(labels, ["as Icons", "as List", "as Columns", "as Gallery"]);
     }
 
     #[test]

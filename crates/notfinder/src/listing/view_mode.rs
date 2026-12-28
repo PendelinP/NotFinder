@@ -19,9 +19,10 @@ pub enum ViewMode {
 }
 
 impl ViewMode {
+    /// In Finder's order, which is also the order of ⌘1–⌘4.
     pub const ALL: [ViewMode; 4] = [
-        ViewMode::List,
         ViewMode::Icons,
+        ViewMode::List,
         ViewMode::Columns,
         ViewMode::Gallery,
     ];
