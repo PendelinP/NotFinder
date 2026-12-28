@@ -46,7 +46,7 @@ Und manche haben gleich den Code geschickt. Fünfzehn Pull Requests von drei Leu
 
 Thermoptic hat alte MacBooks mit Intel-Prozessor und [fragte nach macOS Catalina](https://github.com/PendelinP/NotFinder/issues/62). Ich habe Nein gesagt: Ich habe keinen Mac mit Catalina zum Testen, und das aktuelle Xcode von Apple baut nur noch für macOS 12 oder neuer.
 
-Als mein Nein kam, lief es bei Thermoptic schon. Die Portierung heißt [NotFinderCE](https://github.com/Thermoptic/NotFinderCE), und das README von NotFinder verlinkt sie.
+Als mein Nein kam, lief es bei Thermoptic schon. Die Portierung heißt [NotFinderCE](https://github.com/Thermoptic/NotFinderCE), und das README von NotFinder verlinkt sie. Noch ist sie ein früher Versuch: Thermoptic will erst mehr testen, bevor daraus eine richtige Portierung wird.
 
 ## Wer noch wartet
 
