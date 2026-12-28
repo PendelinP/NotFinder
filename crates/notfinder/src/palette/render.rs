@@ -19,6 +19,8 @@ const WIDTH: f32 = 680.;
 const ROW_HEIGHT: f32 = 26.;
 const VISIBLE_ROWS: usize = 7;
 const ACTIONS_WIDTH: f32 = 240.;
+/// A line of the footer.
+const HINT_HEIGHT: f32 = 18.;
 
 fn highlighted(text: &str, ranges: &[Range<usize>], accent: Hsla) -> StyledText {
     let style = HighlightStyle {
@@ -39,6 +41,8 @@ fn highlighted(text: &str, ranges: &[Range<usize>], accent: Hsla) -> StyledText 
 /// A key cap and its label for the footer.
 fn hint(key: &'static str, label: impl Into<SharedString>, theme: &Colors) -> impl IntoElement {
     div()
+        .flex_none()
+        .h(px(HINT_HEIGHT))
         .flex()
         .flex_row()
         .items_center()
@@ -222,16 +226,17 @@ impl Palette {
             IndexStatus::Partial => tr("Partial index"),
             IndexStatus::Ready => "",
         };
-        div()
+        // One line high: a hint that doesn't fit wraps out of sight as a
+        // whole, the last one first, instead of being cut off.
+        let hints = div()
+            .flex_1()
+            .min_w_0()
+            .h(px(HINT_HEIGHT))
+            .overflow_hidden()
             .flex()
             .flex_row()
-            .items_center()
-            .gap(px(12.))
-            .px(px(10.))
-            .py(px(6.))
-            .border_t_1()
-            .border_color(theme.border)
-            .text_size(px(11.))
+            .flex_wrap()
+            .gap_x(px(12.))
             .child(hint("↩", enter, theme))
             .when(shows_file, |d| {
                 d.child(hint("⌘↩", tr("Show in folder"), theme))
@@ -242,9 +247,19 @@ impl Palette {
             })
             .when(has_actions, |d| d.child(hint("⌘K", tr("Actions"), theme)))
             .child(hint("↑↓", tr("Navigate"), theme))
-            .child(hint("esc", tr("Close"), theme))
-            .child(div().flex_1())
-            .child(div().text_color(theme.text_dim).child(state))
+            .child(hint("esc", tr("Close"), theme));
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(12.))
+            .px(px(10.))
+            .py(px(6.))
+            .border_t_1()
+            .border_color(theme.border)
+            .text_size(px(11.))
+            .child(hints)
+            .child(div().flex_none().text_color(theme.text_dim).child(state))
     }
 
     fn render_actions(&self, theme: &Colors, cx: &mut Context<Self>) -> Option<AnyElement> {

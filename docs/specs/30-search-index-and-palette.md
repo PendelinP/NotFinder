@@ -566,6 +566,8 @@ Fixed keys:
   * **⌘K Actions** — only when the selected row has actions.
   * **↑↓ Navigate**
   * **esc Close**
+* A hint that doesn't fit is left out, the last one first: labels are longer in
+  other languages. The status always shows.
 * Right-aligned status: **Indexing…** while no index exists yet, **Partial
   index** when the last build hit a limit, nothing otherwise.
 
