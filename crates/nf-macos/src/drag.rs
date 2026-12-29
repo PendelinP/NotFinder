@@ -277,6 +277,21 @@ pub enum DropBadge {
     Move,
 }
 
+impl DropBadge {
+    /// The badge of a drop on a folder with the keys `held` (00-decisions
+    /// #2). `same_volume`: the items are on the folder's volume; `None`
+    /// while nobody knows, which only matters without a key.
+    pub fn for_drop(held: HeldModifiers, same_volume: Option<bool>) -> DropBadge {
+        match same_volume {
+            _ if held.option => DropBadge::Copy,
+            _ if held.command => DropBadge::Move,
+            Some(true) => DropBadge::Move,
+            Some(false) => DropBadge::Copy,
+            None => DropBadge::None,
+        }
+    }
+}
+
 thread_local! {
     /// What the app chose while it handled the current drag update.
     static DROP_BADGE: Cell<DropBadge> = const { Cell::new(DropBadge::None) };
@@ -397,6 +412,19 @@ mod tests {
     const FILES: NSDragOperation = NSDragOperation(
         NSDragOperation::Copy.0 | NSDragOperation::Move.0 | NSDragOperation::Generic.0,
     );
+
+    #[test]
+    fn keys_win_over_volumes() {
+        let held = |option, command| HeldModifiers { option, command };
+        let badge = DropBadge::for_drop;
+        assert_eq!(badge(held(false, false), Some(true)), DropBadge::Move);
+        assert_eq!(badge(held(false, false), Some(false)), DropBadge::Copy);
+        assert_eq!(badge(held(false, false), None), DropBadge::None);
+        assert_eq!(badge(held(true, false), Some(true)), DropBadge::Copy);
+        assert_eq!(badge(held(false, true), Some(false)), DropBadge::Move);
+        // As the drop itself: ⌥ wins.
+        assert_eq!(badge(held(true, true), None), DropBadge::Copy);
+    }
 
     #[test]
     fn only_a_copy_shows_the_plus() {

@@ -159,8 +159,8 @@ by default).
 ## Move (drag and drop, Move to other pane) [core]
 
 **Behaviour**
-- Dropping files onto a folder row, the ".." parent row, or the empty area of a
-  pane moves them into that folder. This applies to drags that start in
+- Dropping files onto a folder row, the ".." parent row, the empty area of a
+  pane, or a folder in the sidebar moves them into that folder. This applies to drags that start in
   NotFinder and to files dragged in from Finder or other apps. (Drag mechanics,
   drop targets and hover feedback are in the drag-and-drop spec, 15; this
   section defines what the drop *does*.)

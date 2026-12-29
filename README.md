@@ -141,6 +141,8 @@ installer and the bloated `node_modules` stand out at a glance.
   ones you never use), Devices, cloud drives, bookmarks, recent folders, and
   **saved searches** with names of your own. Drag a section by its title to move it, say Bookmarks
   to the top.
+* **Drop files on any folder in the sidebar.** With the Explorer folder tree on,
+  folders open while you hover over them, so you get as deep as you like.
 * **Bookmarks with names of your own**, kept in a
   [small file](docs/BOOKMARKS.md) that your setup scripts can write.
 

@@ -7,6 +7,7 @@
 //! below them, recursively. They open and close as a cascade
 //! (`motion.rs`). Clicks follow F01: a click opens, a click on the triangle
 //! only toggles, a double-click toggles the row the first click hit.
+//! Folder rows take dragged files (`files.rs`), with a tree or without.
 
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -18,6 +19,7 @@ use gpui::{
 use nf_core::subfolders::Subfolder;
 use nf_i18n::tf;
 
+use super::files::takes_files;
 use super::THIS_MAC;
 use crate::pane::TabLocation;
 use crate::sidebar::item::{is_current, render_row, Disclosure, Handler, RowStyle, ToggleHandler};
@@ -47,6 +49,9 @@ pub struct RowSpec {
     /// The folder the row stands for, if it is one (gets a triangle in a
     /// tree). Files, servers and actions leave it `None` (spacer).
     pub folder: Option<PathBuf>,
+    /// The folder is a package (an app, a Pages document), which takes no
+    /// files: macOS shows it as one item.
+    pub package: bool,
     pub action: RowAction,
     /// Right-click menu target; rows without one have no menu.
     pub menu: Option<SidebarTarget>,
@@ -71,6 +76,7 @@ impl RowSpec {
             section: section.into(),
             item,
             folder: None,
+            package: false,
             action,
             menu: None,
             trailing: None,
@@ -175,6 +181,8 @@ fn block(
         Disclosure::None
     };
     let mut children: Vec<Subfolder> = Vec::new();
+    // It has subfolders to show, but doesn't.
+    let mut closed = false;
     let fold = match &spec.folder {
         Some(folder) if tree_on => Some(Fold::Folder(spec.section.clone(), folder.clone())),
         _ => None,
@@ -189,6 +197,7 @@ fn block(
                 .collect();
             if !visible.is_empty() {
                 let expanded = tree.read(cx).is_expanded(&spec.section, folder);
+                closed = !expanded;
                 disclosure = Disclosure::Triangle(match &motion {
                     Some(motion) => motion.triangle(),
                     None if expanded => 1.0,
@@ -259,6 +268,9 @@ fn block(
                 cx,
             );
         });
+    }
+    if let (Some(folder), Some(tree), false) = (&spec.folder, &tree, spec.package) {
+        row = takes_files(row, tree, spec.section.clone(), folder.clone(), closed, cx);
     }
     if let (true, Some(tree)) = (track_bounds, &tree) {
         let cell = tree.read(cx).current_row_bounds.clone();

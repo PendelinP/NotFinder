@@ -169,7 +169,8 @@ sidebar/                   one file per section behind the SidebarSection trait;
                              width.rs (F02), dragging Favorites (F37),
                              bookmarks and whole sections (F40, sections.rs)
                              into order (reorder.rs), how folders and sections
-                             open and close (motion.rs), eject, menus
+                             open and close (motion.rs), files dragged over it
+                             (file_drag.rs, tree/files.rs), eject, menus
 settings/                  the Settings window or tab: General, Keybinds and
   mod.rs  general.rs  …      Customization pages; devtools.rs (NF_SETTINGS_*)
 cloud/                     cloud drives: badges, sync, the nf-cloud helper (spec 23)

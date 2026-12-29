@@ -11,6 +11,7 @@ use nf_core::ops::journal::{copy_label, items, move_label};
 use nf_core::ops::plan::{build_request, plan, questions, Answer, Disposition, Planned};
 use nf_core::ops::transfer::{self, How, Item, NamePolicy, Request};
 use nf_core::ops::{Mode, Outcome, Record};
+use nf_core::volumes::same_volume;
 use nf_i18n::{tf, tr};
 
 use super::overlays::Placement;
@@ -21,14 +22,6 @@ use crate::ops::{history, messages, run_job, sounds, SystemTrash};
 /// The display name of a folder for labels.
 pub(super) fn folder_name(path: &Path) -> String {
     nf_core::entry::display_name(path)
-}
-
-fn same_volume(a: &Path, b: &Path) -> bool {
-    use std::os::unix::fs::MetadataExt;
-    match (std::fs::symlink_metadata(a), std::fs::metadata(b)) {
-        (Ok(a), Ok(b)) => a.dev() == b.dev(),
-        _ => false,
-    }
 }
 
 impl Workspace {

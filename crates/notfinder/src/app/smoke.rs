@@ -297,8 +297,8 @@ fn parse_file_drag(key: &str) -> Option<(FileDrag, f64, f64)> {
 }
 
 /// One step of a file drag over `window`. A move is repeated for half a
-/// second, as AppKit does while the pointer rests, and the panes' drop
-/// highlights are read before and after each repetition.
+/// second, as AppKit does while the pointer rests, and the drop highlights
+/// of the sidebar and the panes are read before and after each repetition.
 async fn drag_file(
     window: AnyWindowHandle,
     kind: FileDrag,
