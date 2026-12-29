@@ -5,8 +5,9 @@
 //   nf-cloud sync <folder>     start the provider's app if needed, re-read the folder
 //   nf-cloud status <folder>   count the folder's items still transferring
 //
-// Success: exit status 0 and one JSON line on stdout. Failure: one
-// human-readable line on stderr and a non-zero exit status.
+// Success: exit status 0 and one JSON line on stdout. Failure: one line on
+// stderr and a non-zero exit status. The line is a message of macOS as it is,
+// or JSON with a text that NotFinder translates (see `Message`).
 //
 // The blocking Foundation / File Provider calls run on a worker thread
 // while the main thread enforces a deadline: 300 s for third-party
@@ -47,6 +48,24 @@ func succeed(_ fields: [(String, String)] = []) -> Never {
     }
     print("{" + parts.joined(separator: ",") + "}")
     exit(0)
+}
+
+/// A failure for NotFinder to show. The text is English; a value stands
+/// where its name is in braces, so that NotFinder can translate the text
+/// (docs/specs/42-languages.md).
+struct Message: Encodable {
+    let text: String
+    let values: [String: String]
+}
+
+func text(_ english: String, _ values: [String: String] = [:]) -> Message {
+    return Message(text: english, values: values)
+}
+
+func fail(_ message: Message, code: Int32 = 1) -> Never {
+    let line = (try? JSONEncoder().encode(message)) ?? Data(message.text.utf8)
+    FileHandle.standardError.write(line + Data("\n".utf8))
+    exit(code)
 }
 
 func fail(_ message: String, code: Int32 = 1) -> Never {
@@ -102,7 +121,7 @@ func withDeadline(_ seconds: Double, _ work: @escaping () -> Void) -> Never {
     while Date() < deadline {
         RunLoop.current.run(mode: .default, before: min(deadline, Date(timeIntervalSinceNow: 0.1)))
     }
-    fail("timed out talking to the cloud provider", code: 124)
+    fail(text("timed out talking to the cloud provider"), code: 124)
 }
 
 // MARK: - Commands
@@ -135,7 +154,7 @@ func coordinatedRead(_ url: URL) -> String? {
 func download(_ path: String) -> Never {
     let url = URL(fileURLWithPath: path)
     guard FileManager.default.fileExists(atPath: path) else {
-        fail("“\(url.lastPathComponent)” doesn't exist")
+        fail(text("“{name}” doesn't exist", ["name": url.lastPathComponent]))
     }
     if isICloud(path) {
         withDeadline(30) {
@@ -159,8 +178,7 @@ func evict(_ path: String) -> Never {
     let url = URL(fileURLWithPath: path)
     guard isICloud(path) else {
         fail(
-            "Freeing up space is only supported for iCloud Drive here; use the provider's app"
-        )
+            text("Freeing up space is only supported for iCloud Drive here; use the provider's app"))
     }
     withDeadline(30) {
         do {
@@ -178,28 +196,34 @@ func isRunning(_ provider: Provider) -> Bool {
     }
 }
 
-/// Start the provider's app in the background. Returns an error message.
-func launch(_ provider: Provider) -> String? {
+/// Start the provider's app in the background. Returns what went wrong.
+func launch(_ provider: Provider) -> Message? {
     let workspace = NSWorkspace.shared
     guard
         let appURL = provider.bundleIDs.lazy.compactMap({
             workspace.urlForApplication(withBundleIdentifier: $0)
         }).first
     else {
-        return "\(provider.name) isn't installed, so this folder can't sync"
+        return text(
+            "{provider} isn't installed, so this folder can't sync", ["provider": provider.name])
     }
     let done = DispatchSemaphore(value: 0)
-    var failure: String?
+    var failure: Message?
     let configuration = NSWorkspace.OpenConfiguration()
     configuration.activates = false
     configuration.addsToRecentItems = false
     configuration.hides = true
     workspace.openApplication(at: appURL, configuration: configuration) { _, error in
-        failure = error.map { "\(provider.name) couldn't be started: \($0.localizedDescription)" }
+        failure = error.map {
+            text(
+                "{provider} couldn't be started: {reason}",
+                ["provider": provider.name, "reason": $0.localizedDescription])
+        }
         done.signal()
     }
     if done.wait(timeout: .now() + 15) == .timedOut {
-        return "\(provider.name) couldn't be started (no answer)"
+        return text(
+            "{provider} couldn't be started (no answer)", ["provider": provider.name])
     }
     return failure
 }
@@ -209,7 +233,7 @@ func sync(_ path: String) -> Never {
     var isDir: ObjCBool = false
     guard FileManager.default.fileExists(atPath: path, isDirectory: &isDir), isDir.boolValue
     else {
-        fail("“\(url.lastPathComponent)” isn't a folder")
+        fail(text("“{name}” isn't a folder", ["name": url.lastPathComponent]))
     }
     var launched: String?
     if let provider = provider(for: path), !isRunning(provider) {

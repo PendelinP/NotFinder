@@ -16,6 +16,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+use nf_i18n::{tf, tr};
+
 pub const HELPER_NAME: &str = "nf-cloud";
 
 /// NotFinder's backstop deadline for one helper request (the helper's own
@@ -67,8 +69,8 @@ fn is_executable(path: &Path) -> bool {
 
 /// Run `helper <command> <path>`: stdin closed, stdout read, stderr drained
 /// on its own thread. Success is exit status 0 and returns the last stdout
-/// line (a small JSON object); failure returns the last non-empty stderr
-/// line. Past `deadline` the helper is killed and reaped and the request
+/// line (a small JSON object); failure returns what the last non-empty stderr
+/// line says. Past `deadline` the helper is killed and reaped and the request
 /// fails with [`TIMEOUT_MESSAGE`].
 pub fn run(
     helper: &Path,
@@ -83,7 +85,7 @@ pub fn run(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|e| format!("can't start {HELPER_NAME}: {e}"))?;
+        .map_err(|e| tf!("can't start {HELPER_NAME}: {e}"))?;
     let stdout = drain(child.stdout.take());
     let stderr = drain(child.stderr.take());
     let started = Instant::now();
@@ -93,10 +95,10 @@ pub fn run(
             Ok(None) if started.elapsed() >= deadline => {
                 child.kill().ok();
                 child.wait().ok();
-                return Err(TIMEOUT_MESSAGE.to_string());
+                return Err(tr(TIMEOUT_MESSAGE).to_string());
             }
             Ok(None) => std::thread::sleep(Duration::from_millis(25)),
-            Err(e) => return Err(format!("{HELPER_NAME} failed: {e}")),
+            Err(e) => return Err(tf!("{HELPER_NAME} failed: {e}")),
         }
     };
     let stdout = stdout.join().unwrap_or_default();
@@ -104,7 +106,9 @@ pub fn run(
     if status.success() {
         Ok(last_line(&stdout).unwrap_or_default())
     } else {
-        Err(last_line(&stderr).unwrap_or_else(|| format!("{HELPER_NAME} failed ({status})")))
+        let line = last_line(&stderr);
+        let message = line.map(|line| crate::helper_message::translated(&line));
+        Err(message.unwrap_or_else(|| tf!("{HELPER_NAME} failed ({status})")))
     }
 }
 

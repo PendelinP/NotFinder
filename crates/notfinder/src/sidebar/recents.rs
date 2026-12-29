@@ -6,6 +6,7 @@
 //! (spec 40 F27).
 
 use gpui::{App, Context, EventEmitter, IntoElement, Render, SharedString, Window};
+use nf_i18n::tr;
 
 use super::places::path_label;
 use super::store;
@@ -33,7 +34,7 @@ impl SidebarSection for Recents {
     }
 
     fn title(&self) -> SharedString {
-        "Recent Folders".into()
+        tr("Recent Folders").into()
     }
 
     fn set_context(&mut self, context: &SectionContext, cx: &mut Context<Self>) {
@@ -64,7 +65,7 @@ impl Render for Recents {
             children.push(rows(spec, &self.context, &emit, cx, |row| row));
         }
         if folders.is_empty() && !self.context.rail {
-            children.push(super::empty_hint("No recent folders", cx));
+            children.push(super::empty_hint(tr("No recent folders"), cx));
         }
         self.context.column(self.id(), children)
     }

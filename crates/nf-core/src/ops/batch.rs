@@ -2,6 +2,8 @@
 //! and Number modes, with extensions protected and a live preview that
 //! flags problems. Pure.
 
+use nf_i18n::tr;
+
 /// The three modes of the dialog.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BatchMode {
@@ -31,9 +33,9 @@ pub enum BatchProblem {
 impl BatchProblem {
     pub fn message(self) -> &'static str {
         match self {
-            BatchProblem::Empty => "can't be empty",
-            BatchProblem::NotAllowed => "“/” and “:” aren't allowed",
-            BatchProblem::Taken => "already taken",
+            BatchProblem::Empty => tr("can't be empty"),
+            BatchProblem::NotAllowed => tr("“/” and “:” aren't allowed"),
+            BatchProblem::Taken => tr("already taken"),
         }
     }
 }

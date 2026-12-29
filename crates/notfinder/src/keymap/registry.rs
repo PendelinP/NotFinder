@@ -6,6 +6,7 @@
 //! concatenates the areas in canonical order.
 
 use gpui::Action;
+use nf_i18n::tr;
 use serde::{Deserialize, Serialize};
 
 pub type BuildAction = fn() -> Box<dyn Action>;
@@ -72,15 +73,15 @@ pub enum Category {
 impl Category {
     pub fn label(self) -> &'static str {
         match self {
-            Category::PaletteAndSearch => "Palette & search",
-            Category::TabsAndPanes => "Tabs & panes",
-            Category::Navigation => "Navigation",
-            Category::SelectionAndClipboard => "Selection & clipboard",
-            Category::FileOperations => "File operations",
-            Category::View => "View",
-            Category::Preview => "Preview",
-            Category::Help => "Help",
-            Category::PaletteEditing => "Palette text editing",
+            Category::PaletteAndSearch => tr("Palette & search"),
+            Category::TabsAndPanes => tr("Tabs & panes"),
+            Category::Navigation => tr("Navigation"),
+            Category::SelectionAndClipboard => tr("Selection & clipboard"),
+            Category::FileOperations => tr("File operations"),
+            Category::View => tr("View"),
+            Category::Preview => tr("Preview"),
+            Category::Help => tr("Help"),
+            Category::PaletteEditing => tr("Palette text editing"),
         }
     }
 }
@@ -96,6 +97,15 @@ pub struct KeyAction {
     pub context: KeyContext,
     /// A fixed extra key shown under the label, e.g. "Also ⌫".
     pub hint: Option<&'static str>,
+    /// A built-in extra key of the macOS preset. It stays when the action
+    /// gets another shortcut, but gives way to any action bound to it
+    /// (spec 35 §4).
+    pub mac_extra: Option<&'static str>,
+    /// The same for the Windows Explorer preset, which doesn't take over
+    /// the macOS one.
+    pub windows_extra: Option<&'static str>,
+    /// The default keys give way to any other action bound to them.
+    pub gives_way: bool,
     /// Creates the GPUI action.
     pub build: BuildAction,
     /// macOS preset defaults; the first one is the primary binding.
@@ -138,6 +148,9 @@ impl KeyAction {
                 KeyContext::Browser
             },
             hint: None,
+            mac_extra: None,
+            windows_extra: None,
+            gives_way: false,
             build,
             mac: &[],
             windows: None,
@@ -166,6 +179,33 @@ impl KeyAction {
     pub fn hint(mut self, hint: &'static str) -> Self {
         self.hint = Some(hint);
         self
+    }
+
+    /// A built-in extra key of the macOS preset; the Keybinds page shows it
+    /// as "Also …".
+    pub fn mac_extra(mut self, key: &'static str) -> Self {
+        self.mac_extra = Some(key);
+        self
+    }
+
+    /// The built-in extra key of the Windows Explorer preset.
+    pub fn windows_extra(mut self, key: &'static str) -> Self {
+        self.windows_extra = Some(key);
+        self
+    }
+
+    /// Let any other action bound to one of the default keys have it.
+    pub fn gives_way(mut self) -> Self {
+        self.gives_way = true;
+        self
+    }
+
+    /// The preset's built-in extra key.
+    pub fn extra(&self, preset: Preset) -> Option<&'static str> {
+        match preset {
+            Preset::Macos => self.mac_extra,
+            Preset::WindowsExplorer => self.windows_extra,
+        }
     }
 
     /// The preset's default keystrokes.

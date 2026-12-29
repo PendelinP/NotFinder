@@ -5,6 +5,7 @@
 
 use gpui::{App, Context, Entity, EventEmitter, IntoElement, Render, SharedString, Window};
 use nf_core::volumes::Volume;
+use nf_i18n::tr;
 
 use super::extra::{self, Slot};
 use super::item::eject_button;
@@ -82,7 +83,7 @@ impl SidebarSection for Devices {
     }
 
     fn title(&self) -> SharedString {
-        "Devices".into()
+        tr("Devices").into()
     }
 
     fn set_context(&mut self, context: &SectionContext, cx: &mut Context<Self>) {

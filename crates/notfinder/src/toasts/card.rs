@@ -17,8 +17,9 @@ pub const WIDTH: Pixels = px(340.);
 pub const INSET: Pixels = px(12.);
 /// Space between stacked toasts.
 pub const GAP: Pixels = px(8.);
-/// Lines a notice's message wraps to before it ends with an ellipsis.
-pub const NOTICE_LINES: usize = 2;
+/// Lines a notice's message wraps to; what doesn't fit is cut off. German
+/// needs more of them than English.
+pub const NOTICE_LINES: usize = 4;
 /// Lines an error's message wraps to; hovering shows all of it.
 pub const ERROR_LINES: usize = 4;
 /// How far a toast slides up while it appears.

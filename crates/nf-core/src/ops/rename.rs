@@ -5,6 +5,8 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
+use nf_i18n::{tf, tr};
+
 use super::naming;
 use super::sys;
 
@@ -24,11 +26,11 @@ pub enum NameProblem {
 impl NameProblem {
     pub fn message(self) -> &'static str {
         match self {
-            NameProblem::Slash => "Names can't contain “/”",
-            NameProblem::Colon => "Names can't contain “:”",
-            NameProblem::Reserved => "This name is reserved",
-            NameProblem::TooLong => "The name is too long",
-            NameProblem::Taken => "Another item already has this name",
+            NameProblem::Slash => tr("Names can't contain “/”"),
+            NameProblem::Colon => tr("Names can't contain “:”"),
+            NameProblem::Reserved => tr("This name is reserved"),
+            NameProblem::TooLong => tr("The name is too long"),
+            NameProblem::Taken => tr("Another item already has this name"),
         }
     }
 }
@@ -111,7 +113,7 @@ pub enum NameHint {
 impl NameHint {
     pub fn message(self) -> &'static str {
         match self {
-            NameHint::Hidden => "Names that begin with a dot are hidden",
+            NameHint::Hidden => tr("Names that begin with a dot are hidden"),
         }
     }
 }
@@ -151,7 +153,7 @@ pub fn commit(text: &str, old: &str) -> Commit {
 pub fn rename(path: &Path, new_name: &str) -> io::Result<PathBuf> {
     let dir = path
         .parent()
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "no parent folder"))?;
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, tr("no parent folder")))?;
     let old_name = path
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
@@ -205,7 +207,7 @@ pub fn rename_batch(pairs: &[(PathBuf, String)]) -> BatchOutcome {
             Err(e) => {
                 out.failures.push(failure(&old, &e));
                 if let Err(e) = sys::rename_excl_any(&temp, &old) {
-                    out.failures.push(format!(
+                    out.failures.push(tf!(
                         "“{}” was left as “{}”: {}",
                         crate::entry::display_name(&old),
                         crate::entry::display_name(&temp),
@@ -219,7 +221,7 @@ pub fn rename_batch(pairs: &[(PathBuf, String)]) -> BatchOutcome {
 }
 
 fn failure(path: &Path, err: &io::Error) -> String {
-    format!(
+    tf!(
         "Couldn't rename “{}”: {}",
         crate::entry::display_name(path),
         sys::reason_at(err, path)

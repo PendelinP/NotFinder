@@ -8,6 +8,8 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use nf_i18n::{tf, tr};
+
 use super::naming;
 use super::sys;
 
@@ -20,15 +22,16 @@ pub enum NewKind {
 impl NewKind {
     pub fn base_name(self) -> &'static str {
         match self {
-            NewKind::Folder => "untitled folder",
-            NewKind::File => "untitled file",
+            NewKind::Folder => tr("untitled folder"),
+            NewKind::File => tr("untitled file"),
         }
     }
 
-    pub fn noun(self) -> &'static str {
+    /// "A new folder can't be created here".
+    pub fn refusal(self) -> &'static str {
         match self {
-            NewKind::Folder => "folder",
-            NewKind::File => "file",
+            NewKind::Folder => tr("A new folder can't be created here"),
+            NewKind::File => tr("A new file can't be created here"),
         }
     }
 }
@@ -79,20 +82,20 @@ pub struct FolderFacts<'a> {
 pub fn explain_failure(kind: NewKind, folder: &FolderFacts, err: &io::Error) -> String {
     let read_only = err.raw_os_error() == Some(libc::EROFS) || folder.read_only_volume;
     let why = if read_only && folder.is_boot_root {
-        "macOS keeps the top level of the system disk read-only".to_string()
+        tr("macOS keeps the top level of the system disk read-only").to_string()
     } else if read_only {
-        "the disk is read-only".to_string()
+        tr("the disk is read-only").to_string()
     } else if matches!(err.raw_os_error(), Some(libc::EACCES) | Some(libc::EPERM)) {
-        "you don't have permission to write there".to_string()
+        tr("you don't have permission to write there").to_string()
     } else {
         let text = err.to_string();
         text.split(" (os error").next().unwrap_or(&text).to_string()
     };
-    format!(
-        "Couldn't create a new {} in “{}”: {why}.",
-        kind.noun(),
-        folder.display_name
-    )
+    let folder = folder.display_name;
+    match kind {
+        NewKind::Folder => tf!("Couldn't create a new folder in “{folder}”: {why}."),
+        NewKind::File => tf!("Couldn't create a new file in “{folder}”: {why}."),
+    }
 }
 
 /// Facts for [`explain_failure`] read from the file system.
@@ -127,9 +130,13 @@ pub fn symlink_to(
 pub fn symlink_beside(target: &Path) -> io::Result<PathBuf> {
     let dir = target
         .parent()
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "no parent folder"))?;
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, tr("no parent folder")))?;
     let name = crate::entry::display_name(target);
-    symlink_to(target, dir, naming::suffixed_candidates(&name, "symlink"))
+    symlink_to(
+        target,
+        dir,
+        naming::suffixed_candidates(&name, tr("symlink")),
+    )
 }
 
 /// A symlink in `dir` keeping the target's name (numbered if taken).

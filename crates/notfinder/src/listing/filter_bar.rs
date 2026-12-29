@@ -3,6 +3,7 @@
 
 use gpui::{div, prelude::*, px, AnyElement, Context, MouseButton, Window};
 use nf_core::format::format_count;
+use nf_i18n::tr;
 
 use super::Listing;
 use crate::pane::TabLocation;
@@ -35,9 +36,9 @@ pub(super) fn render(
                 theme.text_muted
             };
             let count = if this.filter.is_searching_content() || this.is_reading_media() {
-                "searching…".to_string()
+                tr("searching…").to_string()
             } else {
-                format_count(this.order.len(), "item", "items")
+                format_count(this.order.len(), tr("item"), tr("items"))
             };
             let element = div()
                 .id("filter-box")
@@ -60,7 +61,12 @@ pub(super) fn render(
                 .occlude()
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
-                .child(div().flex_none().text_color(label_color).child("Filter"))
+                .child(
+                    div()
+                        .flex_none()
+                        .text_color(label_color)
+                        .child(tr("Filter")),
+                )
                 .child(div().flex_1().min_w_0().child(input))
                 .child(
                     div()
@@ -97,7 +103,7 @@ pub(super) fn render(
         .occlude()
         .hover(move |s| s.text_color(text).border_color(accent))
         .child("⌕")
-        .child("Filter")
+        .child(tr("Filter"))
         .on_click(cx.listener(|this, _, window, cx| this.open_filter("", window, cx)));
     Some(pill.into_any_element())
 }

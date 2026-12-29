@@ -32,6 +32,45 @@ You don't need to write code to shape NotFinder.
 * **We'd rather merge than let a PR rot.** If a PR is close, maintainers may
   push small fixups to your branch instead of asking for another round.
 
+## Translate NotFinder
+
+NotFinder speaks English and German, and yours can be next. A language is one
+file in [crates/nf-i18n/languages](crates/nf-i18n/languages), and you don't
+need to write any code.
+
+1. **Make the file.** Its name is the code of your language, such as `fr`,
+   `it` or `pt-BR`:
+
+   ```sh
+   cargo run -p nf-i18n --example language -- fr
+   ```
+
+   No Rust on your Mac? Open an issue and we'll send you the empty file.
+2. **Translate** the `msgstr` lines, in a text editor or in one for
+   translations like [Poedit](https://poedit.net). `de.po` is an example.
+
+   ```po
+   msgid "Renamed “{old}” to “{new}”"
+   msgstr "„{old}“ in „{new}“ umbenannt"
+   ```
+
+   * Start with the first section: the name of your language, its signs in
+     numbers, its dates and its quotation marks. These are needed.
+   * Everything else can wait. What you leave empty appears in English.
+   * Keep the names in braces as they are, in any order you like.
+   * Use the words macOS uses in your language.
+3. **Look at it**: `cargo run`, then choose your language under
+   Settings › General. `cargo test -p nf-i18n -p nf-core` finds slips such as a
+   missing `{name}`.
+4. **Open a pull request**, or attach the file to an issue.
+
+To update a file later, run the command of step 1 again. It adds the new texts
+and keeps your translations.
+
+Languages with more than two forms for numbers (Polish, Czech, Russian) or
+written from right to left (Arabic, Hebrew) need changes in the app first.
+Please open an issue for those, and we'll look at it together.
+
 ## Development setup
 
 ```sh
@@ -69,6 +108,11 @@ short version:
   in the background.
 * **Never overwrite user files silently.** Anything destructive goes through
   the Trash and is undoable.
+* **Wrap every text the app shows** in `tr("…")` or `tf!("…")`, in English.
+  `cargo run -p nf-i18n --example untranslated` prints the lines to paste into
+  `crates/nf-i18n/languages/de.po`. You don't need to speak German: leave
+  `msgstr ""` empty and we'll fill it in
+  ([more](docs/specs/42-languages.md)).
 * **Add a test** for every rule you encode (naming, sorting, parsing,
   planning).
 * **Keep it warning-free.** CI runs `cargo fmt --check`, `cargo clippy -D

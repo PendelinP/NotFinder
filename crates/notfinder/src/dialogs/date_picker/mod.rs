@@ -11,6 +11,7 @@ use gpui::{
     div, prelude::*, px, App, Context, DismissEvent, EventEmitter, FocusHandle, Focusable,
     IntoElement, KeyDownEvent, Render, SharedString, Window,
 };
+use nf_i18n::tr;
 
 use crate::dialogs::common::{button, ButtonKind};
 use crate::theme::{ActiveTheme, Colors};
@@ -19,7 +20,6 @@ use crate::ui::glyphs::{glyph, Glyph};
 type OnPick = Box<dyn FnOnce(Option<NaiveDate>, &mut Window, &mut App)>;
 
 const CELL: f32 = 30.0;
-const WEEKDAYS: [&str; 7] = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
 pub struct DatePicker {
     /// The day the keys move; its month is shown.
@@ -118,7 +118,7 @@ impl DatePicker {
                     .flex_1()
                     .text_center()
                     .font_weight(gpui::FontWeight::SEMIBOLD)
-                    .child(self.cursor.format("%B %Y").to_string()),
+                    .child(month::title(self.cursor)),
             )
             .child(arrow("date-next", Glyph::ChevronRight, 1, cx))
     }
@@ -159,13 +159,13 @@ impl DatePicker {
 impl Render for DatePicker {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme().clone();
-        let weekdays = WEEKDAYS.iter().map(|name| {
+        let weekdays = month::WEEKDAYS.map(|name| {
             div()
                 .w(px(CELL))
                 .text_center()
                 .text_size(px(11.))
                 .text_color(theme.text_dim)
-                .child(*name)
+                .child(tr(name))
         });
         let days = month::grid(self.cursor);
         let weeks: Vec<_> = days
@@ -204,12 +204,12 @@ impl Render for DatePicker {
                     .flex()
                     .justify_between()
                     .child(
-                        button("date-clear", "Clear", ButtonKind::Normal, true, cx).on_click(
+                        button("date-clear", tr("Clear"), ButtonKind::Normal, true, cx).on_click(
                             cx.listener(|this, _, window, cx| this.pick(None, window, cx)),
                         ),
                     )
                     .child(
-                        button("date-today", "Today", ButtonKind::Normal, true, cx).on_click(
+                        button("date-today", tr("Today"), ButtonKind::Normal, true, cx).on_click(
                             cx.listener(move |this, _, window, cx| {
                                 this.pick(Some(today), window, cx)
                             }),

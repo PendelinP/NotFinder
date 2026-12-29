@@ -6,67 +6,92 @@
 //! Local file-system errors (a full disk, an unreadable local file) are
 //! passed through unchanged.
 
+use std::fmt;
 use std::io;
 
+use nf_i18n::{tf, tr};
+
 /// Something went wrong with a server. `Display` is a complete sentence.
-#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum RemoteError {
-    #[error("No saved password \u{2014} edit the server to set it.")]
     NoPassword,
 
-    #[error("The server refused the login. Check the username and password.")]
     PasswordRefused,
 
-    #[error(
-        "The server refused the login. Check your SSH key or agent, or add the server with a password on the Credentials tab."
-    )]
     KeyRefused,
 
-    #[error("The host \u{201c}{host}\u{201d} can't be found.")]
-    HostNotFound { host: String },
+    HostNotFound {
+        host: String,
+    },
 
-    #[error("The connection timed out.")]
     TimedOut,
 
-    #[error(
-        "The server\u{2019}s host key has changed since the last connection, so NotFinder didn\u{2019}t connect. If the change is expected, remove the server\u{2019}s old line from ~/.ssh/known_hosts."
-    )]
     HostKeyChanged,
 
-    #[error("The server doesn\u{2019}t offer SFTP.")]
     NoSftp,
 
-    #[error("Couldn\u{2019}t connect to the server ({detail}).")]
-    ConnectFailed { detail: String },
+    ConnectFailed {
+        detail: String,
+    },
 
-    #[error("The connection to the server was lost. Try again.")]
     ConnectionLost,
 
-    #[error("\u{201c}{name}\u{201d} isn\u{2019}t on the server (any more).")]
-    NotFound { name: String },
+    NotFound {
+        name: String,
+    },
 
-    #[error("\u{201c}{name}\u{201d} is not a folder.")]
-    NotAFolder { name: String },
+    NotAFolder {
+        name: String,
+    },
 
-    #[error(
-        "You don\u{2019}t have permission to change or read \u{201c}{name}\u{201d} on the server."
-    )]
-    PermissionDenied { name: String },
+    PermissionDenied {
+        name: String,
+    },
 
-    #[error("An item named \u{201c}{name}\u{201d} already exists there.")]
-    AlreadyExists { name: String },
+    AlreadyExists {
+        name: String,
+    },
 
-    #[error("\u{201c}{name}\u{201d} can't be used as a name: {reason}")]
-    InvalidName { name: String, reason: String },
+    InvalidName {
+        name: String,
+        reason: String,
+    },
 
-    #[error("The ssh tools can\u{2019}t be started ({detail}).")]
-    ToolsMissing { detail: String },
+    ToolsMissing {
+        detail: String,
+    },
 
     /// Anything else: the last line the tool printed.
-    #[error("{message}")]
-    Other { message: String },
+    Other {
+        message: String,
+    },
 }
+
+impl fmt::Display for RemoteError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&match self {
+            RemoteError::NoPassword => tr("No saved password \u{2014} edit the server to set it.").to_string(),
+            RemoteError::PasswordRefused => tr("The server refused the login. Check the username and password.").to_string(),
+            RemoteError::KeyRefused => tr("The server refused the login. Check your SSH key or agent, or add the server with a password on the Credentials tab.").to_string(),
+            RemoteError::HostNotFound { host } => tf!("The host \u{201c}{host}\u{201d} can't be found."),
+            RemoteError::TimedOut => tr("The connection timed out.").to_string(),
+            RemoteError::HostKeyChanged => tr("The server\u{2019}s host key has changed since the last connection, so NotFinder didn\u{2019}t connect. If the change is expected, remove the server\u{2019}s old line from ~/.ssh/known_hosts.").to_string(),
+            RemoteError::NoSftp => tr("The server doesn\u{2019}t offer SFTP.").to_string(),
+            RemoteError::ConnectFailed { detail } => tf!("Couldn\u{2019}t connect to the server ({detail})."),
+            RemoteError::ConnectionLost => tr("The connection to the server was lost. Try again.").to_string(),
+            RemoteError::NotFound { name } => tf!("\u{201c}{name}\u{201d} isn\u{2019}t on the server (any more)."),
+            RemoteError::NotAFolder { name } => tf!("\u{201c}{name}\u{201d} is not a folder."),
+            RemoteError::PermissionDenied { name } => tf!("You don\u{2019}t have permission to change or read \u{201c}{name}\u{201d} on the server."),
+            RemoteError::AlreadyExists { name } => tf!("An item named \u{201c}{name}\u{201d} already exists there."),
+            RemoteError::InvalidName { name, reason } => tf!("\u{201c}{name}\u{201d} can't be used as a name: {reason}"),
+            RemoteError::ToolsMissing { detail } => tf!("The ssh tools can\u{2019}t be started ({detail})."),
+            RemoteError::Other { message } => message.clone(),
+        })
+    }
+}
+
+impl std::error::Error for RemoteError {}
 
 impl RemoteError {
     /// The `io::ErrorKind` this error is reported with.
@@ -158,15 +183,15 @@ pub fn classify_connect(stderr: &str, host: &str, password: bool) -> RemoteError
         RemoteError::NoSftp
     } else if has("Connection refused") {
         RemoteError::ConnectFailed {
-            detail: "the server refused the connection".into(),
+            detail: tr("the server refused the connection").into(),
         }
     } else if has("No route to host") || has("Network is unreachable") {
         RemoteError::ConnectFailed {
-            detail: "the server can\u{2019}t be reached".into(),
+            detail: tr("the server can\u{2019}t be reached").into(),
         }
     } else {
         RemoteError::ConnectFailed {
-            detail: last_line(stderr).unwrap_or("no details").to_string(),
+            detail: last_line(stderr).unwrap_or(tr("no details")).to_string(),
         }
     }
 }
@@ -196,11 +221,11 @@ pub fn classify_sftp(stderr: &str, path: &str, host: &str, password: bool) -> Re
         RemoteError::ConnectionLost
     } else if line.is_empty() {
         RemoteError::Other {
-            message: "The server reported an error without details.".into(),
+            message: tr("The server reported an error without details.").into(),
         }
     } else {
         RemoteError::Other {
-            message: format!("The server said: {line}"),
+            message: tf!("The server said: {line}"),
         }
     }
 }

@@ -4,6 +4,7 @@
 //! without one.
 
 use gpui::{Context, Subscription};
+use nf_i18n::{tf, tr};
 
 use super::{Listing, ListingEvent, ViewMode};
 use crate::folder_views::{self, FolderView, FolderViews};
@@ -161,17 +162,17 @@ impl Listing {
     /// Remember / Forget This Folder's View.
     pub fn toggle_folder_view(&mut self, cx: &mut Context<Self>) {
         let TabLocation::Local(folder) = self.location.clone() else {
-            crate::notices::show(cx, "Only folders on this Mac can have their own view");
+            crate::notices::show(cx, tr("Only folders on this Mac can have their own view"));
             return;
         };
         let name = self.location.title(&crate::sidebar::boot_volume_name(cx));
         if self.has_folder_view() {
             // The tab's own view is back once this is seen (`follow`).
             folder_views::set(&folder, None, cx);
-            crate::notices::show(cx, format!("“{name}” no longer has its own view"));
+            crate::notices::show(cx, tf!("“{name}” no longer has its own view"));
         } else {
             self.remember_view(cx);
-            crate::notices::show(cx, format!("Remembering the view of “{name}”"));
+            crate::notices::show(cx, tf!("Remembering the view of “{name}”"));
         }
         cx.emit(ListingEvent::Changed);
     }

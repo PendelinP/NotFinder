@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct InspectorPrefs {
-    /// Show a preview of the focused item in the inspector (Space toggles).
+    /// Show a preview of the focused item in the inspector (⇧⌘P toggles).
     pub preview: bool,
     /// PDFs show every page in a continuous, zoomable scroll; off shows the
     /// first page as a thumbnail.

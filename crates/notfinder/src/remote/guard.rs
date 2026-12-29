@@ -19,6 +19,8 @@
 
 use std::path::{Path, PathBuf};
 
+use nf_i18n::{tf, tr, tr_in};
+
 /// Where remote entries' paths live (see the module docs).
 pub const SENTINEL: &str = "/dev/null";
 
@@ -115,23 +117,22 @@ impl FileAction {
     /// The command's name in a refusal ("Duplicate isn't available …").
     fn label(self) -> &'static str {
         match self {
-            FileAction::Duplicate => "Duplicate",
-            FileAction::MakeAlias => "Make Alias",
-            FileAction::MakeSymlink => "Make Symlink",
-            FileAction::Compress => "Compress",
-            FileAction::Extract => "Extract",
-            FileAction::RevealInFinder => "Reveal in Finder",
-            FileAction::Share => "Share",
-            FileAction::OpenWith => "Open With",
-            FileAction::Tag => "Tags",
-            FileAction::QuickLook => "Quick Look",
-            FileAction::GetInfo => "Get Info",
-            FileAction::ShowPackageContents => "Show Package Contents",
-            FileAction::RunScript => "Script actions",
-            FileAction::ImageTool => "Quick Actions",
-            FileAction::CloudAction => "iCloud actions",
-            FileAction::BatchRename => "Renaming several items",
-            _ => "This",
+            FileAction::Duplicate => tr("Duplicate"),
+            FileAction::MakeAlias => tr("Make Alias"),
+            FileAction::MakeSymlink => tr("Make Symlink"),
+            FileAction::Compress => tr("Compress"),
+            FileAction::Extract => tr("Extract"),
+            FileAction::RevealInFinder => tr("Reveal in Finder"),
+            FileAction::Share => tr("Share"),
+            FileAction::OpenWith => tr("Open With"),
+            FileAction::Tag => tr("Tags"),
+            FileAction::GetInfo => tr("Get Info"),
+            FileAction::ShowPackageContents => tr("Show Package Contents"),
+            FileAction::RunScript => tr("Script actions"),
+            FileAction::ImageTool => tr("Quick Actions"),
+            FileAction::CloudAction => tr("iCloud actions"),
+            FileAction::BatchRename => tr("Renaming several items"),
+            _ => tr_in("command that isn't available", "This"),
         }
     }
 }
@@ -156,6 +157,8 @@ pub enum RemoteOp {
     /// Download into the other pane's Mac folder (split view).
     CopyToOtherPane,
     ShowMenu,
+    /// Show or hide the preview, which also works for remote items.
+    TogglePreview,
 }
 
 /// What a file command does in a server or phone tab.
@@ -174,7 +177,6 @@ pub const CUT_REFUSED: &str =
 /// phone. Never anything that would run the Mac file code.
 pub fn route(action: FileAction, phone: bool) -> Route {
     use FileAction as A;
-    let place = if phone { "a phone" } else { "a server" };
     match action {
         A::Open => Route::Remote(RemoteOp::Open),
         A::Copy => Route::Remote(RemoteOp::Copy),
@@ -186,9 +188,15 @@ pub fn route(action: FileAction, phone: bool) -> Route {
         A::MoveToTrash | A::DeleteImmediately => Route::Remote(RemoteOp::Delete),
         A::CopyToOtherPane => Route::Remote(RemoteOp::CopyToOtherPane),
         A::ShowContextMenu => Route::Remote(RemoteOp::ShowMenu),
-        A::Cut | A::MoveToOtherPane => Route::Refuse(CUT_REFUSED.into()),
-        other => Route::Refuse(format!(
-            "{} isn\u{2019}t available for items on {place}.",
+        // The system panel only shows Mac files; the preview steps in.
+        A::QuickLook => Route::Remote(RemoteOp::TogglePreview),
+        A::Cut | A::MoveToOtherPane => Route::Refuse(tr(CUT_REFUSED).into()),
+        other if phone => Route::Refuse(tf!(
+            "{} isn\u{2019}t available for items on a phone.",
+            other.label()
+        )),
+        other => Route::Refuse(tf!(
+            "{} isn\u{2019}t available for items on a server.",
             other.label()
         )),
     }
@@ -241,6 +249,7 @@ mod tests {
                             )
                             | (FileAction::CopyToOtherPane, RemoteOp::CopyToOtherPane)
                             | (FileAction::ShowContextMenu, RemoteOp::ShowMenu)
+                            | (FileAction::QuickLook, RemoteOp::TogglePreview)
                     )),
                     Route::Refuse(text) => assert!(!text.is_empty()),
                 }
@@ -259,8 +268,13 @@ mod tests {
             Route::Refuse("Duplicate isn\u{2019}t available for items on a server.".into())
         );
         assert_eq!(
+            route(FileAction::GetInfo, true),
+            Route::Refuse("Get Info isn\u{2019}t available for items on a phone.".into())
+        );
+        // Quick Look's keys show or hide the preview instead.
+        assert_eq!(
             route(FileAction::QuickLook, true),
-            Route::Refuse("Quick Look isn\u{2019}t available for items on a phone.".into())
+            Route::Remote(RemoteOp::TogglePreview)
         );
         // Trash means a permanent delete on a remote (with a confirmation).
         assert_eq!(

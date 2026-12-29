@@ -3,6 +3,8 @@
 use std::ops::Range;
 use std::path::PathBuf;
 
+use nf_i18n::tr;
+
 /// Built-in commands (spec 30 §4.1, §13).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
@@ -45,13 +47,13 @@ pub enum RowAction {
 impl RowAction {
     pub fn label(self, kind: &RowKind) -> &'static str {
         match (self, kind) {
-            (RowAction::Open, RowKind::Folder) => "Open folder",
-            (RowAction::Open, _) => "Open file",
-            (RowAction::ShowInFolder, _) => "Show in enclosing folder",
-            (RowAction::OpenInNewTab, RowKind::Folder) => "Open in new tab",
-            (RowAction::OpenInNewTab, _) => "Open folder in new tab",
-            (RowAction::RevealInFinder, _) => "Reveal in Finder",
-            (RowAction::CopyPath, _) => "Copy path",
+            (RowAction::Open, RowKind::Folder) => tr("Open folder"),
+            (RowAction::Open, _) => tr("Open file"),
+            (RowAction::ShowInFolder, _) => tr("Show in enclosing folder"),
+            (RowAction::OpenInNewTab, RowKind::Folder) => tr("Open in new tab"),
+            (RowAction::OpenInNewTab, _) => tr("Open folder in new tab"),
+            (RowAction::RevealInFinder, _) => tr("Reveal in Finder"),
+            (RowAction::CopyPath, _) => tr("Copy path"),
         }
     }
 }
@@ -95,12 +97,12 @@ impl Row {
 
     pub fn command(command: Command, subtitle: String) -> Row {
         let title = match command {
-            Command::CopyCurrentDirectory => "Copy current directory",
-            Command::Settings => "Settings",
-            Command::DiskUsage => "Disk Usage",
-            Command::Duplicates => "Find Duplicates",
-            Command::Trash => nf_core::trash::TRASH_LABEL,
-            Command::FindFiles => "Find Files…",
+            Command::CopyCurrentDirectory => tr("Copy current directory"),
+            Command::Settings => tr("Settings"),
+            Command::DiskUsage => tr("Disk Usage"),
+            Command::Duplicates => tr("Find Duplicates"),
+            Command::Trash => tr(nf_core::trash::TRASH_LABEL),
+            Command::FindFiles => tr("Find Files…"),
         };
         Row {
             kind: RowKind::Command(command),
@@ -115,7 +117,7 @@ impl Row {
     pub fn not_found(base: &std::path::Path) -> Row {
         Row {
             kind: RowKind::NotFound,
-            title: "Path not found".to_string(),
+            title: tr("Path not found").to_string(),
             subtitle: base.display().to_string(),
             path: None,
             title_highlights: Vec::new(),
@@ -150,10 +152,10 @@ impl Row {
     /// What Enter does, for the footer.
     pub fn enter_label(&self) -> &'static str {
         match self.kind {
-            RowKind::Folder => "Open folder",
-            RowKind::File => "Open file",
-            RowKind::Command(_) => "Run",
-            RowKind::NotFound => "Open",
+            RowKind::Folder => tr("Open folder"),
+            RowKind::File => tr("Open file"),
+            RowKind::Command(_) => tr("Run"),
+            RowKind::NotFound => tr("Open"),
         }
     }
 }

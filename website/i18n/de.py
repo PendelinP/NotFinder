@@ -97,17 +97,17 @@ PAIRS: list[tuple[str, str]] = [
     ('<th scope="row">Explorer\'s keyboard shortcuts</th><td><h3>A Windows Explorer keymap</h3><p>Return opens, <kbd>F2</kbd> renames, <kbd>Delete</kbd> (fn + delete on a MacBook) moves to the Trash, <kbd>Backspace</kbd> (the delete key) goes back, <kbd>F5</kbd> refreshes, and Cut + Paste moves files. One switch in Settings.</p>',
      '<th scope="row">Die Tastenkürzel des Explorers</th><td><h3>Eine Explorer-Tastenbelegung</h3><p>Return öffnet, <kbd>F2</kbd> benennt um, <kbd>Entf</kbd> (am MacBook fn + ⌫) legt in den Papierkorb, die Rückschritttaste <kbd>⌫</kbd> geht zurück, <kbd>F5</kbd> aktualisiert, und Ausschneiden + Einfügen verschiebt Dateien. Ein Schalter in den Einstellungen.</p>'),
     ('<th scope="row">The folder tree in the navigation pane</th><td><h3>An Explorer-style folder tree</h3><p>An optional tree in the sidebar with a <b>This Mac</b> section, and the open folder revealed automatically.</p>',
-     '<th scope="row">Den Ordnerbaum im Navigationsbereich</th><td><h3>Ein Ordnerbaum wie im Explorer</h3><p>Ein optionaler Baum in der Seitenleiste mit einem Bereich <b>This Mac</b>, der den offenen Ordner von selbst aufklappt.</p>'),
+     '<th scope="row">Den Ordnerbaum im Navigationsbereich</th><td><h3>Ein Ordnerbaum wie im Explorer</h3><p>Ein optionaler Baum in der Seitenleiste mit einem Bereich <b>Dieser Mac</b>, der den offenen Ordner von selbst aufklappt.</p>'),
     ('<th scope="row">“This PC” with all your drives</th><td><h3>Devices, all in one place</h3><p>The system disk and every USB stick and external drive, each with an eject button.</p>',
      '<th scope="row">„Dieser PC“ mit allen Laufwerken</th><td><h3>Alle Laufwerke an einem Ort</h3><p>Die Systemplatte und jeder USB-Stick und jede externe Festplatte, jeweils mit einem Knopf zum Auswerfen.</p>'),
     ('<th scope="row">Network in the navigation pane</th><td><h3>Your network, in the sidebar</h3><p>Windows PCs, NAS drives and Macs on your network show up under <b>Network</b>. Click one, sign in, and its shared folders open in a tab.</p>',
-     '<th scope="row">„Netzwerk“ im Navigationsbereich</th><td><h3>Dein Netzwerk in der Seitenleiste</h3><p>Windows-PCs, NAS-Laufwerke und Macs in deinem Netzwerk erscheinen unter <b>Network</b>. Klick einen an, melde dich an, und seine freigegebenen Ordner öffnen sich in einem Tab.</p>'),
+     '<th scope="row">„Netzwerk“ im Navigationsbereich</th><td><h3>Dein Netzwerk in der Seitenleiste</h3><p>Windows-PCs, NAS-Laufwerke und Macs in deinem Netzwerk erscheinen unter <b>Netzwerk</b>. Klick einen an, melde dich an, und seine freigegebenen Ordner öffnen sich in einem Tab.</p>'),
     ('<th scope="row">Plugging in your Android phone</th><td><h3>Android phones over USB</h3><p>Your phone shows up under Devices (MTP). Browse, copy both ways, rename, delete. Nothing extra to install.</p>',
      '<th scope="row">Das Android-Handy anstecken</th><td><h3>Android-Handys über USB</h3><p>Dein Handy erscheint unter Devices (MTP). Durchsuchen, in beide Richtungen kopieren, umbenennen, löschen. Ohne zusätzliche Software.</p>'),
     ('<th scope="row">Replace / Skip / Keep both</th><td><h3>A real conflict dialog</h3><p>For every taken name. Replacing never destroys anything: the old file goes to the Trash and one <kbd>⌘Z</kbd> brings it back.</p>',
      '<th scope="row">Ersetzen / Überspringen / Beide behalten</th><td><h3>Ein echter Konfliktdialog</h3><p>Für jeden Namen, den es schon gibt. Ersetzen zerstört nie etwas: Die alte Datei landet im Papierkorb, und ein <kbd>⌘Z</kbd> holt sie zurück.</p>'),
     ('<th scope="row">Free space shown on the drive</th><td><h3>Space where you need it</h3><p>Free and total space in the status bar at a drive\'s root, the folder\'s size everywhere else, and <a href="#disk-usage">Disk Usage</a> to see what fills it.</p>',
-     '<th scope="row">Den freien Speicher am Laufwerk</th><td><h3>Speicherplatz, wo du ihn brauchst</h3><p>Ganz oben auf einem Laufwerk zeigt die Statusleiste freien und gesamten Speicher, sonst die Größe des Ordners, und <a href="#disk-usage">Disk Usage</a> zeigt, was ihn füllt.</p>'),
+     '<th scope="row">Den freien Speicher am Laufwerk</th><td><h3>Speicherplatz, wo du ihn brauchst</h3><p>Ganz oben auf einem Laufwerk zeigt die Statusleiste freien und gesamten Speicher, sonst die Größe des Ordners, und die <a href="#disk-usage">Speicherbelegung</a> zeigt, was ihn füllt.</p>'),
     ('<th scope="row">The address bar</th><td><h3>The full path, one click away</h3><p>The full path sits in the title strip. One click copies it.</p>',
      '<th scope="row">Die Adressleiste</th><td><h3>Der ganze Pfad, einen Klick entfernt</h3><p>Der vollständige Pfad steht in der Titelleiste. Ein Klick kopiert ihn.</p>'),
     ('<th scope="row">The blue selection</th><td><h3>Windows-blue selection</h3><p>Explorer-blue rows in every theme that doesn\'t bring its own selection color.</p>',
@@ -127,7 +127,7 @@ PAIRS: list[tuple[str, str]] = [
     ("<li>Save any search to the sidebar and get back to it in one click</li>",
      "<li>Jede Suche in der Seitenleiste sichern und mit einem Klick wieder aufrufen</li>"),
     ("<li><b>Find Files</b> (<kbd>⌥⌘F</kbd>) searches a folder without Spotlight: by name pattern, text, date, size, even photo dimensions</li>",
-     "<li><b>Find Files</b> (<kbd>⌥⌘F</kbd>) durchsucht einen Ordner ohne Spotlight: nach Namensmuster, Text, Datum, Größe und sogar nach Bildmaßen</li>"),
+     "<li><b>Dateien suchen</b> (<kbd>⌥⌘F</kbd>) durchsucht einen Ordner ohne Spotlight: nach Namensmuster, Text, Datum, Größe und sogar nach Bildmaßen</li>"),
     ('alt="NotFinder\'s command palette open over a folder: typing “report” finds Quarterly Report.pdf, with hints for opening it, showing it in its folder, all results and actions"',
      'alt="Die Befehlspalette von NotFinder über einem Ordner: Die Eingabe „report“ findet Quarterly Report.pdf, mit Hinweisen zum Öffnen, zum Zeigen im Ordner, zu allen Treffern und zu Aktionen"'),
 
@@ -147,16 +147,18 @@ PAIRS: list[tuple[str, str]] = [
     ("<li><kbd>Tab</kbd> completes names, <kbd>↑</kbd> <kbd>↓</kbd> bring back earlier commands</li>",
      "<li><kbd>Tab</kbd> vervollständigt Namen, <kbd>↑</kbd> <kbd>↓</kbd> holen frühere Befehle zurück</li>"),
     ("<li>Need vim or a REPL? Right-click › Services › <b>Open in Terminal</b>, iTerm, Ghostty, kitty, WezTerm, Warp or Alacritty</li>",
-     "<li>Du brauchst vim oder eine REPL? Rechtsklick › Services › <b>Open in Terminal</b>, iTerm, Ghostty, kitty, WezTerm, Warp oder Alacritty</li>"),
+     "<li>Du brauchst vim oder eine REPL? Rechtsklick › Dienste › <b>In Terminal öffnen</b>, iTerm, Ghostty, kitty, WezTerm, Warp oder Alacritty</li>"),
     ('<p class="term-how">Turn it on under <b>View › Show/Hide Terminal Bar</b>. <b>Terminal history</b> in Settings › General keeps the output above the prompt.</p>',
-     '<p class="term-how">Einschalten unter <b>View › Show/Hide Terminal Bar</b>. <b>Terminal history</b> in Settings › General behält die Ausgabe über dem Prompt.</p>'),
+     '<p class="term-how">Einschalten unter <b>Darstellung › Terminalleiste ein-/ausblenden</b>. <b>Terminalverlauf</b> in Einstellungen › Allgemein behält die Ausgabe über dem Prompt.</p>'),
 
     # --- disk usage ---------------------------------------------------------
+    # The menu entry; only here, as an earlier pair has the same link in it.
+    ('<a href="#disk-usage">Disk Usage</a>', '<a href="#disk-usage">Speicher</a>'),
     ('<h2 id="disk-title">See what fills your disk.</h2>', '<h2 id="disk-title">Sieh, was deinen Speicher füllt.</h2>'),
     ('<p class="sub">Click <b>Disk Usage</b> at the top of Favorites. Your home folder is scanned in seconds and drawn as a map: the bigger the rectangle, the more space it takes.</p>',
-     '<p class="sub">Klick auf <b>Disk Usage</b> ganz oben unter Favorites. Dein Benutzerordner ist in Sekunden durchsucht und wird als Karte gezeichnet: Je größer das Rechteck, desto mehr Platz belegt es.</p>'),
+     '<p class="sub">Klick auf <b>Speicherbelegung</b> ganz oben unter Favoriten. Dein Benutzerordner ist in Sekunden durchsucht und wird als Karte gezeichnet: Je größer das Rechteck, desto mehr Platz belegt es.</p>'),
     ('alt="NotFinder\'s Disk Usage view: a home folder drawn as nested rectangles sized by how much space Movies, Pictures, Library, Developer and Downloads take, colored by kind, above a list of the largest files with where they are, their size and when they were last opened"',
-     'alt="Die Ansicht Disk Usage von NotFinder: ein Benutzerordner als verschachtelte Rechtecke, so groß wie der Platz, den Movies, Pictures, Library, Developer und Downloads belegen, nach Art eingefärbt, darunter die größten Dateien mit Ort, Größe und wann sie zuletzt geöffnet wurden"'),
+     'alt="Die Ansicht „Speicherbelegung“ von NotFinder: ein Benutzerordner als verschachtelte Rechtecke, so groß wie der Platz, den Movies, Pictures, Library, Developer und Downloads belegen, nach Art eingefärbt, darunter die größten Dateien mit Ort, Größe und wann sie zuletzt geöffnet wurden"'),
     ("<li>Colors tell videos, photos, disk images and developer clutter apart</li>",
      "<li>Farben unterscheiden Videos, Fotos, Disk-Images und Entwickler-Ballast</li>"),
     ("<li>Double-click to zoom into a folder, <kbd>⌘[</kbd> to go back out</li>",
@@ -166,9 +168,9 @@ PAIRS: list[tuple[str, str]] = [
     ("<li><kbd>⌘⌫</kbd> moves one to the Trash and the map shrinks at once; <kbd>⌘Z</kbd> brings it back</li>",
      "<li><kbd>⌘⌫</kbd> legt eine in den Papierkorb, und die Karte schrumpft sofort; <kbd>⌘Z</kbd> holt sie zurück</li>"),
     ("<li>Right-click any folder or drive: <b>Show Disk Usage</b></li>",
-     "<li>Rechtsklick auf einen Ordner oder ein Laufwerk: <b>Show Disk Usage</b></li>"),
+     "<li>Rechtsklick auf einen Ordner oder ein Laufwerk: <b>Speicherbelegung anzeigen</b></li>"),
     ("<li><b>Find Duplicates</b> lists identical files and selects all but one copy of each for you</li>",
-     "<li><b>Find Duplicates</b> listet identische Dateien auf und wählt für dich alle Kopien bis auf eine aus</li>"),
+     "<li><b>Duplikate finden</b> listet identische Dateien auf und wählt für dich alle Kopien bis auf eine aus</li>"),
 
     # --- features -----------------------------------------------------------
     ('<h2 id="features-title">Everything Finder should have been.</h2>',
@@ -212,9 +214,12 @@ PAIRS: list[tuple[str, str]] = [
      '<p class="tags">Android (MTP) · SFTP · SMB-Freigaben · iCloud Drive · Dropbox · Google Drive · OneDrive · USB-Laufwerke</p>'),
     ("<h3>See before you open</h3>", "<h3>Erst sehen, dann öffnen</h3>"),
     ("<p>A preview pane and inspector for images, PDFs, code, Markdown, CSV, archives, audio and video, plus Get Info and Quick Look.</p>",
-     "<p>Vorschau und Inspector für Bilder, PDFs, Code, Markdown, CSV, Archive, Audio und Video, dazu Get Info und Quick Look.</p>"),
+     "<p>Vorschau und Inspector für Bilder, PDFs, Code, Markdown, CSV, Archive, Audio und Video, dazu Informationen und Quick Look.</p>"),
     ('<p class="more">Also built in: list, icon, column and gallery views, the Trash in the sidebar, the sounds you know from Finder, script actions, Quick Actions, saved searches and two-finger swipes. <a href="https://github.com/PendelinP/NotFinder#-features">Every feature in the README</a></p>',
-     '<p class="more">Außerdem eingebaut: Listen-, Symbol-, Spalten- und Galeriedarstellung, der Papierkorb in der Seitenleiste, die vertrauten Töne aus dem Finder, Skript-Aktionen, Quick Actions, gespeicherte Suchen und Wischen mit zwei Fingern. <a href="https://github.com/PendelinP/NotFinder#-features">Alle Funktionen im README (Englisch)</a></p>'),
+     '<p class="more">Außerdem eingebaut: Listen-, Symbol-, Spalten- und Galeriedarstellung, der Papierkorb in der Seitenleiste, die vertrauten Töne aus dem Finder, Skript-Aktionen, Schnellaktionen, gespeicherte Suchen und Wischen mit zwei Fingern. <a href="https://github.com/PendelinP/NotFinder#-features">Alle Funktionen im README (Englisch)</a></p>'),
+
+    ('<span>Skip</span><span>Keep both</span><span class="primary">Replace</span>',
+     '<span>Überspringen</span><span>Beide behalten</span><span class="primary">Ersetzen</span>'),
 
     # --- themes -------------------------------------------------------------
     ('<h2 id="themes-title">30 themes. Try them right here.</h2>',
@@ -222,13 +227,29 @@ PAIRS: list[tuple[str, str]] = [
     ('<p class="sub">Catppuccin, Dracula, Nord, Gruvbox, Solarized, Tokyo Night, Finder Light and Dark and many more, each with per-color customization. NotFinder can follow macOS appearance with one theme for light mode and one for dark, and shade every second row in the theme\'s colors or your own.</p>',
      '<p class="sub">Catppuccin, Dracula, Nord, Gruvbox, Solarized, Tokyo Night, Finder Light und Dark und viele mehr, jedes Farbe für Farbe anpassbar. NotFinder kann dem Erscheinungsbild von macOS folgen, mit einem Theme für hell und einem für dunkel, und jede zweite Zeile schattieren, in den Farben des Themes oder in deinen eigenen.</p>'),
     ('aria-label="Preview of NotFinder in the selected theme"', 'aria-label="Vorschau von NotFinder im gewählten Theme"'),
+    ("<span>/Users/you/Documents</span>", "<span>/Users/du/Documents</span>"),
+    ("<p>Favorites</p>", "<p>Favoriten</p>"),
+    ('<span>Applications</span><span class="on">Documents</span><span>Downloads</span><span>Pictures</span>',
+     '<span>Programme</span><span class="on">Dokumente</span><span>Downloads</span><span>Bilder</span>'),
+    ("<p>Devices</p>", "<p>Geräte</p>"),
+    ("<span>USB Stick</span>", "<span>USB-Stick</span>"),
+    ('<span class="on">Documents</span><span>Projects</span>', '<span class="on">Dokumente</span><span>Projekte</span>'),
+    ("<span>Name</span><span>Kind</span><span>Size</span>", "<span>Name</span><span>Art</span><span>Größe</span>"),
+    ("</i>Design</span><span>Folder</span><span>73.3 KB</span>", "</i>Design</span><span>Ordner</span><span>73,3 KB</span>"),
+    ("</i>Invoices</span><span>Folder</span><span>105.3 KB</span>", "</i>Rechnungen</span><span>Ordner</span><span>105,3 KB</span>"),
+    ("</i>Photos</span><span>Folder</span><span>859.9 KB</span>", "</i>Fotos</span><span>Ordner</span><span>859,9 KB</span>"),
+    ("<span>CSV File</span>", "<span>CSV-Datei</span>"),
+    ("<span>Text Document</span>", "<span>Textdokument</span>"),
+    ("<span>Source Code</span>", "<span>Quellcode</span>"),
+    ('<span>F1 · Shortcuts</span><span class="accent">1 of 6 selected</span>',
+     '<span>F1 · Tastenkürzel</span><span class="accent">1 von 6 ausgewählt</span>'),
     ('<p class="theme-name">Showing <b data-theme-name>', '<p class="theme-name">Zu sehen: <b data-theme-name>'),
 
     # --- shortcuts ----------------------------------------------------------
     ('<h2 id="shortcuts-title">Bring your shortcuts with you.</h2>',
      '<h2 id="shortcuts-title">Nimm deine Tastenkürzel mit.</h2>'),
     ('<p class="sub">Pick the macOS preset or the Windows Explorer preset, then rebind anything you like in Settings › Keybinds. On a Mac, <kbd>⌘</kbd> does what Ctrl did and <kbd>⌥</kbd> is Alt.</p>',
-     '<p class="sub">Wähl die macOS-Belegung oder die Explorer-Belegung und leg danach in Settings › Keybinds alles so, wie du willst. Am Mac macht <kbd>⌘</kbd>, was Strg gemacht hat, und <kbd>⌥</kbd> ist Alt.</p>'),
+     '<p class="sub">Wähl die macOS-Belegung oder die Explorer-Belegung und leg danach in Einstellungen › Tastenkürzel alles so, wie du willst. Am Mac macht <kbd>⌘</kbd>, was Strg gemacht hat, und <kbd>⌥</kbd> ist Alt.</p>'),
     ('aria-label="Keymap preset"', 'aria-label="Tastenbelegung"'),
     ("<span>Command palette / search</span>", "<span>Befehlspalette / Suche</span>"),
     ("<span>Filter this folder</span>", "<span>Diesen Ordner filtern</span>"),
@@ -275,8 +296,8 @@ PAIRS: list[tuple[str, str]] = [
 
     # --- download -----------------------------------------------------------
     ('<h2 id="download-title">Three steps, one minute.</h2>', '<h2 id="download-title">Drei Schritte, eine Minute.</h2>'),
-    ('<p class="sub">A universal app for Apple Silicon and Intel Macs running macOS 12 or later.</p>',
-     '<p class="sub">Eine Universal-App für Macs mit Apple Silicon und Intel, ab macOS 12. Die Oberfläche der App ist auf Englisch.</p>'),
+    ('<p class="sub">A universal app for Apple Silicon and Intel Macs running macOS 12 or later. It speaks English and German.</p>',
+     '<p class="sub">Eine Universal-App für Macs mit Apple Silicon und Intel, ab macOS 12. Die App spricht Deutsch und Englisch und richtet sich nach deinem Mac. Die Bilder auf dieser Seite zeigen sie auf Englisch.</p>'),
     ("<p>Get the latest <b>NotFinder.dmg</b> from GitHub Releases.</p>",
      "<p>Lade die neueste <b>NotFinder.dmg</b> aus den GitHub Releases.</p>"),
     ("<h3>Install</h3>", "<h3>Installieren</h3>"),
@@ -315,23 +336,15 @@ PAIRS: list[tuple[str, str]] = [
      '<p class="legal">Medieninhaber nach § 25 MedienG: Philipp Pendelin, Enns, Österreich</p>'),
 ]
 
-# Visible texts that rightly stay the same in German: names, NotFinder's own
-# (English) interface in the demos and screenshots' captions, file names.
+# Visible texts that rightly stay the same in German: names, file names, and
+# words German borrowed.
 SAME = {
-    "NotFinder", "GitHub", "Terminal", "Disk Usage", "Themes", "Community", "Blog",
-    "Download", "Releases", "macOS", "Windows Explorer", "Philipp Pendelin",
-    "Disk Usage", "Show Disk Usage", "Find Files", "Find Duplicates", "This Mac", "Network", "Open in Terminal",
-    "View › Show/Hide Terminal Bar", "Terminal history", "NotFinder.dmg", "Homebrew", "Star",
-    "Skip", "Keep both", "Replace", "ARCHITECTURE.md", "GPUI", "Favorites",
-    "Devices", "Applications", "Documents", "Downloads", "Pictures", "Macintosh HD",
-    "USB Stick", "Projects", "Name", "Kind", "Size", "Design", "Invoices", "Photos",
-    "Folder", "CSV File", "Text Document", "Source Code", "F1 · Shortcuts",
-    "1 of 6 selected", "/Users/you/Documents", "Theme", "kind:image", "ext:rs",
-    "size:>10mb", "date:7d", "content:todo", "Quarterly Report.pdf",
-    "vacation-001.jpg", "screenshot.png", "main.rs", "listing.rs", "budget-2026.csv",
-    "demo-recording.mov", "notes.md", "Roadmap.md", "hello.rs", "Return", "F2", "F3",
-    "F5", "Tab", "Entf", "NotFinder Dark", "macOS 12 oder neuer", "Windows Explorer",
-    "v0.1.8", "20 MB", "Yes, it's a pun.",
+    "ARCHITECTURE.md", "Blog", "Community", "Design", "Download", "Downloads", "GPUI", "GitHub",
+    "Homebrew", "Macintosh HD", "Name", "NotFinder", "NotFinder Dark", "NotFinder.dmg",
+    "Philipp Pendelin", "Quarterly Report.pdf", "Releases", "Roadmap.md", "Star", "Terminal",
+    "Theme", "Themes", "Windows Explorer", "budget-2026.csv", "content:todo", "date:7d",
+    "demo-recording.mov", "ext:rs", "hello.rs", "kind:image", "listing.rs", "macOS", "main.rs",
+    "notes.md", "screenshot.png", "size:>10mb", "vacation-001.jpg",
 }
 
 

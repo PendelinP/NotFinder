@@ -10,7 +10,8 @@
 //! * `list_view.rs`, `list_header.rs`, `columns.rs`, `rows.rs`,
 //!   `hscroll.rs`, `scrollbar.rs`, `states.rs` — List view;
 //!   `header_order.rs` — its columns' order (spec 40 F36)
-//! * `icon_view.rs` — Icon view; `column_view.rs`, `column_state.rs` —
+//! * `icon_view.rs` — Icon view, `icon_grid.rs` its layout for an icon
+//!   size; `column_view.rs`, `column_state.rs` —
 //!   Column view, `column_preview.rs` its preview column,
 //!   `column_widths.rs`, `column_resize.rs` its column widths (spec 40
 //!   F35); `name_fit.rs` — names shortened in the middle; `marquee.rs` —
@@ -38,6 +39,7 @@ mod folder_view;
 mod gallery_view;
 mod header_order;
 mod hscroll;
+mod icon_grid;
 mod icon_view;
 mod keyboard;
 mod list_header;
@@ -74,6 +76,7 @@ use gpui::{
     Point, Render, Subscription, UniformListScrollHandle, Window,
 };
 use nf_core::{Arrangement, Entry, ListError, SortSpec};
+use nf_i18n::tr;
 
 use crate::pane::TabLocation;
 pub use marquee::autoscroll_step;
@@ -141,6 +144,7 @@ pub struct Listing {
     scrollbar: scrollbar::ScrollbarState,
     _observe_prefs: Subscription,
     _observe_tag_colors: Subscription,
+    _observe_language: Subscription,
     /// Gallery view state (filmstrip scroll).
     gallery: gallery_view::GalleryState,
     /// State of the List, Icon and Column views (`views.rs`).
@@ -151,6 +155,7 @@ pub struct Listing {
     filter: filter::FilterState,
     /// Flat view (spec 40 F22).
     flat: flat::FlatState,
+    index_wait: results::IndexWait,
     /// The folder's own view and the tab's (spec 40 F41).
     folder_view: folder_view::FolderViewState,
     /// How much the Trash holds (spec 40 F33).
@@ -173,6 +178,7 @@ impl Listing {
             if this.arrangement(cx) != this.arranged_with {
                 this.rearrange(cx);
             }
+            this.sync_icon_size(cx);
             cx.notify();
         });
         let observe_tag_colors = cx.observe_global::<crate::tags::ColorsKnown>(|this, cx| {
@@ -181,6 +187,10 @@ impl Listing {
             if this.shows_gray_tag() || (local && this.loader.is_loading()) {
                 this.reload(cx);
             }
+        });
+        // The entries hold their kind as text.
+        let observe_language = cx.observe_global::<crate::language::LanguageGlobal>(|this, cx| {
+            this.reload(cx);
         });
         let mut listing = Listing {
             location: location.clone(),
@@ -203,14 +213,17 @@ impl Listing {
             scrollbar: Default::default(),
             _observe_prefs: observe_prefs,
             _observe_tag_colors: observe_tag_colors,
+            _observe_language: observe_language,
             gallery: Default::default(),
             views: Default::default(),
             file_ops: Default::default(),
             filter: Default::default(),
             flat: Default::default(),
+            index_wait: Default::default(),
             folder_view: Default::default(),
             trash: Default::default(),
         };
+        listing.sync_icon_size(cx);
         listing.observe_folder_views(cx);
         listing.navigate(location, None, cx);
         listing
@@ -408,7 +421,10 @@ impl Listing {
                 .detach();
             }
             TabLocation::Remote(remote) => crate::remote::open_file(remote, &entry, cx),
-            _ => crate::notices::show(cx, "Opening files from this location isn't supported yet"),
+            _ => crate::notices::show(
+                cx,
+                tr("Opening files from this location isn't supported yet"),
+            ),
         }
     }
 

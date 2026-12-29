@@ -59,7 +59,7 @@ pub struct Inspector {
     /// The duplicates view, when the active tab shows one (spec 40 F29).
     duplicates: Option<Entity<DuplicatesView>>,
     _duplicates_events: Option<Subscription>,
-    _globals: [Subscription; 2],
+    _globals: [Subscription; 3],
     subject: Option<Subject>,
     /// Whether the inspector is currently the workspace's right panel.
     shown: bool,
@@ -95,6 +95,11 @@ impl Inspector {
         let prefs = cx.observe_global::<crate::prefs::PrefsGlobal>(|this, cx| this.refresh(cx));
         // The code-highlighting palette follows the theme.
         let theme = cx.observe_global::<crate::theme::ThemeGlobal>(|this, cx| this.refresh(cx));
+        let language = cx.observe_global::<crate::language::LanguageGlobal>(|this, cx| {
+            this.preview.update(cx, |p, cx| p.set_subject(None, cx));
+            this.info.update(cx, |i, _| i.forget_all());
+            this.refresh(cx);
+        });
         Inspector {
             workspace,
             listing: None,
@@ -103,7 +108,7 @@ impl Inspector {
             _disk_usage_events: None,
             duplicates: None,
             _duplicates_events: None,
-            _globals: [prefs, theme],
+            _globals: [prefs, theme, language],
             subject: None,
             shown: false,
             show_preview: false,
@@ -271,11 +276,9 @@ impl Inspector {
         }
     }
 
-    /// ⌘= / ⌘− / ⌘0 (PDFs).
-    pub fn zoom_preview(&mut self, steps: isize, cx: &mut Context<Self>) {
-        if self.shown && self.show_preview {
-            self.preview.update(cx, |p, cx| p.zoom(steps, cx));
-        }
+    /// ⌘= / ⌘− / ⌘0 (PDFs). `false` when no PDF is shown.
+    pub fn zoom_preview(&mut self, steps: isize, cx: &mut Context<Self>) -> bool {
+        self.shown && self.show_preview && self.preview.update(cx, |p, cx| p.zoom(steps, cx))
     }
 
     fn render_header(&self, subject: &Subject, cx: &mut App) -> impl IntoElement {

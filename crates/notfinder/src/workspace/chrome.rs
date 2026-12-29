@@ -10,6 +10,7 @@ use gpui::{
     prelude::*, ClipboardItem, Context, Div, Entity, EntityId, Pixels, Point, Stateful,
     Subscription, Window,
 };
+use nf_i18n::tr;
 
 use super::Workspace;
 use crate::actions::{chrome, tabs};
@@ -169,7 +170,7 @@ impl Workspace {
             _ => return,
         };
         cx.write_to_clipboard(ClipboardItem::new_string(text));
-        crate::notices::show(cx, "Path copied");
+        crate::notices::show(cx, tr("Path copied"));
     }
 
     fn reveal_folder(&mut self, cx: &mut Context<Self>) {

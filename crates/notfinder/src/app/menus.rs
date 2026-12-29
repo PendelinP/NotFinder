@@ -4,6 +4,7 @@
 //! (`keymap::apply` re-installs the menus).
 
 use gpui::{App, Menu, MenuItem, OsAction, SystemMenuType};
+use nf_i18n::tr;
 
 use crate::actions::{app, file_ops, listing, navigation as nav, selection as sel, tabs, view};
 
@@ -17,158 +18,174 @@ pub fn install(cx: &mut App) {
         window_menu(),
         crate::settings::shortcuts::help_menu(),
     ]);
+    // GPUI knows the Window menu only by its English title.
+    nf_macos::menus::mark_window_and_help_menu(tr("Window"), tr("Help"));
 }
 
 fn app_menu() -> Menu {
     Menu {
-        name: "NotFinder".into(),
+        name: tr("NotFinder").into(),
         items: vec![
-            MenuItem::action("About NotFinder", app::About),
+            MenuItem::action(tr("About NotFinder"), app::About),
             MenuItem::separator(),
-            MenuItem::action("Settings…", app::OpenSettings),
+            MenuItem::action(tr("Settings…"), app::OpenSettings),
             MenuItem::separator(),
-            MenuItem::os_submenu("Services", SystemMenuType::Services),
+            MenuItem::os_submenu(tr("Services"), SystemMenuType::Services),
             MenuItem::separator(),
-            MenuItem::action("Hide NotFinder", app::Hide),
-            MenuItem::action("Hide Others", app::HideOthers),
-            MenuItem::action("Show All", app::ShowAll),
+            MenuItem::action(tr("Hide NotFinder"), app::Hide),
+            MenuItem::action(tr("Hide Others"), app::HideOthers),
+            MenuItem::action(tr("Show All"), app::ShowAll),
             MenuItem::separator(),
-            MenuItem::action("Quit NotFinder", app::Quit),
+            MenuItem::action(tr("Quit NotFinder"), app::Quit),
         ],
     }
 }
 
 fn file_menu() -> Menu {
     Menu {
-        name: "File".into(),
+        name: tr("File").into(),
         items: vec![
-            MenuItem::action("New Tab", tabs::NewTab),
-            MenuItem::action("New Folder", file_ops::NewFolder),
-            MenuItem::action("New File", file_ops::NewFile),
+            MenuItem::action(tr("New Tab"), tabs::NewTab),
+            MenuItem::action(tr("New Folder"), file_ops::NewFolder),
+            MenuItem::action(tr("New File"), file_ops::NewFile),
             MenuItem::separator(),
-            MenuItem::action("Open", nav::Open),
-            MenuItem::action("Open in New Tab", tabs::OpenFolderInNewTab),
+            MenuItem::action(tr("Open"), nav::Open),
+            MenuItem::action(tr("Open in New Tab"), tabs::OpenFolderInNewTab),
             MenuItem::separator(),
-            MenuItem::action("Rename", file_ops::Rename),
-            MenuItem::action("Rename Selected Items…", file_ops::BatchRename),
-            MenuItem::action("Duplicate", file_ops::Duplicate),
-            MenuItem::action("Make Alias", file_ops::MakeAlias),
-            MenuItem::action("Make Symlink", file_ops::MakeSymlink),
-            MenuItem::action("Compress", file_ops::Compress),
-            MenuItem::action("Edit Tags…", file_ops::EditTags),
-            MenuItem::action("Share…", file_ops::Share),
-            MenuItem::action("Reveal in Finder", file_ops::RevealInFinder),
+            MenuItem::action(tr("Rename"), file_ops::Rename),
+            MenuItem::action(tr("Rename Selected Items…"), file_ops::BatchRename),
+            MenuItem::action(tr("Duplicate"), file_ops::Duplicate),
+            MenuItem::action(tr("Make Alias"), file_ops::MakeAlias),
+            MenuItem::action(tr("Make Symlink"), file_ops::MakeSymlink),
+            MenuItem::action(tr("Compress"), file_ops::Compress),
+            MenuItem::action(tr("Edit Tags…"), file_ops::EditTags),
+            MenuItem::action(tr("Share…"), file_ops::Share),
+            MenuItem::action(tr("Reveal in Finder"), file_ops::RevealInFinder),
             MenuItem::separator(),
-            MenuItem::action("Get Info", crate::actions::preview::GetInfo),
-            MenuItem::action("Quick Look", crate::actions::preview::QuickLook),
+            MenuItem::action(tr("Get Info"), crate::actions::preview::GetInfo),
+            MenuItem::action(tr("Quick Look"), crate::actions::preview::QuickLook),
             MenuItem::separator(),
-            MenuItem::action("Close Tab", tabs::CloseTab),
-            MenuItem::action("Move to Trash", file_ops::MoveToTrash),
-            MenuItem::action("Delete Immediately…", file_ops::DeleteImmediately),
-            MenuItem::action("Empty Trash…", file_ops::EmptyTrash),
+            MenuItem::action(tr("Close Tab"), tabs::CloseTab),
+            MenuItem::action(tr("Move to Trash"), file_ops::MoveToTrash),
+            MenuItem::action(tr("Delete Immediately…"), file_ops::DeleteImmediately),
+            MenuItem::action(tr("Empty Trash…"), file_ops::EmptyTrash),
         ],
     }
 }
 
 fn edit_menu() -> Menu {
     Menu {
-        name: "Edit".into(),
+        name: tr("Edit").into(),
         items: vec![
-            MenuItem::os_action("Undo", file_ops::Undo, OsAction::Undo),
-            MenuItem::os_action("Redo", file_ops::Redo, OsAction::Redo),
+            MenuItem::os_action(tr("Undo"), file_ops::Undo, OsAction::Undo),
+            MenuItem::os_action(tr("Redo"), file_ops::Redo, OsAction::Redo),
             MenuItem::separator(),
-            MenuItem::os_action("Cut", file_ops::CutFiles, OsAction::Cut),
-            MenuItem::os_action("Copy", file_ops::CopyFiles, OsAction::Copy),
-            MenuItem::os_action("Paste", file_ops::PasteFiles, OsAction::Paste),
-            MenuItem::action("Move Item Here", file_ops::MovePastedFilesHere),
-            MenuItem::action("Copy Path", file_ops::CopyPath),
+            MenuItem::os_action(tr("Cut"), file_ops::CutFiles, OsAction::Cut),
+            MenuItem::os_action(tr("Copy"), file_ops::CopyFiles, OsAction::Copy),
+            MenuItem::os_action(tr("Paste"), file_ops::PasteFiles, OsAction::Paste),
+            MenuItem::action(tr("Move Item Here"), file_ops::MovePastedFilesHere),
+            MenuItem::action(tr("Copy Path"), file_ops::CopyPath),
             MenuItem::separator(),
-            MenuItem::os_action("Select All", sel::SelectAll, OsAction::SelectAll),
+            MenuItem::os_action(tr("Select All"), sel::SelectAll, OsAction::SelectAll),
         ],
     }
 }
 
 fn view_menu() -> Menu {
     Menu {
-        name: "View".into(),
+        name: tr("View").into(),
         items: vec![
-            MenuItem::action("as List", view::ViewAsList),
-            MenuItem::action("as Icons", view::ViewAsIcons),
-            MenuItem::action("as Columns", view::ViewAsColumns),
-            MenuItem::action("as Gallery", view::ViewAsGallery),
+            MenuItem::action(tr("as Icons"), view::ViewAsIcons),
+            MenuItem::action(tr("as List"), view::ViewAsList),
+            MenuItem::action(tr("as Columns"), view::ViewAsColumns),
+            MenuItem::action(tr("as Gallery"), view::ViewAsGallery),
+            MenuItem::separator(),
+            MenuItem::action(tr("Zoom In"), crate::actions::preview::ZoomPreviewIn),
+            MenuItem::action(tr("Zoom Out"), crate::actions::preview::ZoomPreviewOut),
+            MenuItem::action(tr("Reset Zoom"), crate::actions::preview::ZoomPreviewFit),
             MenuItem::separator(),
             MenuItem::submenu(Menu {
-                name: "Sort By".into(),
+                name: tr("Sort By").into(),
                 items: vec![
-                    MenuItem::action("None", view::SortByNone),
-                    MenuItem::action("Name", view::SortByName),
-                    MenuItem::action("Kind", view::SortByKind),
-                    MenuItem::action("Date Modified", view::SortByDateModified),
-                    MenuItem::action("Date Created", view::SortByDateCreated),
-                    MenuItem::action("Size", view::SortBySize),
+                    MenuItem::action(tr("None"), view::SortByNone),
+                    MenuItem::action(tr("Name"), view::SortByName),
+                    MenuItem::action(tr("Kind"), view::SortByKind),
+                    MenuItem::action(tr("Date Modified"), view::SortByDateModified),
+                    MenuItem::action(tr("Date Created"), view::SortByDateCreated),
+                    MenuItem::action(tr("Date Added"), view::SortByDateAdded),
+                    MenuItem::action(tr("Size"), view::SortBySize),
                     MenuItem::separator(),
-                    MenuItem::action("Keep Folders on Top", view::ToggleFoldersFirst),
-                    MenuItem::action("Group by Kind", listing::ToggleGroupByKind),
+                    MenuItem::action(tr("Keep Folders on Top"), view::ToggleFoldersFirst),
+                    MenuItem::action(tr("Group by Kind"), listing::ToggleGroupByKind),
                 ],
             }),
-            MenuItem::action("Remember/Forget This Folder's View", view::ToggleFolderView),
-            MenuItem::separator(),
-            MenuItem::action("Search…", crate::actions::search::Search),
-            MenuItem::action("Command Palette", crate::actions::search::TogglePalette),
-            MenuItem::action("Filter Current Folder", crate::actions::search::OpenFilter),
-            MenuItem::separator(),
-            MenuItem::action("Show/Hide Hidden Files", view::ToggleHiddenFiles),
-            MenuItem::action("Hide/Show Sidebar", view::ToggleSidebar),
-            MenuItem::action("Show/Hide Preview", crate::actions::preview::TogglePreview),
             MenuItem::action(
-                "Show/Hide Information",
+                tr("Remember/Forget This Folder's View"),
+                view::ToggleFolderView,
+            ),
+            MenuItem::separator(),
+            MenuItem::action(tr("Search…"), crate::actions::search::Search),
+            MenuItem::action(tr("Command Palette"), crate::actions::search::TogglePalette),
+            MenuItem::action(
+                tr("Filter Current Folder"),
+                crate::actions::search::OpenFilter,
+            ),
+            MenuItem::separator(),
+            MenuItem::action(tr("Show/Hide Hidden Files"), view::ToggleHiddenFiles),
+            MenuItem::action(tr("Hide/Show Sidebar"), view::ToggleSidebar),
+            MenuItem::action(
+                tr("Show/Hide Preview"),
+                crate::actions::preview::TogglePreview,
+            ),
+            MenuItem::action(
+                tr("Show/Hide Information"),
                 crate::actions::preview::ToggleInformation,
             ),
             MenuItem::action(
-                "Show/Hide Terminal Bar",
+                tr("Show/Hide Terminal Bar"),
                 crate::actions::chrome::ToggleTerminalBar,
             ),
             MenuItem::separator(),
-            MenuItem::action("Refresh", nav::Refresh),
+            MenuItem::action(tr("Refresh"), nav::Refresh),
         ],
     }
 }
 
 fn go_menu() -> Menu {
     Menu {
-        name: "Go".into(),
+        name: tr("Go").into(),
         items: vec![
-            MenuItem::action("Back", nav::GoBack),
-            MenuItem::action("Forward", nav::GoForward),
-            MenuItem::action("Enclosing Folder", nav::GoToParent),
+            MenuItem::action(tr("Back"), nav::GoBack),
+            MenuItem::action(tr("Forward"), nav::GoForward),
+            MenuItem::action(tr("Enclosing Folder"), nav::GoToParent),
             MenuItem::separator(),
-            MenuItem::action("Disk Usage", nav::GoDiskUsage),
-            MenuItem::action("Duplicates", nav::GoDuplicates),
-            MenuItem::action("Find Files…", crate::actions::search::FindFiles),
-            MenuItem::action("Recents", nav::GoRecents),
-            MenuItem::action("Home", nav::GoHome),
-            MenuItem::action("Desktop", nav::GoDesktop),
-            MenuItem::action("Documents", nav::GoDocuments),
-            MenuItem::action("Downloads", nav::GoDownloads),
-            MenuItem::action("Applications", nav::GoApplications),
-            MenuItem::action("Computer", nav::GoComputer),
-            MenuItem::action("Trash", nav::GoTrash),
+            MenuItem::action(tr("Disk Usage"), nav::GoDiskUsage),
+            MenuItem::action(tr("Duplicates"), nav::GoDuplicates),
+            MenuItem::action(tr("Find Files…"), crate::actions::search::FindFiles),
+            MenuItem::action(tr("Recents"), nav::GoRecents),
+            MenuItem::action(tr("Home"), nav::GoHome),
+            MenuItem::action(tr("Desktop"), nav::GoDesktop),
+            MenuItem::action(tr("Documents"), nav::GoDocuments),
+            MenuItem::action(tr("Downloads"), nav::GoDownloads),
+            MenuItem::action(tr("Applications"), nav::GoApplications),
+            MenuItem::action(tr("Computer"), nav::GoComputer),
+            MenuItem::action(tr("Trash"), nav::GoTrash),
             MenuItem::separator(),
-            MenuItem::action("Go to Folder…", nav::GoToFolder),
+            MenuItem::action(tr("Go to Folder…"), nav::GoToFolder),
         ],
     }
 }
 
 fn window_menu() -> Menu {
     Menu {
-        name: "Window".into(),
+        name: tr("Window").into(),
         items: vec![
-            MenuItem::action("Minimize", app::Minimize),
-            MenuItem::action("Zoom", app::Zoom),
+            MenuItem::action(tr("Minimize"), app::Minimize),
+            MenuItem::action(tr("Zoom"), app::Zoom),
             MenuItem::separator(),
-            MenuItem::action("Show Next Tab", tabs::NextTab),
-            MenuItem::action("Show Previous Tab", tabs::PreviousTab),
-            MenuItem::action("Move Tab to Split View", tabs::SplitRight),
+            MenuItem::action(tr("Show Next Tab"), tabs::NextTab),
+            MenuItem::action(tr("Show Previous Tab"), tabs::PreviousTab),
+            MenuItem::action(tr("Move Tab to Split View"), tabs::SplitRight),
         ],
     }
 }

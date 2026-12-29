@@ -16,13 +16,15 @@
 //! cloud locations, polled), `store/` (bookmarks, groups, recents),
 //! `menus.rs` (right-click menus as data), `actions.rs` (their handlers),
 //! `eject.rs`, `extra.rs` (rows added by other areas: phones, SFTP
-//! servers), `width.rs` (F02 width rules), `group_dialog.rs`, `network.rs`
+//! servers), `width.rs` (F02 width rules), `group_dialog.rs`,
+//! `bookmark_dialog.rs` (Rename Bookmark), `network.rs`
 //! (F34, computers on the local network), `reorder.rs`
 //! (dragging Favorites, F37, and Bookmarks into another order),
 //! `sections.rs` (dragging whole sections, F40), `order.rs` (the saved
 //! orders of F37 and F40).
 
 pub mod actions;
+mod bookmark_dialog;
 mod bookmarks;
 mod cloud;
 mod devices;
@@ -58,7 +60,9 @@ use gpui::{
     DragMoveEvent, Entity, EventEmitter, IntoElement, MouseButton, Pixels, Point, Render,
     ScrollHandle, SharedString, Subscription, Task, WeakEntity, Window,
 };
+use nf_i18n::tr;
 
+pub use bookmarks::bookmark_label;
 pub use devices::boot_volume_name;
 #[allow(unused_imports)] // Settings › General › Sidebar lists them
 pub use favorites::{
@@ -140,6 +144,8 @@ pub enum SidebarTarget {
     },
     /// A row another area added (`extra.rs`), by its id.
     Extra(SharedString),
+    /// A saved search (spec 40 F14).
+    SavedSearch(crate::search::saved::SavedSearch),
     /// A computer in Network (spec 40 F34), by its `nf_discovery::Host` id.
     Computer(String),
 }
@@ -615,9 +621,9 @@ impl Render for Sidebar {
             .hover(|s| s.text_color(theme.text))
             .child(if rail { "»" } else { "«" })
             .tooltip(crate::ui::tooltip(if rail {
-                "Expand sidebar"
+                tr("Expand sidebar")
             } else {
-                "Collapse sidebar"
+                tr("Collapse sidebar")
             }))
             .on_click(cx.listener(|this, _, _, cx| this.toggle_rail(cx)));
 

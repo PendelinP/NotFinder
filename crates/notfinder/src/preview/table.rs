@@ -7,6 +7,7 @@ use gpui::{
     div, prelude::*, px, uniform_list, AnyElement, FontWeight, ListHorizontalSizingBehavior,
     SharedString, UniformListScrollHandle,
 };
+use nf_i18n::tr;
 
 use super::content::PreviewContent;
 use crate::theme::Colors;
@@ -191,7 +192,7 @@ pub fn render(
                     .flex_none()
                     .text_size(px(11.))
                     .text_color(dim)
-                    .child("Showing the first rows"),
+                    .child(tr("Showing the first rows")),
             )
         })
         .into_any_element()

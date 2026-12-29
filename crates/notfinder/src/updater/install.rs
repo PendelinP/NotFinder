@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use anyhow::{anyhow, bail, Context, Result};
+use nf_i18n::tr;
 
 use super::github::Release;
 
@@ -85,12 +86,13 @@ fn detach(mount_point: &Path) {
 
 /// Steps 2–6: locate the bundle, download, mount, verify.
 pub fn prepare(release: &Release) -> Result<Prepared> {
-    let installed = running_bundle().ok_or_else(|| anyhow!("couldn't locate the app bundle"))?;
+    let installed =
+        running_bundle().ok_or_else(|| anyhow!(tr("couldn't locate the app bundle")))?;
     let expected_team =
-        team_id_of(&installed).ok_or_else(|| anyhow!("this build can't update itself"))?;
+        team_id_of(&installed).ok_or_else(|| anyhow!(tr("this build can't update itself")))?;
 
     let work = std::env::temp_dir().join(format!("notfinder-update-{}", std::process::id()));
-    std::fs::create_dir_all(&work).context("couldn't download")?;
+    std::fs::create_dir_all(&work).context(tr("couldn't download"))?;
     let dmg = work.join(super::github::DMG_ASSET);
     run(
         Command::new("/usr/bin/curl")
@@ -98,11 +100,11 @@ pub fn prepare(release: &Release) -> Result<Prepared> {
             .arg("--output")
             .arg(&dmg)
             .arg(&release.dmg_url),
-        "couldn't download",
+        tr("couldn't download"),
     )?;
 
     let mount_point = work.join("mount");
-    std::fs::create_dir_all(&mount_point).context("couldn't mount")?;
+    std::fs::create_dir_all(&mount_point).context(tr("couldn't mount"))?;
     run(
         Command::new("/usr/bin/hdiutil")
             .args([
@@ -115,28 +117,28 @@ pub fn prepare(release: &Release) -> Result<Prepared> {
             .arg("-mountpoint")
             .arg(&mount_point)
             .arg(&dmg),
-        "couldn't mount",
+        tr("couldn't mount"),
     )?;
 
     let verify = || -> Result<PathBuf> {
         let new_app = mount_point.join("NotFinder.app");
         if !new_app.is_dir() {
-            bail!("didn't contain the app");
+            bail!(tr("didn't contain the app"));
         }
         run(
             Command::new("/usr/bin/codesign")
                 .args(["--verify", "--deep", "--strict"])
                 .arg(&new_app),
-            "invalid signature",
+            tr("invalid signature"),
         )?;
         run(
             Command::new("/usr/sbin/spctl")
                 .args(["--assess", "--type", "execute"])
                 .arg(&new_app),
-            "not notarized by Apple",
+            tr("not notarized by Apple"),
         )?;
         if team_id_of(&new_app).as_deref() != Some(expected_team.as_str()) {
-            bail!("signed by an unexpected developer");
+            bail!(tr("signed by an unexpected developer"));
         }
         Ok(new_app)
     };
@@ -212,7 +214,7 @@ pub fn launch_helper(prepared: &Prepared, release: &Release) -> Result<()> {
     if let Err(e) = started {
         detach(&prepared.mount_point);
         log::warn!("can't start the update helper: {e}");
-        bail!("couldn't start the installer");
+        bail!(tr("couldn't start the installer"));
     }
     Ok(())
 }

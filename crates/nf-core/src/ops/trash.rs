@@ -5,6 +5,8 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
+use nf_i18n::tr;
+
 pub trait Trash: Sync {
     /// Move `path` to the Trash. Returns where it landed, if known.
     fn trash(&self, path: &Path) -> io::Result<Option<PathBuf>>;
@@ -18,7 +20,7 @@ impl Trash for FolderTrash {
     fn trash(&self, path: &Path) -> io::Result<Option<PathBuf>> {
         let name = path
             .file_name()
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "no file name"))?
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, tr("no file name")))?
             .to_string_lossy()
             .into_owned();
         for candidate in super::naming::whole_candidates(&name) {

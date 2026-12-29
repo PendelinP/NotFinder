@@ -2,6 +2,7 @@
 //! configuration" switch and the saved servers with Remove buttons.
 
 use gpui::{div, prelude::*, px, AnyElement, App, SharedString};
+use nf_i18n::tr;
 
 use crate::settings::widgets::{card, destructive_button, note, row, switch};
 use crate::theme::ActiveTheme;
@@ -10,10 +11,12 @@ pub fn card_element(cx: &App) -> AnyElement {
     let theme = cx.theme();
     let use_config = crate::prefs::prefs(cx).connections.use_ssh_config;
     let mut rows = vec![row(
-        "Use my ~/.ssh configuration",
-        "On: connect with your SSH keys, agent, ~/.ssh/config aliases and known_hosts; \
+        tr("Use my ~/.ssh configuration"),
+        tr(
+            "On: connect with your SSH keys, agent, ~/.ssh/config aliases and known_hosts; \
          nothing is stored in NotFinder. Off: ignore ~/.ssh/config and offer only the \
          private key set for each server.",
+        ),
         switch("settings-ssh-config", use_config, theme).on_click(move |_, _, cx| {
             crate::prefs::update(cx, |p| {
                 p.connections.use_ssh_config = !use_config;
@@ -30,8 +33,10 @@ pub fn card_element(cx: &App) -> AnyElement {
                 .px(px(16.))
                 .py(px(12.))
                 .child(note(
-                    "No saved servers. Add one from the sidebar's \"Connect to Server…\" by \
+                    tr(
+                        "No saved servers. Add one from the sidebar's \"Connect to Server…\" by \
                      entering sftp://user@host or an SSH alias.",
+                    ),
                     theme,
                 ))
                 .into_any_element(),
@@ -40,15 +45,15 @@ pub fn card_element(cx: &App) -> AnyElement {
     for server in servers {
         let identity = server.identity();
         let id = SharedString::from(format!("settings-remove-server-{identity}"));
-        let remove = destructive_button(id, "Remove", theme).on_click(move |_, _, cx| {
+        let remove = destructive_button(id, tr("Remove"), theme).on_click(move |_, _, cx| {
             super::servers::remove(&identity, cx);
         });
         let mut description = server.url();
         if server.password_auth {
-            description.push_str(" \u{b7} password in the Keychain");
+            description.push_str(tr(" \u{b7} password in the Keychain"));
         }
         if server.reconnect_on_launch {
-            description.push_str(" \u{b7} reconnects on launch");
+            description.push_str(tr(" \u{b7} reconnects on launch"));
         }
         rows.push(
             row(
@@ -61,8 +66,10 @@ pub fn card_element(cx: &App) -> AnyElement {
         );
     }
     card(
-        "Connections",
-        Some("SFTP servers \u{2014} browse remote hosts over SSH from the sidebar."),
+        tr("Connections"),
+        Some(tr(
+            "SFTP servers \u{2014} browse remote hosts over SSH from the sidebar.",
+        )),
         rows,
         theme,
     )

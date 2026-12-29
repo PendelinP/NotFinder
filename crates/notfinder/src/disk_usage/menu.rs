@@ -5,6 +5,8 @@
 
 use std::path::Path;
 
+use nf_i18n::tr;
+
 use crate::actions::disk_usage::{OpenUsageInNewTab, ShowInEnclosingFolder, ZoomInto};
 use crate::actions::file_ops::{Command, FileCommand};
 use crate::pane::UsagePlace;
@@ -25,52 +27,59 @@ pub fn item_menu(place: &UsagePlace, path: &Path, folder: bool) -> Vec<MenuEntry
     let mut entries = Vec::new();
     if folder {
         entries.push(MenuEntry::item(
-            "Show Disk Usage",
+            tr("Show Disk Usage"),
             ZoomInto {
                 path: path.to_path_buf(),
             },
         ));
         entries.push(MenuEntry::item(
-            "Open Disk Usage in New Tab",
+            tr("Open Disk Usage in New Tab"),
             OpenUsageInNewTab {
                 path: path.to_path_buf(),
             },
         ));
         entries.push(MenuEntry::item(
-            "Open Folder",
+            tr("Open Folder"),
             file_command(Command::Open, path),
         ));
     } else {
-        entries.push(MenuEntry::item("Open", file_command(Command::Open, path)));
         entries.push(MenuEntry::item(
-            "Quick Look",
+            tr("Open"),
+            file_command(Command::Open, path),
+        ));
+        entries.push(MenuEntry::item(
+            tr("Quick Look"),
             file_command(Command::QuickLook, path),
         ));
     }
     entries.push(MenuEntry::Separator);
     if path != place.root {
         entries.push(MenuEntry::item(
-            "Show in Enclosing Folder",
+            tr("Show in Enclosing Folder"),
             ShowInEnclosingFolder {
                 path: path.to_path_buf(),
             },
         ));
     }
     entries.push(MenuEntry::item(
-        "Reveal in Finder",
+        tr("Reveal in Finder"),
         file_command(Command::RevealInFinder, path),
     ));
     entries.push(MenuEntry::item(
-        "Get Info",
+        tr("Get Info"),
         file_command(Command::GetInfo, path),
     ));
     entries.push(MenuEntry::item(
-        "Copy Path",
+        tr("Copy Path"),
         file_command(Command::CopyPath, path),
     ));
     entries.push(MenuEntry::Separator);
     entries.push(MenuEntry::Item(
-        MenuItem::new("Move to Trash", file_command(Command::MoveToTrash, path)).destructive(),
+        MenuItem::new(
+            tr("Move to Trash"),
+            file_command(Command::MoveToTrash, path),
+        )
+        .destructive(),
     ));
     entries
 }
