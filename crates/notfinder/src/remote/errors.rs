@@ -43,7 +43,7 @@ pub fn show(cx: &mut App, prefix: &str, err: &io::Error) {
 /// Show a remote failure that is already a sentence.
 pub fn show_text(cx: &mut App, text: String) {
     let id = crate::notices::show_owned_error(cx, text);
-    cx.set_global(RemoteErrorShown(id));
+    cx.set_global(RemoteErrorShown(Some(id)));
 }
 
 /// A remote operation succeeded: take down a remote failure's error toast,

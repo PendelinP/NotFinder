@@ -44,7 +44,7 @@ impl Render for Workspace {
             .child(self.sidebar.clone())
             .child(canvas)
             .children(right_panel)
-            .child(crate::toasts::column(&self.toasts, cx));
+            .children(crate::toasts::column(window, cx));
 
         let location = self.active_tab(cx).read(cx).location().clone();
         let terminal = crate::terminal_bar::is_enabled(cx).then(|| self.chrome.terminal.clone());
@@ -220,7 +220,7 @@ impl Workspace {
             .on_click(cx.listener(|ws, event: &ClickEvent, _, cx| {
                 if event.click_count() == 2 {
                     ws.chrome.split.ratio = split::DEFAULT_RATIO;
-                    ws.save_session_now(cx, false);
+                    ws.save_session_soon(cx);
                     cx.notify();
                 }
             }))

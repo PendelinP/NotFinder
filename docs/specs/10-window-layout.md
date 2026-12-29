@@ -22,8 +22,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 ## Main window [core]
 
 ### Behaviour
-- NotFinder has one main explorer window. On launch it opens centred on the
-  main display at **1100 × 720 px**.
+- NotFinder opens with one main explorer window, centred on the main display
+  at **1100 × 720 px**, or with the windows of the last session (spec 11).
 - The window has no visible title text. The OS titlebar is transparent and the
   content runs underneath it ("full size content view"), so NotFinder draws its
   own titlebar strip (see next feature).
@@ -32,7 +32,7 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 - The window gets keyboard focus as soon as it opens, so shortcuts such as ⌘P
   work at once without a click.
 - Closing the window with the red traffic light does not quit the app. Clicking
-  the Dock icon while no window is open opens a fresh main window, which
+  the Dock icon while no main window is open opens a fresh one, which
   restores the last saved tab and split layout (see spec 11, session restore).
 - ⌘Q quits.
 
@@ -50,6 +50,47 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 
 ### Settings/persistence
 - None for the frame in the baseline (see recommendation above).
+
+---
+
+## Several windows [important]
+
+### Behaviour
+- **File › New Window** (⌘N, rebindable) opens another main window. It shows
+  one tab on the folder of the front window's active tab, like ⌘T; the home
+  folder if that tab shows something else (Settings, search results, Recents).
+  Tabs, split and history are not copied; the inspector keeps its width.
+- The new window has the size of the front one and sits 24 px further down and
+  to the right, further on if a window already starts there. At the edge of the
+  display it starts over at the left or top; next to a window that fills the
+  display it is smaller instead.
+- Without an open main window, New Window does what a click on the Dock icon
+  does: the last window comes back.
+- **Open in New Window** opens a folder in a window of its own, with the same
+  size and place as New Window: **File › Open in New Window** (⇧⌘↩, rebindable)
+  the focused folder, the context menus the folder clicked on (spec 21). It
+  works with folders on servers too.
+- **File › Close Window** (⇧⌘W, rebindable) closes the window with all its
+  tabs, as the red button does. ⌘W still closes tabs only, never the last one.
+  Both close the Settings window.
+- There is no limit. Every window has its own tabs, panes, sidebar, inspector,
+  terminal bar, palette and dialogs. The Window menu lists them all (macOS adds
+  the list).
+- **Front window**: the main window used last. It stays the front one while
+  the Settings window or another app is active. Toasts and job progress show
+  there (spec 14), and folders from outside open there (spec 11).
+- Shared by all windows, because there is one of each in the app: undo and redo
+  (spec 20), the clipboard and what was cut, running jobs, the Settings tab
+  (spec 11), and every setting, including those with a button in the window
+  (sidebar rail, inspector, terminal bar, hidden files).
+
+### Details & edge cases
+- Files can be dragged from one window to another. Tabs can't.
+- A running copy or move goes on when its window is closed; its result shows in
+  the front window and can be undone there.
+- Restored windows all open in the current Space. macOS puts windows back into
+  their Spaces only through its own window restoration, which GPUI doesn't
+  offer.
 
 ---
 
@@ -253,7 +294,8 @@ Drawn above the main layout, in roughly this stacking order:
 
 ### Behaviour
 - App menu: "Settings…" (⌘,), separator, "Quit NotFinder" (⌘Q).
-- File: New Tab, New Folder, separator, Close Tab, Move to Trash.
+- File: New Window, New Tab, New Folder, separator, Close Tab, Close Window,
+  Move to Trash.
 - View: as Icons, as List, as Columns, as Gallery, separator, Zoom In, Zoom Out,
   Reset Zoom, separator, Hide/Show Sidebar, Search… (opens the palette).
 - Go: Back, Forward, separator, Home, Applications, Computer (the root of the

@@ -111,7 +111,10 @@ workspace/                 root view of the main window
                              Workspace::show_menu (opens the shared menu widget)
   overlays.rs                overlay layer: Modal / Top (palette) / At(point)
   file_ops*.rs               file commands, copy/move/paste, context menus (spec 21)
-  session.rs  about.rs       session.json; About panel (F26)
+  session.rs                 what is saved of one window; restoring it
+  session_store.rs           session.json: every main window
+  windows.rs                 the open main windows, front to back
+  about.rs                   About panel (F26)
   go_to_folder.rs            ⇧⌘G dialog (where a tab has no path bar)
   external.rs                folders and files handed over by macOS (Dock, open)
   settings_tab.rs  fps.rs    Settings as a tab; frame rate meter (spec 34 §4.8)
@@ -243,7 +246,8 @@ Environment variables (grep the code for `env::var("NF_` to find them):
   `NF_SMOKE_DELAY_MS` sets the pause between keys (default 300). Besides
   keystrokes, a step can be `size:700x500` (resize the window),
   `action:file::NewFolder` (dispatch an action by name),
-  `action:sort-menu` / `action:view-menu` (open the toolbar's menus) or
+  `action:sort-menu` / `action:view-menu` (open the toolbar's menus),
+  `action:eject:<mount point>` (eject that volume) or
   `click:x:y`, `dblclick:x:y` (left clicks at a point of the window, in
   points from its top left). `rightclick:x:y` opens a right-click menu; for
   the selected items there is also `action:file::ShowContextMenu`.
@@ -257,9 +261,19 @@ Environment variables (grep the code for `env::var("NF_` to find them):
   continue that drag, which has no native session here. `file-move` rests
   for half a second and logs how often the drop highlight changed: once or
   never is right, more is a flicker. Keep the real pointer still
-  meanwhile, its moves count too. `f19` is
+  meanwhile, its moves count too. `file-drop:x:y` lets go and really moves
+  or copies the files, so use it with throwaway folders only;
+  `NF_SMOKE_FILES` names files that come from another app. `f19` is
   bound to nothing, so it works as a pause (for example to take a
-  screenshot between steps).
+  screenshot between steps); `pause:3000` waits without touching the window,
+  to measure the app at rest. With several main windows, `window:2` sends
+  the next steps to the second one opened and brings it to the front, and
+  `window:close` closes it as its red button does. `menu:Window` logs the
+  items of a menu and which of them are greyed. `open:<path>` hands over a
+  folder or file as `open` and drops on the Dock icon do, `dock-click` clicks
+  that icon.
+* `NF_PASTEBOARD=<name>` copies, cuts and pastes with another pasteboard, so
+  tests leave your clipboard alone.
 * `NF_SETTINGS_PAGE=<page>[:<section>]` opens Settings on that page at
   launch (`general:3` is General › Sidebar). `NF_SETTINGS_STATE=record:<id>`
   or `hex:<target>` starts with a shortcut being recorded or a colour field

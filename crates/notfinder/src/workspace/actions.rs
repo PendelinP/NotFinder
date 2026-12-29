@@ -131,6 +131,15 @@ fn register_tabs(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Statefu
         .on_action(cx.listener(|ws, _: &tabs::OpenFolderInNewTab, _, cx| {
             ws.with_listing(cx, |l, cx| l.open_focused_in_new_tab(cx));
         }))
+        .on_action(
+            cx.listener(|ws, _: &tabs::OpenFolderInNewWindow, window, cx| {
+                let listing = ws.active_listing(cx);
+                if let Some(location) = listing.and_then(|l| l.read(cx).focused_folder()) {
+                    window.dispatch_action(Box::new(tabs::OpenInNewWindow { location }), cx);
+                }
+            }),
+        )
+        .on_action(cx.listener(|ws, _: &tabs::CloseWindow, window, cx| ws.close_window(window, cx)))
         .on_action(cx.listener(|ws, action: &tabs::OpenInNewTab, window, cx| {
             let location = TabLocation::Local(action.path.clone());
             ws.open_in_new_tab(location, action.reveal.clone(), window, cx);
