@@ -272,7 +272,8 @@ Environment variables (grep the code for `env::var("NF_` to find them):
   `window:close` closes it as its red button does. `menu:Window` logs the
   items of a menu and which of them are greyed. `open:<path>` hands over a
   folder or file as `open` and drops on the Dock icon do, `dock-click` clicks
-  that icon.
+  that icon, `dock-menu` logs its right-click menu and
+  `dock-menu:New Window` chooses an item of it.
 * `NF_PASTEBOARD=<name>` copies, cuts and pastes with another pasteboard, so
   tests leave your clipboard alone.
 * `NF_SETTINGS_PAGE=<page>[:<section>]` opens Settings on that page at

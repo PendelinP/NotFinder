@@ -441,6 +441,9 @@ shortcuts and act on the focused main window's active pane.
   key press itself is still dispatched by the keymap (section 6), so a menu
   key equivalent must not also fire the action a second time.
 * Clicking the Dock icon when no window is open reopens the main window.
+* The Dock icon's right-click menu has **New Window** (`window.new`). It works
+  from any Space and app, and brings NotFinder to the front once the window
+  is open.
 * NotFinder additions [nice], optional: an Edit menu (Undo/Redo file
   operation, Copy/Cut/Paste files, Select All), a Window menu (Minimize,
   Zoom) and a Help menu with "Keyboard Shortcuts" (F1).

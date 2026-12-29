@@ -18,8 +18,8 @@ use std::path::PathBuf;
 use objc2::rc::Retained;
 use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass, MainThreadMarker};
 use objc2_app_kit::{
-    NSApplication, NSDragOperation, NSEvent, NSEventModifierFlags, NSEventType, NSPasteboard,
-    NSView,
+    NSApplication, NSDragOperation, NSEvent, NSEventModifierFlags, NSEventType, NSMenu,
+    NSPasteboard, NSView,
 };
 use objc2_core_graphics::{CGDisplayBounds, CGEvent, CGEventType, CGMainDisplayID, CGMouseButton};
 use objc2_foundation::{NSArray, NSObject, NSPoint, NSString};
@@ -171,9 +171,10 @@ pub fn menu_items(title: &str) -> Vec<String> {
         .mainMenu()
         .and_then(|bar| bar.itemWithTitle(&NSString::from_str(title)))
         .and_then(|item| item.submenu());
-    let Some(menu) = menu else {
-        return Vec::new();
-    };
+    menu.map(|menu| describe_items(&menu)).unwrap_or_default()
+}
+
+fn describe_items(menu: &NSMenu) -> Vec<String> {
     menu.update();
     let items = menu.itemArray();
     items
@@ -220,6 +221,36 @@ pub fn dock_click() {
             msg_send![&*delegate, applicationShouldHandleReopen: &*app, hasVisibleWindows: visible]
         };
     }
+}
+
+/// The items the app adds to its Dock icon's right-click menu, as in
+/// [`menu_items`]. Call it outside any GPUI update.
+pub fn dock_menu_items() -> Vec<String> {
+    dock_menu()
+        .map(|menu| describe_items(&menu))
+        .unwrap_or_default()
+}
+
+/// Choose `title` in the Dock icon's right-click menu; whether it is there.
+/// Call it outside any GPUI update.
+pub fn choose_in_dock_menu(title: &str) -> bool {
+    let Some(menu) = dock_menu() else {
+        return false;
+    };
+    menu.update();
+    let index = menu.indexOfItemWithTitle(&NSString::from_str(title));
+    if index >= 0 {
+        menu.performActionForItemAtIndex(index);
+    }
+    index >= 0
+}
+
+fn dock_menu() -> Option<Retained<NSMenu>> {
+    let app = NSApplication::sharedApplication(MainThreadMarker::new()?);
+    let delegate = app.delegate()?;
+    // SAFETY: an NSApplicationDelegate method; GPUI's delegate has it and
+    // returns a menu or nil.
+    unsafe { msg_send![&*delegate, applicationDockMenu: &*app] }
 }
 
 /// Where files dragged over the view are.

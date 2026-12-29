@@ -39,7 +39,8 @@
 //! the app, as from the menu bar without a window. `menu:Window` logs the
 //! items of a menu, and which of them are greyed. `open:/some/folder` hands
 //! over a folder as macOS does for `open` and drops on the Dock icon,
-//! `dock-click` clicks that icon.
+//! `dock-click` clicks that icon. `dock-menu` logs the items of its
+//! right-click menu, `dock-menu:New Window` chooses one.
 
 use std::time::Duration;
 
@@ -94,6 +95,14 @@ pub fn run_if_requested(cx: &mut App) {
                     .ok();
             } else if key == "dock-click" {
                 nf_macos::synthetic::dock_click();
+            } else if key == "dock-menu" {
+                let items = nf_macos::synthetic::dock_menu_items();
+                log::info!("smoke {key}: {}", items.join(" | "));
+                continue;
+            } else if let Some(title) = key.strip_prefix("dock-menu:") {
+                if !nf_macos::synthetic::choose_in_dock_menu(title) {
+                    log::error!("smoke test: no {title:?} in the Dock menu");
+                }
             } else if let Some(path) = key.strip_prefix("open:") {
                 nf_macos::synthetic::open_from_outside(std::path::Path::new(path));
             } else if let Some(title) = key.strip_prefix("menu:") {

@@ -48,16 +48,21 @@ pub fn restore_windows(mut location: Option<TabLocation>, cx: &mut App) {
 /// down and to the right of it. Without an open window the last one comes
 /// back, as with a click on the Dock icon.
 pub fn new_window(cx: &mut App) {
-    let Some(front) = windows::front(cx) else {
-        restore_windows(None, cx);
-        return;
-    };
-    let location = front.update(cx, |ws, _, cx| {
-        ws.active_pane().read(cx).new_tab_location(cx)
+    let location = windows::front(cx).and_then(|front| {
+        front
+            .update(cx, |ws, _, cx| {
+                ws.active_pane().read(cx).new_tab_location(cx)
+            })
+            .ok()
     });
-    if let Ok(location) = location {
-        open_in_new_window(location, cx);
+    match location {
+        Some(location) => open_in_new_window(location, cx),
+        None => restore_windows(None, cx),
     }
+    // The Dock menu leaves the app in the background. Only now that the
+    // window is there: without one in the current Space, macOS would switch
+    // to the Space of another window.
+    cx.activate(true);
 }
 
 /// "Open in New Window": a window on `location`, placed as in
