@@ -1,5 +1,5 @@
 //! Undo and redo of file operations (spec 20 "Undo and redo"): one
-//! history for the window, run as background jobs ("Undoing Move of 3
+//! history for the app, run as background jobs ("Undoing Move of 3
 //! items"), each recording its own inverse on the other stack.
 
 use std::path::PathBuf;
@@ -14,6 +14,7 @@ use super::{ops, run_job, SystemTrash};
 
 /// Record a finished operation (clears the redo stack).
 pub fn record(cx: &mut App, record: Record) {
+    log::debug!("recorded for undo: {}", record.label);
     // Disk usage scans follow the Trash themselves; anything else they
     // can only flag as out of date (spec 40 F28).
     let changed: Vec<PathBuf> = record
