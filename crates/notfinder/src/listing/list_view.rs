@@ -61,7 +61,7 @@ pub(super) fn render(
 
     let mut rows = uniform_list(
         "listing-rows",
-        super::toast_room::row_count(row_count, row_height(cx), cx),
+        super::toast_room::row_count(row_count, row_height(cx), window, cx),
         cx.processor(move |this: &mut Listing, range: Range<usize>, window, cx| {
             let height = row_height(cx);
             super::toast_room::rows(range, row_count, height, |range| {

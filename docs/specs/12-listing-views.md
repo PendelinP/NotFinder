@@ -677,7 +677,7 @@ keyboard:
   - **Return**, only when the setting "Return opens items" is on: opens the
     focused item (never the item under the pointer). With the setting off,
     Return renames (see Inline rename).
-  - **⌘↩** opens the focused folder in a new tab.
+  - **⌘↩** opens the focused folder in a new tab, **⇧⌘↩** in a new window.
   - Context menu › Open / "Open N Items" (multi-selection opens each item
     through Launch Services).
 - **Quick Look:** Space or ⌘Y shows the system Quick Look panel for the
@@ -874,7 +874,7 @@ text field, dialog or menu has the keyboard. "Focused item" = the anchor item.
 | ⇧⌘G *(R)* | Go to folder (edit the path) |
 | ⇧⌘H / ⇧⌘D / ⌥⌘L / ⇧⌘O / ⇧⌘A *(R)* | Home / Desktop / Downloads / Documents / Applications |
 | ⌘↓ *(R)* | Open focused item |
-| ⌘↩ *(R)* | Open focused folder in a new tab |
+| ⌘↩ / ⇧⌘↩ *(R)* | Open focused folder in a new tab / window |
 | Return | Rename item under pointer, else focused item (or open, with "Return opens items") |
 
 ### Selection
@@ -916,6 +916,7 @@ text field, dialog or menu has the keyboard. "Focused item" = the anchor item.
 | Keys | Action |
 |---|---|
 | ⌘T / ⌘W *(R)* | New tab / close tab |
+| ⌘N / ⇧⌘W *(R)* | New window / close window |
 | ⌃⇥ / ⌃⇧⇥ *(R)* | Next / previous tab |
 | ⌥⇥ *(R)* | Switch active pane |
 | ⌘P *(R)* | Command palette |

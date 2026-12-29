@@ -98,6 +98,8 @@ impl Palette {
             )
             .on_action(cx.listener(|this, _: &AllResults, window, cx| this.all_results(window, cx)))
             .on_action(cx.listener(|this, _: &SaveQuery, window, cx| this.save_query(window, cx)))
+            // Not on the listing behind the palette.
+            .on_action(|_: &crate::actions::tabs::OpenFolderInNewWindow, _, _| {})
             .on_action(cx.listener(|this, _: &CursorStart, _, cx| {
                 this.input.update(cx, |i, cx| i.select(0..0, cx))
             }))

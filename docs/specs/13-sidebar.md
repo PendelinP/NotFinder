@@ -374,7 +374,7 @@ The section contains, in order:
    Server dialog (remote spec).
 
 ### Eject
-- Before ejecting, every pane currently showing a folder on that volume is
+- Before ejecting, every pane of every window currently showing a folder on that volume is
   navigated to the home folder (so NotFinder itself doesn't keep the volume
   busy); the active pane stays active.
 - A sticky notice shows `Ejecting "<name>"…` (spec 14). The eject runs in the

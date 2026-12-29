@@ -3,7 +3,8 @@
 //!
 //! Files: `layout.rs` (rendering), `actions.rs` (routing commands to the
 //! active pane/tab/listing), `overlays.rs` (palette, dialogs, menus),
-//! `session.rs` (saving the tab layout), `about.rs` (About panel).
+//! `session.rs` and `session_store.rs` (saving the tab layout), `windows.rs` (the open main windows,
+//! front to back), `about.rs` (About panel).
 //!
 //! Extension points:
 //! * Workspace-wide command handlers: `workspace/actions.rs`.
@@ -27,8 +28,10 @@ mod layout;
 pub mod overlays;
 mod panes;
 pub mod session;
+pub mod session_store;
 mod settings_tab;
 mod trash_menu;
+pub mod windows;
 
 use gpui::{
     AnyView, App, AppContext, Context, Entity, FocusHandle, Focusable, Subscription, Window,
@@ -41,13 +44,11 @@ use crate::pane::{Pane, PaneEvent, TabLocation};
 use crate::search::saved::SavedSearches;
 use crate::sidebar::{Sidebar, SidebarEvent};
 use crate::status_bar::StatusBar;
-use crate::toasts::{Toasts, ToastsGlobal};
 
 pub struct Workspace {
     sidebar: Entity<Sidebar>,
     panes: Vec<Entity<Pane>>,
     active_pane: usize,
-    toasts: Entity<Toasts>,
     status_bar: Entity<StatusBar>,
     overlay: Option<overlays::Overlay>,
     right_panel: Option<AnyView>,
@@ -68,11 +69,16 @@ impl Focusable for Workspace {
 }
 
 impl Workspace {
-    /// The main window's workspace: the saved session, plus `location` (a
-    /// folder handed over at launch) in a new tab.
-    pub fn new(location: Option<TabLocation>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let toasts = cx.new(|_| Toasts::default());
-        cx.set_global(ToastsGlobal(toasts.downgrade()));
+    /// A main window's workspace: what `start` says it had, plus `location`
+    /// (a folder handed over at launch, or the one a new window starts in)
+    /// in a new tab.
+    pub fn new(
+        start: session_store::Start,
+        location: Option<TabLocation>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let registered = windows::register(window, cx);
         let sidebar = cx.new(Sidebar::new);
         let status_bar = cx.new(|_| StatusBar::default());
         let sidebar_events = cx.subscribe_in(&sidebar, window, Self::on_sidebar_event);
@@ -87,12 +93,11 @@ impl Workspace {
             sidebar,
             panes: Vec::new(),
             active_pane: 0,
-            toasts,
             status_bar,
             overlay: None,
             right_panel: None,
             focus_handle: cx.focus_handle(),
-            _subscriptions: vec![sidebar_events, saved_searches, language],
+            _subscriptions: vec![registered, sidebar_events, saved_searches, language],
             chrome: chrome::ChromeState::new(window, cx),
             inspector: {
                 let workspace = cx.weak_entity();
@@ -100,7 +105,7 @@ impl Workspace {
             },
             archive_opens: Default::default(),
         };
-        workspace.restore_session(location, window, cx);
+        workspace.restore_session(start, location, window, cx);
         workspace
     }
 
@@ -267,13 +272,11 @@ impl Workspace {
                 let entries = crate::sidebar::menus::entries(target, cx);
                 self.show_menu(entries, *position, window, cx);
             }
-            SidebarEvent::Eject { name, path } => crate::sidebar::eject::eject(
-                name.clone(),
-                path.clone(),
-                &self.panes,
-                &self.sidebar,
-                cx,
-            ),
+            SidebarEvent::Eject { name, path } => {
+                // Later: it reads every window's workspace, this one too.
+                let (name, path) = (name.clone(), path.clone());
+                cx.defer(move |cx| crate::sidebar::eject::eject(name, path, cx));
+            }
         }
     }
 

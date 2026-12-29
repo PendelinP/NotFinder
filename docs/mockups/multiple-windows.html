@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Multiple windows mockups</title>
+<!-- Issue #65. Variant A (menu items of their own) is recommended; B hides them behind ⌥. -->
+<link rel="stylesheet" href="app.css">
+<style>
+  /* A desktop with smaller windows on it. */
+  .window.desktop { background: linear-gradient(150deg, #33415f, #5a5277 55%, #8a6a80); }
+  .menu-bar {
+    flex: none; height: 28px; padding: 0 16px; display: flex; align-items: center; gap: 4px;
+    background: #16161c8c; color: #fff;
+  }
+  .menu-bar span { padding: 2px 9px; border-radius: 5px; }
+  .menu-bar .app { font-weight: 700; }
+  .menu-bar .open { background: #ffffff30; }
+  .on-desktop { position: absolute; transform-origin: 0 0; box-shadow: 0 18px 50px #000a; }
+  .on-desktop.behind .traffic-lights i { background: #55555e !important; }
+  .on-desktop.behind .title-strip { color: #55555e; }
+  .mac-menu {
+    position: absolute; z-index: 70; padding: 5px; border-radius: 9px;
+    background: #2b2b33f2; border: 1px solid #ffffff26; box-shadow: 0 14px 40px #000a;
+  }
+  .mac-menu div {
+    height: 22px; padding: 0 10px 0 22px; display: flex; align-items: center; justify-content: space-between;
+    border-radius: 5px; position: relative;
+  }
+  .mac-menu span { color: #a5a5ae; }
+  .mac-menu .hovered { background: #3a74e8; }
+  .mac-menu .hovered span { color: #fff; }
+  .mac-menu .checked::before { content: "✓"; position: absolute; left: 7px; }
+  .desktop .pointer { z-index: 90; }
+  .mac-menu hr { margin: 5px 10px; border: 0; border-top: 1px solid #ffffff22; }
+
+  /* The job progress panel (crates/notfinder/src/ops/jobs.rs). */
+  .jobs {
+    position: absolute; z-index: 20; right: 12px; bottom: 12px; width: 340px; padding: 12px; font-size: 12px;
+    background: var(--surface); border: 1px solid var(--strong-border); border-radius: 8px; box-shadow: 0 10px 30px #0008;
+  }
+  .jobs div { display: flex; justify-content: space-between; }
+  .jobs .bar { height: 4px; margin: 5px 0; border-radius: 2px; background: var(--border); }
+  .jobs .bar i { width: 58%; border-radius: 2px; background: var(--accent); }
+  .jobs small { font-size: 11px; color: var(--muted); }
+  .key {
+    position: absolute; z-index: 80; padding: 5px 12px; border-radius: 8px; font-size: 15px;
+    background: #000c; border: 1px solid #ffffff30; color: #fff;
+  }
+</style>
+<body>
+<script src="build/glyphs.js"></script>
+<script src="app.js"></script>
+<script>
+  // A bakery's files: the shop's folder and the photos for its website.
+  const bakery = [
+    file("Menus", "folder", "Dec 12, 2026 9:10 AM", "4.2 MB"),
+    file("Recipes", "folder", "Dec 18, 2026 7:45 AM", "1.9 MB"),
+    file("Website", "folder", "Dec 20, 2026 4:30 PM", "86.0 MB"),
+    file("opening-hours.md", "md", "Nov 30, 2026 2:12 PM", "0.6 KB"),
+    file("prices-2027.csv", "csv", "Dec 19, 2026 6:05 PM", "8.4 KB"),
+    file("supplier-contract.pdf", "pdf", "Oct 7, 2026 11:20 AM", "318.0 KB"),
+  ];
+  const photos = [
+    file("cinnamon-rolls.jpg", "jpg", "Dec 17, 2026 8:02 AM", "3.8 MB"),
+    file("rye-bread.jpg", "jpg", "Dec 17, 2026 8:05 AM", "4.1 MB"),
+    file("shop-window.jpg", "jpg", "Dec 17, 2026 8:21 AM", "5.0 MB"),
+    file("team.jpg", "jpg", "Dec 17, 2026 8:40 AM", "4.6 MB"),
+  ];
+  const website = [
+    file("images", "folder", "Dec 20, 2026 4:30 PM", "85.1 MB"),
+    file("index.txt", "txt", "Dec 20, 2026 4:12 PM", "12.0 KB"),
+    file("notes.md", "md", "Dec 15, 2026 10:00 AM", "2.3 KB"),
+  ];
+  const home = ["Macintosh HD", "Users", "anna"];
+  const bookmarks = ["Bakery", "Website"];
+
+  const windowOn = (name, files, { path = [...home, "Documents", name], tabs = [name], tab = 0, over, extra = "", ...options } = {}) =>
+    appWindow({
+      title: `/${path.slice(1).join("/")}`,
+      side: sidebar({ current: options.current || name, bookmarks }),
+      panes: pane({ tabs, tab, path, files, ...options }),
+      toast: extra,
+      status: options.status || `${files.length} items`,
+      over,
+    });
+
+  // The desktop: `open` is the open menu's title.
+  const menuBar = (open) => `
+    <div class="menu-bar"><span></span><span class="app">NotFinder</span>
+      ${each(["File", "Edit", "View", "Go", "Window", "Help"], (m) => `<span class="${m === open ? "open" : ""}">${m}</span>`)}
+    </div>`;
+  /** Entries: "-" or [label, shortcut, state]. */
+  const macMenu = (x, width, entries) => `
+    <div class="mac-menu" style="left:${x}px;top:29px;width:${width}px">
+      ${each(entries, (e) => (e === "-" ? "<hr>" : `<div class="${e[2] || ""}">${e[0]}<span>${e[1] || ""}</span></div>`))}
+    </div>`;
+  /** A window at x, y; `scale` 1 is the size of the other frames. */
+  const place = (x, y, scale, html, behind) =>
+    `<div class="${classes("window on-desktop", behind && "behind")}" style="left:${x}px;top:${y}px;transform:scale(${scale})">${html}</div>`;
+  const desktop = (menu, ...parts) => `<div class="desk">${menuBar(menu)}${parts.join("")}</div>`;
+
+  const bakeryWindow = (options) => windowOn("Bakery", bakery, options);
+  const websiteWindow = (options) =>
+    windowOn("Website", website, { path: [...home, "Documents", "Bakery", "Website"], ...options });
+  const photosWindow = (options) =>
+    windowOn("Photos", photos, { path: [...home, "Pictures", "Photos"], current: "Pictures", ...options });
+
+  const jobs = `
+    <div class="jobs"><div>Copying 3 items to “Website”<small>✕</small></div>
+      <div class="bar"><i></i></div><small>7.5 MB of 12.9 MB</small></div>`;
+
+  const folderMenu = (...open) => [
+    ["Open"], ...open, ["Open With", "›"], "-",
+    ["Copy “Website”"], ["Copy Path"], "-",
+    ["Duplicate “Website”"], ["Compress “Website”"], ["Share…"], ["Rename"], "-",
+    ["Tags", "›"], "-",
+    ["Move “Website” to Trash", "⌦", "destructive"],
+  ];
+  const onWebsite = (entries, over = "") => bakeryWindow({
+    selected: ["Website"], status: "1 folder selected of 6",
+    over: contextMenu(470, 218, entries) + over,
+  });
+
+  show({
+    "A1-file-menu": () => desktop("File",
+      place(300, 90, 0.7, bakeryWindow()),
+      macMenu(118, 268, [
+        ["New Window", "⌘N", "hovered"], ["New Tab", "⌘T"], ["New Folder", "⇧⌘N"], ["New File"], "-",
+        ["Open", "⌘↓"], ["Open in New Tab", "⌘↩"], ["Open in New Window", "⇧⌘↩"], "-",
+        ["Get Info", "⌘I"], ["Quick Look", "⌘Y"], "-",
+        ["Close Tab", "⌘W"], ["Close Window", "⇧⌘W"], ["Move to Trash", "⌘⌫"],
+      ]),
+      pointer(236, 48)),
+    "A2-second-window": () => desktop("",
+      place(170, 70, 0.7, bakeryWindow(), true),
+      place(202, 102, 0.7, bakeryWindow()),
+      `<div class="key" style="left:560px;top:664px">⌘N</div>`),
+    "A3-open-in-new-window": () => onWebsite(
+      folderMenu(["Open in New Tab", "⌘↩"], ["Open in New Window", "⇧⌘↩", "hovered"]), pointer(590, 290)),
+    "A4-drag-between-windows": () => desktop("",
+      place(18, 96, 0.485, photosWindow({ selected: photos.slice(0, 3).map((f) => f.name), status: "3 files selected (12.9 MB) of 4" }), true),
+      place(592, 250, 0.485, websiteWindow({ dropBody: true, filter: false })),
+      draggedFiles(850, 440, "jpg", 3)),
+    "A5-progress-in-front": () => desktop("",
+      place(18, 96, 0.485, photosWindow(), true),
+      place(592, 250, 0.485, websiteWindow({ extra: jobs, filter: false }))),
+    "A6-window-menu": () => desktop("Window",
+      place(150, 90, 0.6, photosWindow(), true),
+      place(420, 200, 0.6, websiteWindow()),
+      macMenu(287, 250, [
+        ["Minimize", "⌘M"], ["Zoom"], "-",
+        ["Show Next Tab", "⌃⇥"], ["Show Previous Tab", "⌃⇧⇥"], ["Move Tab to Split View"],
+        ["Move Tab to New Window"], "-",
+        ["Bring All to Front"], "-",
+        ["Photos", "", "hovered"], ["Website", "", "checked"],
+      ]),
+      pointer(400, 228)),
+    "B-option-key": () => onWebsite(
+      folderMenu(["Open in New Window", "⌥", "hovered"]),
+      pointer(590, 264) + `<div class="key" style="left:712px;top:246px">⌥ held</div>`),
+  });
+  for (const desk of document.querySelectorAll(".desk")) desk.parentElement.classList.add("desktop");
+</script>
+</body>
+</html>

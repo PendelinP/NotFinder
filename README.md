@@ -278,6 +278,7 @@ explains the layout.
 | Refresh | `⌘R` | `F5` |
 | Edit the path | `⌘L` or `⇧⌘G` | `⌘L` or `⇧⌘G` |
 | New tab / Close tab | `⌘T` / `⌘W` | `⌘T` / `⌘W` |
+| New window / Close window | `⌘N` / `⇧⌘W` | `⌘N` / `⇧⌘W` |
 | Show hidden files | `⇧⌘.` | `⇧⌘.` |
 | All shortcuts | `F1` | `F1` |
 | Settings | `⌘,` | `⌘,` |

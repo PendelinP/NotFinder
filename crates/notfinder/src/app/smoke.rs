@@ -11,7 +11,8 @@
 //! `size:700x500` resizes the window instead of pressing a key;
 //! `action:file::NewFolder` dispatches an action by name,
 //! `action:sort-menu` / `action:view-menu` open the toolbar's menus,
-//! `action:columns-menu` the column header's, and
+//! `action:columns-menu` the column header's,
+//! `action:eject:<mount point>` ejects that volume, and
 //! `click:x:y`, `dblclick:x:y` and `rightclick:x:y` click at a point of the
 //! window (in points, from its top left). `press:x:y`, `drag:x:y` and
 //! `release:x:y` press the left button, move with it held and let go, one
@@ -19,19 +20,30 @@
 //! pointer there without a button (hover). `back:x:y` and `forward:x:y`
 //! press the back and forward buttons of a mouse. `opt-` in front of a
 //! mouse step holds ⌥ (`opt-dblclick:x:y`). `f19` is bound to nothing, so
-//! it works as a pause.
+//! it works as a pause; `pause:3000` waits that many milliseconds without
+//! touching the window (to measure the app at rest).
 //!
-//! `file-enter:x:y`, `file-move:x:y` and `file-leave:x:y` drag a file over
-//! the window without dropping it, as the native drag does that a `press:`
-//! and `drag:` on a name would have started. `file-move` rests there for
-//! half a second and logs how often the drop highlight changed: more than
-//! once is a flicker. The file is NotFinder's own binary, or those in
-//! `NF_SMOKE_FILES` (separated by `:`), and only those can also be dropped,
-//! with `file-drop:x:y`. That moves them for real.
+//! `file-enter:x:y`, `file-move:x:y` and `file-leave:x:y` drag files over
+//! the window without dropping them, as the native drag does that a `press:`
+//! and `drag:` on a name would have started. They carry the files of such a
+//! drag, else those of `NF_SMOKE_FILES` (paths separated by `:`, like files
+//! from another app), else some file. `file-move` rests there for half a
+//! second and logs how often the drop highlight changed: more than once is a
+//! flicker. `file-drop:x:y` lets go. It really moves or copies the files, so
+//! use it with throwaway folders only; without a drag or `NF_SMOKE_FILES` it
+//! does nothing.
+//!
+//! With several main windows, `window:2` sends the next steps to the second
+//! one opened (they start at the first) and brings it to the front.
+//! `window:close` closes it as its red button does; an `action:` then goes to
+//! the app, as from the menu bar without a window. `menu:Window` logs the
+//! items of a menu, and which of them are greyed. `open:/some/folder` hands
+//! over a folder as macOS does for `open` and drops on the Dock icon,
+//! `dock-click` clicks that icon.
 
 use std::time::Duration;
 
-use gpui::{App, AppContext, Keystroke};
+use gpui::{AnyWindowHandle, App, AppContext, Keystroke, WindowHandle};
 use nf_macos::synthetic::FileDrag;
 
 use crate::workspace::Workspace;
@@ -48,26 +60,56 @@ pub fn run_if_requested(cx: &mut App) {
         cx.background_executor()
             .timer(Duration::from_millis(1000))
             .await;
-        let Some(window) = cx.update(|cx| cx.windows().first().copied()).ok().flatten() else {
+        // Every main window seen so far, in the order they were opened.
+        let mut opened: Vec<WindowHandle<Workspace>> = Vec::new();
+        note_opened(&mut opened, cx);
+        let Some(mut window) = opened.first().map(|w| AnyWindowHandle::from(*w)) else {
             log::error!("smoke test: no window");
             return;
         };
-        let log_state = |label: &str, cx: &mut gpui::AsyncApp| {
-            let state = window
-                .downcast::<Workspace>()
-                .and_then(|ws| ws.read_with(cx, |ws, cx| ws.debug_state(cx)).ok())
-                .unwrap_or_default();
-            log::info!("smoke {label}: {state}");
-        };
-        log_state("start", cx);
+        log_states("start", window, &opened, cx);
         for key in keys.split(',').map(str::trim).filter(|k| !k.is_empty()) {
-            if key.starts_with("action:") {
-                cx.update_window(window, |_, window, cx| {
-                    if let Some(action) = parse_action(key, cx) {
-                        window.dispatch_action(action, cx);
-                    }
-                })
-                .ok();
+            if let Some(ms) = key.strip_prefix("pause:").and_then(|ms| ms.parse().ok()) {
+                cx.background_executor()
+                    .timer(Duration::from_millis(ms))
+                    .await;
+                continue;
+            } else if key == "window:close" {
+                let view = cx
+                    .update_window(window, |_, window, _| crate::ops::ns_view(window))
+                    .ok()
+                    .flatten();
+                if let Some(view) = view {
+                    // SAFETY: the window's own view, on the main thread.
+                    unsafe { nf_macos::synthetic::close(view) };
+                }
+            } else if let Some(number) = key.strip_prefix("window:") {
+                let chosen = number.parse::<usize>().ok().and_then(|n| n.checked_sub(1));
+                let Some(chosen) = chosen.and_then(|ix| opened.get(ix)) else {
+                    log::error!("smoke test: no window {number:?}");
+                    continue;
+                };
+                window = (*chosen).into();
+                cx.update_window(window, |_, window, _| window.activate_window())
+                    .ok();
+            } else if key == "dock-click" {
+                nf_macos::synthetic::dock_click();
+            } else if let Some(path) = key.strip_prefix("open:") {
+                nf_macos::synthetic::open_from_outside(std::path::Path::new(path));
+            } else if let Some(title) = key.strip_prefix("menu:") {
+                let items = nf_macos::synthetic::menu_items(title);
+                log::info!("smoke {key}: {}", items.join(" | "));
+                continue;
+            } else if key.starts_with("action:") {
+                let Some(action) = cx.update(|cx| parse_action(key, cx)).ok().flatten() else {
+                    continue;
+                };
+                let sent = cx.update_window(window, |_, window, cx| {
+                    window.dispatch_action(action.boxed_clone(), cx);
+                });
+                if sent.is_err() {
+                    cx.update(|cx| cx.dispatch_action(&*action)).ok();
+                }
             } else if let Some(step) = parse_mouse(key) {
                 // Sent outside the GPUI update: AppKit hands it to GPUI at once.
                 let view = cx
@@ -95,7 +137,7 @@ pub fn run_if_requested(cx: &mut App) {
                 cx.background_executor()
                     .timer(Duration::from_millis(delay))
                     .await;
-                log_state(key, cx);
+                log_states(key, window, &opened, cx);
                 continue;
             } else if let Some(size) = parse_size(key) {
                 // "size:700x500" resizes the window (narrow-pane layouts).
@@ -119,11 +161,52 @@ pub fn run_if_requested(cx: &mut App) {
             cx.background_executor()
                 .timer(Duration::from_millis(delay))
                 .await;
-            log_state(key, cx);
+            note_opened(&mut opened, cx);
+            log_states(key, window, &opened, cx);
         }
         cx.update(|cx| cx.quit()).ok();
     })
     .detach();
+}
+
+/// Add the main windows that were opened since the last step.
+fn note_opened(opened: &mut Vec<WindowHandle<Workspace>>, cx: &mut gpui::AsyncApp) {
+    let all = cx.update(|cx| cx.windows()).unwrap_or_default();
+    for window in all.iter().filter_map(|w| w.downcast::<Workspace>()) {
+        if !opened.contains(&window) {
+            opened.push(window);
+        }
+    }
+}
+
+/// Log the state of the window the steps go to; with several, of each one
+/// that is open.
+fn log_states(
+    step: &str,
+    target: AnyWindowHandle,
+    opened: &[WindowHandle<Workspace>],
+    cx: &mut gpui::AsyncApp,
+) {
+    let mut open = 0;
+    for (ix, window) in opened.iter().enumerate() {
+        let Ok(state) = window.read_with(cx, |ws, cx| ws.debug_state(cx)) else {
+            continue;
+        };
+        open += 1;
+        if opened.len() == 1 {
+            log::info!("smoke {step}: {state}");
+        } else {
+            let to = if AnyWindowHandle::from(*window) == target {
+                "*"
+            } else {
+                ""
+            };
+            log::info!("smoke {step}: window {}{to}: {state}", ix + 1);
+        }
+    }
+    if open == 0 {
+        log::info!("smoke {step}: no window");
+    }
 }
 
 /// `action:<name>` → the action to dispatch: a registered action by its
@@ -139,6 +222,14 @@ fn parse_action(key: &str, cx: &App) -> Option<Box<dyn gpui::Action>> {
         "columns-menu" => Some(Box::new(crate::actions::listing::ShowColumnsMenu {
             position,
         })),
+        _ if name.starts_with("eject:") => {
+            let path = std::path::PathBuf::from(name.strip_prefix("eject:")?);
+            let name = nf_core::entry::display_name(&path);
+            Some(Box::new(crate::actions::sidebar::EjectVolume {
+                name,
+                path,
+            }))
+        }
         _ => cx
             .build_action(name, None)
             .map_err(|e| log::error!("smoke test: action {name:?}: {e}"))
@@ -209,20 +300,15 @@ fn parse_file_drag(key: &str) -> Option<(FileDrag, f64, f64)> {
 /// second, as AppKit does while the pointer rests, and the drop highlights
 /// of the sidebar and the panes are read before and after each repetition.
 async fn drag_file(
-    window: gpui::AnyWindowHandle,
+    window: AnyWindowHandle,
     kind: FileDrag,
     x: f64,
     y: f64,
     cx: &mut gpui::AsyncApp,
 ) {
-    let paths: Vec<_> = match std::env::var_os("NF_SMOKE_FILES") {
-        Some(files) => std::env::split_paths(&files).collect(),
-        None if kind == FileDrag::Drop => {
-            log::error!("smoke test: file-drop: needs NF_SMOKE_FILES");
-            return;
-        }
-        // Any file will do: the other steps never drop it.
-        None => std::env::current_exe().into_iter().collect(),
+    let Some(paths) = dragged_files(kind) else {
+        log::error!("smoke test: nothing to drop; start a drag or set NF_SMOKE_FILES");
+        return;
     };
     let highlights = |cx: &mut gpui::AsyncApp| {
         window
@@ -255,6 +341,19 @@ async fn drag_file(
     );
 }
 
+/// The files a step of a file drag carries. Only a drop needs to know
+/// which: for the others any file will do.
+fn dragged_files(kind: FileDrag) -> Option<Vec<std::path::PathBuf>> {
+    let dragged = nf_macos::drag::dragged_paths();
+    if !dragged.is_empty() {
+        return Some(dragged);
+    }
+    if let Some(files) = std::env::var_os("NF_SMOKE_FILES").filter(|f| !f.is_empty()) {
+        return Some(std::env::split_paths(&files).collect());
+    }
+    (kind != FileDrag::Drop).then(|| std::env::current_exe().into_iter().collect())
+}
+
 /// `size:WxH` → a window content size.
 fn parse_size(key: &str) -> Option<gpui::Size<gpui::Pixels>> {
     let (w, h) = key.strip_prefix("size:")?.split_once('x')?;
@@ -267,7 +366,7 @@ fn parse_size(key: &str) -> Option<gpui::Size<gpui::Pixels>> {
 /// macOS stops drawing windows that are covered or behind a locked screen,
 /// so screenshots taken during a smoke run would show the first frame only.
 /// Nudging the window size by a pixel and back makes AppKit redraw it.
-async fn redraw_even_if_hidden(window: gpui::AnyWindowHandle, cx: &mut gpui::AsyncApp) {
+async fn redraw_even_if_hidden(window: AnyWindowHandle, cx: &mut gpui::AsyncApp) {
     let Ok(original) = cx.update_window(window, |_, window, _| window.viewport_size()) else {
         return;
     };
