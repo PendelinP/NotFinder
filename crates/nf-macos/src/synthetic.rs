@@ -9,15 +9,17 @@
 //! A native file drag follows the real pointer and can't be made this way.
 //! A `drag:` that begins one goes without the native session, and
 //! [`file_drag`] sends the window what AppKit would send it as the drag's
-//! destination (steps `file-enter:`, `file-move:` and `file-leave:`).
+//! destination (steps `file-enter:`, `file-move:`, `file-leave:` and
+//! `file-drop:`).
 
 use std::ffi::c_void;
 use std::path::PathBuf;
 
 use objc2::rc::Retained;
-use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass};
+use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass, MainThreadMarker};
 use objc2_app_kit::{
-    NSDragOperation, NSEvent, NSEventModifierFlags, NSEventType, NSPasteboard, NSView,
+    NSApplication, NSDragOperation, NSEvent, NSEventModifierFlags, NSEventType, NSPasteboard,
+    NSView,
 };
 use objc2_core_graphics::{CGDisplayBounds, CGEvent, CGEventType, CGMainDisplayID, CGMouseButton};
 use objc2_foundation::{NSArray, NSObject, NSPoint, NSString};
@@ -145,6 +147,81 @@ fn other_button(view: &NSView, number: u32, location: NSPoint) {
     }
 }
 
+/// Close the view's window as its red button does (the window may ask or
+/// save first).
+///
+/// # Safety
+/// As for [`click`].
+pub unsafe fn close(ns_view: *mut c_void) {
+    // SAFETY: the caller passes a live NSView.
+    let view: &NSView = unsafe { &*(ns_view as *const NSView) };
+    if let Some(window) = view.window() {
+        window.performClose(None);
+    }
+}
+
+/// The items of the menu bar's menu `title`, checked for whether they can
+/// be used right now, as when the user opens it: `New Tab ⌘t`, with `(off)`
+/// behind a greyed one. Call it outside any GPUI update.
+pub fn menu_items(title: &str) -> Vec<String> {
+    let Some(mtm) = MainThreadMarker::new() else {
+        return Vec::new();
+    };
+    let menu = NSApplication::sharedApplication(mtm)
+        .mainMenu()
+        .and_then(|bar| bar.itemWithTitle(&NSString::from_str(title)))
+        .and_then(|item| item.submenu());
+    let Some(menu) = menu else {
+        return Vec::new();
+    };
+    menu.update();
+    let items = menu.itemArray();
+    items
+        .iter()
+        .filter(|item| !item.isSeparatorItem() && !item.isHidden())
+        .map(|item| {
+            let mut text = item.title().to_string();
+            let key = item.keyEquivalent().to_string();
+            if !key.is_empty() {
+                text.push_str(&format!(" [{key}]"));
+            }
+            if !item.isEnabled() {
+                text.push_str(" (off)");
+            }
+            text
+        })
+        .collect()
+}
+
+/// Hand `path` to the app as macOS does for `open <folder>` or a drop on
+/// the Dock icon. Call it outside any GPUI update.
+pub fn open_from_outside(path: &std::path::Path) {
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    let app = NSApplication::sharedApplication(mtm);
+    if let Some(delegate) = app.delegate() {
+        let urls = NSArray::from_retained_slice(&[crate::files::file_url(path)]);
+        // SAFETY: an NSApplicationDelegate method; GPUI's delegate has it.
+        let _: () = unsafe { msg_send![&*delegate, application: &*app, openURLs: &*urls] };
+    }
+}
+
+/// Click the app's Dock icon. Call it outside any GPUI update.
+pub fn dock_click() {
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    let app = NSApplication::sharedApplication(mtm);
+    if let Some(delegate) = app.delegate() {
+        let visible = app.windows().iter().any(|w| w.isVisible());
+        // SAFETY: as above; GPUI's version returns nothing.
+        let _: () = unsafe {
+            msg_send![&*delegate, applicationShouldHandleReopen: &*app, hasVisibleWindows: visible]
+        };
+    }
+}
+
 /// Where files dragged over the view are.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FileDrag {
@@ -152,6 +229,8 @@ pub enum FileDrag {
     Move,
     /// Out of the window.
     Leave,
+    /// Let go: the files land, and a simulated drag ends.
+    Drop,
 }
 
 struct InfoIvars {
@@ -185,7 +264,7 @@ define_class!(
 );
 
 /// Tell the view's window that `paths` are dragged over it, at `(x, y)`
-/// (points from its top left). Nothing is dropped. Returns the
+/// (points from its top left), or dropped there. Returns the
 /// `NSDragOperation` the window answers with, which picks the cursor badge.
 ///
 /// # Safety
@@ -229,6 +308,13 @@ pub unsafe fn file_drag(
             FileDrag::Leave => {
                 let _: () = msg_send![&*window, draggingExited: &*info];
                 0
+            }
+            FileDrag::Drop => {
+                let operation = msg_send![&*window, draggingUpdated: &*info];
+                let _: bool = msg_send![&*window, performDragOperation: &*info];
+                let _: () = msg_send![&*window, concludeDragOperation: &*info];
+                drag::end_simulated();
+                operation
             }
         };
         let _: () = msg_send![&*pasteboard, releaseGlobally];

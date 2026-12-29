@@ -162,7 +162,11 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 Notices, errors and update offers appear as **toasts**: floating cards in the
 main window's bottom-right corner. There are three kinds (see `CONTEXT.md`):
 the notice toast, the error toast and the update toast. Toasts appear only in
-the main window, never in the Settings window.
+the main window, never in the Settings window. With several main windows the
+toasts and the job progress panel show in the **front** one, the window used
+last, and move along when the user switches; nothing shows twice. A toast that
+comes up while no main window is open shows in the next one, if it is still
+current by then.
 
 ### Behaviour
 - **Column:** the toasts and the job progress panel share one column, 12 px

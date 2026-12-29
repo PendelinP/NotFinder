@@ -45,12 +45,14 @@ fn file_menu() -> Menu {
     Menu {
         name: tr("File").into(),
         items: vec![
+            MenuItem::action(tr("New Window"), tabs::NewWindow),
             MenuItem::action(tr("New Tab"), tabs::NewTab),
             MenuItem::action(tr("New Folder"), file_ops::NewFolder),
             MenuItem::action(tr("New File"), file_ops::NewFile),
             MenuItem::separator(),
             MenuItem::action(tr("Open"), nav::Open),
             MenuItem::action(tr("Open in New Tab"), tabs::OpenFolderInNewTab),
+            MenuItem::action(tr("Open in New Window"), tabs::OpenFolderInNewWindow),
             MenuItem::separator(),
             MenuItem::action(tr("Rename"), file_ops::Rename),
             MenuItem::action(tr("Rename Selected Items…"), file_ops::BatchRename),
@@ -66,6 +68,7 @@ fn file_menu() -> Menu {
             MenuItem::action(tr("Quick Look"), crate::actions::preview::QuickLook),
             MenuItem::separator(),
             MenuItem::action(tr("Close Tab"), tabs::CloseTab),
+            MenuItem::action(tr("Close Window"), tabs::CloseWindow),
             MenuItem::action(tr("Move to Trash"), file_ops::MoveToTrash),
             MenuItem::action(tr("Delete Immediately…"), file_ops::DeleteImmediately),
             MenuItem::action(tr("Empty Trash…"), file_ops::EmptyTrash),

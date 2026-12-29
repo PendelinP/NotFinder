@@ -464,6 +464,15 @@ impl Render for SettingsView {
                     }
                 }),
             )
+            .on_action(
+                cx.listener(|this, _: &crate::actions::tabs::CloseWindow, window, cx| {
+                    if this.in_window {
+                        window.remove_window();
+                    } else {
+                        cx.propagate();
+                    }
+                }),
+            )
             .on_action(cx.listener(|this, _: &app::Minimize, window, cx| {
                 if this.in_window {
                     window.minimize_window();

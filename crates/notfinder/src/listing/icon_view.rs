@@ -40,7 +40,7 @@ pub(super) fn render(
 
     let mut grid = uniform_list(
         "icon-rows",
-        super::toast_room::row_count(rows, row_height, cx),
+        super::toast_room::row_count(rows, row_height, window, cx),
         cx.processor(move |this: &mut Listing, range: Range<usize>, window, cx| {
             super::toast_room::rows(range, rows, row_height, |range| {
                 this.render_icon_rows(range, columns, window, cx)

@@ -1,5 +1,5 @@
 //! The workspace's window chrome state and commands: the split canvas,
-//! tab and path bar menus, the terminal bar, the session saver
+//! tab and path bar menus, the terminal bar
 //! (specs 11, 14, 16).
 //!
 //! `Workspace` keeps one [`ChromeState`]; `register` adds the chrome's
@@ -25,7 +25,8 @@ pub struct ChromeState {
     pub split: SplitState,
     pub(super) pane_subscriptions: Vec<(EntityId, Subscription)>,
     pub terminal: Entity<TerminalBar>,
-    pub(super) session: super::session::SessionSaver,
+    /// The last local folder the active tab showed (fallback at launch).
+    pub(super) last_folder: Option<std::path::PathBuf>,
     /// Inspector width, saved with the session (260–1100 px). The inspector
     /// reads and sets it.
     pub inspector_width: f32,
@@ -42,7 +43,7 @@ impl ChromeState {
             split: SplitState::default(),
             pane_subscriptions: Vec::new(),
             terminal,
-            session: Default::default(),
+            last_folder: None,
             inspector_width: super::session::DEFAULT_INSPECTOR_WIDTH,
             fps: Default::default(),
             _subscriptions: vec![terminal_events],

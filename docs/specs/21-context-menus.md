@@ -69,6 +69,7 @@ Groups are separated by separators. Items in the Trash have a shorter menu
   end of the active pane. For a single file listed away from its folder
   (search results, Recents, flat view) it reads **Open Enclosing Folder in New
   Tab** and selects the file there. Absent otherwise.
+- **Open in New Window** (single folder) — spec 10.
 - **Open With ›** (single only) — apps that can open the item, alphabetical;
   "No applications" when none (spec 22).
 - **Quick Look** / **Quick Look N Items** — the system Quick Look panel for the
@@ -183,16 +184,19 @@ about 180 px). Any click outside closes them. They use the same menu
 appearance settings as the file-area menu. When a target has no actions, a
 single disabled "No actions" row is shown.
 
-- **Bookmark row**: **Open in New Tab** and a separator (folders only),
+- **Bookmark row**: **Open in New Tab**, **Open in New Window** and a
+  separator (folders only),
   **Move Up** (unless first), **Move Down** (unless last), a separator (when
   there is more than one bookmark), **Rename Bookmark…** (spec 13), **Remove
   Bookmark**.
 - **Group header** (groups enabled): **New Group**, separator, **Delete
   Group**.
-- **Group member row**: **Open in New Tab** and a separator (folders only),
+- **Group member row**: **Open in New Tab**, **Open in New Window** and a
+  separator (folders only),
   **Remove from Group**.
 - **Empty sidebar space** (only when groups are enabled): **New Group**.
 - **Mounted volume / network share row**: **Open**, **Open in New Tab**,
+  **Open in New Window**,
   **Show Disk Usage**, **Find Duplicates**, separator, **Eject** (not on the
   startup disk) (spec 25).
 - **Saved SFTP server row**: **Connect**, **Edit…** (opens the Connect to
@@ -203,7 +207,7 @@ single disabled "No actions" row is shown.
   files and offer SSH), separator, **Copy Address**, **Add to Servers**
   (SSH computers that aren't saved yet).
 - **Favorites row** (including Recents and Disk Usage): **Open**, **Open in
-  New Tab**, separator, **Remove from Favorites** (spec 40 F25, F27, F28).
+  New Tab**, **Open in New Window**, separator, **Remove from Favorites** (spec 40 F25, F27, F28).
   The Trash row adds **Empty Trash…** (F33).
 - **Saved search row** (spec 40 F14): **Open in New Tab**, separator,
   **Rename Saved Search…**, **Remove Saved Search**.

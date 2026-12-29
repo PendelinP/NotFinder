@@ -68,7 +68,7 @@ them, shows them in the sidebar, keeps the list current and ejects them.
 
 **Behaviour**
 - Eject from the ⏏ button or the row's context menu.
-- First, every pane whose current *local* tab is inside the volume navigates
+- First, in every window, every pane whose current *local* tab is inside the volume navigates
   to the home folder (so NotFinder itself doesn't keep the volume busy); the
   active pane stays the active pane.
 - A persistent notice "Ejecting “name”…" appears.
