@@ -271,7 +271,7 @@ impl Favorites {
             icon: Some(Glyph::Trash),
             ..RowStyle::default()
         };
-        let tint = cx.theme().accent.opacity(0.2);
+        let lit_up = super::tree::lit_up(cx.theme());
         let (click, menu) = (emit.clone(), emit.clone());
         render_row(&item, &self.context, style, cx, move |_, _, cx| {
             click(SidebarEvent::Navigate(TabLocation::Trash), cx)
@@ -286,7 +286,7 @@ impl Favorites {
                 cx,
             );
         })
-        .drag_over::<ExternalPaths>(move |style, _, _, _| style.bg(tint))
+        .drag_over::<ExternalPaths>(move |style, _, _, _| lit_up(style))
         .on_drag_move::<ExternalPaths>(|event: &DragMoveEvent<ExternalPaths>, _, _| {
             if event.bounds.contains(&event.event.position) {
                 set_drop_badge(DropBadge::Move);

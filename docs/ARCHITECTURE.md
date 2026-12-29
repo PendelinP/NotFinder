@@ -166,7 +166,8 @@ sidebar/                   one file per section behind the SidebarSection trait;
                              width.rs (F02), dragging Favorites (F37),
                              bookmarks and whole sections (F40, sections.rs)
                              into order (reorder.rs), how folders and sections
-                             open and close (motion.rs), eject, menus
+                             open and close (motion.rs), files dragged over it
+                             (file_drag.rs, tree/files.rs), eject, menus
 settings/                  the Settings window or tab: General, Keybinds and
   mod.rs  general.rs  …      Customization pages; devtools.rs (NF_SETTINGS_*)
 cloud/                     cloud drives: badges, sync, the nf-cloud helper (spec 23)
@@ -257,7 +258,8 @@ Environment variables (grep the code for `env::var("NF_` to find them):
   continue that drag, which has no native session here. `file-move` rests
   for half a second and logs how often the drop highlight changed: once or
   never is right, more is a flicker. Keep the real pointer still
-  meanwhile, its moves count too. `f19` is
+  meanwhile, its moves count too. `file-drop:x:y` lets go of the files in
+  `NF_SMOKE_FILES` (separated by `:`), which really moves them, so use copies. `f19` is
   bound to nothing, so it works as a pause (for example to take a
   screenshot between steps).
 * `NF_SETTINGS_PAGE=<page>[:<section>]` opens Settings on that page at

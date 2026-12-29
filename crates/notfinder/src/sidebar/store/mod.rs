@@ -32,6 +32,8 @@ const KIND_REFRESH: Duration = Duration::from_secs(3);
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
     Folder,
+    /// A folder that macOS shows as one item, such as an app.
+    Package,
     File,
     /// There is nothing at its path.
     Missing,
@@ -105,7 +107,11 @@ fn tracked_paths(store: &SidebarStore) -> Vec<PathBuf> {
 fn kind_of(path: &Path) -> Option<Kind> {
     use std::io::ErrorKind::{NotADirectory, NotFound};
     match std::fs::metadata(path) {
-        Ok(meta) if meta.is_dir() => Some(Kind::Folder),
+        Ok(meta) if meta.is_dir() => {
+            let name = nf_core::entry::display_name(path);
+            let package = nf_core::package::is_package_dir(path, &name);
+            Some(if package { Kind::Package } else { Kind::Folder })
+        }
         Ok(_) => Some(Kind::File),
         Err(e) if matches!(e.kind(), NotFound | NotADirectory) => Some(Kind::Missing),
         Err(_) => None,
@@ -190,10 +196,15 @@ fn kind(cx: &App, path: &Path) -> Option<Kind> {
 /// `None` if it doesn't exist.
 pub fn is_folder(cx: &App, path: &Path) -> Option<bool> {
     match kind(cx, path)? {
-        Kind::Folder => Some(true),
+        Kind::Folder | Kind::Package => Some(true),
         Kind::File => Some(false),
         Kind::Missing => None,
     }
+}
+
+/// Whether `path` (a bookmark or group member) is a package, such as an app.
+pub fn is_package(cx: &App, path: &Path) -> bool {
+    kind(cx, path) == Some(Kind::Package)
 }
 
 /// Whether there is nothing at `path` (a bookmark or group member).
@@ -277,6 +288,9 @@ mod tests {
         std::fs::write(&file, "x").unwrap();
         assert_eq!(kind_of(dir.path()), Some(Kind::Folder));
         assert_eq!(kind_of(&file), Some(Kind::File));
+        let app = dir.path().join("Tool.app");
+        std::fs::create_dir(&app).unwrap();
+        assert_eq!(kind_of(&app), Some(Kind::Package));
         assert_eq!(kind_of(&dir.path().join("gone")), Some(Kind::Missing));
         assert_eq!(kind_of(&file.join("below")), Some(Kind::Missing));
     }

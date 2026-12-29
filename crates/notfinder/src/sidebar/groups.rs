@@ -117,6 +117,7 @@ impl Render for Groups {
                         group: group.name.clone(),
                         path: path.clone(),
                     });
+                spec.package = store::is_package(cx, path);
                 if store::is_folder(cx, path) == Some(true) {
                     spec.folder = Some(path.clone());
                 }

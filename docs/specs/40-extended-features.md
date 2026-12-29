@@ -208,7 +208,8 @@ the active pane, and the row of the folder currently shown is highlighted.
   roots appear as icons. Expanded state is kept in memory and comes back when
   the sidebar is expanded again.
 * Expanding a slow network share only delays its triangle; nothing freezes.
-* Child rows are navigation only (no context menu, no drop target).
+* Child rows have no context menu. They take files like the other folders, and
+  resting on a closed one while dragging opens it (spec 15 "The sidebar").
 * If NotFinder also has the optional bottom-of-sidebar folder tree, both share
   one subfolder cache and the same live refresh.
 * Interactions: F02 gives deep trees room (all labels clip on one line).

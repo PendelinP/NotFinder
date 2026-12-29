@@ -25,6 +25,17 @@ pub struct VolumesDirItem {
     pub no_browse: bool,
 }
 
+/// Whether the item `a` is on the volume of the folder `b`: a drop between
+/// them moves (00-decisions #2). Links count where they are for `a` and
+/// where they lead for `b`. Blocks on the file system.
+pub fn same_volume(a: &Path, b: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    match (fs::symlink_metadata(a), fs::metadata(b)) {
+        (Ok(a), Ok(b)) => a.dev() == b.dev(),
+        _ => false,
+    }
+}
+
 /// List mounted volumes. Blocks on the file system: call it off the UI thread.
 pub fn list_volumes() -> Vec<Volume> {
     let root = Path::new("/Volumes");
@@ -201,6 +212,16 @@ mod tests {
     fn root_is_local_and_missing_is_not() {
         assert!(is_local_mount(Path::new("/")));
         assert!(!is_local_mount(Path::new("/Volumes/nf-does-not-exist")));
+    }
+
+    #[test]
+    fn a_missing_item_is_on_no_volume() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.txt");
+        fs::write(&file, "x").unwrap();
+        assert!(same_volume(&file, dir.path()));
+        assert!(!same_volume(&dir.path().join("gone"), dir.path()));
+        assert!(!same_volume(&file, Path::new("/dev")));
     }
 
     #[test]

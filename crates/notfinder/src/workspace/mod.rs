@@ -221,16 +221,18 @@ impl Workspace {
         out
     }
 
-    /// Developer tool: what each pane highlights for a file drag, left to
-    /// right (`Listing::drop_highlight`).
-    pub fn drop_highlights(&self, cx: &gpui::App) -> Vec<&'static str> {
-        self.panes
-            .iter()
-            .map(|pane| {
-                let tab = pane.read(cx).active_tab().read(cx);
-                tab.listing()
-                    .map_or("", |listing| listing.read(cx).drop_highlight(cx))
-            })
+    /// Developer tool: what the sidebar and each pane highlight for a file
+    /// drag, left to right (`Sidebar::drop_highlight`,
+    /// `Listing::drop_highlight`).
+    pub fn drop_highlights(&self, cx: &gpui::App) -> Vec<String> {
+        let panes = self.panes.iter().map(|pane| {
+            let tab = pane.read(cx).active_tab().read(cx);
+            tab.listing()
+                .map_or("", |listing| listing.read(cx).drop_highlight(cx))
+                .to_string()
+        });
+        std::iter::once(self.sidebar.read(cx).drop_highlight(cx))
+            .chain(panes)
             .collect()
     }
 

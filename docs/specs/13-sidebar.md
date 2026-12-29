@@ -205,9 +205,10 @@ Help ([#44](https://github.com/PendelinP/NotFinder/issues/44)).
   it opens if the item is there by now, else a notice says `"<path>" doesn't
   exist at the moment`. Its menu has everything but Open in New Tab. The row
   turns normal within 3 s of the item appearing.
-- Files from the listing cannot be dropped onto the sidebar to pin them in the
-  baseline. *Recommended [nice]:* accept file/folder drops on the Bookmarks
-  section to pin them.
+- Files dropped on a bookmark go into its folder, as on every folder of the
+  sidebar (spec 15 "The sidebar"). Dropping doesn't pin anything in the
+  baseline. *Recommended [nice]:* pin folders dropped between two bookmarks or
+  on the section's header.
 
 ### Settings/persistence
 - The ordered bookmark list is persisted in `bookmarks.json` (below).

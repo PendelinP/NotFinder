@@ -1,9 +1,11 @@
-//! What Finder knows about tags (spec 40 F38).
+//! What Finder knows about tags (spec 40 F38), and settings of macOS that
+//! it follows.
 
 use std::fs::{self, File};
 use std::io;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 
 use objc2::rc::{autoreleasepool, Retained};
 use objc2::AllocAnyThread;
@@ -70,6 +72,32 @@ pub fn preferred_languages() -> Vec<String> {
     autoreleasepool(|_| strings(&NSUserDefaults::standardUserDefaults(), "AppleLanguages"))
 }
 
+/// How long dragged files rest on a folder before it opens ("Spring-loading"
+/// in System Settings › Accessibility › Pointer Control), `None` if that is
+/// off. Quick enough for the main thread.
+pub fn spring_loading() -> Option<Duration> {
+    autoreleasepool(|_| {
+        let defaults = NSUserDefaults::standardUserDefaults();
+        let set = |key: &str| {
+            let key = NSString::from_str(key);
+            defaults.objectForKey(&key).map(|_| key)
+        };
+        spring_delay(
+            set("com.apple.springing.enabled").map(|key| defaults.boolForKey(&key)),
+            set("com.apple.springing.delay").map(|key| defaults.doubleForKey(&key)),
+        )
+    })
+}
+
+/// The delay for what the settings say; `None` for one that was never
+/// changed, which macOS leaves out.
+fn spring_delay(enabled: Option<bool>, seconds: Option<f64>) -> Option<Duration> {
+    let seconds = seconds.filter(|s| s.is_finite()).unwrap_or(0.5);
+    enabled
+        .unwrap_or(true)
+        .then(|| Duration::from_secs_f64(seconds.clamp(0.1, 5.0)))
+}
+
 /// The non-empty strings of an array in `defaults`.
 fn strings(defaults: &Retained<NSUserDefaults>, key: &str) -> Vec<String> {
     defaults
@@ -83,6 +111,20 @@ fn strings(defaults: &Retained<NSUserDefaults>, key: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    use super::spring_delay;
+    use std::time::Duration;
+
+    #[test]
+    fn folders_open_after_the_delay_macos_is_set_to() {
+        let ms = |ms| Some(Duration::from_millis(ms));
+        assert_eq!(spring_delay(None, None), ms(500));
+        assert_eq!(spring_delay(Some(true), Some(1.25)), ms(1250));
+        assert_eq!(spring_delay(Some(false), Some(0.5)), None);
+        // A setting nobody could have picked neither flickers nor hangs.
+        assert_eq!(spring_delay(Some(true), Some(0.0)), ms(100));
+        assert_eq!(spring_delay(Some(true), Some(f64::NAN)), ms(500));
+    }
+
     #[test]
     fn reading_the_settings_gives_no_empty_names() {
         // What is in them depends on the Mac.

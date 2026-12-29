@@ -77,6 +77,7 @@ use nf_core::{Arrangement, Entry, ListError, SortSpec};
 use nf_i18n::tr;
 
 use crate::pane::TabLocation;
+pub use drag_drop::drop_into;
 pub use marquee::autoscroll_step;
 pub use results::refuse_in_results;
 use selection::Selection;

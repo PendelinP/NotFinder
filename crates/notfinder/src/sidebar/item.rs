@@ -209,7 +209,10 @@ pub fn render_row(
             )
             .when_some(style.trailing, |d, trailing| d.child(trailing))
         })
-        .tooltip(crate::ui::tooltip(tooltip))
+        // Not under files that are about to be dropped here.
+        .when(!cx.has_active_drag(), |d| {
+            d.tooltip(crate::ui::tooltip(tooltip))
+        })
         .on_click(on_click)
 }
 

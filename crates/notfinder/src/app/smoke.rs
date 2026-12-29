@@ -25,7 +25,9 @@
 //! the window without dropping it, as the native drag does that a `press:`
 //! and `drag:` on a name would have started. `file-move` rests there for
 //! half a second and logs how often the drop highlight changed: more than
-//! once is a flicker.
+//! once is a flicker. The file is NotFinder's own binary, or those in
+//! `NF_SMOKE_FILES` (separated by `:`), and only those can also be dropped,
+//! with `file-drop:x:y`. That moves them for real.
 
 use std::time::Duration;
 
@@ -189,7 +191,7 @@ fn parse_mouse(key: &str) -> Option<MouseStep> {
     Some(MouseStep { kind, x, y, option })
 }
 
-/// `file-enter:x:y`, `file-move:x:y`, `file-leave:x:y`.
+/// `file-enter:x:y`, `file-move:x:y`, `file-leave:x:y`, `file-drop:x:y`.
 fn parse_file_drag(key: &str) -> Option<(FileDrag, f64, f64)> {
     let (kind, point) = key.strip_prefix("file-")?.split_once(':')?;
     let (x, y) = point.split_once(':')?;
@@ -197,14 +199,15 @@ fn parse_file_drag(key: &str) -> Option<(FileDrag, f64, f64)> {
         "enter" => FileDrag::Enter,
         "move" => FileDrag::Move,
         "leave" => FileDrag::Leave,
+        "drop" => FileDrag::Drop,
         _ => return None,
     };
     Some((kind, x.parse().ok()?, y.parse().ok()?))
 }
 
 /// One step of a file drag over `window`. A move is repeated for half a
-/// second, as AppKit does while the pointer rests, and the panes' drop
-/// highlights are read before and after each repetition.
+/// second, as AppKit does while the pointer rests, and the drop highlights
+/// of the sidebar and the panes are read before and after each repetition.
 async fn drag_file(
     window: gpui::AnyWindowHandle,
     kind: FileDrag,
@@ -212,8 +215,15 @@ async fn drag_file(
     y: f64,
     cx: &mut gpui::AsyncApp,
 ) {
-    // Any file will do: the steps never drop it.
-    let paths: Vec<_> = std::env::current_exe().into_iter().collect();
+    let paths: Vec<_> = match std::env::var_os("NF_SMOKE_FILES") {
+        Some(files) => std::env::split_paths(&files).collect(),
+        None if kind == FileDrag::Drop => {
+            log::error!("smoke test: file-drop: needs NF_SMOKE_FILES");
+            return;
+        }
+        // Any file will do: the other steps never drop it.
+        None => std::env::current_exe().into_iter().collect(),
+    };
     let highlights = |cx: &mut gpui::AsyncApp| {
         window
             .downcast::<Workspace>()
@@ -330,7 +340,11 @@ mod tests {
             parse_file_drag("file-leave:0:0"),
             Some((FileDrag::Leave, 0.0, 0.0))
         );
-        assert_eq!(parse_file_drag("file-drop:1:2"), None);
+        assert_eq!(
+            parse_file_drag("file-drop:1:2"),
+            Some((FileDrag::Drop, 1.0, 2.0))
+        );
+        assert_eq!(parse_file_drag("file-throw:1:2"), None);
         assert_eq!(parse_file_drag("drag:1:2"), None);
     }
 
