@@ -82,3 +82,19 @@ When an idea changes the UI, show it as mockups before building it. Issue #34
   `![Mockup: what it shows](./name.png)` and post with
   `gh issue comment <number> --body-file reply.md --attach ./name.png` (one
   `--attach` per image). `gh` uploads them and replaces the paths.
+
+## One worktree per branch
+
+Several branches are often in progress at once, so make changes in a git
+worktree of their own, never in the main checkout.
+
+* **New work:** a new branch and worktree from the latest `origin/main`, unless
+  it builds on another branch.
+* **Follow-up work:** use the worktree the branch already has
+  (`git worktree list`).
+* **Not needed** when no files in the repo change, such as for questions,
+  reviews and replies to issues.
+* **Running the app:** set `NOTFINDER_SUPPORT_DIR` to a folder of its own, so
+  that builds of different branches don't share settings.
+* **Commit what should last**, including mockup sources. Remove the worktree
+  only after the branch is merged and nothing uncommitted is left.
