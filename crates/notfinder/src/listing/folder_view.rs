@@ -1,14 +1,17 @@
 //! A folder's own view (spec 40 F41). View mode and sort belong to the tab;
 //! while it shows a folder with a remembered view (`crate::folder_views`),
 //! that view takes over and the tab's own is kept aside for the next folder
-//! without one.
+//! without one. When every folder's view is remembered (Settings), the
+//! default view takes the place of the tab's in folders without their own.
 
-use gpui::{Context, Subscription};
+use gpui::{App, Context, Subscription};
+use nf_core::SortSpec;
 use nf_i18n::{tf, tr};
 
 use super::{Listing, ListingEvent, ViewMode};
 use crate::folder_views::{self, FolderView, FolderViews};
 use crate::pane::TabLocation;
+use crate::prefs::{prefs, PrefsGlobal};
 
 #[derive(Default)]
 pub(super) struct FolderViewState {
@@ -16,7 +19,30 @@ pub(super) struct FolderViewState {
     /// Focus the first file once the folder is listed (it opened in
     /// Gallery).
     focus_first: bool,
-    _observe: Option<Subscription>,
+    _observe: Vec<Subscription>,
+}
+
+/// Whose view a place is shown in.
+#[derive(Clone, Debug, Default, PartialEq)]
+enum Place {
+    /// The tab's own.
+    #[default]
+    Tab,
+    /// The default view: every folder's view is remembered, and this one
+    /// has none yet.
+    Default(FolderView),
+    /// The one remembered for the folder.
+    Own(FolderView),
+}
+
+impl Place {
+    /// The view that goes before the tab's.
+    fn view(&self) -> Option<&FolderView> {
+        match self {
+            Place::Tab => None,
+            Place::Default(view) | Place::Own(view) => Some(view),
+        }
+    }
 }
 
 /// Which view is the tab's and which is the folder's.
@@ -24,36 +50,45 @@ pub(super) struct FolderViewState {
 struct Rules {
     /// The view the tab came to this folder with.
     tab: FolderView,
-    /// The folder's own view; `None` when the tab's is shown.
-    folder: Option<FolderView>,
+    place: Place,
 }
 
 impl Rules {
     /// The tab's own view while `shown` is on screen. What was changed in a
     /// folder with a view of its own stays behind there.
     fn tab_view(&self, shown: FolderView) -> FolderView {
-        match self.folder {
-            Some(_) => self.tab.clone(),
-            None => shown,
+        match self.place {
+            Place::Tab => shown,
+            _ => self.tab.clone(),
         }
     }
 
-    /// The tab comes to a folder with the view `tab`; `saved` is the one
-    /// remembered for the folder. Returns the view to show.
-    fn arrive(&mut self, tab: FolderView, saved: Option<FolderView>) -> FolderView {
-        self.tab = tab.clone();
-        self.folder = saved.clone();
-        saved.unwrap_or(tab)
+    /// The tab comes to `place` with the view `tab`. Returns the view to
+    /// show.
+    fn arrive(&mut self, tab: FolderView, place: Place) -> FolderView {
+        self.tab = tab;
+        self.place = place;
+        self.view()
     }
 
-    /// The remembered view may have changed, in this tab or another one.
-    /// Returns the view to show if it did.
-    fn follow(&mut self, saved: Option<FolderView>) -> Option<FolderView> {
-        if saved == self.folder {
+    fn view(&self) -> FolderView {
+        self.place.view().unwrap_or(&self.tab).clone()
+    }
+
+    /// The remembered view or the settings may have changed, here or in
+    /// another tab. Returns the view to show if they did.
+    fn follow(&mut self, place: Place) -> Option<FolderView> {
+        if place == self.place {
             return None;
         }
-        self.folder = saved.clone();
-        Some(saved.unwrap_or_else(|| self.tab.clone()))
+        self.place = place;
+        Some(self.view())
+    }
+
+    /// Whether remembering every folder's view was just turned on while
+    /// `shown` is on screen, which the folder then keeps.
+    fn keeps_shown(&self, place: &Place, shown: &FolderView) -> bool {
+        matches!((&self.place, place), (Place::Tab, Place::Default(view)) if view != shown)
     }
 }
 
@@ -72,26 +107,58 @@ impl Listing {
 
     /// Whether the folder shown has a view of its own.
     pub fn has_folder_view(&self) -> bool {
-        self.folder_view.rules.folder.is_some()
+        matches!(self.folder_view.rules.place, Place::Own(_))
     }
 
-    fn saved_view(&self, cx: &gpui::App) -> Option<FolderView> {
-        folder_views::get(self.location.local_path()?, cx)
+    fn place(&self, cx: &App) -> Place {
+        let Some(folder) = self.location.local_path() else {
+            return Place::Tab;
+        };
+        let prefs = &prefs(cx).listing;
+        match folder_views::get(folder, cx) {
+            Some(view) => Place::Own(view),
+            None if prefs.remember_views => Place::Default(prefs.default_view()),
+            None => Place::Tab,
+        }
     }
 
-    /// Follow changes of the remembered views.
-    pub(super) fn observe_folder_views(&mut self, cx: &mut Context<Self>) {
-        self.folder_view._observe = Some(cx.observe_global::<FolderViews>(|this, cx| {
-            let saved = this.saved_view(cx);
-            if let Some(view) = this.folder_view.rules.follow(saved) {
-                this.show_view(view, cx);
-            }
-        }));
+    /// A new tab on a folder starts in the default view. Follow changes of
+    /// the remembered views and of the settings.
+    pub(super) fn start_folder_view(&mut self, cx: &mut Context<Self>) {
+        if self.location.is_folder() {
+            let FolderView { view, sort } = prefs(cx).listing.default_view();
+            self.view_mode = view;
+            self.sort = sort;
+        }
+        self.folder_view._observe = vec![
+            cx.observe_global::<FolderViews>(Self::follow_folder_view),
+            cx.observe_global::<PrefsGlobal>(Self::follow_folder_view),
+        ];
+    }
+
+    fn follow_folder_view(&mut self, cx: &mut Context<Self>) {
+        let (place, shown) = (self.place(cx), self.shown_view());
+        if !self.flat.on && self.folder_view.rules.keeps_shown(&place, &shown) {
+            self.remember_view(cx);
+        } else if let Some(view) = self.folder_view.rules.follow(place) {
+            self.show_view(view, cx);
+        }
     }
 
     /// Before the listing goes elsewhere: the tab's own view comes along.
-    pub(super) fn leave_folder_view(&mut self) {
-        let FolderView { view, sort } = self.tab_view();
+    pub(super) fn leave_folder_view(&mut self, cx: &App) {
+        let FolderView { mut view, mut sort } = self.tab_view();
+        if !self.location.is_folder() && self.loader.has_started() {
+            // Results, Recents and the Trash start as a plain list whatever
+            // the default view is. Left like that, it is the folder's turn.
+            let default = prefs(cx).listing.default_view();
+            if view == ViewMode::default() {
+                view = default.view;
+            }
+            if sort == SortSpec::default() {
+                sort = default.sort;
+            }
+        }
         self.view_mode = view;
         self.sort = sort;
     }
@@ -99,9 +166,10 @@ impl Listing {
     /// The listing is at another place, not yet read: show it in its own
     /// view if it has one. `before`: the view mode of the last place.
     pub(super) fn enter_folder_view(&mut self, before: ViewMode, cx: &mut Context<Self>) {
-        let (tab, saved) = (self.shown_view(), self.saved_view(cx));
-        self.folder_view.focus_first = saved.as_ref().is_some_and(|v| v.view == ViewMode::Gallery);
-        let FolderView { view, sort } = self.folder_view.rules.arrive(tab, saved);
+        let (tab, place) = (self.shown_view(), self.place(cx));
+        let opens = place != Place::Tab || !self.loader.has_started();
+        let FolderView { view, sort } = self.folder_view.rules.arrive(tab, place);
+        self.folder_view.focus_first = opens && view == ViewMode::Gallery;
         self.view_mode = view;
         self.sort = sort;
         if before == ViewMode::Columns && view != before {
@@ -120,12 +188,13 @@ impl Listing {
         }
     }
 
-    /// The tab's view after a restart (spec 11). The folder's own wins.
+    /// The tab's view after a restart (spec 11). The folder's own wins, and
+    /// so does the default view when every folder's is remembered.
     pub fn restore_tab_view(&mut self, view: FolderView, cx: &mut Context<Self>) {
-        if self.has_folder_view() {
-            self.folder_view.rules.tab = view;
-        } else {
+        if self.folder_view.rules.place == Place::Tab {
             self.show_view(view, cx);
+        } else {
+            self.folder_view.rules.tab = view;
         }
     }
 
@@ -134,18 +203,26 @@ impl Listing {
         self.apply_view_mode(view.view, cx);
     }
 
-    /// The user changed the view mode or the sort: a folder with a view of
-    /// its own remembers it. Not in flat view, which is a look at the files
-    /// of all subfolders and ends when the folder is left.
-    pub(super) fn update_folder_view(&mut self, cx: &mut Context<Self>) {
-        if self.has_folder_view() && !self.flat.on {
+    /// The user changes the view mode or the sort with `change`: a folder
+    /// with a view of its own remembers it, or every folder does (Settings).
+    /// Not in flat view, which is a look at the files of all subfolders and
+    /// ends when the folder is left.
+    pub(super) fn change_view(
+        &mut self,
+        change: impl FnOnce(&mut Self, &mut Context<Self>),
+        cx: &mut Context<Self>,
+    ) {
+        let before = self.shown_view();
+        change(self, cx);
+        let changed = self.shown_view() != before;
+        if changed && !self.flat.on && self.folder_view.rules.place != Place::Tab {
             self.remember_view(cx);
         }
     }
 
     /// Flat view was turned off: back to the folder's own view.
     pub(super) fn restore_folder_view(&mut self, cx: &mut Context<Self>) {
-        if let Some(view) = self.folder_view.rules.folder.clone() {
+        if let Some(view) = self.folder_view.rules.place.view().cloned() {
             self.show_view(view, cx);
         }
     }
@@ -155,7 +232,7 @@ impl Listing {
             return;
         };
         let view = self.shown_view();
-        self.folder_view.rules.folder = Some(view.clone());
+        self.folder_view.rules.place = Place::Own(view.clone());
         folder_views::set(&folder, Some(view), cx);
     }
 
@@ -167,7 +244,7 @@ impl Listing {
         };
         let name = self.location.title(&crate::sidebar::boot_volume_name(cx));
         if self.has_folder_view() {
-            // The tab's own view is back once this is seen (`follow`).
+            // The view without it is back once this is seen (`follow`).
             folder_views::set(&folder, None, cx);
             crate::notices::show(cx, tf!("“{name}” no longer has its own view"));
         } else {
@@ -181,7 +258,7 @@ impl Listing {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nf_core::{SortKey, SortSpec};
+    use nf_core::SortKey;
 
     fn view(view: ViewMode, key: SortKey) -> FolderView {
         FolderView {
@@ -204,22 +281,25 @@ mod tests {
     #[test]
     fn without_remembered_views_the_tabs_view_goes_everywhere() {
         let mut rules = Rules::default();
-        assert_eq!(rules.arrive(list(), None), list());
+        assert_eq!(rules.arrive(list(), Place::Tab), list());
         // Switched to Gallery there, on to the next folder.
         let tab = rules.tab_view(gallery());
-        assert_eq!(rules.arrive(tab, None), gallery());
+        assert_eq!(rules.arrive(tab, Place::Tab), gallery());
     }
 
     #[test]
     fn a_folders_view_stays_behind_when_the_tab_leaves() {
         let mut rules = Rules::default();
         let icons = view(ViewMode::Icons, SortKey::Name);
-        assert_eq!(rules.arrive(icons.clone(), Some(gallery())), gallery());
+        assert_eq!(
+            rules.arrive(icons.clone(), Place::Own(gallery())),
+            gallery()
+        );
         assert_eq!(rules.tab_view(gallery()), icons);
         // From one such folder straight to another one.
         let by_size = view(ViewMode::List, SortKey::Size);
         let tab = rules.tab_view(gallery());
-        assert_eq!(rules.arrive(tab, Some(by_size.clone())), by_size);
+        assert_eq!(rules.arrive(tab, Place::Own(by_size.clone())), by_size);
         assert_eq!(rules.tab_view(by_size), icons);
     }
 
@@ -228,20 +308,49 @@ mod tests {
         // The way of issue #59: open Photos, switch to Gallery, remember
         // it, go to Documents. Documents isn't a gallery.
         let mut rules = Rules::default();
-        rules.arrive(list(), None);
-        rules.folder = Some(gallery());
+        rules.arrive(list(), Place::Tab);
+        rules.place = Place::Own(gallery());
         assert_eq!(rules.tab_view(gallery()), list());
     }
 
     #[test]
     fn listings_of_the_same_folder_follow() {
         let mut other = Rules::default();
-        other.arrive(list(), None);
-        assert_eq!(other.follow(None), None);
-        assert_eq!(other.follow(Some(gallery())), Some(gallery()));
-        assert_eq!(other.follow(Some(gallery())), None);
+        other.arrive(list(), Place::Tab);
+        assert_eq!(other.follow(Place::Tab), None);
+        assert_eq!(other.follow(Place::Own(gallery())), Some(gallery()));
+        assert_eq!(other.follow(Place::Own(gallery())), None);
         // Forgotten: back to the tab's own view.
-        assert_eq!(other.follow(None), Some(list()));
+        assert_eq!(other.follow(Place::Tab), Some(list()));
         assert_eq!(other.tab_view(list()), list());
+    }
+
+    #[test]
+    fn with_every_view_remembered_other_folders_open_in_the_default_view() {
+        let icons = view(ViewMode::Icons, SortKey::DateModified);
+        let mut rules = Rules::default();
+        // The tab's own view stays aside, for servers and the like.
+        assert_eq!(
+            rules.arrive(list(), Place::Default(icons.clone())),
+            icons.clone()
+        );
+        assert_eq!(rules.tab_view(icons.clone()), list());
+        // Another default view shows at once, and so does a forgotten one.
+        assert_eq!(rules.follow(Place::Default(gallery())), Some(gallery()));
+        rules.place = Place::Own(list());
+        assert_eq!(rules.follow(Place::Default(icons.clone())), Some(icons));
+    }
+
+    #[test]
+    fn turning_it_on_keeps_what_is_on_screen() {
+        let mut rules = Rules::default();
+        rules.arrive(list(), Place::Tab);
+        let on = Place::Default(list());
+        assert!(rules.keeps_shown(&on, &gallery()));
+        // Nothing to remember in the default view.
+        assert!(!rules.keeps_shown(&on, &list()));
+        // Only then: a new default view changes the folders without their own.
+        rules.place = on;
+        assert!(!rules.keeps_shown(&Place::Default(gallery()), &list()));
     }
 }

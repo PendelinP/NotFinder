@@ -124,6 +124,11 @@ impl Loader {
     pub(super) fn is_loading(&self) -> bool {
         self.loading
     }
+
+    /// Whether anything was read yet: not in a new tab.
+    pub(super) fn has_started(&self) -> bool {
+        self.generation > 0
+    }
 }
 
 impl Listing {
@@ -136,7 +141,7 @@ impl Listing {
         cx: &mut Context<Self>,
     ) {
         let view_before = self.view_mode;
-        self.leave_folder_view();
+        self.leave_folder_view(cx);
         self.location = location;
         self.selection.reset();
         self.on_navigate_search(cx);

@@ -450,7 +450,8 @@ impl Workspace {
                     super::trash_menu::item_menu(&facts, cx)
                 } else if facts.targets.is_empty() {
                     let shown = listing.read(cx);
-                    let views = folder_view_menu(shown.location(), shown.has_folder_view());
+                    let every = crate::prefs::prefs(cx).listing.remember_views;
+                    let views = folder_view_menu(shown.location(), shown.has_folder_view(), every);
                     let search = crate::search::menu::background_menu_entries(shown, cx);
                     let extras = MenuExtras {
                         cloud: facts
@@ -743,7 +744,7 @@ pub(super) mod tests {
         let here = TabLocation::local("/d");
         let menu = |remembered, search| {
             let extras = MenuExtras {
-                views: folder_view_menu(&here, remembered),
+                views: folder_view_menu(&here, remembered, false),
                 search,
                 ..Default::default()
             };

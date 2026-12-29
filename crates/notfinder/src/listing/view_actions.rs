@@ -115,15 +115,14 @@ pub fn view_menu(current: ViewMode) -> Vec<MenuEntry> {
 
 /// The background and path bar menus' entry for a folder on this Mac:
 /// "Remember / Forget This Folder's View" (spec 40 F41); empty elsewhere.
-/// `remembered`: the folder has its own view.
-pub fn folder_view_menu(location: &TabLocation, remembered: bool) -> Vec<MenuEntry> {
-    if location.local_path().is_none() {
-        return Vec::new();
-    }
-    let label = if remembered {
-        tr("Forget This Folder's View")
-    } else {
-        tr("Remember This Folder's View")
+/// `remembered`: the folder has its own view. `every`: every folder's view
+/// is remembered (Settings), so there is nothing to pick.
+pub fn folder_view_menu(location: &TabLocation, remembered: bool, every: bool) -> Vec<MenuEntry> {
+    let label = match (remembered, every) {
+        _ if location.local_path().is_none() => return Vec::new(),
+        (true, _) => tr("Forget This Folder's View"),
+        (false, false) => tr("Remember This Folder's View"),
+        (false, true) => return Vec::new(),
     };
     vec![MenuItem::new(label, view::ToggleFolderView).into()]
 }
@@ -335,13 +334,18 @@ mod tests {
 
     #[test]
     fn only_folders_on_this_mac_have_their_own_view() {
-        assert_eq!(
-            folder_view_menu(&TabLocation::local("/tmp"), false).len(),
-            1
-        );
+        let here = TabLocation::local("/tmp");
+        assert_eq!(folder_view_menu(&here, false, false).len(), 1);
         for elsewhere in [TabLocation::Recents, TabLocation::Trash] {
-            assert!(folder_view_menu(&elsewhere, false).is_empty());
+            assert!(folder_view_menu(&elsewhere, false, false).is_empty());
         }
+    }
+
+    #[test]
+    fn with_every_view_remembered_there_is_only_forget() {
+        let here = TabLocation::local("/tmp");
+        assert!(folder_view_menu(&here, false, true).is_empty());
+        assert_eq!(folder_view_menu(&here, true, true).len(), 1);
     }
 
     #[test]

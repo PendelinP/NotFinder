@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <title>Folder view mockups</title>
 <!-- Issue #59: remember view mode and sort per folder (spec 40 F41). Variant A (a menu item for chosen folders)
-     is recommended and prototyped. B (a setting for all folders) and C (a View Options popover) are the
-     alternatives, D (subfolders) is a possible next step on top of A. -->
+     is built, and so is B (a setting for all folders, off by default), with a default view next to it. C (a View
+     Options popover) is an alternative, D (subfolders) a possible next step on top of A. -->
 <link rel="stylesheet" href="app.css">
 <style>
   /* The mark of a folder with its own view */
@@ -143,7 +143,7 @@
 
   // A pane like pane() in app.js, for any view. `own`: the folder has its own view ("inherited": from a folder
   // above it). `hot`: the tool or column under the pointer. `sort`: the sorted column's label with its arrow.
-  const VIEWS = ["list", "icons", "columns", "gallery"];
+  const VIEWS = ["icons", "list", "columns", "gallery"];
   const dot = (own) => (own ? `<i class="${classes("own", own === "inherited" && "inherited")}"></i>` : "");
   const gallery = ({ files, shown, width }) => `
     <div class="gallery">

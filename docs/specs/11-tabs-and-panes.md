@@ -21,8 +21,9 @@ Each tab owns:
 - its current folder (or, for a remote tab, a server and remote path),
 - its back/forward history,
 - its view mode (List, Icons, Columns, Gallery) — new tabs start in **List**,
+  or in the default view of the Settings (spec 40 F41),
 - its sort key and direction — new tabs start with the default order
-  ("None": folders first, then by name); a folder with its own remembered
+  ("None": folders first, then by name, unless changed there); a folder with its own remembered
   view shows that one instead, and the tab takes its own up again in the next
   folder without one (spec 40 F41),
 - its selection and focused item, its active filter, its Column-view chain,
@@ -78,8 +79,9 @@ Column widths of the List view are per **pane**, not per tab.
 ### Behaviour
 - **New tab** (⌘T, the + button, the File menu, or the tab/path-bar context
   menu): adds a tab at the end of that pane, opened on the **same folder** the
-  pane currently shows, in List view with default sort (or in the folder's
-  own view, spec 40 F41), and selects it. The pane becomes active.
+  pane currently shows, in the default view and sort order (Settings, spec 40
+  F41; List and None unless changed) or in the folder's own view, and selects
+  it. The pane becomes active.
 - **Duplicate Tab** (tab context menu): inserts a new tab right after the
   clicked one, on the same folder (and same server for remote tabs), and
   selects it. History, view and sort are not copied.

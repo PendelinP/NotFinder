@@ -1228,6 +1228,47 @@ msgstr "Theme"
 msgid "Pick a starting palette, then fine-tune the colors below."
 msgstr "Wähl eine Farbpalette als Ausgangspunkt und passe unten die einzelnen Farben an."
 
+# ---- notfinder/settings/folder_views.rs ----
+
+msgid "Remember the view of every folder"
+msgstr "Darstellung jedes Ordners merken"
+
+msgid "A folder opens the way you last left it: view, sort key and direction. Off: only folders you choose with “Remember This Folder's View” do; elsewhere the view stays with the tab."
+msgstr "Ein Ordner öffnet sich so, wie du ihn zuletzt verlassen hast: Darstellung, Sortierung und Richtung. Aus: Das gilt nur für Ordner, bei denen du „Darstellung dieses Ordners merken“ wählst; sonst bleibt die Darstellung beim Tab."
+
+msgid "Default view"
+msgstr "Standarddarstellung"
+
+msgid "New tabs open like this, and so do folders without a view of their own when the switch above is on."
+msgstr "So öffnen sich neue Tabs und, wenn der Schalter darüber an ist, Ordner ohne eigene Darstellung."
+
+msgid "Default sort order"
+msgstr "Standardsortierung"
+
+msgid "What they are sorted by. Click the chosen order again to reverse it."
+msgstr "Danach sind sie sortiert. Ein Klick auf die gewählte Sortierung kehrt sie um."
+
+msgid "Remembered views"
+msgstr "Gemerkte Darstellungen"
+
+msgid "No folder has its own view yet."
+msgstr "Noch kein Ordner hat eine eigene Darstellung."
+
+msgid "folder has its own view."
+msgstr "Ordner hat eine eigene Darstellung."
+
+msgid "folders have their own view."
+msgstr "Ordner haben eine eigene Darstellung."
+
+msgid "Forget All…"
+msgstr "Alle vergessen …"
+
+msgid "Forget the views of all folders?"
+msgstr "Darstellungen aller Ordner vergessen?"
+
+msgid "Forget All"
+msgstr "Alle vergessen"
+
 # ---- notfinder/settings/general.rs ----
 
 msgid "The size of file and folder names in List and Column view, the sidebar and the tabs, 11–20 px."
@@ -1570,6 +1611,18 @@ msgstr "übergeordnet punkt punkt zeile listendarstellung"
 
 msgid "font bigger larger smaller names list column sidebar tabs"
 msgstr "schrift schriftgröße größer kleiner namen liste spalten seitenleiste tabs"
+
+msgid "automatic view per folder sort order gallery icons list columns"
+msgstr "automatisch darstellung ansicht pro ordner sortierung galerie symbole liste spalten"
+
+msgid "new tab start icons list columns gallery"
+msgstr "neuer tab start ansicht symbole liste spalten galerie"
+
+msgid "new tab start sort by name kind date size descending"
+msgstr "neuer tab start sortieren nach name art datum größe absteigend"
+
+msgid "forget reset folder own view sort order"
+msgstr "vergessen zurücksetzen ordner eigene ansicht sortierung"
 
 msgid "zebra stripes striped shading list view background colours"
 msgstr "zebra streifen gestreift schattiert schattierung listendarstellung hintergrund farben"

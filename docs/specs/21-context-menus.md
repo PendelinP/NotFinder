@@ -150,7 +150,7 @@ Groups are separated by separators. Items in the Trash have a shorter menu
 - separator
 - **Remember This Folder's View**, or **Forget This Folder's View** when it has
   its own (spec 40 F41), below the entries of the filter and flat view (F14,
-  F22).
+  F22). With "Remember the view of every folder" on there is only "Forget".
 
 ---
 

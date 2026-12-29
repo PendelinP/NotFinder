@@ -224,7 +224,7 @@ impl Listing {
             trash: Default::default(),
         };
         listing.sync_icon_size(cx);
-        listing.observe_folder_views(cx);
+        listing.start_folder_view(cx);
         listing.navigate(location, None, cx);
         listing
     }
@@ -257,8 +257,7 @@ impl Listing {
 
     /// The user chose a view mode.
     pub fn set_view_mode(&mut self, mode: ViewMode, cx: &mut Context<Self>) {
-        self.apply_view_mode(mode, cx);
-        self.update_folder_view(cx);
+        self.change_view(|this, cx| this.apply_view_mode(mode, cx), cx);
     }
 
     fn apply_view_mode(&mut self, mode: ViewMode, cx: &mut Context<Self>) {
@@ -345,8 +344,7 @@ impl Listing {
 
     /// The user chose a sort.
     pub fn set_sort(&mut self, sort: SortSpec, cx: &mut Context<Self>) {
-        self.apply_sort(sort, cx);
-        self.update_folder_view(cx);
+        self.change_view(|this, cx| this.apply_sort(sort, cx), cx);
     }
 
     fn apply_sort(&mut self, sort: SortSpec, cx: &mut Context<Self>) {

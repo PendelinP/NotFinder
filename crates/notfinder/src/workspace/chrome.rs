@@ -100,7 +100,8 @@ impl Workspace {
                 let tab = self.active_tab(cx).read(cx);
                 let mut entries = menus::path_bar_menu(tab.location());
                 let remembered = tab.listing().is_some_and(|l| l.read(cx).has_folder_view());
-                let view = folder_view_menu(tab.location(), remembered);
+                let every = crate::prefs::prefs(cx).listing.remember_views;
+                let view = folder_view_menu(tab.location(), remembered, every);
                 if !view.is_empty() {
                     entries.push(MenuEntry::Separator);
                     entries.extend(view);

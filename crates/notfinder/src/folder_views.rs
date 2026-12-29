@@ -69,6 +69,16 @@ pub fn get(folder: &Path, cx: &App) -> Option<FolderView> {
     cx.global::<FolderViews>().0.get(folder).cloned()
 }
 
+/// How many folders have a remembered view.
+pub fn count(cx: &App) -> usize {
+    cx.global::<FolderViews>().0.len()
+}
+
+/// Forget the views of all folders.
+pub fn forget_all(cx: &mut App) {
+    replace(FolderViews::default(), cx);
+}
+
 /// Remember `view` for `folder`; `None` forgets the one it has. Every
 /// listing that shows the folder follows (`cx.observe_global`).
 pub fn set(folder: &Path, view: Option<FolderView>, cx: &mut App) {
@@ -77,6 +87,10 @@ pub fn set(folder: &Path, view: Option<FolderView>, cx: &mut App) {
         Some(view) => views.0.insert(folder.to_path_buf(), view),
         None => views.0.remove(folder),
     };
+    replace(views, cx);
+}
+
+fn replace(views: FolderViews, cx: &mut App) {
     if views == *cx.global::<FolderViews>() {
         return;
     }
