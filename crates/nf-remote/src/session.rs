@@ -10,6 +10,7 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use nf_i18n::tr;
 use parking_lot::Mutex;
 
 use crate::command::{self, Options, Stage};
@@ -83,7 +84,7 @@ impl Session {
     pub fn home(&self) -> Result<String, RemoteError> {
         let out = self.sftp("@pwd\n", "/", Some(CONNECT_DEADLINE), None)?;
         parse_pwd(&out).ok_or_else(|| RemoteError::Other {
-            message: "The server didn\u{2019}t say which folder to start in.".into(),
+            message: tr("The server didn\u{2019}t say which folder to start in.").into(),
         })
     }
 
@@ -120,7 +121,7 @@ impl Session {
         }
         if self.options.askpass.is_none() {
             return Err(RemoteError::Other {
-                message: "NotFinder can\u{2019}t hand passwords to ssh here.".into(),
+                message: tr("NotFinder can\u{2019}t hand passwords to ssh here.").into(),
             });
         }
         log::info!("logging in to {identity} with its Keychain password");

@@ -40,10 +40,10 @@ Einige Funktionen auf meiner Liste gab es schon als Pull Requests von [marcelkb]
 
 Die erste Version ist seit heute draußen. Für alle, die von Windows kommen:
 
-- Ein optionaler **Ordnerbaum** in der Seitenleiste, mit einem Bereich **This Mac**, der den Ordner aufklappt, in dem du gerade bist.
+- Ein optionaler **Ordnerbaum** in der Seitenleiste, mit einem Bereich **Dieser Mac**, der den Ordner aufklappt, in dem du gerade bist.
 - **Ausschneiden und Einfügen**, das Dateien wirklich verschiebt, und eine **Tastenbelegung wie im Windows-Explorer**: Return öffnet, [[F2]] benennt um, Entf legt in den Papierkorb, die Rückschritttaste geht zurück, [[F5]] aktualisiert. Ein einziger Schalter in den Einstellungen.
-- Ein Bereich **Devices** mit der Systemfestplatte und jedem USB-Stick und jeder externen Festplatte, jeweils mit einem Knopf zum Auswerfen.
-- **Android-Handys über USB** unter **Devices**: Ordner ansehen, in beide Richtungen kopieren, umbenennen, löschen, ohne dass du zusätzlich etwas installieren musst.
+- Ein Bereich **Geräte** mit der Systemfestplatte und jedem USB-Stick und jeder externen Festplatte, jeweils mit einem Knopf zum Auswerfen.
+- **Android-Handys über USB** unter **Geräte**: Ordner ansehen, in beide Richtungen kopieren, umbenennen, löschen, ohne dass du zusätzlich etwas installieren musst.
 
 Und für alle: Tabs und geteilte Ansichten, Ordnergrößen in der Listendarstellung, eine Befehlspalette ([[⌘P]]), die deinen Benutzerordner fehlertolerant durchsucht, Widerrufen für jede Dateiaktion, SFTP-Server in Tabs und 30 Themes. Das Ganze ist nativ, ohne Electron und ohne Web-View, und Listen mit 100.000 Dateien scrollen so flüssig wie solche mit 10.
 

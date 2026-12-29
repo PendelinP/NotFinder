@@ -19,6 +19,7 @@ use gpui::{
     div, prelude::*, px, App, Context, DismissEvent, EventEmitter, FocusHandle, Focusable,
     IntoElement, KeyDownEvent, MouseButton, Pixels, Point, Render, SharedString, Task, Window,
 };
+use nf_i18n::tr;
 
 use super::menu_model::{Dot, MenuEntry, MenuItem};
 use crate::theme::ActiveTheme;
@@ -176,7 +177,7 @@ impl ContextMenu {
         let entries = super::menu_model::tidy(entries);
         let entries = if entries.is_empty() {
             vec![MenuEntry::Item(
-                MenuItem::new("No actions", gpui::NoAction).enabled(false),
+                MenuItem::new(tr("No actions"), gpui::NoAction).enabled(false),
             )]
         } else {
             entries

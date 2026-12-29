@@ -8,16 +8,14 @@ use std::sync::Arc;
 use chrono::{Local, NaiveDate};
 use gpui::App;
 use nf_search::browse::{self, Browse};
-use nf_search::operators::{operator_search, Candidates, PALETTE_STAT_LIMIT};
+use nf_search::index::build::{build, BuildLimits};
+use nf_search::operators::{operator_search, Candidates, Limits};
 use nf_search::tags::{self, TaggedItem};
 use nf_search::{
     spotlight, FrecencySnapshot, Index, ParsedQuery, PALETTE_LIMIT, RESULTS_TAB_LIMIT,
 };
 
 use super::rows::Row;
-
-/// Candidates stat'ed for `size:` / `date:` in a results tab.
-const RESULTS_STAT_LIMIT: usize = 20_000;
 
 /// Everything a search needs, captured on the main thread.
 #[derive(Clone)]
@@ -85,8 +83,7 @@ pub fn fuzzy_rows(query: &str, inputs: &Inputs) -> Vec<Row> {
 fn operator_hits(
     parsed: &ParsedQuery,
     inputs: &Inputs,
-    limit: usize,
-    stat_limit: usize,
+    limits: Limits,
 ) -> Vec<nf_search::operators::OperatorHit> {
     // Next to operators, fzf-style terms match names (spec 30 §4.5).
     let mut parsed = parsed.clone();
@@ -121,15 +118,14 @@ fn operator_hits(
         candidates,
         &matcher,
         parsed.needs_metadata(),
-        limit,
-        stat_limit,
+        limits,
         &crate::listing::media::read_meta_of,
     )
 }
 
 /// Operator search rows (spec 30 §4.5): subtitle with `~`, no highlights.
 pub fn operator_rows(parsed: &ParsedQuery, inputs: &Inputs) -> Vec<Row> {
-    operator_hits(parsed, inputs, PALETTE_LIMIT, PALETTE_STAT_LIMIT)
+    operator_hits(parsed, inputs, Limits::PALETTE)
         .into_iter()
         .map(|hit| {
             let subtitle = friendly(&hit.path);
@@ -164,10 +160,7 @@ pub fn all_hits(query: &str, inputs: &Inputs) -> Vec<PathBuf> {
     }
     let parsed = ParsedQuery::parse(query, inputs.today);
     if parsed.has_operator() {
-        return operator_hits(&parsed, inputs, RESULTS_TAB_LIMIT, RESULTS_STAT_LIMIT)
-            .into_iter()
-            .map(|hit| hit.path)
-            .collect();
+        return operator_paths(&parsed, inputs);
     }
     match &inputs.index {
         Some(index) => nf_search::search(index, query, RESULTS_TAB_LIMIT, &inputs.frecency)
@@ -179,6 +172,36 @@ pub fn all_hits(query: &str, inputs: &Inputs) -> Vec<PathBuf> {
             spotlight::rank_name_hits(paths, query, RESULTS_TAB_LIMIT)
         }
     }
+}
+
+fn operator_paths(parsed: &ParsedQuery, inputs: &Inputs) -> Vec<PathBuf> {
+    operator_hits(parsed, inputs, Limits::RESULTS_TAB)
+        .into_iter()
+        .map(|hit| hit.path)
+        .collect()
+}
+
+/// Every hit of `query` in `folder` and its subfolders for a results tab
+/// (a saved search, spec 40 F14), read from the disk now: the home index
+/// may be a minute old and doesn't know other drives. Skips what the index
+/// skips. Plain words match names, as in the filter such a search is mostly
+/// saved from. Blocks.
+pub fn hits_below(folder: &Path, query: &str) -> Vec<PathBuf> {
+    let today = Local::now().date_naive();
+    let query = query.trim();
+    if query.is_empty() {
+        return Vec::new();
+    }
+    let parsed = ParsedQuery::parse(query, today);
+    // Spotlight answers `content:` and `tag:`.
+    let walk = parsed.spotlight_query().is_none();
+    let inputs = Inputs {
+        index: walk.then(|| Arc::new(build(folder, BuildLimits::default()))),
+        frecency: FrecencySnapshot::default(),
+        home: folder.to_path_buf(),
+        today,
+    };
+    operator_paths(&parsed, &inputs)
 }
 
 #[cfg(test)]
@@ -273,6 +296,39 @@ mod tests {
         assert_eq!(all_hits("ext:txt", &inputs).len(), 100);
         assert!(all_hits("  ", &inputs).is_empty());
         assert!(all_hits("content:\"\"", &inputs).is_empty());
+    }
+
+    #[test]
+    fn hits_below_a_folder_come_from_the_disk() {
+        let dir = crate::scripts::testdir::TestDir::new("search");
+        let file = |rel: &str, len: usize| {
+            let path = dir.path().join(rel);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, vec![0u8; len]).unwrap();
+        };
+        file("Garden/invoice roof.pdf", 10);
+        file("Website/2026/Invoice.pdf", 4_000);
+        file("Website/invoice.csv", 10);
+        file("Website/roof plan.pdf", 10);
+        file("Website/node_modules/invoice.pdf", 10);
+        file("Website/.cache/invoice.pdf", 10);
+        let hits = |query: &str| -> Vec<String> {
+            let mut hits: Vec<String> = hits_below(dir.path(), query)
+                .iter()
+                .map(|p| p.strip_prefix(dir.path()).unwrap().display().to_string())
+                .collect();
+            hits.sort();
+            hits
+        };
+        assert_eq!(
+            hits("invoice ext:pdf"),
+            ["Garden/invoice roof.pdf", "Website/2026/Invoice.pdf"]
+        );
+        assert_eq!(hits("ext:pdf size:>1k"), ["Website/2026/Invoice.pdf"]);
+        // Plain words are looked for in the names, like in the filter.
+        assert_eq!(hits("website"), ["Website"]);
+        assert!(hits(" ").is_empty());
+        assert!(hits_below(&dir.path().join("gone"), "invoice").is_empty());
     }
 
     #[test]

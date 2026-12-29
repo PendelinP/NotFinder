@@ -16,6 +16,8 @@ use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+use nf_i18n::tr;
+
 pub use signature::Signature;
 
 /// A cheap change detector: size and modification time. A file whose
@@ -69,11 +71,11 @@ impl ColorModel {
 
     pub fn label(self) -> &'static str {
         match self {
-            ColorModel::Grayscale => "Grayscale",
-            ColorModel::GrayscaleAlpha => "Grayscale + Alpha",
-            ColorModel::Rgb => "RGB",
-            ColorModel::RgbAlpha => "RGB + Alpha",
-            ColorModel::Other => "Other",
+            ColorModel::Grayscale => tr("Grayscale"),
+            ColorModel::GrayscaleAlpha => tr("Grayscale + Alpha"),
+            ColorModel::Rgb => tr("RGB"),
+            ColorModel::RgbAlpha => tr("RGB + Alpha"),
+            ColorModel::Other => tr("Other"),
         }
     }
 }
@@ -198,19 +200,19 @@ impl ItemInfo {
     /// The Information section's rows (spec 32 §6).
     pub fn inspector_rows(&self) -> Vec<(&'static str, String)> {
         let mut rows = vec![
-            ("Kind", self.kind.clone()),
+            (tr("Kind"), self.kind.clone()),
             (
-                "Size",
+                tr("Size"),
                 match self.size {
                     Some(bytes) if !self.is_dir => crate::format::format_size(bytes),
                     _ => "--".to_string(),
                 },
             ),
-            ("Created", format::date_or_dash(self.created)),
-            ("Modified", format::date_or_dash(self.modified)),
-            ("Last opened", format::date_or_dash(self.accessed)),
+            (tr("Created"), format::date_or_dash(self.created)),
+            (tr("Modified"), format::date_or_dash(self.modified)),
+            (tr("Last opened"), format::date_or_dash(self.accessed)),
         ];
-        self.push_optional_rows(&mut rows, "Signature");
+        self.push_optional_rows(&mut rows, tr("Signature"));
         rows
     }
 
@@ -226,7 +228,7 @@ impl ItemInfo {
             "--".to_string()
         } else if self.is_dir {
             match folder_total {
-                None => "Calculating…".to_string(),
+                None => tr("Calculating…").to_string(),
                 Some(Some((bytes, items))) => format::folder_total(bytes, items),
                 Some(None) => "--".to_string(),
             }
@@ -241,17 +243,17 @@ impl ItemInfo {
             .map(|p| p.to_string_lossy().into_owned())
             .unwrap_or_else(|| "--".into());
         let mut rows = vec![
-            ("Kind", self.kind.clone()),
-            ("Size", size),
-            ("Where", where_),
-            ("Created", format::date_or_dash(self.created)),
-            ("Modified", format::date_or_dash(self.modified)),
-            ("Last opened", format::date_or_dash(self.accessed)),
+            (tr("Kind"), self.kind.clone()),
+            (tr("Size"), size),
+            (tr("Where"), where_),
+            (tr("Created"), format::date_or_dash(self.created)),
+            (tr("Modified"), format::date_or_dash(self.modified)),
+            (tr("Last opened"), format::date_or_dash(self.accessed)),
         ];
-        self.push_optional_rows(&mut rows, "Signed");
-        rows.push(("Owner", owner.unwrap_or("…").to_string()));
+        self.push_optional_rows(&mut rows, tr("Signed"));
+        rows.push((tr("Owner"), owner.unwrap_or("…").to_string()));
         rows.push((
-            "Permissions",
+            tr("Permissions"),
             if self.exists {
                 format::permissions(self.mode, self.is_dir)
             } else {
@@ -267,8 +269,11 @@ impl ItemInfo {
         signed_label: &'static str,
     ) {
         if let Some(image) = self.image {
-            rows.push(("Dimensions", format::dimensions(image.width, image.height)));
-            rows.push(("Color", image.color.label().to_string()));
+            rows.push((
+                tr("Dimensions"),
+                format::dimensions(image.width, image.height),
+            ));
+            rows.push((tr("Color"), image.color.label().to_string()));
         }
         if let Some(signature) = &self.signature {
             rows.push((signed_label, signature.label()));

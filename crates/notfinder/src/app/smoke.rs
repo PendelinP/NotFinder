@@ -13,9 +13,8 @@
 //! `action:sort-menu` / `action:view-menu` open the toolbar's menus,
 //! `action:columns-menu` the column header's,
 //! `action:eject:<mount point>` ejects that volume, and
-//! `click:x:y` and `dblclick:x:y` click at a point of the window (in
-//! points, from its top left; right clicks can't be simulated, use
-//! `action:file::ShowContextMenu`). `press:x:y`, `drag:x:y` and
+//! `click:x:y`, `dblclick:x:y` and `rightclick:x:y` click at a point of the
+//! window (in points, from its top left). `press:x:y`, `drag:x:y` and
 //! `release:x:y` press the left button, move with it held and let go, one
 //! step each, so a drag is drawn like a real one. `move:x:y` moves the
 //! pointer there without a button (hover). `back:x:y` and `forward:x:y`
@@ -252,13 +251,13 @@ struct MouseStep {
 enum MouseKind {
     /// That many clicks.
     Click(isize),
-    /// A move, one press, move or release of a drag, or a side button.
+    /// A move, one press, move or release of a drag, or another button.
     Button(nf_macos::synthetic::Mouse),
 }
 
 /// `click:x:y`, `dblclick:x:y`, `move:x:y`, `press:x:y`, `drag:x:y`,
-/// `release:x:y`, `back:x:y`, `forward:x:y`, each optionally with `opt-` in
-/// front (⌥ held; the side buttons ignore it).
+/// `release:x:y`, `rightclick:x:y`, `back:x:y`, `forward:x:y`, each
+/// optionally with `opt-` in front (⌥ held; the other buttons ignore it).
 fn parse_mouse(key: &str) -> Option<MouseStep> {
     use nf_macos::synthetic::Mouse;
     let (option, key) = match key.strip_prefix("opt-") {
@@ -273,6 +272,7 @@ fn parse_mouse(key: &str) -> Option<MouseStep> {
         "press" => MouseKind::Button(Mouse::Press),
         "drag" => MouseKind::Button(Mouse::Drag),
         "release" => MouseKind::Button(Mouse::Release),
+        "rightclick" => MouseKind::Button(Mouse::Right),
         "back" => MouseKind::Button(Mouse::Back),
         "forward" => MouseKind::Button(Mouse::Forward),
         _ => return None,
@@ -414,6 +414,10 @@ mod tests {
         assert_eq!(
             parse_mouse("release:500:400"),
             step(MouseKind::Button(Mouse::Release), 500.0, 400.0, false)
+        );
+        assert_eq!(
+            parse_mouse("rightclick:80:680"),
+            step(MouseKind::Button(Mouse::Right), 80.0, 680.0, false)
         );
         assert_eq!(
             parse_mouse("back:500:400"),

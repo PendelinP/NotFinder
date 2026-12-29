@@ -11,6 +11,7 @@ use gpui::{
     ListHorizontalSizingBehavior, ObjectFit, Render, SharedString, StyledImage,
     UniformListScrollHandle, Window,
 };
+use nf_i18n::tr;
 
 use super::cache::Lru;
 use super::content::PdfDoc;
@@ -257,7 +258,7 @@ impl PdfView {
                             .on_click(cx.listener(|this, _, _, cx| this.zoom(1, cx))),
                     )
                     .child(
-                        button("pdf-zoom-fit", "Fit")
+                        button("pdf-zoom-fit", tr("Fit"))
                             .on_click(cx.listener(|this, _, _, cx| this.zoom(0, cx))),
                     ),
             )

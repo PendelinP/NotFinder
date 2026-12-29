@@ -5,6 +5,7 @@
 use std::ffi::CStr;
 use std::path::{Path, PathBuf};
 
+use nf_i18n::tr;
 use objc2::rc::{autoreleasepool, Retained};
 use objc2::runtime::AnyObject;
 use objc2::{class, msg_send};
@@ -23,9 +24,9 @@ pub fn set_desktop_picture(image: &Path) -> Result<(), String> {
         // system; nil is handled).
         let screens: Option<Retained<NSArray<AnyObject>>> =
             unsafe { msg_send![class!(NSScreen), screens] };
-        let screens = screens.ok_or("no displays found")?;
+        let screens = screens.ok_or(tr("no displays found"))?;
         if screens.count() == 0 {
-            return Err("no displays found".to_string());
+            return Err(tr("no displays found").to_string());
         }
         let options = NSDictionary::<NSString, AnyObject>::new();
         for screen in screens.iter() {

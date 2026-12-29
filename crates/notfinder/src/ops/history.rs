@@ -8,6 +8,7 @@ use gpui::App;
 use nf_core::ops::journal::Step;
 use nf_core::ops::undo::{message, reverse, Direction};
 use nf_core::ops::Record;
+use nf_i18n::{tf, tr};
 
 use super::{ops, run_job, SystemTrash};
 
@@ -41,15 +42,15 @@ pub fn step(direction: Direction, cx: &mut App, refresh: impl FnOnce(&mut App) +
         crate::notices::show(
             cx,
             match direction {
-                Direction::Undo => "Nothing to undo",
-                Direction::Redo => "Nothing to redo",
+                Direction::Undo => tr("Nothing to undo"),
+                Direction::Redo => tr("Nothing to redo"),
             },
         );
         return;
     };
     let label = match direction {
-        Direction::Undo => format!("Undoing {}", record.label),
-        Direction::Redo => format!("Redoing {}", record.label),
+        Direction::Undo => tf!("Undoing {}", record.label),
+        Direction::Redo => tf!("Redoing {}", record.label),
     };
     run_job(
         cx,

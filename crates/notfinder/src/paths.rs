@@ -2,7 +2,9 @@
 //!
 //! Set `NOTFINDER_SUPPORT_DIR` to use another folder (handy for testing).
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 
 /// The support folder. It is created lazily by whoever writes to it.
 pub fn support_dir() -> PathBuf {
@@ -32,15 +34,22 @@ pub fn session_file() -> PathBuf {
 /// Write `contents` to `path` atomically (temp file + rename), creating the
 /// folder if needed. Blocks: call it from a background task.
 pub fn write_atomic(path: &std::path::Path, contents: &[u8]) -> std::io::Result<()> {
-    // One at a time: two writers of the same file share its temp file.
-    static WRITING: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    let _one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
+    let lock = write_lock(path);
+    let _one = lock.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
     let tmp = path.with_extension("tmp");
     std::fs::write(&tmp, contents)?;
     std::fs::rename(&tmp, path)
+}
+
+/// One write of `path` at a time: two would share its temp file. Other files
+/// don't wait for it, as it may lead to a slow share (linked bookmarks).
+fn write_lock(path: &std::path::Path) -> Arc<Mutex<()>> {
+    static LOCKS: Mutex<BTreeMap<PathBuf, Arc<Mutex<()>>>> = Mutex::new(BTreeMap::new());
+    let mut locks = LOCKS.lock().unwrap_or_else(|e| e.into_inner());
+    locks.entry(path.to_path_buf()).or_default().clone()
 }
 
 /// Read and parse a JSON file. A missing file gives `None`; a broken one is

@@ -57,4 +57,5 @@ jobs:
       - name: Check packaging scripts
         run: |
           for f in packaging/*.sh packaging/icon/*.sh; do bash -n "$f"; done
-          plutil -lint packaging/Info.plist.in
+          cargo run -q --locked -p nf-i18n --example infoplist -- "$RUNNER_TEMP/languages"
+          plutil -lint packaging/Info.plist.in "$RUNNER_TEMP"/languages/*.lproj/InfoPlist.strings

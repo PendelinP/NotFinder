@@ -8,6 +8,7 @@
 use gpui::{prelude::*, Context, Div, Stateful, Window};
 use nf_core::places::StandardPlace;
 use nf_core::{SortKey, SortSpec};
+use nf_i18n::tr;
 
 use super::Workspace;
 use crate::actions::{app, navigation as nav, selection as sel, tabs, view};
@@ -243,9 +244,9 @@ fn register_view(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Statefu
             crate::notices::show(
                 cx,
                 if shown {
-                    "Showing hidden files"
+                    tr("Showing hidden files")
                 } else {
-                    "Hiding hidden files"
+                    tr("Hiding hidden files")
                 },
             );
         }))
@@ -266,6 +267,9 @@ fn register_view(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Statefu
         .on_action(cx.listener(|ws, _: &view::SortByDateCreated, _, cx| {
             ws.sort_by(SortKey::DateCreated, cx)
         }))
+        .on_action(
+            cx.listener(|ws, _: &view::SortByDateAdded, _, cx| ws.sort_by(SortKey::DateAdded, cx)),
+        )
         .on_action(cx.listener(|ws, _: &view::SortBySize, _, cx| ws.sort_by(SortKey::Size, cx)))
         .on_action(cx.listener(|ws, _: &view::SortByDateLastOpened, _, cx| {
             ws.sort_by(SortKey::DateLastOpened, cx)

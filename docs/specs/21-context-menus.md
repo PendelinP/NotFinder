@@ -181,7 +181,8 @@ single disabled "No actions" row is shown.
 
 - **Bookmark row**: **Open in New Tab** and a separator (folders only),
   **Move Up** (unless first), **Move Down** (unless last), a separator (when
-  there is more than one bookmark), **Remove Bookmark**.
+  there is more than one bookmark), **Rename Bookmark…** (spec 13), **Remove
+  Bookmark**.
 - **Group header** (groups enabled): **New Group**, separator, **Delete
   Group**.
 - **Group member row**: **Open in New Tab** and a separator (folders only),
@@ -200,6 +201,8 @@ single disabled "No actions" row is shown.
 - **Favorites row** (including Recents and Disk Usage): **Open**, **Open in
   New Tab**, separator, **Remove from Favorites** (spec 40 F25, F27, F28).
   The Trash row adds **Empty Trash…** (F33).
+- **Saved search row** (spec 40 F14): **Open in New Tab**, separator,
+  **Rename Saved Search…**, **Remove Saved Search**.
 - Recent Folders and Cloud rows have no menu of their own.
 
 ---

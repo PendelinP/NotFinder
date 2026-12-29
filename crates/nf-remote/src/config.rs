@@ -4,6 +4,7 @@
 
 use std::path::PathBuf;
 
+use nf_i18n::tr;
 use serde::{Deserialize, Serialize};
 
 /// The SSH port used when a server doesn't name one.
@@ -92,15 +93,17 @@ impl ServerConfig {
         let bad =
             |s: &str| s.starts_with('-') || s.chars().any(|c| c.is_whitespace() || c.is_control());
         if self.host.trim().is_empty() {
-            Some("Enter a host name.")
+            Some(tr("Enter a host name."))
         } else if bad(&self.host) {
-            Some("The host name can't start with “-” or contain spaces.")
+            Some(tr("The host name can't start with “-” or contain spaces."))
         } else if self.host.contains(['/', '@']) {
-            Some("Enter just the host name; the user name has its own field.")
+            Some(tr(
+                "Enter just the host name; the user name has its own field.",
+            ))
         } else if bad(&self.user) {
-            Some("The user name can't start with “-” or contain spaces.")
+            Some(tr("The user name can't start with “-” or contain spaces."))
         } else if self.port == Some(0) {
-            Some("The port must be between 1 and 65535.")
+            Some(tr("The port must be between 1 and 65535."))
         } else {
             None
         }

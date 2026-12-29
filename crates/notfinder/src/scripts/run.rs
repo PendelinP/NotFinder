@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use gpui::{App, Context};
+use nf_i18n::{tf, tr};
 
 use super::discover;
 use super::header::Limit;
@@ -75,7 +76,7 @@ pub fn start(action: &RunScript, ws: &mut Workspace, cx: &mut Context<Workspace>
         cx.update(|cx| {
             if super::is_running(id, cx) {
                 super::mark_announced(id, cx);
-                crate::notices::show_sticky(cx, format!("Running “{notice_name}”…"));
+                crate::notices::show_sticky(cx, tf!("Running “{notice_name}”…"));
             }
         })
         .ok();
@@ -151,12 +152,12 @@ fn extended_path(path: Option<&OsStr>) -> OsString {
 fn report(name: &str, outcome: &Outcome, timeout: Option<Duration>, announced: bool, cx: &mut App) {
     match outcome_message(name, outcome, timeout) {
         Message::Notice(text) => crate::notices::show(cx, text),
-        Message::Silent if announced => crate::notices::show(cx, format!("“{name}” finished")),
+        Message::Silent if announced => crate::notices::show(cx, tf!("“{name}” finished")),
         Message::Silent => {}
         Message::Error(text) => {
             if announced {
                 // Replace the sticky "Running …" notice.
-                crate::notices::show(cx, format!("“{name}” failed"));
+                crate::notices::show(cx, tf!("“{name}” failed"));
             }
             crate::notices::show_error(cx, text);
         }
@@ -176,32 +177,32 @@ fn outcome_message(name: &str, outcome: &Outcome, timeout: Option<Duration>) -> 
             Some(line) => Message::Notice(clip(line)),
             None => Message::Silent,
         },
-        Outcome::Exited { status, stderr, .. } => Message::Error(format!(
+        Outcome::Exited { status, stderr, .. } => Message::Error(tf!(
             "“{name}” failed: {}",
             clip(&process::failure_reason(*status, stderr))
         )),
         Outcome::TimedOut => Message::Error(match timeout {
-            Some(limit) => format!(
+            Some(limit) => tf!(
                 "“{name}” was stopped after {} (its time limit)",
                 format_duration(limit)
             ),
-            None => format!("“{name}” was stopped (time limit)"),
+            None => tf!("“{name}” was stopped (time limit)"),
         }),
-        Outcome::Cancelled => Message::Notice(format!("Stopped “{name}”")),
+        Outcome::Cancelled => Message::Notice(tf!("Stopped “{name}”")),
         Outcome::NotStarted(e) => {
-            Message::Error(format!("“{name}” couldn't start: {}", start_failure(e)))
+            Message::Error(tf!("“{name}” couldn't start: {}", start_failure(e)))
         }
     }
 }
 
 fn start_failure(e: &std::io::Error) -> String {
     match (e.kind(), e.raw_os_error()) {
-        (_, Some(libc::ENOEXEC)) => "it needs a #! line such as #!/bin/sh".into(),
+        (_, Some(libc::ENOEXEC)) => tr("it needs a #! line such as #!/bin/sh").into(),
         (std::io::ErrorKind::PermissionDenied, _) => {
-            "it isn't executable (chmod +x) or its interpreter can't run".into()
+            tr("it isn't executable (chmod +x) or its interpreter can't run").into()
         }
         (std::io::ErrorKind::NotFound, _) => {
-            "it is no longer in the Scripts folder, or its interpreter is missing".into()
+            tr("it is no longer in the Scripts folder, or its interpreter is missing").into()
         }
         _ => e.to_string(),
     }
@@ -224,9 +225,9 @@ pub fn format_duration(d: Duration) -> String {
     }
     let (hours, minutes) = (secs / 3600, (secs % 3600 + 30) / 60);
     match (hours, minutes) {
-        (0, m) => format!("{m} min"),
+        (0, m) => tf!("{m} min"),
         (h, 0) => format!("{h} h"),
-        (h, m) => format!("{h} h {m} min"),
+        (h, m) => tf!("{h} h {m} min"),
     }
 }
 

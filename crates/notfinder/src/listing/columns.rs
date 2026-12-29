@@ -2,8 +2,8 @@
 //!
 //! Name has no width of its own: it fills what the others leave, but never
 //! gets narrower than 180 px. Kind, Date Modified, Size and the optional
-//! columns (spec 40 F30: Date Created, Date Taken, Dimensions, Duration,
-//! Pages; F38: Tags) have a preferred width (per listing, changed by dragging the
+//! columns (spec 40 F30: Date Created, Date Added, Date Taken, Dimensions,
+//! Duration, Pages; F38: Tags) have a preferred width (per listing, changed by dragging the
 //! header handles) and shrink proportionally toward their minimums when the
 //! pane is narrow. When even the minimums don't fit, the columns overflow
 //! and the list scrolls sideways. The user can put the columns in another
@@ -13,6 +13,7 @@
 
 use gpui::SharedString;
 use nf_core::{format, Entry, SortKey};
+use nf_i18n::tr;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Column {
@@ -27,6 +28,8 @@ pub enum Column {
     /// The optional columns (spec 40 F30), turned on from the header's
     /// right-click menu.
     DateCreated,
+    /// When the item came into its folder.
+    DateAdded,
     DateTaken,
     Dimensions,
     Duration,
@@ -60,8 +63,9 @@ pub const RECENTS_COLUMNS: [Column; 4] = [
 ];
 
 /// The optional columns, in the order they follow Size (spec 40 F30).
-pub const OPTIONAL_COLUMNS: [Column; 6] = [
+pub const OPTIONAL_COLUMNS: [Column; 7] = [
     Column::DateCreated,
+    Column::DateAdded,
     Column::DateTaken,
     Column::Dimensions,
     Column::Duration,
@@ -100,23 +104,24 @@ pub const ROW_PADDING: f32 = 12.0;
 pub const MIN_PREFERRED: f32 = 50.0;
 /// Width slots: every column but Name has one; columns that stand in for
 /// each other (Kind and Found in, the two dates) share theirs.
-pub const SLOTS: usize = 9;
+pub const SLOTS: usize = 10;
 
 impl Column {
     pub fn label(self) -> &'static str {
         match self {
-            Column::Name => "Name",
-            Column::Kind => "Kind",
-            Column::DateModified => "Date Modified",
-            Column::Size => "Size",
-            Column::FoundIn => "Found in",
-            Column::DateLastOpened => "Date Last Opened",
-            Column::DateCreated => "Date Created",
-            Column::DateTaken => "Date Taken",
-            Column::Dimensions => "Dimensions",
-            Column::Duration => "Duration",
-            Column::Pages => "Pages",
-            Column::Tags => "Tags",
+            Column::Name => tr("Name"),
+            Column::Kind => tr("Kind"),
+            Column::DateModified => tr("Date Modified"),
+            Column::Size => tr("Size"),
+            Column::FoundIn => tr("Found in"),
+            Column::DateLastOpened => tr("Date Last Opened"),
+            Column::DateCreated => tr("Date Created"),
+            Column::DateAdded => tr("Date Added"),
+            Column::DateTaken => tr("Date Taken"),
+            Column::Dimensions => tr("Dimensions"),
+            Column::Duration => tr("Duration"),
+            Column::Pages => tr("Pages"),
+            Column::Tags => tr("Tags"),
         }
     }
 
@@ -130,6 +135,7 @@ impl Column {
             Column::DateModified | Column::DateLastOpened => "date_modified",
             Column::Size => "size",
             Column::DateCreated => "date_created",
+            Column::DateAdded => "date_added",
             Column::DateTaken => "date_taken",
             Column::Dimensions => "dimensions",
             Column::Duration => "duration",
@@ -147,6 +153,7 @@ impl Column {
             Column::FoundIn => SortKey::FoundIn,
             Column::DateLastOpened => SortKey::DateLastOpened,
             Column::DateCreated => SortKey::DateCreated,
+            Column::DateAdded => SortKey::DateAdded,
             Column::DateTaken => SortKey::DateTaken,
             Column::Dimensions => SortKey::Dimensions,
             Column::Duration => SortKey::Duration,
@@ -172,6 +179,7 @@ impl Column {
             Column::DateModified
             | Column::DateLastOpened
             | Column::DateCreated
+            | Column::DateAdded
             | Column::DateTaken => Some((185.0, 110.0)),
             Column::Size => Some((90.0, 60.0)),
             Column::FoundIn => Some((240.0, 100.0)),
@@ -201,6 +209,7 @@ impl Column {
             Column::DateModified => date_text(entry.modified),
             Column::DateLastOpened => date_text(entry.last_opened),
             Column::DateCreated => date_text(entry.created),
+            Column::DateAdded => date_text(entry.added),
             Column::DateTaken => date_text(media.and_then(|m| m.taken)),
             Column::Dimensions => or_dash(media.and_then(|m| m.dimensions_text())),
             Column::Duration => or_dash(media.and_then(|m| m.duration_text())),
@@ -230,11 +239,12 @@ impl Column {
             Column::DateModified | Column::DateLastOpened => Some(1),
             Column::Size => Some(2),
             Column::DateCreated => Some(3),
-            Column::DateTaken => Some(4),
-            Column::Dimensions => Some(5),
-            Column::Duration => Some(6),
-            Column::Pages => Some(7),
-            Column::Tags => Some(8),
+            Column::DateAdded => Some(4),
+            Column::DateTaken => Some(5),
+            Column::Dimensions => Some(6),
+            Column::Duration => Some(7),
+            Column::Pages => Some(8),
+            Column::Tags => Some(9),
         }
     }
 }
@@ -246,6 +256,7 @@ const SLOT_COLUMNS: [Column; SLOTS] = [
     Column::DateModified,
     Column::Size,
     Column::DateCreated,
+    Column::DateAdded,
     Column::DateTaken,
     Column::Dimensions,
     Column::Duration,
@@ -483,6 +494,21 @@ mod tests {
         assert_ne!(Column::DateTaken.text(&clip), "--");
         assert!(Column::Duration.is_media() && !Column::DateCreated.is_media());
         assert_eq!(Column::Dimensions.sort_key(), SortKey::Dimensions);
+    }
+
+    #[test]
+    fn the_date_added_column() {
+        let mut file = Entry::synthetic("a.txt", false);
+        file.added = Some(std::time::SystemTime::now());
+        assert_ne!(Column::DateAdded.text(&file), "--");
+        assert_eq!(Column::DateCreated.text(&file), "--");
+        assert_eq!(Column::DateAdded.sort_key(), SortKey::DateAdded);
+        // Every listing has it: nothing to read on demand.
+        assert!(!Column::DateAdded.is_media());
+        // Each width slot belongs to the column it starts from.
+        for (slot, column) in SLOT_COLUMNS.iter().enumerate() {
+            assert_eq!(column.slot(), Some(slot), "{column:?}");
+        }
     }
 
     #[test]

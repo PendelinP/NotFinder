@@ -5,6 +5,7 @@
 use gpui::{div, prelude::*, px, ClickEvent, Context, Hsla, IntoElement, SharedString, Window};
 use nf_core::duplicates::{totals, Phase};
 use nf_core::format::{format_count, format_size};
+use nf_i18n::{tf, tr};
 
 use super::store;
 use super::view::DuplicatesView;
@@ -52,17 +53,19 @@ pub(super) fn render(
 
     let select = button(
         "duplicates-select",
-        "Select Duplicates ▾".into(),
+        tr("Select Duplicates ▾").into(),
         theme.text,
     )
-    .tooltip(tooltip("Keep one copy of each file and select the others"))
+    .tooltip(tooltip(tr(
+        "Keep one copy of each file and select the others",
+    )))
     .on_click(cx.listener(|this, event: &ClickEvent, window, cx| {
         this.show_select_menu(event.position(), window, cx)
     }));
 
     let trash = button(
         "duplicates-trash",
-        format!(
+        tf!(
             "Move {} to Trash · {}",
             nf_core::format::group_thousands(selected as u64),
             format_size(view.selected_bytes)
@@ -70,18 +73,23 @@ pub(super) fn render(
         .into(),
         theme.error,
     )
-    .tooltip(tooltip("Move the selected copies to the Trash"))
+    .tooltip(tooltip(tr("Move the selected copies to the Trash")))
     .on_click(cx.listener(|this, _, window, cx| this.trash_selection(window, cx)));
 
     let again = button(
         "duplicates-again",
-        if running { "Stop" } else { "Search Again" }.into(),
+        if running {
+            tr("Stop")
+        } else {
+            tr("Search Again")
+        }
+        .into(),
         theme.text,
     )
     .tooltip(tooltip(if running {
-        "Stop searching"
+        tr("Stop searching")
     } else {
-        "Search this folder again"
+        tr("Search this folder again")
     }))
     .on_click(cx.listener(move |this, _, _, cx| {
         if running {
@@ -129,14 +137,14 @@ pub(super) fn render(
                     .flex_none()
                     .cursor_pointer()
                     .text_color(theme.accent)
-                    .child(format!(
+                    .child(tf!(
                         "{} not readable",
-                        format_count(progress.unreadable as usize, "folder", "folders")
+                        format_count(progress.unreadable as usize, tr("folder"), tr("folders"))
                     ))
-                    .tooltip(tooltip(
+                    .tooltip(tooltip(tr(
                         "macOS keeps these folders private. Give NotFinder Full Disk Access in \
                          System Settings to search them, then search again.",
-                    ))
+                    )))
                     .on_click(|_, _, cx| {
                         cx.background_executor()
                             .spawn(async {
@@ -154,7 +162,7 @@ pub(super) fn render(
                 div()
                     .flex_none()
                     .text_color(theme.text_muted)
-                    .child("Changed since the search"),
+                    .child(tr("Changed since the search")),
             )
         })
         .child(buttons)
@@ -166,37 +174,37 @@ fn summary(view: &DuplicatesView) -> SharedString {
     let search = &view.search;
     let p = search.progress();
     let found = totals(&view.sets);
-    let found_text = format!(
+    let found_text = tf!(
         "{} · {} · {} could be freed",
-        format_count(found.sets, "set", "sets"),
-        format_count(found.files, "file", "files"),
+        format_count(found.sets, tr("set"), tr("sets")),
+        format_count(found.files, tr("file"), tr("files")),
         format_size(found.wasted)
     );
     match search.phase() {
-        Phase::Listing => format!(
+        Phase::Listing => tf!(
             "Looking for files… {}",
-            format_count(p.files as usize, "file", "files")
+            format_count(p.files as usize, tr("file"), tr("files"))
         )
         .into(),
         Phase::Comparing => {
-            let mut text = format!(
+            let mut text = tf!(
                 "Comparing… {} of {}",
                 format_size(p.compared),
                 format_size(p.to_compare)
             );
             if found.sets > 0 {
-                text.push_str(&format!(
-                    " · {} found",
-                    format_count(found.sets, "set", "sets")
-                ));
+                text = tf!(
+                    "{text} · {} found",
+                    format_count(found.sets, tr("set"), tr("sets"))
+                );
             }
             text.into()
         }
-        Phase::Failed(reason) => format!("Couldn't search: {reason}").into(),
-        Phase::Cancelled if found.sets > 0 => format!("{found_text} · search stopped").into(),
-        Phase::Cancelled => "Search stopped".into(),
+        Phase::Failed(reason) => tf!("Couldn't search: {reason}").into(),
+        Phase::Cancelled if found.sets > 0 => tf!("{found_text} · search stopped").into(),
+        Phase::Cancelled => tr("Search stopped").into(),
         Phase::Done => {
-            let when = format!(
+            let when = tf!(
                 "searched {} in {}",
                 ago(search.started().elapsed()),
                 seconds(search.duration().unwrap_or_default())
@@ -204,11 +212,11 @@ fn summary(view: &DuplicatesView) -> SharedString {
             if found.sets > 0 {
                 format!("{found_text} · {when}").into()
             } else if search.removed_count() > 0 {
-                format!("No duplicates left · {when}").into()
+                tf!("No duplicates left · {when}").into()
             } else {
-                format!(
+                tf!(
                     "No duplicates among {} · {when}",
-                    format_count(p.files as usize, "file", "files")
+                    format_count(p.files as usize, tr("file"), tr("files"))
                 )
                 .into()
             }

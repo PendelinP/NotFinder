@@ -5,6 +5,7 @@
 use std::path::PathBuf;
 
 use gpui::App;
+use nf_i18n::{tf, tr};
 
 use super::file_ops_menu::{
     command, folder_label, item, n_items, open_entries, open_in_new_tab, MenuFacts,
@@ -36,7 +37,7 @@ pub fn background_menu(has_items: bool, cx: &App) -> Vec<MenuEntry> {
 }
 
 fn empty_trash(key: Option<String>, enabled: bool) -> MenuEntry {
-    let mut entry = MenuItem::new("Empty Trash…", EmptyTrash)
+    let mut entry = MenuItem::new(tr("Empty Trash…"), EmptyTrash)
         .destructive()
         .enabled(enabled);
     if let Some(key) = key {
@@ -54,7 +55,7 @@ fn items(facts: &MenuFacts, empty_key: Option<String>) -> Vec<MenuEntry> {
         .flatten();
     let mut out = open_entries(facts, new_tab);
     if single {
-        let mut info = MenuItem::new("Get Info", command(facts, Command::GetInfo));
+        let mut info = MenuItem::new(tr("Get Info"), command(facts, Command::GetInfo));
         if let Some(key) = &facts.get_info_key {
             info = info.hint(key.clone());
         }
@@ -63,34 +64,38 @@ fn items(facts: &MenuFacts, empty_key: Option<String>) -> Vec<MenuEntry> {
     out.push(MenuEntry::Separator);
     // Taking it out again: Cut and Paste, or the other pane.
     out.push(item(
-        n_items(n, "Copy", "Copy {n} Items"),
+        n_items(n, tr("Copy"), tr("Copy {n} Items")),
         facts,
         Command::Copy,
     ));
     out.push(item(
-        n_items(n, "Cut", "Cut {n} Items"),
+        n_items(n, tr("Cut"), tr("Cut {n} Items")),
         facts,
         Command::Cut,
     ));
     out.push(item(
-        n_items(n, "Copy Path", "Copy Paths"),
+        n_items(n, tr("Copy Path"), tr("Copy Paths")),
         facts,
         Command::CopyPath,
     ));
     if let Some(other) = &facts.other_pane {
         out.push(item(
-            format!("Move to “{}”", folder_label(other)),
+            tf!("Move to “{}”", folder_label(other)),
             facts,
             Command::MoveToOtherPane,
         ));
     }
     if single {
-        out.push(item("Reveal in Finder", facts, Command::RevealInFinder));
+        out.push(item(tr("Reveal in Finder"), facts, Command::RevealInFinder));
     }
     out.push(MenuEntry::Separator);
     out.push(MenuEntry::Item(
         MenuItem::new(
-            n_items(n, "Delete Immediately…", "Delete {n} Items Immediately…"),
+            n_items(
+                n,
+                tr("Delete Immediately…"),
+                tr("Delete {n} Items Immediately…"),
+            ),
             command(facts, Command::DeleteImmediately),
         )
         .destructive()

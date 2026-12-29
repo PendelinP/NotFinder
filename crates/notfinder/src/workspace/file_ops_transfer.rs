@@ -11,6 +11,7 @@ use nf_core::ops::journal::{copy_label, items, move_label};
 use nf_core::ops::plan::{build_request, plan, questions, Answer, Disposition, Planned};
 use nf_core::ops::transfer::{self, How, Item, NamePolicy, Request};
 use nf_core::ops::{Mode, Outcome, Record};
+use nf_i18n::{tf, tr};
 
 use super::overlays::Placement;
 use super::Workspace;
@@ -215,7 +216,7 @@ impl Workspace {
         };
         let sources = nf_macos::pasteboard::read_files();
         if sources.is_empty() {
-            crate::notices::show(cx, "Nothing to paste");
+            crate::notices::show(cx, tr("Nothing to paste"));
             return;
         }
         let change_count = nf_macos::pasteboard::change_count();
@@ -267,7 +268,7 @@ fn report_transfer(mode: Mode, outcome: &Outcome, cx: &mut App) {
         .iter()
         .any(|p| matches!(p.how, How::PartlyMoved { .. }));
     let label = if partial {
-        "Partial move".to_string()
+        tr("Partial move").to_string()
     } else {
         match mode {
             Mode::Copy => copy_label(placed),
@@ -284,12 +285,12 @@ fn report_transfer(mode: Mode, outcome: &Outcome, cx: &mut App) {
         crate::notices::show(
             cx,
             if placed > 0 {
-                format!(
+                tf!(
                     "Cancelled; {} were already done and can be undone",
                     items(placed)
                 )
             } else {
-                "Cancelled".to_string()
+                tr("Cancelled").to_string()
             },
         );
     }

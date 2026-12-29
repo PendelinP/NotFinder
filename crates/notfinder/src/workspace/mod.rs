@@ -33,11 +33,15 @@ mod settings_tab;
 mod trash_menu;
 pub mod windows;
 
-use gpui::{AnyView, AppContext, Context, Entity, FocusHandle, Focusable, Subscription, Window};
+use gpui::{
+    AnyView, App, AppContext, Context, Entity, FocusHandle, Focusable, Subscription, Window,
+};
 
+use crate::language::LanguageGlobal;
 use crate::listing::Listing;
 use crate::pane::tab::Tab;
 use crate::pane::{Pane, PaneEvent, TabLocation};
+use crate::search::saved::SavedSearches;
 use crate::sidebar::{Sidebar, SidebarEvent};
 use crate::status_bar::StatusBar;
 
@@ -78,6 +82,13 @@ impl Workspace {
         let sidebar = cx.new(Sidebar::new);
         let status_bar = cx.new(|_| StatusBar::default());
         let sidebar_events = cx.subscribe_in(&sidebar, window, Self::on_sidebar_event);
+        // The window title names them, and follows the language.
+        let saved_searches = cx.observe_global_in::<SavedSearches>(window, |ws, window, cx| {
+            ws.sync_title(window, cx);
+        });
+        let language = cx.observe_global_in::<LanguageGlobal>(window, |ws, window, cx| {
+            ws.sync_title(window, cx);
+        });
         let mut workspace = Workspace {
             sidebar,
             panes: Vec::new(),
@@ -86,7 +97,7 @@ impl Workspace {
             overlay: None,
             right_panel: None,
             focus_handle: cx.focus_handle(),
-            _subscriptions: vec![registered, sidebar_events],
+            _subscriptions: vec![registered, sidebar_events, saved_searches, language],
             chrome: chrome::ChromeState::new(window, cx),
             inspector: {
                 let workspace = cx.weak_entity();
@@ -158,9 +169,15 @@ impl Workspace {
         });
         self.status_bar
             .update(cx, |s, cx| s.set_listing(listing, cx));
-        window.set_window_title(&location.title(&crate::sidebar::boot_volume_name(cx)));
+        self.sync_title(window, cx);
         self.sync_chrome(cx);
         cx.notify();
+    }
+
+    /// The window's title, which macOS shows in the Window menu.
+    fn sync_title(&self, window: &mut Window, cx: &App) {
+        let tab = self.active_tab(cx);
+        window.set_window_title(&tab.read(cx).location().title_in(cx));
     }
 
     /// A one-line summary of the active pane for logs and the smoke test.
@@ -198,6 +215,9 @@ impl Workspace {
                 l.sort(),
                 l.view_mode(),
             ));
+            if l.view_mode() == crate::listing::ViewMode::Icons {
+                out.push_str(&format!(" icon_size={}", l.icon_size()));
+            }
         }
         if crate::terminal_bar::is_enabled(cx) {
             let terminal = self.chrome.terminal.read(cx).debug_state();

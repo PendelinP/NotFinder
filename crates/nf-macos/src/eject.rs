@@ -12,6 +12,8 @@ use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
+use nf_i18n::tf;
+
 const DISKUTIL: &str = "/usr/sbin/diskutil";
 
 /// Eject the volume mounted at `mount`. The error is the system's last
@@ -44,14 +46,14 @@ fn diskutil(verb: &str, mount: &Path) -> Result<(), String> {
         .arg(mount)
         .stdin(Stdio::null())
         .output()
-        .map_err(|e| format!("can't run diskutil: {e}"))?;
+        .map_err(|e| tf!("can't run diskutil: {e}"))?;
     if output.status.success() {
         return Ok(());
     }
     let stderr = String::from_utf8_lossy(&output.stderr);
     let stdout = String::from_utf8_lossy(&output.stdout);
     Err(last_error_line(&stderr, &stdout)
-        .unwrap_or_else(|| format!("diskutil {verb} failed ({})", output.status)))
+        .unwrap_or_else(|| tf!("diskutil {verb} failed ({})", output.status)))
 }
 
 /// The last non-empty line of a tool's error output, or of its normal

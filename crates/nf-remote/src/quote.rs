@@ -10,12 +10,14 @@
 
 use std::io;
 
+use nf_i18n::tf;
+
 /// `path` as one double-quoted argument of an sftp batch command.
 pub fn sftp_arg(path: &str) -> io::Result<String> {
     if path.contains(['\n', '\r', '\0']) {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            format!(
+            tf!(
                 "“{}” contains a line break, which sftp can't handle",
                 path.escape_debug()
             ),

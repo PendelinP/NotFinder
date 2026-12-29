@@ -15,6 +15,7 @@
 use std::path::{Path, PathBuf};
 
 use gpui::{App, Entity};
+use nf_i18n::tf;
 
 use crate::pane::{Pane, TabLocation};
 use crate::workspace::windows;
@@ -28,7 +29,7 @@ pub fn eject(name: String, path: PathBuf, cx: &mut App) {
         leave_volume(&panes, &path, cx);
         sidebar.update(cx, |s, cx| s.forget_under(&path, cx));
     }
-    crate::notices::show_sticky(cx, format!("Ejecting “{name}”…"));
+    crate::notices::show_sticky(cx, tf!("Ejecting “{name}”…"));
     let mount = path.clone();
     let task = cx
         .background_executor()
@@ -37,10 +38,8 @@ pub fn eject(name: String, path: PathBuf, cx: &mut App) {
         let result = task.await;
         cx.update(|cx| {
             match result {
-                Ok(()) => crate::notices::show(cx, format!("Ejected “{name}”")),
-                Err(reason) => {
-                    crate::notices::show(cx, format!("Couldn't eject “{name}”: {reason}"))
-                }
+                Ok(()) => crate::notices::show(cx, tf!("Ejected “{name}”")),
+                Err(reason) => crate::notices::show(cx, tf!("Couldn't eject “{name}”: {reason}")),
             }
             for workspace in windows::workspaces(cx) {
                 let sidebar = workspace.read(cx).sidebar().clone();

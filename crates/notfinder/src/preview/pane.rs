@@ -21,6 +21,7 @@ use gpui::{
 use nf_core::info::Fingerprint;
 use nf_core::vfs::Vfs;
 use nf_core::Entry;
+use nf_i18n::tr;
 
 use super::cache::Lru;
 use super::content::{build, BuildRequest, PreviewContent};
@@ -292,11 +293,13 @@ impl PreviewPane {
         cx.notify();
     }
 
-    /// ⌘= / ⌘− / ⌘0 on a PDF.
-    pub fn zoom(&mut self, steps: isize, cx: &mut Context<Self>) {
-        if let Some(pdf) = &self.pdf {
-            pdf.update(cx, |pdf, cx| pdf.zoom(steps, cx));
-        }
+    /// ⌘= / ⌘− / ⌘0 on a PDF. `false` when it shows none.
+    pub fn zoom(&mut self, steps: isize, cx: &mut Context<Self>) -> bool {
+        let Some(pdf) = &self.pdf else {
+            return false;
+        };
+        pdf.update(cx, |pdf, cx| pdf.zoom(steps, cx));
+        true
     }
 
     fn loading(&self) -> bool {
@@ -392,7 +395,7 @@ impl Render for PreviewPane {
                                 .border_color(theme.border_strong)
                                 .text_size(px(12.))
                                 .text_color(theme.text_muted)
-                                .child("Loading preview…"),
+                                .child(tr("Loading preview…")),
                         ),
                 )
             })

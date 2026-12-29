@@ -5,6 +5,7 @@
 //! files), New Folder, New File. Shown with the shared menu widget.
 
 use gpui::{AppContext, Context, Entity, Pixels, Point, Window};
+use nf_i18n::{tf, tr};
 
 use super::guard::RemoteOp;
 use crate::actions::remote::RemoteCommand;
@@ -41,11 +42,11 @@ fn item(label: impl Into<gpui::SharedString>, op: RemoteOp, facts: &Facts) -> Me
     MenuItem::new(label, cmd(op, facts))
 }
 
-fn count(n: usize, one: &str, many: &str) -> String {
+fn count(n: usize, one: &'static str, many: &'static str) -> String {
     if n == 1 {
-        one.to_string()
+        tr(one).to_string()
     } else {
-        many.replace("{n}", &n.to_string())
+        tr(many).replace("{n}", &n.to_string())
     }
 }
 
@@ -54,13 +55,13 @@ pub fn item_menu(facts: &Facts) -> Vec<MenuEntry> {
     let n = facts.names.len();
     let single = n == 1;
     let open = match (single, facts.single_folder) {
-        (true, true) => "Open".to_string(),
-        (true, false) => "Open (Download)".to_string(),
-        _ => format!("Open {n} Items"),
+        (true, true) => tr("Open").to_string(),
+        (true, false) => tr("Open (Download)").to_string(),
+        _ => tf!("Open {n} Items"),
     };
     let mut out: Vec<MenuEntry> = vec![
         item(open, RemoteOp::Open, facts).into(),
-        item("Download to Downloads", RemoteOp::Download, facts).into(),
+        item(tr("Download to Downloads"), RemoteOp::Download, facts).into(),
         MenuEntry::Separator,
         item(count(n, "Copy", "Copy {n} Items"), RemoteOp::Copy, facts)
             .hint("⌘C")
@@ -75,7 +76,7 @@ pub fn item_menu(facts: &Facts) -> Vec<MenuEntry> {
     if let Some(other) = &facts.other_pane {
         out.push(
             item(
-                format!("Copy to \u{201c}{other}\u{201d}"),
+                tf!("Copy to \u{201c}{other}\u{201d}"),
                 RemoteOp::CopyToOtherPane,
                 facts,
             )
@@ -93,13 +94,13 @@ pub fn item_menu(facts: &Facts) -> Vec<MenuEntry> {
     if !facts.phone_root {
         out.push(MenuEntry::Separator);
         if single {
-            out.push(item("Rename", RemoteOp::Rename, facts).into());
+            out.push(item(tr("Rename"), RemoteOp::Rename, facts).into());
         }
-        let place = if facts.phone { "Phone" } else { "Server" };
-        let delete = if single {
-            format!("Delete from {place}\u{2026}")
-        } else {
-            format!("Delete {n} Items from {place}\u{2026}")
+        let delete = match (single, facts.phone) {
+            (true, true) => tr("Delete from Phone\u{2026}").to_string(),
+            (true, false) => tr("Delete from Server\u{2026}").to_string(),
+            (false, true) => tf!("Delete {n} Items from Phone\u{2026}"),
+            (false, false) => tf!("Delete {n} Items from Server\u{2026}"),
         };
         out.push(MenuEntry::Separator);
         out.push(
@@ -120,10 +121,10 @@ fn new_items(facts: &Facts) -> [MenuEntry; 2] {
         ..facts.clone()
     };
     [
-        item("New Folder", RemoteOp::NewFolder, &facts)
+        item(tr("New Folder"), RemoteOp::NewFolder, &facts)
             .enabled(!facts.phone_root)
             .into(),
-        item("New File", RemoteOp::NewFile, &facts)
+        item(tr("New File"), RemoteOp::NewFile, &facts)
             .enabled(!facts.phone_root)
             .into(),
     ]
@@ -280,5 +281,17 @@ mod tests {
         let l = labels(&item_menu(&folder));
         assert_eq!(l[0], "Open");
         assert!(l.contains(&"Paste 1 Item Into Folder".to_string()));
+    }
+
+    #[test]
+    fn german() {
+        nf_i18n::with_language(nf_i18n::Language::GERMAN, || {
+            let one = labels(&item_menu(&facts(&["a.txt"])));
+            assert_eq!(one[0], "Öffnen (lädt die Datei)");
+            assert!(one.contains(&"Vom Server löschen …".to_string()));
+            let two = labels(&item_menu(&facts(&["a.txt", "b.txt"])));
+            assert!(two.contains(&"2 Objekte kopieren".to_string()));
+            assert!(two.contains(&"Pfade kopieren".to_string()));
+        });
     }
 }

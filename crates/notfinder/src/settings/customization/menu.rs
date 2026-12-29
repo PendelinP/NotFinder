@@ -2,6 +2,7 @@
 //! menu and letter colours, opacity and text size.
 
 use gpui::{div, prelude::*, px, AnyElement, App, Context};
+use nf_i18n::tr;
 
 use super::super::capture::HexTarget;
 use super::super::widgets::{self, card, row};
@@ -35,11 +36,11 @@ fn sample_menu(cx: &App) -> impl IntoElement {
         .shadow_lg()
         .text_size(style.font_size)
         .text_color(style.text)
-        .child(item("Open", false))
-        .child(item("Rename", true))
-        .child(item("Add to Bookmarks", false))
+        .child(item(tr("Open"), false))
+        .child(item(tr("Rename"), true))
+        .child(item(tr("Add to Bookmarks"), false))
         .child(div().my(px(4.)).h(px(1.)).bg(style.border))
-        .child(item("Move to Trash", false))
+        .child(item(tr("Move to Trash"), false))
 }
 
 fn stepper(
@@ -72,20 +73,22 @@ pub fn render(view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyEle
         .py(px(14.))
         .flex()
         .flex_row()
+        .flex_wrap()
         .items_center()
-        .gap(px(20.))
+        .gap_x(px(20.))
+        .gap_y(px(12.))
         .child(sample_menu(cx))
         .child(
             div()
                 .flex_1()
-                .min_w_0()
+                .min_w(px(160.))
                 .text_size(px(12.))
                 .text_color(theme.text_muted)
-                .child(
+                .child(tr(
                     "A live preview of NotFinder's own pop-up menus (right-click menus, the \
                      sidebar's menus, dropdowns). Until you pick a menu colour they follow \
                      the theme.",
-                ),
+                )),
         )
         .into_any_element();
     let rows = vec![
@@ -94,21 +97,21 @@ pub fn render(view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyEle
             view,
             HexTarget::MenuBackground,
             "menu-background",
-            "Menu color",
-            "The menu background.",
+            tr("Menu color"),
+            tr("The menu background."),
             cx,
         ),
         color_block(
             view,
             HexTarget::MenuText,
             "menu-text",
-            "Letter color",
-            "The menu text.",
+            tr("Letter color"),
+            tr("The menu text."),
             cx,
         ),
         row(
-            "Opacity",
-            "How opaque the menu background is.",
+            tr("Opacity"),
+            tr("How opaque the menu background is."),
             stepper(
                 "menu-opacity",
                 format!("{} %", menu.opacity),
@@ -119,8 +122,8 @@ pub fn render(view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyEle
         )
         .into_any_element(),
         row(
-            "Text size",
-            "The menu font size, 9–24 px.",
+            tr("Text size"),
+            tr("The menu font size, 9–24 px."),
             stepper(
                 "menu-size",
                 format!("{} px", menu.font_size),
@@ -132,8 +135,8 @@ pub fn render(view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyEle
         .into_any_element(),
     ];
     card(
-        "Menu",
-        Some("How NotFinder's pop-up menus look."),
+        tr("Menu"),
+        Some(tr("How NotFinder's pop-up menus look.")),
         rows,
         &theme,
     )

@@ -7,6 +7,7 @@ use gpui::{
     Global, TitlebarOptions, WeakEntity, Window, WindowBounds, WindowHandle, WindowKind,
     WindowOptions,
 };
+use nf_i18n::tr;
 
 use super::SettingsView;
 use crate::pane::TabLocation;
@@ -88,7 +89,7 @@ pub fn open_window(cx: &mut App) {
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
         titlebar: Some(TitlebarOptions {
-            title: Some("Settings".into()),
+            title: Some(tr("Settings").into()),
             appears_transparent: false,
             traffic_light_position: None,
         }),
@@ -103,7 +104,13 @@ pub fn open_window(cx: &mut App) {
         ..Default::default()
     };
     let result = cx.open_window(options, |window, cx| {
-        let view = cx.new(|cx| SettingsView::new(true, cx));
+        let view = cx.new(|cx| {
+            cx.observe_global_in::<crate::language::LanguageGlobal>(window, |_, window, _| {
+                window.set_window_title(tr("Settings"));
+            })
+            .detach();
+            SettingsView::new(true, cx)
+        });
         window.focus(&view.focus_handle(cx));
         view
     });
