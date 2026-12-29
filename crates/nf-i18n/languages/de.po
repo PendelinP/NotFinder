@@ -93,6 +93,9 @@ msgstr "Öffnen"
 msgid "Open in New Tab"
 msgstr "In neuem Tab öffnen"
 
+msgid "Open in New Window"
+msgstr "In neuem Fenster öffnen"
+
 msgid "Rename"
 msgstr "Umbenennen"
 
@@ -128,6 +131,9 @@ msgstr "Quick Look"
 
 msgid "Close Tab"
 msgstr "Tab schließen"
+
+msgid "Close Window"
+msgstr "Fenster schließen"
 
 msgid "Move to Trash"
 msgstr "In den Papierkorb legen"
@@ -1951,6 +1957,12 @@ msgstr "Alles auswählen"
 
 msgid "New window"
 msgstr "Neues Fenster"
+
+msgid "Close window"
+msgstr "Fenster schließen"
+
+msgid "Open folder in new window"
+msgstr "Ordner in neuem Fenster öffnen"
 
 msgid "New tab"
 msgstr "Neuer Tab"

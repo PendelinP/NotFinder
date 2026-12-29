@@ -27,7 +27,7 @@ NotFinder.
   its default app via LaunchServices; folders in the selection open as new tabs
   in the same pane.
 - **Open folder in new tab** (⌘Return): opens the focused folder in a new tab of
-  the same pane (files: no action).
+  the same pane (files: no action). ⇧⌘Return: in a new window (spec 10).
 - **SFTP tabs**: opening a file downloads it to ~/Downloads (free name, see
   spec 20 numbering) in the background and then opens the local copy with its
   default app. Failure shows "Download failed: <reason>" in the error toast

@@ -127,8 +127,22 @@ pub(super) fn open_in_new_tab(facts: &MenuFacts) -> Option<MenuEntry> {
     ))
 }
 
+/// "Open in New Window" for a single folder.
+pub(super) fn open_in_new_window(facts: &MenuFacts) -> Option<MenuEntry> {
+    let [target] = facts.targets.as_slice() else {
+        return None;
+    };
+    facts.single_folder.then(|| {
+        let location = TabLocation::Local(target.clone());
+        MenuEntry::item(
+            tr("Open in New Window"),
+            crate::actions::tabs::OpenInNewWindow { location },
+        )
+    })
+}
+
 /// The first group of the item menus: Open, `new_tab` (Open in New Tab),
-/// Open With ›, Quick Look.
+/// Open in New Window, Open With ›, Quick Look.
 pub(super) fn open_entries(facts: &MenuFacts, new_tab: Option<MenuEntry>) -> Vec<MenuEntry> {
     let n = facts.targets.len();
     let mut out = vec![item(
@@ -137,6 +151,7 @@ pub(super) fn open_entries(facts: &MenuFacts, new_tab: Option<MenuEntry>) -> Vec
         Command::Open,
     )];
     out.extend(new_tab);
+    out.extend(open_in_new_window(facts));
     if n == 1 {
         let apps: Vec<MenuEntry> = if facts.open_with.is_empty() {
             vec![MenuEntry::Item(
@@ -606,7 +621,10 @@ pub(super) mod tests {
         let mut f = facts(&["/d/Projects"]);
         f.single_folder = true;
         let menu = item_menu(&f, MenuExtras::default());
-        assert_eq!(labels(&menu)[..2], ["Open", "Open in New Tab"]);
+        assert_eq!(
+            labels(&menu)[..3],
+            ["Open", "Open in New Tab", "Open in New Window"]
+        );
         let (_, action) = new_tab_action(&menu).unwrap();
         assert_eq!(action.path, PathBuf::from("/d/Projects"));
         assert_eq!(action.reveal, None);

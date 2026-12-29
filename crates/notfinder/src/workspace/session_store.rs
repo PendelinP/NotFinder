@@ -166,11 +166,22 @@ impl Workspace {
     pub(super) fn keep_session_on_close(&self, window: &mut Window, cx: &mut Context<Self>) {
         let workspace = cx.weak_entity();
         window.on_window_should_close(cx, move |window, cx| {
-            if let Ok(session) = workspace.update(cx, |ws, cx| ws.capture_session(window, cx)) {
-                cx.default_global::<Store>().closed = Some(session);
-            }
+            workspace
+                .update(cx, |ws, cx| ws.remember_closing(window, cx))
+                .ok();
             true
         });
+    }
+
+    /// Close Window (⇧⌘W), as the red button does.
+    pub(super) fn close_window(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.remember_closing(window, cx);
+        window.remove_window();
+    }
+
+    fn remember_closing(&self, window: &Window, cx: &mut Context<Self>) {
+        let session = self.capture_session(window, cx);
+        cx.default_global::<Store>().closed = Some(session);
     }
 
     /// Write the layout now, not at the next tick (divider reset).

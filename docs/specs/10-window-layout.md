@@ -66,6 +66,13 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
   display it is smaller instead.
 - Without an open main window, New Window does what a click on the Dock icon
   does: the last window comes back.
+- **Open in New Window** opens a folder in a window of its own, with the same
+  size and place as New Window: **File › Open in New Window** (⇧⌘↩, rebindable)
+  the focused folder, the context menus the folder clicked on (spec 21). It
+  works with folders on servers too.
+- **File › Close Window** (⇧⌘W, rebindable) closes the window with all its
+  tabs, as the red button does. ⌘W still closes tabs only, never the last one.
+  Both close the Settings window.
 - There is no limit. Every window has its own tabs, panes, sidebar, inspector,
   terminal bar, palette and dialogs. The Window menu lists them all (macOS adds
   the list).
@@ -287,7 +294,8 @@ Drawn above the main layout, in roughly this stacking order:
 
 ### Behaviour
 - App menu: "Settings…" (⌘,), separator, "Quit NotFinder" (⌘Q).
-- File: New Window, New Tab, New Folder, separator, Close Tab, Move to Trash.
+- File: New Window, New Tab, New Folder, separator, Close Tab, Close Window,
+  Move to Trash.
 - View: as Icons, as List, as Columns, as Gallery, separator, Zoom In, Zoom Out,
   Reset Zoom, separator, Hide/Show Sidebar, Search… (opens the palette).
 - Go: Back, Forward, separator, Home, Applications, Computer (the root of the

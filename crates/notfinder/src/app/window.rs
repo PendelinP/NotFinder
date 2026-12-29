@@ -52,12 +52,25 @@ pub fn new_window(cx: &mut App) {
         restore_windows(None, cx);
         return;
     };
-    let now = front.update(cx, |ws, window, cx| {
-        let location = ws.active_pane().read(cx).new_tab_location(cx);
-        let frame = session::window_frame(window, cx);
-        (location, frame, ws.inspector_width())
+    let location = front.update(cx, |ws, _, cx| {
+        ws.active_pane().read(cx).new_tab_location(cx)
     });
-    let Ok((location, frame, inspector_width)) = now else {
+    if let Ok(location) = location {
+        open_in_new_window(location, cx);
+    }
+}
+
+/// "Open in New Window": a window on `location`, placed as in
+/// [`new_window`].
+pub fn open_in_new_window(location: TabLocation, cx: &mut App) {
+    let Some(front) = windows::front(cx) else {
+        restore_windows(Some(location), cx);
+        return;
+    };
+    let now = front.update(cx, |ws, window, cx| {
+        (session::window_frame(window, cx), ws.inspector_width())
+    });
+    let Ok((frame, inspector_width)) = now else {
         return;
     };
     let taken: Vec<WindowFrame> = windows::all(cx)

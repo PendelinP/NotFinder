@@ -73,6 +73,8 @@ Keybinds page groups rows under the category headings in this order.
 | Suggested id | Label | macOS default | Notes |
 |---|---|---|---|
 | `window.new` | New window | ⌘N | Another main window on the same folder (10) |
+| `window.close` | Close window | ⇧⌘W | With all its tabs, as the red button (10) |
+| `window.open_folder` | Open folder in new window | ⇧⌘↩ | Focused item, if it is a folder |
 | `tab.new` | New tab | ⌘T | New tab in the active pane, same folder |
 | `tab.close` | Close tab | ⌘W | Closing a pane's last tab removes the pane; the very last tab is never closed |
 | `tab.next` | Next tab | ⌃⇥ | Cycles within the active pane, wraps |
@@ -408,6 +410,7 @@ shortcuts and act on the focused main window's active pane.
 | | New Folder | `file.new_folder` | ⇧⌘N |
 | | — separator — | | |
 | | Close Tab | `tab.close` | ⌘W |
+| | Close Window | `window.close` | ⇧⌘W |
 | | Move to Trash | `file.trash` | ⌘⌫ |
 | | Empty Trash… | `file.empty_trash` | ⇧⌘⌫ |
 | **View** | as Icons | `view.icons` | ⌘1 |

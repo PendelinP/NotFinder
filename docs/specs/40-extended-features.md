@@ -982,8 +982,8 @@ that holds it took ⌘K and "Show in enclosing folder".
 
 ### Details & edge cases
 
-* The global keymap's ⌘↩ (Open in New Tab) never acts while the palette is
-  open, so nothing is shadowed.
+* The global keymap's ⌘↩ (Open in New Tab) and ⇧⌘↩ (Open in New Window)
+  never act while the palette is open, so nothing is shadowed.
 * If the active tab is a phone or SFTP tab, it becomes a Mac tab first (doc
   41, remote-tab fixes).
 
@@ -2132,10 +2132,11 @@ one, is decided from the path alone (`nf_core::trash`).
   more than 0.6 s. It deletes exactly the items it counted: what arrives
   while the question is open stays. It runs as a job that can be cancelled,
   and works from any tab.
-* **Right-click on an item** in the Trash: Open, Open in New Tab (folders),
-  Open With ›, Quick Look, Get Info; Copy, Cut, Copy Path, Move to “<other
-  pane>” (split view), Reveal in Finder; **Delete Immediately…** and **Empty
-  Trash…** in red. Right-click on the empty space: Empty Trash….
+* **Right-click on an item** in the Trash: Open, Open in New Tab and Open in
+  New Window (folders), Open With ›, Quick Look, Get Info; Copy, Cut, Copy
+  Path, Move to “<other pane>” (split view), Reveal in Finder; **Delete
+  Immediately…** and **Empty Trash…** in red. Right-click on the empty space:
+  Empty Trash….
 * **Taking items out:** cut and paste, drag them to a folder, or Move to the
   other pane. ⌘Z still undoes a Move to Trash of this session. Finder's
   **Put Back** is not part of this feature yet.
@@ -2159,7 +2160,8 @@ Moving items to the Trash, and undoing that, needs no permission.
 * An item that can't be deleted is reported like in Delete Immediately; the
   rest is deleted.
 * Folders in the Trash aren't added to Recent Folders.
-* Right-click on the row: **Open**, **Open in New Tab**, **Empty Trash…**,
+* Right-click on the row: **Open**, **Open in New Tab**, **Open in New
+  Window**, **Empty Trash…**,
   **Remove from Favorites**. Settings › General › Sidebar lists **Show Trash
   in Favorites** below Recents; it is stored with the hidden Favorites (F25)
   under the id `trash`.

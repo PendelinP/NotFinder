@@ -421,15 +421,16 @@ impl Listing {
         }
     }
 
+    /// The focused item's location, if it is a folder.
+    pub fn focused_folder(&self) -> Option<TabLocation> {
+        let entry = self.focused_entry().filter(|e| e.is_navigable_dir())?;
+        self.location_of(entry)
+    }
+
     /// ⌘↩: open the focused folder in a new tab.
     pub fn open_focused_in_new_tab(&mut self, cx: &mut Context<Self>) {
-        let Some(entry) = self.focused_entry() else {
-            return;
-        };
-        if entry.is_navigable_dir() {
-            if let Some(location) = self.location_of(entry) {
-                cx.emit(ListingEvent::OpenInNewTab(location));
-            }
+        if let Some(location) = self.focused_folder() {
+            cx.emit(ListingEvent::OpenInNewTab(location));
         }
     }
 

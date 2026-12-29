@@ -10,7 +10,7 @@ use std::path::PathBuf;
 
 use gpui::{App, Application};
 
-use crate::actions::app as app_actions;
+use crate::actions::{app as app_actions, tabs};
 use crate::pane::TabLocation;
 
 pub fn run() {
@@ -72,7 +72,11 @@ fn register_app_actions(cx: &mut App) {
     cx.on_action(|_: &app_actions::HideOthers, cx| cx.hide_other_apps());
     cx.on_action(|_: &app_actions::ShowAll, cx| cx.unhide_other_apps());
     // Later: it reads the front window, which may be handling the key.
-    cx.on_action(|_: &crate::actions::tabs::NewWindow, cx| cx.defer(window::new_window));
+    cx.on_action(|_: &tabs::NewWindow, cx| cx.defer(window::new_window));
+    cx.on_action(|action: &tabs::OpenInNewWindow, cx| {
+        let location = action.location.clone();
+        cx.defer(move |cx| window::open_in_new_window(location, cx));
+    });
     // Outside a main window (Settings window, or no window at all).
     cx.on_action(|_: &app_actions::About, cx| crate::workspace::about::show(cx));
     cx.on_action(|_: &app_actions::OpenSettings, cx| crate::settings::open(cx));

@@ -90,7 +90,7 @@ Column widths of the List view are per **pane**, not per tab.
   - if it is the pane's last tab and the canvas is split, the whole pane closes
     and the split collapses (see "Closing a side");
   - if it is the last tab of the only pane, nothing happens (the window always
-    keeps one tab; ⌘W never closes the window).
+    keeps one tab; ⌘W never closes the window, ⇧⌘W does, spec 10).
 - **Close Other Tabs** (tab context menu, only shown when the pane has more
   than one tab): keeps the clicked tab only.
 
