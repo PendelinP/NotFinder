@@ -56,10 +56,12 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 ## Several windows [important]
 
 ### Behaviour
-- **File › New Window** (⌘N, rebindable) opens another main window. It shows
-  one tab on the folder of the front window's active tab, like ⌘T; the home
-  folder if that tab shows something else (Settings, search results, Recents).
-  Tabs, split and history are not copied; the inspector keeps its width.
+- **File › New Window** (⌘N, rebindable) or **New Window** in the right-click
+  menu of the Dock icon opens another main window in the current Space. It
+  shows one tab on the folder of the front window's active tab, like ⌘T; the
+  home folder if that tab shows something else (Settings, search results,
+  Recents). Tabs, split and history are not copied; the inspector keeps its
+  width.
 - The new window has the size of the front one and sits 24 px further down and
   to the right, further on if a window already starts there. At the edge of the
   display it starts over at the left or top; next to a window that fills the

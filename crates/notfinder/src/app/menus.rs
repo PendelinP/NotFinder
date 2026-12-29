@@ -1,4 +1,4 @@
-//! The menu bar (spec 35 §10). Each menu is built by its own function;
+//! The menu bar and the Dock menu (spec 35 §10). Each menu is built by its own function;
 //! an area adds its items to the menu it belongs in. Shortcuts shown next
 //! to items come from the current keymap and update when it changes
 //! (`keymap::apply` re-installs the menus).
@@ -20,6 +20,13 @@ pub fn install(cx: &mut App) {
     ]);
     // GPUI knows the Window menu only by its English title.
     nf_macos::menus::mark_window_and_help_menu(tr("Window"), tr("Help"));
+    cx.set_dock_menu(dock_menu());
+}
+
+/// The right-click menu of the Dock icon. macOS adds the open windows above
+/// it and its own items below.
+fn dock_menu() -> Vec<MenuItem> {
+    vec![MenuItem::action(tr("New Window"), tabs::NewWindow)]
 }
 
 fn app_menu() -> Menu {
