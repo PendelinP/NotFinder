@@ -3,7 +3,8 @@
 //! state in `PrefsGlobal`, `ThemeGlobal` and `KeymapGlobal`.
 //!
 //! Files: `window.rs` (opening the window or the tab), `general.rs`,
-//! `keybinds.rs` and `customization/` (one per page), `widgets.rs` (cards,
+//! `keybinds.rs` and `customization/` (one per page), `folder_views.rs` and
+//! `language.rs` (rows of General), `widgets.rs` (cards,
 //! rows, switches), `capture.rs` (hex entry and shortcut recording),
 //! `shortcuts.rs` (the F1 shortcut reference overlay), `search.rs` (the
 //! search field's index and results).
@@ -13,6 +14,7 @@
 mod capture;
 mod customization;
 mod devtools;
+mod folder_views;
 mod general;
 mod keybinds;
 mod language;
@@ -420,6 +422,7 @@ fn swallow_file_commands(element: Stateful<Div>) -> Stateful<Div> {
     let element = eat::<view::ViewAsIcons>(element);
     let element = eat::<view::ViewAsColumns>(element);
     let element = eat::<view::ViewAsGallery>(element);
+    let element = eat::<view::ToggleFolderView>(element);
     let element = eat::<view::ToggleHiddenFiles>(element);
     eat::<view::ToggleSidebar>(element)
 }

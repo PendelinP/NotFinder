@@ -113,6 +113,20 @@ pub fn view_menu(current: ViewMode) -> Vec<MenuEntry> {
         .collect()
 }
 
+/// The background and path bar menus' entry for a folder on this Mac:
+/// "Remember / Forget This Folder's View" (spec 40 F41); empty elsewhere.
+/// `remembered`: the folder has its own view. `every`: every folder's view
+/// is remembered (Settings), so there is nothing to pick.
+pub fn folder_view_menu(location: &TabLocation, remembered: bool, every: bool) -> Vec<MenuEntry> {
+    let label = match (remembered, every) {
+        _ if location.local_path().is_none() => return Vec::new(),
+        (true, _) => tr("Forget This Folder's View"),
+        (false, false) => tr("Remember This Folder's View"),
+        (false, true) => return Vec::new(),
+    };
+    vec![MenuItem::new(label, view::ToggleFolderView).into()]
+}
+
 /// Item-menu entries for a package ("Show Package Contents", F23); empty
 /// for anything else. The context-menu module adds these to the item menu.
 pub fn package_menu(entry: &Entry) -> Vec<MenuEntry> {
@@ -132,6 +146,11 @@ pub(crate) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
     element
         .on_action(cx.listener(|_, _: &ToggleGroupByKind, _, cx| {
             crate::prefs::update(cx, |p| p.listing.group_by_kind = !p.listing.group_by_kind);
+        }))
+        .on_action(cx.listener(|ws, _: &view::ToggleFolderView, _, cx| {
+            if let Some(listing) = ws.active_listing(cx) {
+                listing.update(cx, |l, cx| l.toggle_folder_view(cx));
+            }
         }))
         .on_action(cx.listener(|ws, action: &ShowPackageContents, window, cx| {
             show_package_contents(ws, action, window, cx)
@@ -311,6 +330,22 @@ mod tests {
         // Finder's order, the same as ⌘1–⌘4.
         let labels: Vec<_> = items.iter().map(|i| i.0.as_str()).collect();
         assert_eq!(labels, ["as Icons", "as List", "as Columns", "as Gallery"]);
+    }
+
+    #[test]
+    fn only_folders_on_this_mac_have_their_own_view() {
+        let here = TabLocation::local("/tmp");
+        assert_eq!(folder_view_menu(&here, false, false).len(), 1);
+        for elsewhere in [TabLocation::Recents, TabLocation::Trash] {
+            assert!(folder_view_menu(&elsewhere, false, false).is_empty());
+        }
+    }
+
+    #[test]
+    fn with_every_view_remembered_there_is_only_forget() {
+        let here = TabLocation::local("/tmp");
+        assert!(folder_view_menu(&here, false, true).is_empty());
+        assert_eq!(folder_view_menu(&here, true, true).len(), 1);
     }
 
     #[test]

@@ -26,6 +26,9 @@ actions!(
         SortByDateLastOpened,
         /// Keep folders above files for every sort key.
         ToggleFoldersFirst,
+        /// Remember or forget the active folder's own view mode and sort
+        /// (spec 40 F41).
+        ToggleFolderView,
     ]
 );
 
@@ -53,5 +56,10 @@ pub fn key_actions() -> Vec<KeyAction> {
             C,
         ),
         KeyAction::new::<ToggleFoldersFirst>("view.folders_first", "Keep folders on top", C),
+        KeyAction::new::<ToggleFolderView>(
+            "view.folder_view",
+            "Remember / forget this folder's view",
+            C,
+        ),
     ]
 }

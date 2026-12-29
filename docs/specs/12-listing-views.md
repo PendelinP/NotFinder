@@ -81,7 +81,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 - Switch with ⌘1–⌘4, the toolbar buttons (or the folded view menu in narrow
   panes, spec 10), or the View menu.
 - The view is remembered per tab and restored with the session. New tabs open
-  in List view.
+  in List view. A folder can have a view and sort of its own, which win over
+  the tab's while it is shown (spec 40 F41).
 - Switching to Gallery focuses the current focused item, or, if there is none,
   the first **file** in the folder, and starts loading its large preview.
 
@@ -234,7 +235,8 @@ Folder → "Directory". Files by extension (case-insensitive):
 ### Behaviour
 - Sort keys: **None** (default), **Name**, **Kind**, **Date Modified**,
   **Date Created**, **Date Added** (spec 40 F30), **Size**; ascending or
-  descending. Per tab, persisted with the session.
+  descending. Per tab, persisted with the session, or remembered for the
+  folder (spec 40 F41).
 - **None** = folders first, then files, each group by natural name ascending.
   It has no direction.
 - **Name** = natural name order, **folders and files mixed**.

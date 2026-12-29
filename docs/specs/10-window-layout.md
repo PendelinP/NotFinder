@@ -177,7 +177,9 @@ Buttons, left to right (each 24 × 22 px, rounded, dim icon, hover background,
 | Sort | Opens the Sort By menu at the pointer (spec 12) | Sort By |
 
 - The button for the current view mode has the surface background and primary
-  text colour; the others are dim.
+  text colour; the others are dim. In a folder with its own view (spec 40 F41)
+  it has a 6 px dot in the accent colour at the icon's bottom right corner, and
+  its tooltip says so: "Gallery view, remembered for this folder".
 - Share and Move to Trash are dimmed (about 40 % opacity) and inert while
   nothing is selected or focused in the pane; their tooltips then say that an
   item must be selected first.
@@ -190,7 +192,8 @@ Buttons, left to right (each 24 × 22 px, rounded, dim icon, hover background,
   - Pane narrower than **640 px**: the four view buttons fold into a single
     view-menu button that shows the current view's icon plus a small ▾. Pressing
     it opens a small menu with "as Icons", "as List", "as Columns",
-    "as Gallery", the current one checked.
+    "as Gallery", the current one checked. It gets the same dot and tooltip in
+    a folder with its own view.
   - Pane narrower than **470 px**: additionally the New Folder and Search
     buttons are hidden.
   - Before the pane has been measured (first frame) the full toolbar is shown.

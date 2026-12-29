@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use super::session_store::Start;
 use super::Workspace;
+use crate::folder_views::FolderView;
 use crate::listing::ViewMode;
 use crate::pane::split::{clamp_ratio, MAX_PANES};
 use crate::pane::tab::Tab;
@@ -46,6 +47,8 @@ pub struct PaneSession {
 #[serde(default)]
 pub struct TabSession {
     pub path: PathBuf,
+    /// The tab's own view and sort, also while the folder's are shown
+    /// (spec 40 F41).
     pub view: ViewMode,
     pub sort: SortSpec,
 }
@@ -81,11 +84,11 @@ impl Session {
                 if tab_ix <= pane.active_index() {
                     active_tab = tabs.len();
                 }
-                let listing = listing.read(cx);
+                let FolderView { view, sort } = listing.read(cx).tab_view();
                 tabs.push(TabSession {
                     path: path.clone(),
-                    view: listing.view_mode(),
-                    sort: listing.sort(),
+                    view,
+                    sort,
                 });
             }
             if tabs.is_empty() {
@@ -254,7 +257,8 @@ impl Workspace {
                 .iter()
                 .map(|t| {
                     let location = TabLocation::Local(t.path.clone());
-                    cx.new(|cx| Tab::restored(location, t.view, t.sort, cx))
+                    let (view, sort) = (t.view, t.sort);
+                    cx.new(|cx| Tab::restored(location, FolderView { view, sort }, cx))
                 })
                 .collect();
             let active = pane_session.active_tab;

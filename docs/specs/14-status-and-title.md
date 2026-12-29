@@ -44,7 +44,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
   3. The pane toolbar (spec 10).
 - **Right-click** anywhere on the path bar opens a small menu: New Tab, Copy
   Path (copies the pane's current folder as plain text), and, for local
-  folders, Reveal in Finder (shows the folder in Finder).
+  folders, Reveal in Finder (shows the folder in Finder) and Remember / Forget
+  This Folder's View (spec 40 F41).
 
 ### Shortcuts
 - ⌘[ / ⌘] back/forward (rebindable).

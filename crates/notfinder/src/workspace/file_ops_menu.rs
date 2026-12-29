@@ -16,6 +16,7 @@ use nf_i18n::{tf, tr};
 use super::overlays::Placement;
 use super::Workspace;
 use crate::actions::file_ops::{self as fa, Command, FileCommand};
+use crate::listing::view_actions::folder_view_menu;
 use crate::pane::{Pane, TabLocation};
 use crate::tags::TagFacts;
 use crate::ui::menu::ContextMenu;
@@ -63,7 +64,8 @@ pub struct MenuExtras {
     /// Search / Forget This Saved Search, Show / Hide Files in Subfolders.
     pub search: Vec<MenuEntry>,
     /// Type-specific entries of the views for a single target: Show
-    /// Package Contents (spec 40 F23).
+    /// Package Contents (spec 40 F23); or the background menu's Remember /
+    /// Forget This Folder's View (F41).
     pub views: Vec<MenuEntry>,
     /// The user's script actions that apply to the targets (spec 26).
     pub scripts: Vec<MenuEntry>,
@@ -354,9 +356,10 @@ pub fn background_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> 
         out.push(MenuEntry::Separator);
     }
     out.extend(new_items(facts));
-    if !extras.search.is_empty() {
+    if !extras.search.is_empty() || !extras.views.is_empty() {
         out.push(MenuEntry::Separator);
         out.extend(extras.search);
+        out.extend(extras.views);
     }
     out
 }
@@ -461,13 +464,18 @@ impl Workspace {
                 } else if super::trash_menu::is_for(&facts.targets) {
                     super::trash_menu::item_menu(&facts, cx)
                 } else if facts.targets.is_empty() {
+                    let shown = listing.read(cx);
+                    let every = crate::prefs::prefs(cx).listing.remember_views;
+                    let views = folder_view_menu(shown.location(), shown.has_folder_view(), every);
+                    let search = crate::search::menu::background_menu_entries(shown, cx);
                     let extras = MenuExtras {
                         cloud: facts
                             .folder
                             .as_ref()
                             .map(|folder| crate::cloud::background_entries(folder, cx))
                             .unwrap_or_default(),
-                        search: crate::search::menu::background_menu_entries(listing.read(cx), cx),
+                        search,
+                        views,
                         ..Default::default()
                     };
                     background_menu(&facts, extras)
@@ -746,6 +754,28 @@ pub(super) mod tests {
         assert_eq!(
             labels(&background_menu(&f, MenuExtras::default())),
             ["Paste 2 Items", "—", "New Folder", "New File"]
+        );
+    }
+
+    #[test]
+    fn background_menu_ends_with_the_folders_view() {
+        let here = TabLocation::local("/d");
+        let menu = |remembered, search| {
+            let extras = MenuExtras {
+                views: folder_view_menu(&here, remembered, false),
+                search,
+                ..Default::default()
+            };
+            labels(&background_menu(&facts(&[]), extras))
+        };
+        assert_eq!(
+            menu(false, Vec::new()),
+            ["New Folder", "New File", "—", "Remember This Folder's View"]
+        );
+        let flat = vec![MenuEntry::item("Show Files in Subfolders", gpui::NoAction)];
+        assert_eq!(
+            menu(true, flat)[2..],
+            ["—", "Show Files in Subfolders", "Forget This Folder's View"]
         );
     }
 

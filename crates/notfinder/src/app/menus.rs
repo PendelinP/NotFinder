@@ -129,6 +129,10 @@ fn view_menu() -> Menu {
                     MenuItem::action(tr("Group by Kind"), listing::ToggleGroupByKind),
                 ],
             }),
+            MenuItem::action(
+                tr("Remember/Forget This Folder's View"),
+                view::ToggleFolderView,
+            ),
             MenuItem::separator(),
             MenuItem::action(tr("Search…"), crate::actions::search::Search),
             MenuItem::action(tr("Command Palette"), crate::actions::search::TogglePalette),

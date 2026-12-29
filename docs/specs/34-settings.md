@@ -143,6 +143,10 @@ Header: "General" — how the explorer behaves and what the side panels show.
 | **Language** | segments | Like macOS | "Like macOS (English)" names the language it stands for; then "English", "Deutsch" and every other language there is, in a second line if needed. Changes the whole interface at once (spec 42) |
 | **Open Settings in a tab** | toggle | off | Settings opens as a main-window tab instead of its own window (⌘, switches to an existing Settings tab) |
 | **Show ".." (up one level)** | toggle | on | List view shows a leading ".." row that navigates to the parent folder (never at `/`, never while filtering) |
+| **Remember the view of every folder** | toggle | off | A folder opens the way it was last left: view, sort key and direction. Off: only folders chosen with "Remember This Folder's View" do, elsewhere the view stays with the tab (spec 40 F41) |
+| **Default view** | segments | List | Icons, List, Columns, Gallery: how new tabs open, and folders without a view of their own while the toggle above is on |
+| **Default sort order** | segments | None | What they are sorted by; the chosen key again reverses the order (▲ / ▼), as in the Sort By menu |
+| **Remembered views** | button row | — | "N folders have their own view."; **Forget All…** forgets them after a confirmation. No button while there are none |
 | **Text size** | stepper | 13 px (11–20) | Font size of file and folder names in List and Column view, the sidebar rows and the tab titles (1 px smaller); rows and tabs grow with it above 13 px (spec 12) |
 | **Alternate row colors** | toggle | off | List view shades every second row; the colours follow the theme until picked in Customization › List Rows (spec 40 F39) |
 | **Resize columns to fit filenames** | toggle | off | In Column view, each column gets as wide as its longest name (140–460 px) when it shows a folder; dragging a column's edge still works (spec 40 F35) |
@@ -280,8 +284,8 @@ this is the Settings view of it.)
 * Resets **every** preference in this file's preference set to its default
   (table in section 7), including the ones without a control on this page
   (sidebar collapsed, show hidden files, group by kind, first-run SSH choice).
-* Does **not** touch: the default-folder-app registration, saved SFTP
-  servers, the Scripts folder, keybindings, theme/customisation.
+* Does **not** touch: the default-folder-app registration, the remembered
+  views of folders (spec 40 F41), saved SFTP servers, the Scripts folder, keybindings, theme/customisation.
 
 ---
 
@@ -318,6 +322,8 @@ Sections and their behaviour are in `33-themes.md`:
 | Language | like macOS | General › Explorer |
 | Open Settings in a tab | off | General › Explorer |
 | Show ".." row | on | General › Explorer |
+| Remember the view of every folder | off | General › Explorer |
+| Default view and sort order | List, None | General › Explorer |
 | Text size (lists, sidebar, tabs) | 13 px (11–20) | General › Explorer |
 | Alternate row colors | off | General › Explorer |
 | Double-click to open folders | off | General › Explorer |

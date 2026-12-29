@@ -52,6 +52,26 @@ pub const ENTRIES: &[Entry] = &[
     ),
     general(
         0,
+        "Remember the view of every folder",
+        "automatic view per folder sort order gallery icons list columns",
+    ),
+    general(
+        0,
+        "Default view",
+        "new tab start icons list columns gallery",
+    ),
+    general(
+        0,
+        "Default sort order",
+        "new tab start sort by name kind date size descending",
+    ),
+    general(
+        0,
+        "Remembered views",
+        "forget reset folder own view sort order",
+    ),
+    general(
+        0,
         "Text size",
         "font bigger larger smaller names list column sidebar tabs",
     ),
@@ -390,6 +410,7 @@ mod tests {
     fn every_title_still_exists_in_the_settings_code() {
         let code = [
             include_str!("general.rs"),
+            include_str!("folder_views.rs"),
             include_str!("keybinds.rs"),
             include_str!("language.rs"),
             include_str!("customization/mod.rs"),

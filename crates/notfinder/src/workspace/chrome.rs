@@ -14,6 +14,7 @@ use nf_i18n::tr;
 
 use super::Workspace;
 use crate::actions::{chrome, tabs};
+use crate::listing::view_actions::folder_view_menu;
 use crate::pane::menus;
 use crate::pane::split::SplitState;
 use crate::pane::{Pane, PaneEvent, TabLocation};
@@ -97,8 +98,16 @@ impl Workspace {
                 self.show_menu(entries, *position, window, cx);
             }
             PaneEvent::PathBarMenu { position } => {
-                let location = self.active_tab(cx).read(cx).location().clone();
-                self.show_menu(menus::path_bar_menu(&location), *position, window, cx);
+                let tab = self.active_tab(cx).read(cx);
+                let mut entries = menus::path_bar_menu(tab.location());
+                let remembered = tab.listing().is_some_and(|l| l.read(cx).has_folder_view());
+                let every = crate::prefs::prefs(cx).listing.remember_views;
+                let view = folder_view_menu(tab.location(), remembered, every);
+                if !view.is_empty() {
+                    entries.push(MenuEntry::Separator);
+                    entries.extend(view);
+                }
+                self.show_menu(entries, *position, window, cx);
             }
             PaneEvent::FolderActions { position } => {
                 // A Mac folder: the command palette on that folder with its

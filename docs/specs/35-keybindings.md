@@ -143,6 +143,7 @@ Keybinds page groups rows under the category headings in this order.
 | `view.gallery` | View as Gallery | ⌘4 | |
 | `view.hidden` | Show / hide hidden files | ⇧⌘. | Toggles the preference, re-lists all panes, shows a transient notice "Showing hidden files" / "Hiding hidden files" |
 | `view.sidebar` | Hide / show sidebar | ⌃⌘S | As in Finder; same as View › Hide/Show Sidebar |
+| `view.folder_view` | Remember / forget this folder's view | — | Spec 40 F41 |
 
 ### Preview
 
@@ -417,6 +418,7 @@ shortcuts and act on the focused main window's active pane.
 | | as List | `view.list` | ⌘2 |
 | | as Columns | `view.columns` | ⌘3 |
 | | as Gallery | `view.gallery` | ⌘4 |
+| | Remember/Forget This Folder's View | `view.folder_view` | — |
 | | — separator — | | |
 | | Zoom In | `preview.zoom_in` | ⌘= |
 | | Zoom Out | `preview.zoom_out` | ⌘- |

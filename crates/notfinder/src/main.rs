@@ -7,6 +7,7 @@ mod dialogs;
 mod disk_usage;
 mod duplicates;
 mod find;
+mod folder_views;
 mod icons;
 mod image_tools;
 mod inspector;

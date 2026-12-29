@@ -141,7 +141,7 @@ impl Listing {
             self.sort.key,
             SortKey::Relevance | SortKey::FoundIn | SortKey::DateLastOpened
         ) {
-            self.sort = SortSpec::default();
+            self.sort = crate::prefs::prefs(cx).listing.default_view().sort;
         }
         if let TabLocation::Local(path) = &self.location {
             let path = path.clone();

@@ -212,9 +212,7 @@ impl Listing {
         self.views.marquee.cancel();
         if old == ViewMode::Columns {
             self.views.columns.clear();
-            // The preview column goes (and its media player with it).
-            self.hide_column_preview(cx);
-            self.views.column_preview = None;
+            self.close_column_preview(cx);
         }
         if self.view_mode == ViewMode::Columns {
             self.open_column_for_focus(0, cx);

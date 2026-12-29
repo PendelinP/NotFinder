@@ -98,7 +98,7 @@ impl FolderApp {
     }
 }
 
-fn toggle_row(
+pub(super) fn toggle_row(
     id: &'static str,
     title: &'static str,
     description: impl Into<SharedString>,
@@ -144,7 +144,7 @@ fn text_size_row(cx: &App) -> AnyElement {
     .into_any_element()
 }
 
-fn explorer_card(cx: &App) -> AnyElement {
+fn explorer_card(cx: &Context<SettingsView>) -> AnyElement {
     let p = &prefs::prefs(cx).explorer;
     let folder = cx.try_global::<FolderApp>();
     let theme = cx.theme();
@@ -164,6 +164,8 @@ fn explorer_card(cx: &App) -> AnyElement {
         theme,
     )
     .into_any_element();
+    let [remember_views, default_view, default_sort, remembered_views] =
+        super::folder_views::rows(cx);
     let rows =
         vec![
         super::language::row_element(cx),
@@ -183,6 +185,10 @@ fn explorer_card(cx: &App) -> AnyElement {
             |p, v| p.explorer.show_parent_row = v,
             cx,
         ),
+        remember_views,
+        default_view,
+        default_sort,
+        remembered_views,
         text_size_row(cx),
         toggle_row(
             "settings-alternate-rows",
