@@ -7,6 +7,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{anyhow, Result};
+use nf_i18n::tf;
 use objc2::rc::autoreleasepool;
 use objc2_app_kit::NSWorkspace;
 use objc2_foundation::{NSArray, NSString, NSURL};
@@ -22,7 +23,7 @@ pub fn open_path(path: &Path) -> Result<()> {
         if NSWorkspace::sharedWorkspace().openURL(&url) {
             Ok(())
         } else {
-            Err(anyhow!("no application can open “{}”", path.display()))
+            Err(anyhow!(tf!("no application can open “{}”", path.display())))
         }
     })
 }

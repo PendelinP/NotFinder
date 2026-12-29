@@ -28,6 +28,7 @@ use gpui::{
     EventEmitter, Focusable, IntoElement, KeyDownEvent, MouseButton, Render, ScrollHandle,
     SharedString, Subscription, Task, Window,
 };
+use nf_i18n::{tf, tr};
 
 use crate::pane::TabLocation;
 use crate::prefs::TerminalPrefs;
@@ -90,7 +91,7 @@ impl EventEmitter<TerminalEvent> for TerminalBar {}
 
 impl TerminalBar {
     pub fn new(cx: &mut Context<Self>) -> Self {
-        let input = cx.new(|cx| TextInput::new(cx).with_placeholder(PLACEHOLDER));
+        let input = cx.new(|cx| TextInput::new(cx).with_translated_placeholder(|| tr(PLACEHOLDER)));
         let subscription =
             cx.subscribe(&input, |this, _, event: &TextInputEvent, cx| match event {
                 TextInputEvent::Submit => this.submit(cx),
@@ -139,7 +140,7 @@ impl TerminalBar {
     }
 
     fn folder_name(&self, cx: &App) -> String {
-        self.location.title(&crate::sidebar::boot_volume_name(cx))
+        self.location.title_in(cx)
     }
 
     fn submit(&mut self, cx: &mut Context<Self>) {
@@ -158,7 +159,7 @@ impl TerminalBar {
         let name = self.folder_name(cx);
         self.push(format!("{name} ❯ {text}"), cx);
         let Some(cwd) = self.location.local_path().map(|p| p.to_path_buf()) else {
-            self.push("Terminal mode only works in folders on this Mac.", cx);
+            self.push(tr("Terminal mode only works in folders on this Mac."), cx);
             return;
         };
         match command {
@@ -180,7 +181,7 @@ impl TerminalBar {
                         if is_dir {
                             cx.emit(TerminalEvent::Cd(target));
                         } else {
-                            this.push(format!("cd: no such directory: {arg}"), cx);
+                            this.push(tf!("cd: no such directory: {arg}"), cx);
                         }
                     })
                     .ok();
@@ -209,7 +210,7 @@ impl TerminalBar {
                             this.scrollback.push("^C");
                         }
                     }
-                    Err(e) => this.scrollback.push(format!("error: {e}")),
+                    Err(e) => this.scrollback.push(tf!("error: {e}")),
                 }
                 this.scroll.scroll_to_bottom();
                 cx.emit(TerminalEvent::Finished);
@@ -454,7 +455,7 @@ impl Render for TerminalBar {
                             div()
                                 .flex_none()
                                 .text_color(theme.text_dim)
-                                .child("running… ⌃C stops"),
+                                .child(tr("running… ⌃C stops")),
                         )
                     }),
             )

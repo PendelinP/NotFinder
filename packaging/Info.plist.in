@@ -36,7 +36,8 @@
 	<true/>
 	<key>NSHumanReadableCopyright</key>
 	<string>NotFinder contributors. MIT License.</string>
-	<!-- Shown by macOS when NotFinder first opens a protected folder. -->
+	<!-- Shown by macOS when NotFinder first opens a protected folder. The
+	     translations are in crates/nf-i18n/languages. -->
 	<key>NSDesktopFolderUsageDescription</key>
 	<string>NotFinder shows and manages the files on your Desktop.</string>
 	<key>NSDocumentsFolderUsageDescription</key>

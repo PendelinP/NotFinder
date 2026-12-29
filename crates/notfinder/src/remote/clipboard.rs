@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 use gpui::{App, Global};
 use nf_core::vfs::Vfs;
+use nf_i18n::tf;
 
 use super::transfer::RemoteItems;
 
@@ -30,14 +31,10 @@ pub fn copy(vfs: Arc<dyn Vfs>, paths: Vec<String>, cx: &mut App) {
     // The system file clipboard and any pending Mac cut go.
     crate::ops::ops(cx).update(cx, |ops, cx| ops.put_files(Vec::new(), false, cx));
     cx.set_global(Remembered(Some(RemoteItems { vfs, paths })));
-    let what = if count == 1 {
-        "1 item".to_string()
-    } else {
-        format!("{count} items")
-    };
+    let what = nf_core::ops::journal::items(count);
     crate::notices::show(
         cx,
-        format!("Copied {what} from \u{201c}{place}\u{201d}. Paste into a Mac folder to download."),
+        tf!("Copied {what} from \u{201c}{place}\u{201d}. Paste into a Mac folder to download."),
     );
 }
 

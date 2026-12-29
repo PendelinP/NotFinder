@@ -7,6 +7,7 @@
 use std::path::PathBuf;
 
 use gpui::{div, App, Context, EventEmitter, IntoElement, Render, SharedString, Window};
+use nf_i18n::tr;
 
 use super::header::empty_hint;
 use super::tree::{rows, RowSpec, WATERFALL};
@@ -43,7 +44,7 @@ impl SidebarSection for Waterfall {
     }
 
     fn title(&self) -> SharedString {
-        "Waterfall".into()
+        tr("Waterfall").into()
     }
 
     fn set_context(&mut self, context: &SectionContext, cx: &mut Context<Self>) {
@@ -83,7 +84,7 @@ impl Render for Waterfall {
             children.push(rows(spec, &self.context, &emit, cx, |row| row));
         }
         if children.is_empty() {
-            children.push(empty_hint("No subfolders", cx));
+            children.push(empty_hint(tr("No subfolders"), cx));
         }
         self.context.column(WATERFALL, children)
     }

@@ -1,6 +1,6 @@
 //! The app's file index (spec 30 §1): built on a background thread when
-//! the main window opens, refreshed only when the palette opens and the
-//! index is older than its maximum age. The previous index keeps answering
+//! the main window opens, refreshed only when the palette opens or a results
+//! tab searches, and the index is older than its maximum age. The previous index keeps answering
 //! while a rebuild runs; only one build runs at a time.
 //!
 //! Other areas call [`note_file_operation`] after any operation that
@@ -60,6 +60,10 @@ pub fn current(cx: &App) -> Option<Arc<Index>> {
         .and_then(|s| s.index.clone())
 }
 
+pub fn is_building(cx: &App) -> bool {
+    cx.try_global::<IndexService>().is_some_and(|s| s.building)
+}
+
 pub fn status(cx: &App) -> IndexStatus {
     match cx
         .try_global::<IndexService>()
@@ -88,7 +92,7 @@ pub fn max_age(last_build: Duration, file_op_since_build: bool) -> Duration {
     }
 }
 
-/// On palette open: rebuild in the background if the index is stale.
+/// On palette open and for a results tab: rebuild in the background if the index is stale.
 pub fn ensure_fresh(cx: &mut App) {
     let Some(service) = cx.try_global::<IndexService>() else {
         return;

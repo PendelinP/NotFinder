@@ -34,11 +34,12 @@ use std::time::Duration;
 
 use futures::StreamExt;
 use gpui::{prelude::*, App, Context, Div, Global, Stateful, Task};
+use nf_i18n::{tf, tr};
 
 use crate::actions::scripts as act;
 use crate::prefs::{self, PrefsGlobal};
 use crate::ui::{MenuEntry, MenuItem};
-use crate::workspace::Workspace;
+use crate::workspace::{windows, Workspace};
 use discover::Scan;
 use filter::Item;
 
@@ -88,9 +89,9 @@ pub fn init(cx: &mut App) {
         crate::notices::show(
             cx,
             if on {
-                "Script actions are on"
+                tr("Script actions are on")
             } else {
-                "Script actions are off"
+                tr("Script actions are off")
             },
         );
     });
@@ -230,10 +231,9 @@ pub fn open_folder(cx: &mut App) {
         cx.update(|cx| {
             match result {
                 Ok(_) => show_in_tab(dir, cx),
-                Err(e) => crate::notices::show_error(
-                    cx,
-                    format!("Couldn't create the Scripts folder: {e}"),
-                ),
+                Err(e) => {
+                    crate::notices::show_error(cx, tf!("Couldn't create the Scripts folder: {e}"))
+                }
             }
             reload(cx);
         })
@@ -242,21 +242,14 @@ pub fn open_folder(cx: &mut App) {
     .detach();
 }
 
-/// Open `dir` in a new tab of the active main window (else any), bringing
-/// it to the front; without a main window, reveal it in Finder.
+/// Open `dir` in a new tab of the front main window, bringing it to the
+/// front; without a main window, reveal it in Finder.
 fn show_in_tab(dir: PathBuf, cx: &mut App) {
     let readme = dir
         .join(seed::README_NAME)
         .is_file()
         .then(|| seed::README_NAME.to_string());
-    let main = cx
-        .active_window()
-        .and_then(|w| w.downcast::<Workspace>())
-        .or_else(|| {
-            cx.windows()
-                .into_iter()
-                .find_map(|w| w.downcast::<Workspace>())
-        });
+    let main = windows::front(cx);
     let location = crate::pane::TabLocation::Local(dir.clone());
     let opened = main.is_some_and(|handle| {
         handle
@@ -278,19 +271,21 @@ fn show_in_tab(dir: PathBuf, cx: &mut App) {
 /// The Settings row's description: how many scripts were found.
 pub fn folder_status(cx: &App) -> String {
     let Some(state) = cx.try_global::<ScriptsState>().filter(|s| s.scanned) else {
-        return "Looking for scripts…".into();
+        return tr("Looking for scripts…").into();
     };
     if let Some(error) = &state.scan.error {
-        return format!("The Scripts folder can't be read: {error}");
+        return tf!("The Scripts folder can't be read: {error}");
     }
     if !state.scan.exists {
-        return "No Scripts folder yet. Turning script actions on or opening the folder \
-                creates it with a README and two examples."
-            .into();
+        return tr(
+            "No Scripts folder yet. Turning script actions on or opening the folder \
+                creates it with a README and two examples.",
+        )
+        .into();
     }
     let n = state.scan.scripts.len();
-    let count = nf_core::format::format_count(n, "script", "scripts");
-    format!("{count} loaded — the README there explains the format.")
+    let count = nf_core::format::format_count(n, tr("script"), tr("scripts"));
+    tf!("{count} loaded — the README there explains the format.")
 }
 
 /// The item menu's script entries (spec 21 group 2): when script actions
@@ -337,8 +332,8 @@ fn stop_entry(cx: &App) -> Option<MenuEntry> {
     let running = &cx.try_global::<ScriptsState>()?.running;
     let label = match running.as_slice() {
         [] => return None,
-        [one] => format!("Stop “{}”", one.name),
-        more => format!("Stop {} Scripts", more.len()),
+        [one] => tf!("Stop “{}”", one.name),
+        more => tf!("Stop {} Scripts", more.len()),
     };
     Some(MenuItem::new(label, act::StopScripts).into())
 }

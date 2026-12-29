@@ -3,6 +3,7 @@
 
 use gpui::App;
 use nf_discovery::Host;
+use nf_i18n::tr;
 
 use crate::actions::network as act;
 use crate::ui::MenuEntry;
@@ -26,28 +27,31 @@ pub fn entries(id: &str, cx: &App) -> Vec<MenuEntry> {
 pub fn host_entries(host: &Host, saved: bool) -> Vec<MenuEntry> {
     let id = host.id.clone();
     let mut out = vec![MenuEntry::item(
-        "Open",
+        tr("Open"),
         act::OpenComputer { id: id.clone() },
     )];
     if host.has_smb() {
         out.push(MenuEntry::item(
-            "Connect As\u{2026}",
+            tr("Connect As\u{2026}"),
             act::ConnectAs { id: id.clone() },
         ));
         if host.has_ssh() {
             out.push(MenuEntry::item(
-                "Open over SFTP",
+                tr("Open over SFTP"),
                 act::OpenOverSftp { id: id.clone() },
             ));
         }
     }
     out.push(MenuEntry::Separator);
     out.push(MenuEntry::item(
-        "Copy Address",
+        tr("Copy Address"),
         act::CopyAddress { id: id.clone() },
     ));
     if host.has_ssh() && !saved {
-        out.push(MenuEntry::item("Add to Servers", act::AddToServers { id }));
+        out.push(MenuEntry::item(
+            tr("Add to Servers"),
+            act::AddToServers { id },
+        ));
     }
     out
 }

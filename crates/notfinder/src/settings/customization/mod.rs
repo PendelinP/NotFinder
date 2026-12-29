@@ -12,6 +12,7 @@ mod rows;
 mod themes;
 
 use gpui::{div, prelude::*, AnyElement, Context, Window};
+use nf_i18n::tr;
 
 use super::capture::HexTarget;
 use super::widgets;
@@ -37,8 +38,8 @@ pub fn render(
     let theme = cx.theme().clone();
     vec![
         widgets::page_header(
-            "Customization",
-            "Make NotFinder yours: palette, menus, app icon.",
+            tr("Customization"),
+            tr("Make NotFinder yours: palette, menus, app icon."),
             &theme,
         )
         .into_any_element(),
@@ -53,7 +54,7 @@ pub fn render(
             .child(
                 widgets::destructive_button(
                     "settings-reset-customization",
-                    "Reset Customization to Default",
+                    tr("Reset Customization to Default"),
                     &theme,
                 )
                 .on_click(cx.listener(|this, _, _, cx| {

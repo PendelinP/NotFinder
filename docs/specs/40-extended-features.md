@@ -208,7 +208,8 @@ the active pane, and the row of the folder currently shown is highlighted.
   roots appear as icons. Expanded state is kept in memory and comes back when
   the sidebar is expanded again.
 * Expanding a slow network share only delays its triangle; nothing freezes.
-* Child rows are navigation only (no context menu, no drop target).
+* Child rows have no context menu. They take files like the other folders, and
+  resting on a closed one while dragging opens it (spec 15 "The sidebar").
 * If NotFinder also has the optional bottom-of-sidebar folder tree, both share
   one subfolder cache and the same live refresh.
 * Interactions: F02 gives deep trees room (all labels clip on one line).
@@ -752,47 +753,99 @@ folder size is meaningless and would walk the whole disk.
 **Priority:** P2
 
 **Baseline.** The in-place filter (`/`) narrows the current folder with a query
-that may use operators (`ext:rs main`, `kind:image`, …). A filter used often
-had to be typed again each time.
+that may use operators (`ext:rs main`, `kind:image`, …), and the palette runs
+such a query over the whole home folder. A search used often had to be typed
+again each time.
 
 ### Behaviour
 
-* While the filter of a local folder tab has a non-blank query, the
-  **empty-area context menu** offers **Save Search "query" in Folder** (query
-  in curly quotes, folder by display name).
-* If exactly that search (same folder, same query) is already saved, the same
-  menu item reads **Forget This Saved Search** and removes it.
+* A saved search is a query, **where it looks**, and an optional **name**:
+
+  | Search in | Clicking it opens |
+  |---|---|
+  | Only the folder | the folder, with the query in its filter |
+  | The folder and its subfolders | a results tab (F19) |
+  | The whole home folder | a results tab, the same as ⇧↩ in the palette |
+
+* **Save Search…** is offered
+  * in the palette as **⌘S**, when ⇧↩ is (F19); it closes the palette. The
+    choice starts at the whole home folder;
+  * in a results tab as a button at the right end of the breadcrumb, until its
+    search is saved, and in the empty-area menu. A narrow pane (F19's toolbar
+    hides New Folder) has only the menu;
+  * in the empty-area menu of a local folder while its filter has a non-blank
+    query. The choice starts at the folder alone, or at the folder and its
+    subfolders in flat view (F22);
+  * as a rebindable action without a default shortcut (`search.save`), which
+    says so in a notice when there is nothing to save.
+* The **Save Search dialog** asks for the name (may stay empty), shows the
+  query and lets the user choose where to look; ↑ and ↓ choose, too. Return
+  saves, Esc cancels. It offers only places that make sense: the folder the
+  search was typed in, if there was one; not the subfolders of the home folder
+  next to the whole home folder; not the folder alone for a palette query with
+  fzf syntax (`^img`, `!draft`), which the filter doesn't know. A notice
+  confirms; the current tab stays as it is.
+* The same query for the same place exists once. Saving it again keeps its
+  place in the list and takes the new name, if one was typed.
 * A **Saved Searches** sidebar section appears once at least one search
-  exists, after Recent Folders and before Cloud. Rows are listed in the order they
-  were saved; each shows a folder icon, the label ("query" in Folder) and a
-  tooltip with the label and the folder's friendly path.
-* Clicking a row opens its folder in the active pane (like any sidebar
-  navigation) and applies the query to the filter, with the caret at the end,
-  so the filtered list shows at once.
+  exists, after Recent Folders and before Cloud. Rows are listed in the order
+  they were saved. Each shows its name, or else "query" in Folder, "query" in
+  all of Folder, or "query" in Home (query in curly quotes, folder by display
+  name). The icon is a folder for a search of one folder and a magnifier for
+  the others. The tooltip has the name, what it stands for, and the folder's
+  friendly path.
+* Clicking a row uses the active tab, like any sidebar navigation. For a
+  search of one folder the caret is at the end of the filter. The row of a
+  results tab is highlighted while the tab shows it; clicking it again runs the
+  search again.
+* **Right-click** on a row: **Open in New Tab**, separator, **Rename Saved
+  Search…**, **Remove Saved Search**. The last two also replace Save Search…
+  in the empty-area menu once the search is saved. Removing needs no
+  confirmation; a notice names the search.
+* The **Rename dialog** has the shown name selected and says what the search
+  finds. **Use Search Text**, there while the search has a name, gives the name
+  up; so does an empty field.
+* A results tab of a search with a name is called by it: tab, title strip and
+  window title show the name, the breadcrumb the name and, dimmed, what it
+  looks for. Renaming or removing changes them at once.
 
 ### Details & edge cases
 
-* Saved-search rows are never highlighted as the active location.
-* If the folder no longer exists, clicking does nothing.
-* There is no right-click menu on the rows: to remove one, open it and use
-  Forget This Saved Search from the empty-area menu.
-* Not offered for remote tabs, Settings, or search-results tabs.
+* The row of a search of one folder is never highlighted: the folder's own
+  rows are.
+* If the folder no longer exists, a search of it alone shows a notice and
+  changes nothing; a search with its subfolders shows Folder Not Found in the
+  results tab.
+* A search with subfolders reads the folder from the disk each time, so it is
+  up to date and works on other drives. It skips what the index skips (hidden
+  files, `node_modules`, `build`, … — doc 30 §1), and plain words match names
+  as in the filter, not paths as in the palette.
+* Not offered for remote tabs, Settings, Recents, the Trash, or Find Files.
 * Queries are stored exactly as typed and may contain any character
-  (including tabs).
+  (including tabs); blanks around them don't make another search.
 * With a phone or SFTP tab active, clicking a saved search turns the tab into
   a Mac tab first (doc 41, remote-tab fixes).
 
 ### Settings/persistence
 
 * `saved_searches.json` in the app's support folder: an ordered list of
-  (folder, query) pairs. Entries with an empty query are dropped on load; a
-  broken file loads as an empty list.
+  `folder`, `query` and, only where they are set, `name` and `scope`
+  (`subfolders` or `home`; missing means the folder alone). Files written
+  before names and scopes load unchanged. A search of the home folder has the
+  home folder as `folder`, so older versions list it, too: they open the home
+  folder with the filter, and drop names and scopes when they save.
+* Entries with an empty query are dropped on load; a broken file loads as an
+  empty list.
 
 ### Tests worth writing
 
-* Round trip of a list including a query with a tab character.
+* Round trip of a list with every scope and a query with a tab character; a
+  file of an older version loads and is written back the same.
 * Broken entries (missing folder or empty query) are skipped.
-* The menu label flips between Save and Forget for the current search.
+* Saving twice, renaming and removing go by query and place, not by name.
+* The places offered for a query from the palette, the filter and a results
+  tab.
+* The search a results tab shows is found again among the saved ones.
 
 ---
 
@@ -930,8 +983,8 @@ that holds it took ⌘K and "Show in enclosing folder".
 
 ### Details & edge cases
 
-* The global keymap's ⌘↩ (Open in New Tab) never acts while the palette is
-  open, so nothing is shadowed.
+* The global keymap's ⌘↩ (Open in New Tab) and ⇧⌘↩ (Open in New Window)
+  never act while the palette is open, so nothing is shadowed.
 * If the active tab is a phone or SFTP tab, it becomes a Mac tab first (doc
   41, remote-tab fixes).
 
@@ -969,9 +1022,12 @@ everything a search finds, as a Commander-style search window does.
   Sorting by Name sorts by file name, then by full path; Found in sorts by the
   folder path in natural order.
 * Where the breadcrumb normally is, the tab shows **Search results for
-  "query"**.
-* Status bar with nothing selected: **"Searching…"** while the search runs,
-  then **"N items found"**. With a selection, the usual selection summary.
+  "query"**, with "in all of Folder" for a search with subfolders (F14). At its
+  right end is **Save Search…** until the search is saved (F14).
+* Status bar with nothing selected: **"Searching…"** while the search runs or
+  waits for the first index, then **"N items found"**, or **"First 2,000 items
+  found"** when it stopped at the cap. With a selection, the usual selection
+  summary. An empty list says **Nothing found**.
 * Open, select, copy, drag out, Quick Look and the preview work as in a
   folder. Dropping onto a **folder row** in the results moves into that
   folder as usual.
@@ -979,6 +1035,9 @@ everything a search finds, as a Commander-style search window does.
   real folder): paste (⌘V and the context menu), dropping onto the results'
   background, New Folder and New File.
 * **Refresh** re-runs the search.
+* A search of the home folder brings the index up to date (doc 30 §1) when it
+  is opened or refreshed. It answers from the index there is and runs once more
+  when the new one is built, keeping selection and scroll position.
 * Opening a folder from the results navigates that tab into the folder and it
   becomes a normal folder tab from then on.
 
@@ -990,6 +1049,9 @@ everything a search finds, as a Commander-style search window does.
   index is built. Fuzzy name matches are capped at **2,000** hits. The results
   tab should use that same cap for operator and Spotlight results (the
   palette's own small display limit must not apply here).
+* `size:` and `date:` look at **every** candidate until the cap is reached (the
+  palette stops after 400, doc 30 §4.5). 80,000 files take about a tenth of a
+  second. The metadata operators, which open each file, stop after 20,000.
 * Size and dates are read when the list is built; hits that no longer exist
   (a stale index) are dropped.
 * The search runs in the background; a newer reload wins over an older one.
@@ -997,8 +1059,7 @@ everything a search finds, as a Commander-style search window does.
 * Other features treat a results tab as "not a folder": it is never the
   target of Copy to / Move to the other pane or Make Symlink in the other
   pane; revealing a file from elsewhere (palette, Open With location) opens a
-  new tab instead of reusing the results tab; F12/F13 don't apply; F14 is not
-  offered; F20 shows the tab title instead of a path.
+  new tab instead of reusing the results tab; F12/F13 don't apply; F20 shows the tab title instead of a path.
 * Back from a folder opened out of the results should return to the results
   (re-running the search is fine). A simpler fallback where Back leads to the
   disk root is acceptable for a first version but is a known rough edge.
@@ -1733,22 +1794,28 @@ That is only in Get Info, one file at a time.
 ### Behaviour
 
 * **Right-click the List view's column header** for a menu of optional
-  columns, the ones shown checked: **Date Created**, **Date Taken**,
-  **Dimensions**, **Duration**, **Pages**. Choosing one shows or hides it in
-  every List view of every window (folders, search results, Recents). They
-  are off by default and remembered in `prefs.json` (`listing.columns`, by
-  id: `date_created`, `date_taken`, `dimensions`, `duration`, `pages`;
-  unknown ids are ignored).
+  columns, the ones shown checked: **Date Created**, **Date Added**,
+  **Date Taken**, **Dimensions**, **Duration**, **Pages**. Choosing one
+  shows or hides it in every List view of every window (folders, search
+  results, Recents). They are off by default and remembered in `prefs.json` (`listing.columns`, by
+  id: `date_created`, `date_added`, `date_taken`, `dimensions`, `duration`,
+  `pages`; unknown ids are ignored).
 * F38 adds **Tags** (`tags`) to them, after Pages.
 * The optional columns follow Size, in that order, unless the user moved
   them (F36). They resize, shrink and overflow like the others (spec 12
-  "Column widths and fitting"): preferred / minimum widths Date Created and
-  Date Taken 185 / 110,
+  "Column widths and fitting"): preferred / minimum widths Date Created,
+  Date Added and Date Taken 185 / 110,
   Dimensions 110 / 70, Duration 80 / 55, Pages 60 / 45. The last column's
   edge widens it, as Size's did. Dimensions, Duration and Pages are
   right-aligned.
 * Cells, `--` when unknown or not applicable (folders, other kinds):
   * **Date Created**: the file's creation date.
+  * **Date Added**: when the item came into the folder it is in, folders
+    included (issue #79). Moving it to another folder sets it again,
+    renaming it doesn't. Read from the file system with the other dates
+    (`ATTR_CMN_ADDEDTIME`), not from Spotlight, which lags behind and knows
+    nothing about folders it doesn't index. A symlink has its own. `--` on
+    disks that don't keep it (FAT, exFAT) and in server and phone tabs.
   * **Date Taken**: when a photo or video was taken (images: EXIF
     `DateTimeOriginal`, else Spotlight; videos: Spotlight). Images and
     videos only; a document's "content created" date is not shown here.
@@ -1759,7 +1826,8 @@ That is only in Get Info, one file at a time.
     Spotlight knows.
 * Clicking a column's label sorts by it (▲/▼ as for the others); the Sort
   By menu offers Date Taken, Dimensions (by pixel count), Duration and
-  Pages while their column shows. Items without a value sort first
+  Pages while their column shows. Date Created and Date Added are always in
+  it, as the Icon view has no columns to turn on. Items without a value sort first
   ascending, like other unknown dates.
 
 ### Where the values come from
@@ -1827,8 +1895,8 @@ keys and look behind.
 
 * A dialog with its own title, opened at a given folder. Left: the
   sidebar's Favorites folders (those that exist and aren't hidden there,
-  F25), Devices, Bookmarks that are folders, and the 5 newest Recent
-  folders, in the sidebar's order (F40). A place is tinted while it is the
+  F25), Devices, Bookmarks that are folders (with their own names, spec
+  13), and the 5 newest Recent folders, in the sidebar's order (F40). A place is tinted while it is the
   selected folder.
 * Right: Up (dim at `/`), the path of the selected folder (`~` for home)
   and a **folder tree** that moves like the sidebar's Explorer tree (F01).
@@ -2065,10 +2133,11 @@ one, is decided from the path alone (`nf_core::trash`).
   more than 0.6 s. It deletes exactly the items it counted: what arrives
   while the question is open stays. It runs as a job that can be cancelled,
   and works from any tab.
-* **Right-click on an item** in the Trash: Open, Open in New Tab (folders),
-  Open With ›, Quick Look, Get Info; Copy, Cut, Copy Path, Move to “<other
-  pane>” (split view), Reveal in Finder; **Delete Immediately…** and **Empty
-  Trash…** in red. Right-click on the empty space: Empty Trash….
+* **Right-click on an item** in the Trash: Open, Open in New Tab and Open in
+  New Window (folders), Open With ›, Quick Look, Get Info; Copy, Cut, Copy
+  Path, Move to “<other pane>” (split view), Reveal in Finder; **Delete
+  Immediately…** and **Empty Trash…** in red. Right-click on the empty space:
+  Empty Trash….
 * **Taking items out:** cut and paste, drag them to a folder, or Move to the
   other pane. ⌘Z still undoes a Move to Trash of this session. Finder's
   **Put Back** is not part of this feature yet.
@@ -2092,7 +2161,8 @@ Moving items to the Trash, and undoing that, needs no permission.
 * An item that can't be deleted is reported like in Delete Immediately; the
   rest is deleted.
 * Folders in the Trash aren't added to Recent Folders.
-* Right-click on the row: **Open**, **Open in New Tab**, **Empty Trash…**,
+* Right-click on the row: **Open**, **Open in New Tab**, **Open in New
+  Window**, **Empty Trash…**,
   **Remove from Favorites**. Settings › General › Sidebar lists **Show Trash
   in Favorites** below Recents; it is stored with the hidden Favorites (F25)
   under the id `trash`.
@@ -2444,7 +2514,7 @@ the folders. Finder lets you drag them into your own. (Asked for in
   back (`sidebar/order.rs`).
 * Where a row lands for a pointer position, next to an expanded folder and
   outside the section; where the line runs (`sidebar/reorder.rs`).
-* A bookmark dropped on every kind of edge (`sidebar/store/bookmarks.rs`).
+* A bookmark dropped on every kind of edge (`sidebar/store/bookmarks/mod.rs`).
 * The rows shown: hidden ones, folders that don't exist; the folder picker's
   order (`sidebar/favorites.rs`).
 

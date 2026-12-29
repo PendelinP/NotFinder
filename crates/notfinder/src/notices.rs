@@ -24,10 +24,10 @@ pub fn show(cx: &mut App, message: impl Into<SharedString>) {
 }
 
 /// A notice that stays until another notice replaces it or its owner
-/// [`clear`]s it. `None` when there is no main window.
+/// [`clear`]s it.
 pub fn show_sticky(cx: &mut App, message: impl Into<SharedString>) -> Option<ToastId> {
     let message = message.into();
-    crate::toasts::with_toasts(cx, |t, cx| t.show_notice(message, true, cx)).flatten()
+    crate::toasts::with_toasts(cx, |t, cx| t.show_notice(message, true, cx))
 }
 
 /// New text for the sticky notice `id` (progress). Swapped in place; shown
@@ -56,7 +56,7 @@ pub fn show_error(cx: &mut App, message: impl Into<SharedString>) {
 
 /// The error toast, for an owner that may take it down later with
 /// [`dismiss_error`].
-pub fn show_owned_error(cx: &mut App, message: impl Into<SharedString>) -> Option<ToastId> {
+pub fn show_owned_error(cx: &mut App, message: impl Into<SharedString>) -> ToastId {
     let message = message.into();
     log::warn!("error toast: {message}");
     crate::toasts::with_toasts(cx, |t, cx| t.show_error(message, cx))

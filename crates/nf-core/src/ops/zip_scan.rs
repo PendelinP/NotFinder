@@ -6,6 +6,8 @@ use std::fs::File;
 use std::io::{self, BufReader, Read, Seek, SeekFrom};
 use std::path::Path;
 
+use nf_i18n::tr;
+
 const END: &[u8] = b"PK\x05\x06";
 const END64: &[u8] = b"PK\x06\x06";
 const END64_LOCATOR: &[u8] = b"PK\x06\x07";
@@ -40,7 +42,7 @@ fn u64_at(b: &[u8], at: usize) -> u64 {
 }
 
 fn broken() -> io::Error {
-    io::Error::new(io::ErrorKind::InvalidData, "not a complete zip archive")
+    io::Error::new(io::ErrorKind::InvalidData, tr("not a complete zip archive"))
 }
 
 /// Read how `archive` is encrypted.

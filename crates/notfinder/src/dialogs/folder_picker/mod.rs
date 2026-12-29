@@ -20,6 +20,7 @@ use gpui::{
     App, AppContext, Context, DismissEvent, Entity, EventEmitter, FocusHandle, Focusable,
     KeyDownEvent, ScrollHandle, Window,
 };
+use nf_i18n::tr;
 
 use crate::settings::SettingsView;
 use crate::workspace::overlays::Placement;
@@ -192,7 +193,7 @@ impl FolderPicker {
                         path: volume.path,
                     })
                     .collect();
-                this.sections.push(("devices", "Devices", devices));
+                this.sections.push(("devices", tr("Devices"), devices));
                 sort_like_sidebar(&mut this.sections, cx);
                 cx.notify();
             })
@@ -330,18 +331,19 @@ fn places(cx: &App) -> Vec<(&'static str, &'static str, Vec<Place>)> {
         label: nf_core::entry::display_name(path),
         path: path.clone(),
     };
-    let bookmarks = store
-        .bookmarks
-        .paths
+    let bookmarks = crate::sidebar::store::bookmarks(cx)
         .iter()
-        .filter(|path| crate::sidebar::store::is_folder(cx, path) == Some(true))
-        .map(named)
+        .filter(|mark| crate::sidebar::store::is_folder(cx, &mark.path) == Some(true))
+        .map(|mark| Place {
+            label: crate::sidebar::bookmark_label(mark, cx),
+            path: mark.path.clone(),
+        })
         .collect();
     let recent = store.recents.shown(RECENT).iter().map(named).collect();
     let mut sections = vec![
-        ("favorites", "Favorites", favorites),
-        ("bookmarks", "Bookmarks", bookmarks),
-        ("recents", "Recent Folders", recent),
+        ("favorites", tr("Favorites"), favorites),
+        ("bookmarks", tr("Bookmarks"), bookmarks),
+        ("recents", tr("Recent Folders"), recent),
     ];
     sort_like_sidebar(&mut sections, cx);
     sections

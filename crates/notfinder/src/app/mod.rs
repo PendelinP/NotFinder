@@ -10,7 +10,7 @@ use std::path::PathBuf;
 
 use gpui::{App, Application};
 
-use crate::actions::app as app_actions;
+use crate::actions::{app as app_actions, tabs};
 use crate::pane::TabLocation;
 
 pub fn run() {
@@ -18,8 +18,8 @@ pub fn run() {
     // The UI icons (ui/glyphs.rs) are the app's assets.
     let application = Application::new().with_assets(crate::ui::glyphs::Assets);
     application.on_reopen(|cx| {
-        if cx.windows().is_empty() {
-            window::open_main_window(None, cx);
+        if crate::workspace::windows::front(cx).is_none() {
+            window::restore_windows(None, cx);
         }
     });
     // Folders and files from macOS (Dock, Open With, `open`), spec 11.
@@ -29,6 +29,7 @@ pub fn run() {
     });
     application.run(move |cx: &mut App| {
         crate::prefs::init(cx);
+        crate::language::init(cx);
         crate::theme::init(cx);
         crate::icons::init(cx);
         crate::keymap::init(cx); // also installs the menus
@@ -42,10 +43,12 @@ pub fn run() {
         crate::palette::init(cx); // the file index starts building now
         crate::search::saved::init(cx);
         crate::tags::init(cx);
+        crate::workspace::windows::init(cx);
+        crate::workspace::session_store::init(cx);
 
-        window::open_main_window(start_location(), cx);
+        window::restore_windows(start_location(), cx);
         cx.activate(true);
-        crate::workspace::external::listen(url_rx, |cx| window::open_main_window(None, cx), cx);
+        crate::workspace::external::listen(url_rx, |cx| window::restore_windows(None, cx), cx);
         smoke::run_if_requested(cx);
     });
 }
@@ -68,6 +71,12 @@ fn register_app_actions(cx: &mut App) {
     cx.on_action(|_: &app_actions::Hide, cx| cx.hide());
     cx.on_action(|_: &app_actions::HideOthers, cx| cx.hide_other_apps());
     cx.on_action(|_: &app_actions::ShowAll, cx| cx.unhide_other_apps());
+    // Later: it reads the front window, which may be handling the key.
+    cx.on_action(|_: &tabs::NewWindow, cx| cx.defer(window::new_window));
+    cx.on_action(|action: &tabs::OpenInNewWindow, cx| {
+        let location = action.location.clone();
+        cx.defer(move |cx| window::open_in_new_window(location, cx));
+    });
     // Outside a main window (Settings window, or no window at all).
     cx.on_action(|_: &app_actions::About, cx| crate::workspace::about::show(cx));
     cx.on_action(|_: &app_actions::OpenSettings, cx| crate::settings::open(cx));

@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use gpui::{div, img, prelude::*, px, AnyElement, App, Context, Window};
 use nf_core::places::StandardPlace;
+use nf_i18n::{tf, tr};
 use nf_theme::{AppIcon, AppIconMode};
 
 use super::super::widgets::{self, card};
@@ -26,7 +27,7 @@ fn choose_background(window: &mut Window, cx: &mut App) {
     };
     let picker = cx.new(|cx| {
         FolderPicker::new(
-            "Choose Background Image",
+            tr("Choose Background Image"),
             Pick::File(BACKGROUND_TYPES),
             start,
             |source, _, cx| use_background(source, cx),
@@ -49,7 +50,7 @@ fn use_background(source: PathBuf, cx: &mut App) {
                 cx.update(|cx| {
                     crate::notices::show_error(
                         cx,
-                        format!("Couldn't use that image as the icon background: {e}"),
+                        tf!("Couldn't use that image as the icon background: {e}"),
                     )
                 })
                 .ok();
@@ -93,21 +94,24 @@ pub fn render_app_icon(
                 .flex_col()
                 .gap(px(8.))
                 .child(widgets::note(
-                    "Pick a colour below or upload an image for the icon's background. PNG \
+                    tr(
+                        "Pick a colour below or upload an image for the icon's background. PNG \
                      or JPG; square looks best.",
+                    ),
                     &theme,
                 ))
                 .child(
                     div()
                         .flex()
                         .flex_row()
+                        .flex_wrap()
                         .gap(px(8.))
                         .child(
-                            widgets::button("app-icon-upload", "Upload Background…", &theme)
+                            widgets::button("app-icon-upload", tr("Upload Background…"), &theme)
                                 .on_click(|_, window, cx| choose_background(window, cx)),
                         )
                         .child(
-                            widgets::destructive_button("app-icon-reset", "Reset", &theme)
+                            widgets::destructive_button("app-icon-reset", tr("Reset"), &theme)
                                 .on_click(|_, _, cx| {
                                     app_theme::update(cx, |c| c.app_icon = AppIcon::default())
                                 }),
@@ -126,8 +130,8 @@ pub fn render_app_icon(
         ))
         .into_any_element();
     card(
-        "App Icon",
-        Some("The Dock icon."),
+        tr("App Icon"),
+        Some(tr("The Dock icon.")),
         vec![header, swatches],
         &theme,
     )
@@ -147,7 +151,7 @@ fn choose_pack(window: &mut Window, cx: &mut App) {
         .unwrap_or_else(nf_core::places::home_dir);
     let picker = cx.new(|cx| {
         FolderPicker::new(
-            "Choose Icon Pack",
+            tr("Choose Icon Pack"),
             Pick::Folder,
             start,
             |folder, _, cx| {
@@ -163,13 +167,13 @@ fn choose_pack(window: &mut Window, cx: &mut App) {
 pub fn render_icon_pack(_view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyElement {
     let theme = cx.theme().clone();
     let status = match app_theme::icon_pack::current(cx) {
-        Some(path) => format!(
+        Some(path) => tf!(
             "Current pack: {}",
             path.file_name()
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_else(|| path.display().to_string())
         ),
-        None => "Using macOS icons".to_string(),
+        None => tr("Using macOS icons").to_string(),
     };
     let body = div()
         .px(px(16.))
@@ -182,13 +186,14 @@ pub fn render_icon_pack(_view: &mut SettingsView, cx: &mut Context<SettingsView>
             div()
                 .flex()
                 .flex_row()
+                .flex_wrap()
                 .gap(px(8.))
                 .child(
-                    widgets::button("icon-pack-choose", "Choose Folder…", &theme)
+                    widgets::button("icon-pack-choose", tr("Choose Folder…"), &theme)
                         .on_click(|_, window, cx| choose_pack(window, cx)),
                 )
                 .child(
-                    widgets::button("icon-pack-clear", "Use macOS icons", &theme).on_click(
+                    widgets::button("icon-pack-clear", tr("Use macOS icons"), &theme).on_click(
                         |_, _, cx| {
                             app_theme::update(cx, |c| c.icon_pack = None);
                             icon_pack_changed(cx);
@@ -197,16 +202,18 @@ pub fn render_icon_pack(_view: &mut SettingsView, cx: &mut Context<SettingsView>
                 ),
         )
         .child(widgets::note(
-            "Name the images folder.png, file.png, <extension>.png (pdf.png, rs.png) and \
+            tr(
+                "Name the images folder.png, file.png, <extension>.png (pdf.png, rs.png) and \
              applications, desktop, documents, downloads, pictures, music, movies, home or \
              computer for the sidebar. PNG, JPG, GIF, TIFF, BMP or WebP; square PNGs with \
              transparency work best. Missing images keep the macOS icon.",
+            ),
             &theme,
         ))
         .into_any_element();
     card(
-        "Icon Pack",
-        Some("Replace macOS file icons with your own image set."),
+        tr("Icon Pack"),
+        Some(tr("Replace macOS file icons with your own image set.")),
         vec![body],
         &theme,
     )

@@ -95,9 +95,10 @@ sentences are German ones.
 - **Windows terms as the German Windows shows them**: Strg+X, Strg+V,
   Umschalt, Entf; Explorer (Datei-Explorer), Navigationsbereich, Dieser PC,
   Netzwerk.
-- **NotFinder's own interface is English**, so its labels stay English and
-  bold (**Disk Usage**, **Find Duplicates**); explain them in German at
-  first mention if it helps.
+- **NotFinder speaks German**, so its labels are the German ones and bold
+  (**Speicherbelegung**, **Duplikate finden**), exactly as
+  `crates/nf-i18n/languages/de.po` has them. Most screenshots show the
+  English interface: say so in the caption if the label in it differs.
 - German typography: „Anführungszeichen“, decimal comma (0,2 Sekunden),
   prices as 19,95 $, dates as 21. Dezember 2026.
 - Leave out what sounds like a machine wrote it: eintauchen, nahtlos,

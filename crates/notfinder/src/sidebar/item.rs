@@ -15,6 +15,7 @@ use gpui::{
     div, img, prelude::*, px, radians, AnyElement, App, ClickEvent, Div, ElementId, Hsla,
     IntoElement, ParentElement, SharedString, Stateful, Styled, Svg, Transformation, Window,
 };
+use nf_i18n::tf;
 
 use super::SectionContext;
 use crate::pane::TabLocation;
@@ -75,6 +76,8 @@ pub struct RowStyle {
     pub icon: Option<Glyph>,
     /// A ready-made icon (computers in Network, spec 40 F34).
     pub image: Option<std::sync::Arc<gpui::RenderImage>>,
+    /// Pale: there is nothing at the row's path.
+    pub dimmed: bool,
 }
 
 /// Draw `item`. `on_click` runs when the row is clicked. With the Explorer
@@ -193,6 +196,7 @@ pub fn render_row(
                 .hover(move |s| s.bg(hover))
                 .active(move |s| s.bg(pressed))
         })
+        .when(style.dimmed, |d| d.opacity(0.6))
         .when_some(disclosure, |d, slot| d.gap(px(4.)).child(slot))
         .child(icon_el)
         .when(!rail, |d| {
@@ -205,7 +209,10 @@ pub fn render_row(
             )
             .when_some(style.trailing, |d, trailing| d.child(trailing))
         })
-        .tooltip(crate::ui::tooltip(tooltip))
+        // Not under files that are about to be dropped here.
+        .when(!cx.has_active_drag(), |d| {
+            d.tooltip(crate::ui::tooltip(tooltip))
+        })
         .on_click(on_click)
 }
 
@@ -288,7 +295,7 @@ pub fn eject_button(
         .text_color(dim)
         .hover(move |s| s.text_color(hover_text).bg(hover_bg))
         .child("⏏")
-        .tooltip(crate::ui::tooltip(format!("Eject “{name}”")))
+        .tooltip(crate::ui::tooltip(tf!("Eject “{name}”")))
         .on_click(move |_, window, cx| {
             cx.stop_propagation();
             on_eject(window, cx);

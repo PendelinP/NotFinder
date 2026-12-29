@@ -6,6 +6,7 @@ use gpui::{
     div, prelude::*, px, AnyElement, Context, Div, Entity, IntoElement, SharedString, Window,
 };
 use nf_core::format::format_count;
+use nf_i18n::{tf, tr, tr_in};
 use nf_search::find::DateField;
 
 use super::form::{ItemKind, SizeUnit};
@@ -76,18 +77,18 @@ fn top_row(view: &FindView, theme: &Colors, cx: &mut Context<FindView>) -> Div {
             .on_click(cx.listener(move |this, _, _, cx| this.set_page(page, cx)))
     };
     let action = if view.is_running() {
-        button("find-stop", "Stop", theme).on_click(cx.listener(|this, _, _, cx| this.stop(cx)))
+        button("find-stop", tr("Stop"), theme).on_click(cx.listener(|this, _, _, cx| this.stop(cx)))
     } else {
-        accent_button("find-search", "Search", theme)
+        accent_button("find-search", tr_in("button", "Search"), theme)
             .on_click(cx.listener(|this, _, _, cx| this.start(cx)))
     };
     div()
         .flex()
         .items_center()
         .gap(px(4.))
-        .child(tab(Page::Location, "Location", cx))
-        .child(tab(Page::DateSize, "Date & Size", cx))
-        .child(tab(Page::Media, "Media", cx))
+        .child(tab(Page::Location, tr("Location"), cx))
+        .child(tab(Page::DateSize, tr("Date & Size"), cx))
+        .child(tab(Page::Media, tr("Media"), cx))
         .child(div().flex_1())
         .child(
             div()
@@ -109,24 +110,24 @@ fn status(view: &FindView) -> SharedString {
         ItemKind::Any => job.hit_count(),
         _ => view.handle.shown(),
     };
-    let found = format_count(count, "item found", "items found");
+    let found = format_count(count, tr("item found"), tr("items found"));
     let skipped = job.cloud_skipped();
     let cloud = if skipped > 0 {
         let files = format_count(
             skipped,
-            "cloud-only file not searched",
-            "cloud-only files not searched",
+            tr("cloud-only file not searched"),
+            tr("cloud-only files not searched"),
         );
         format!(" · {files}")
     } else {
         String::new()
     };
     if !job.is_done() {
-        let looked = format_count(job.scanned(), "item looked at", "items looked at");
-        return format!("Searching… {found} · {looked}{cloud}").into();
+        let looked = format_count(job.scanned(), tr("item looked at"), tr("items looked at"));
+        return tf!("Searching… {found} · {looked}{cloud}").into();
     }
     if job.is_stopped() {
-        return format!("Stopped · {found}{cloud}").into();
+        return tf!("Stopped · {found}{cloud}").into();
     }
     format!("{found}{cloud}").into()
 }
@@ -135,7 +136,7 @@ fn location_page(view: &FindView, theme: &Colors, cx: &mut Context<FindView>) ->
     let f = &view.fields;
     let subfolders = switch("find-subfolders", view.subfolders, theme)
         .on_click(cx.listener(|this, _, _, cx| this.toggle_subfolders(cx)));
-    let choose = button("find-choose", "Choose…", theme)
+    let choose = button("find-choose", tr("Choose…"), theme)
         .on_click(cx.listener(|this, _, window, cx| this.choose_folder(window, cx)));
     let read_cloud = switch("find-read-cloud", view.read_cloud, theme)
         .on_click(cx.listener(|this, _, _, cx| this.toggle_read_cloud(cx)));
@@ -147,34 +148,34 @@ fn location_page(view: &FindView, theme: &Colors, cx: &mut Context<FindView>) ->
         .flex()
         .flex_col()
         .gap(px(6.))
-        .child(line("File name", theme).child(field(&f.name, None, theme)))
+        .child(line(tr("File name"), theme).child(field(&f.name, None, theme)))
         .child(
-            line("Look for", theme)
-                .child(kind(ItemKind::Any, "Files and folders", cx))
-                .child(kind(ItemKind::Files, "Files", cx))
-                .child(kind(ItemKind::Folders, "Folders", cx)),
+            line(tr("Look for"), theme)
+                .child(kind(ItemKind::Any, tr("Files and folders"), cx))
+                .child(kind(ItemKind::Files, tr("Files"), cx))
+                .child(kind(ItemKind::Folders, tr("Folders"), cx)),
         )
-        .child(line("Contained text", theme).child(field(&f.text, None, theme)))
+        .child(line(tr("Contained text"), theme).child(field(&f.text, None, theme)))
         .child(
             line("", theme)
                 .child(read_cloud)
-                .child("Download cloud-only files to search their text"),
+                .child(tr("Download cloud-only files to search their text")),
         )
         .child(
-            line("Search in", theme)
+            line(tr("Search in"), theme)
                 .child(field(&f.folder, None, theme))
                 .child(choose),
         )
         .child(
             line("", theme)
                 .child(subfolders)
-                .child("Search subfolders down to level")
+                .child(tr("Search subfolders down to level"))
                 .when(view.subfolders, |d| {
                     d.child(field(&f.levels, Some(48.), theme))
-                        .child(div().text_color(theme.text_dim).child("0 = all levels"))
+                        .child(div().text_color(theme.text_dim).child(tr("0 = all levels")))
                 }),
         )
-        .child(line("Exclude", theme).child(field(&f.exclude, None, theme)))
+        .child(line(tr("Exclude"), theme).child(field(&f.exclude, None, theme)))
         .into_any_element()
 }
 
@@ -194,32 +195,32 @@ fn date_size_page(view: &FindView, theme: &Colors, cx: &mut Context<FindView>) -
         .flex_col()
         .gap(px(6.))
         .child(
-            line("Date", theme)
-                .child(date(None, "Any", cx))
-                .child(date(Some(DateField::Modified), "Modified", cx))
-                .child(date(Some(DateField::Created), "Created", cx))
-                .child(date(Some(DateField::Opened), "Last Opened", cx))
-                .child(date(Some(DateField::Taken), "Taken", cx)),
+            line(tr("Date"), theme)
+                .child(date(None, tr("Any"), cx))
+                .child(date(Some(DateField::Modified), tr("Modified"), cx))
+                .child(date(Some(DateField::Created), tr("Created"), cx))
+                .child(date(Some(DateField::Opened), tr("Last Opened"), cx))
+                .child(date(Some(DateField::Taken), tr("Taken"), cx)),
         )
         .when(dated, |d| {
             d.child(
                 line("", theme)
-                    .child("between")
+                    .child(tr("between"))
                     .child(date_field(DateEnd::From, &f.date_from, theme, cx))
-                    .child("and")
+                    .child(tr("and"))
                     .child(date_field(DateEnd::To, &f.date_to, theme, cx))
                     .child(
                         div()
                             .text_color(theme.text_dim)
-                            .child("either may stay empty"),
+                            .child(tr("either may stay empty")),
                     ),
             )
         })
         .child(
-            line("Size", theme)
-                .child("from")
+            line(tr("Size"), theme)
+                .child(tr("from"))
                 .child(field(&f.size_min, Some(80.), theme))
-                .child("to")
+                .child(tr("to"))
                 .child(field(&f.size_max, Some(80.), theme))
                 .child(unit(SizeUnit::Bytes, cx))
                 .child(unit(SizeUnit::Kb, cx))
@@ -240,36 +241,36 @@ fn media_page(view: &FindView, theme: &Colors) -> AnyElement {
         .flex_col()
         .gap(px(6.))
         .child(
-            line("Dimensions", theme)
-                .child("from")
+            line(tr("Dimensions"), theme)
+                .child(tr("from"))
                 .child(small(&f.width_min))
                 .child("×")
                 .child(small(&f.height_min))
-                .child("to")
+                .child(tr("to"))
                 .child(small(&f.width_max))
                 .child("×")
                 .child(small(&f.height_max))
-                .child("pixels"),
+                .child(tr("pixels")),
         )
         .child(
-            line("Duration", theme)
-                .child("from")
+            line(tr("Duration"), theme)
+                .child(tr("from"))
                 .child(field(&f.duration_min, Some(80.), theme))
-                .child("to")
+                .child(tr("to"))
                 .child(field(&f.duration_max, Some(80.), theme))
-                .child(dim("3:25, 90s, 10m or 1.5h")),
+                .child(dim(tr("3:25, 90s, 10m or 1.5h"))),
         )
         .child(
-            line("Pages", theme)
-                .child("from")
+            line(tr("Pages"), theme)
+                .child(tr("from"))
                 .child(small(&f.pages_min))
-                .child("to")
+                .child(tr("to"))
                 .child(small(&f.pages_max)),
         )
-        .child(line("", theme).child(dim(
+        .child(line("", theme).child(dim(tr(
             "Any field may stay empty. Only images and videos have dimensions, \
              audio and video a duration, PDFs and documents pages.",
-        )))
+        ))))
         .into_any_element()
 }
 

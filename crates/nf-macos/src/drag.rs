@@ -34,6 +34,7 @@ struct SourceIvars {
     on_end: RefCell<Option<Box<dyn FnOnce()>>>,
     /// The view the drag started in (it never sees the mouse-up).
     view: Cell<usize>,
+    paths: Vec<PathBuf>,
 }
 
 define_class!(
@@ -130,6 +131,16 @@ pub(crate) fn simulating(send: impl FnOnce()) {
     SIMULATING.set(false);
 }
 
+/// What the running file drag carries (none: no drag is running).
+pub fn dragged_paths() -> Vec<PathBuf> {
+    CURRENT_SOURCE.with(|current| {
+        let source = current.borrow();
+        source
+            .as_ref()
+            .map_or(Vec::new(), |s| s.ivars().paths.clone())
+    })
+}
+
 /// End the drag begun while [`simulating`]. Returns false if there is none.
 pub(crate) fn end_simulated() -> bool {
     let source = CURRENT_SOURCE.with(|current| current.borrow().clone());
@@ -168,6 +179,7 @@ pub unsafe fn begin_file_drag(
         let source = FileDragSource::alloc(mtm).set_ivars(SourceIvars {
             on_end: RefCell::new(Some(on_end)),
             view: Cell::new(ns_view as usize),
+            paths: paths.to_vec(),
         });
         // SAFETY: NSObject's init.
         let source: Retained<FileDragSource> = unsafe { msg_send![super(source), init] };
@@ -263,6 +275,21 @@ pub enum DropBadge {
     Copy,
     /// Plain arrow.
     Move,
+}
+
+impl DropBadge {
+    /// The badge of a drop on a folder with the keys `held` (00-decisions
+    /// #2). `same_volume`: the items are on the folder's volume; `None`
+    /// while nobody knows, which only matters without a key.
+    pub fn for_drop(held: HeldModifiers, same_volume: Option<bool>) -> DropBadge {
+        match same_volume {
+            _ if held.option => DropBadge::Copy,
+            _ if held.command => DropBadge::Move,
+            Some(true) => DropBadge::Move,
+            Some(false) => DropBadge::Copy,
+            None => DropBadge::None,
+        }
+    }
 }
 
 thread_local! {
@@ -385,6 +412,19 @@ mod tests {
     const FILES: NSDragOperation = NSDragOperation(
         NSDragOperation::Copy.0 | NSDragOperation::Move.0 | NSDragOperation::Generic.0,
     );
+
+    #[test]
+    fn keys_win_over_volumes() {
+        let held = |option, command| HeldModifiers { option, command };
+        let badge = DropBadge::for_drop;
+        assert_eq!(badge(held(false, false), Some(true)), DropBadge::Move);
+        assert_eq!(badge(held(false, false), Some(false)), DropBadge::Copy);
+        assert_eq!(badge(held(false, false), None), DropBadge::None);
+        assert_eq!(badge(held(true, false), Some(true)), DropBadge::Copy);
+        assert_eq!(badge(held(false, true), Some(false)), DropBadge::Move);
+        // As the drop itself: ⌥ wins.
+        assert_eq!(badge(held(true, true), None), DropBadge::Copy);
+    }
 
     #[test]
     fn only_a_copy_shows_the_plus() {

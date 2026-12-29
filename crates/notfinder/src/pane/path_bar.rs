@@ -7,9 +7,13 @@ use gpui::{
     div, prelude::*, px, Context, IntoElement, MouseButton, MouseDownEvent, ParentElement,
     SharedString, Styled, Window,
 };
+use nf_i18n::{tf, tr};
 
 use super::location::TabLocation;
 use super::tab::{Tab, TabEvent};
+use crate::actions::search::SaveSearch;
+use crate::dialogs::common;
+use crate::search::saved::{self, SavedSearch};
 use crate::theme::ActiveTheme;
 use crate::ui::glyphs::Glyph;
 use crate::ui::{icon_button, tooltip};
@@ -17,7 +21,7 @@ use crate::ui::{icon_button, tooltip};
 pub(super) fn render(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> impl IntoElement {
     let theme = cx.theme().clone();
     let back = icon_button("path-back", Glyph::ChevronLeft, tab.can_go_back(), cx)
-        .tooltip(tooltip("Back"))
+        .tooltip(tooltip(tr("Back")))
         .on_click(cx.listener(|tab, _, _, cx| tab.go_back(cx)));
     let forward = icon_button(
         "path-forward",
@@ -25,7 +29,7 @@ pub(super) fn render(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> i
         tab.can_go_forward(),
         cx,
     )
-    .tooltip(tooltip("Forward"))
+    .tooltip(tooltip(tr("Forward")))
     .on_click(cx.listener(|tab, _, _, cx| tab.go_forward(cx)));
     let up = icon_button("path-up", Glyph::ArrowUp, tab.can_go_to_parent(), cx)
         .tooltip(tooltip(up_tooltip(tab, cx)))
@@ -80,10 +84,36 @@ pub(super) fn render(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> i
         .child(forward)
         .child(up)
         .child(middle)
+        .children(save_search_button(tab, cx))
         .when(
             tab.location().is_folder() || tab.location().is_results(),
             |d| d.child(super::toolbar::render(tab, window, cx)),
         )
+}
+
+/// "Save Search…" while a results tab shows a search that isn't saved
+/// (spec 40 F14), unless the pane is narrow: the empty-area menu has it, too.
+fn save_search_button(tab: &Tab, cx: &Context<Tab>) -> Option<impl IntoElement> {
+    let search = SavedSearch::of_results(tab.location())?;
+    let width = f32::from(tab.listing()?.read(cx).measured_width());
+    if saved::find(&search, cx).is_some() || super::toolbar::layout_for(width).hide_extras {
+        return None;
+    }
+    let button = common::button(
+        "save-search",
+        tr("Save Search…"),
+        common::ButtonKind::Normal,
+        true,
+        cx,
+    );
+    Some(
+        button
+            .h(px(22.))
+            .px(px(9.))
+            .text_size(px(12.))
+            .tooltip(tooltip(tr("Keep this search in the sidebar")))
+            .on_click(|_, window, cx| window.dispatch_action(Box::new(SaveSearch), cx)),
+    )
 }
 
 /// Segments from the disk root to the deepest folder visited along the
@@ -96,9 +126,9 @@ fn up_tooltip(tab: &Tab, cx: &Context<Tab>) -> SharedString {
     match tab.location().parent() {
         Some(parent) => {
             let boot = crate::sidebar::boot_volume_name(cx);
-            format!("Up to “{}”", parent.title(&boot)).into()
+            tf!("Up to “{}”", parent.title(&boot)).into()
         }
-        None => "Enclosing Folder".into(),
+        None => tr("Enclosing Folder").into(),
     }
 }
 
@@ -107,6 +137,11 @@ fn breadcrumb(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> impl Int
     let boot = crate::sidebar::boot_volume_name(cx);
     let current = current_index(tab.location());
     let segments = segments(&tab.deepest, &boot);
+    let named = named_search(tab.location(), cx);
+    let (segments, detail) = match named {
+        Some((name, detail)) => (vec![(name, tab.location().clone())], Some(detail)),
+        None => (segments, None),
+    };
     let hover = theme.hover;
     let is_local = tab.location().local_path().is_some();
     let children = segments
@@ -141,7 +176,9 @@ fn breadcrumb(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> impl Int
                 .child(label);
             let segment = if i == current {
                 segment
-                    .when(is_local, |d| d.tooltip(tooltip("Actions for this folder…")))
+                    .when(is_local, |d| {
+                        d.tooltip(tooltip(tr("Actions for this folder…")))
+                    })
                     .on_click(cx.listener(move |tab, event: &gpui::ClickEvent, _, cx| {
                         if tab.location().local_path().is_some() {
                             cx.emit(TabEvent::FolderActions {
@@ -178,6 +215,15 @@ fn breadcrumb(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> impl Int
         .track_scroll(&tab.breadcrumb_scroll)
         .text_size(px(13.))
         .children(children)
+        .when_some(detail, |d, detail| {
+            d.child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_color(theme.text_dim)
+                    .child(detail),
+            )
+        })
         .child(
             div()
                 .id("breadcrumb-empty")
@@ -189,6 +235,13 @@ fn breadcrumb(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> impl Int
                     tab.edit_path(window, cx);
                 })),
         )
+}
+
+/// A saved search with a name: the name, and what it looks for behind it.
+fn named_search(location: &TabLocation, cx: &gpui::App) -> Option<(SharedString, SharedString)> {
+    let search = saved::find(&SavedSearch::of_results(location)?, cx)?;
+    let detail = format!("· {}", search.summary());
+    Some((search.name?.into(), detail.into()))
 }
 
 /// Index of the current folder's segment: the number of its ancestors.
@@ -203,18 +256,25 @@ fn segments(location: &TabLocation, boot_name: &str) -> Vec<(SharedString, TabLo
         find: Some(find), ..
     }) = location
     {
-        let label = format!("Find Files in “{}”", find.folder());
+        let label = tf!("Find Files in “{}”", find.folder());
         return vec![(label.into(), location.clone())];
     }
     // A results tab shows its query instead of a path (spec 40 F19).
     if let TabLocation::SearchResults(query) = location {
-        let label = format!("Search results for “{}”", query.text);
+        let label = match &query.scope {
+            Some(folder) => tf!(
+                "Search results for “{}” in all of {}",
+                query.text,
+                nf_core::entry::display_name(folder)
+            ),
+            None => tf!("Search results for “{}”", query.text),
+        };
         return vec![(label.into(), location.clone())];
     }
     // Duplicates name the searched folder (spec 40 F29).
     if let TabLocation::Duplicates(root) = location {
         let name = super::location::folder_name(root, boot_name);
-        return vec![(format!("Duplicates in “{name}”").into(), location.clone())];
+        return vec![(tf!("Duplicates in “{name}”").into(), location.clone())];
     }
     let mut out = Vec::new();
     let mut current = Some(location.clone());
@@ -252,6 +312,7 @@ impl Tab {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::search::saved::Scope;
 
     #[test]
     fn breadcrumb_segments() {
@@ -270,6 +331,12 @@ mod tests {
             .collect();
         assert_eq!(labels, vec!["me", "Library"]);
         assert_eq!(current_index(&usage), 1);
+        let below = SavedSearch::new("ext:png", Scope::Subfolders, "/Users/me/Work");
+        let labels: Vec<_> = segments(&below.results().unwrap(), "HD")
+            .into_iter()
+            .map(|(l, _)| l.to_string())
+            .collect();
+        assert_eq!(labels, vec!["Search results for “ext:png” in all of Work"]);
         let dups = TabLocation::duplicates("/");
         let labels: Vec<_> = segments(&dups, "HD")
             .into_iter()

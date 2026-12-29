@@ -9,6 +9,7 @@ use std::path::PathBuf;
 
 use gpui::Context;
 use nf_core::cloud::{Collect, MAX_DOWNLOAD_FILES, MAX_EVICT_FILES};
+use nf_i18n::tf;
 use nf_macos::cloud_helper::{HelperCommand, REQUEST_DEADLINE};
 
 use crate::workspace::Workspace;
@@ -41,8 +42,8 @@ pub fn start(kind: JobKind, target: PathBuf, ws: &mut Workspace, cx: &mut Contex
         if files.is_empty() {
             let name = nf_core::entry::display_name(&target);
             let message = match kind {
-                JobKind::Download => format!("Everything in “{name}” is already downloaded"),
-                JobKind::Evict => format!("Nothing in “{name}” is downloaded"),
+                JobKind::Download => tf!("Everything in “{name}” is already downloaded"),
+                JobKind::Evict => tf!("Nothing in “{name}” is downloaded"),
             };
             cx.update(|cx| crate::notices::show(cx, message)).ok();
             return;
@@ -71,7 +72,7 @@ pub fn start(kind: JobKind, target: PathBuf, ws: &mut Workspace, cx: &mut Contex
             JobKind::Download => download_failure_message(&failures),
             JobKind::Evict => failures
                 .last()
-                .map(|(name, reason)| format!("Couldn't free up space for “{name}”: {reason}")),
+                .map(|(name, reason)| tf!("Couldn't free up space for “{name}”: {reason}")),
         };
         ws.update(cx, |ws, cx| {
             if let Some(message) = message {
@@ -92,8 +93,8 @@ pub fn start(kind: JobKind, target: PathBuf, ws: &mut Workspace, cx: &mut Contex
 pub fn download_failure_message(failures: &[(String, String)]) -> Option<String> {
     match failures {
         [] => None,
-        [(name, reason)] => Some(format!("Couldn't download “{name}”: {reason}")),
-        [(name, reason), ..] => Some(format!(
+        [(name, reason)] => Some(tf!("Couldn't download “{name}”: {reason}")),
+        [(name, reason), ..] => Some(tf!(
             "Couldn't download {} files (e.g. “{name}”: {reason})",
             failures.len()
         )),

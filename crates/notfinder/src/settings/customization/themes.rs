@@ -2,6 +2,7 @@
 //! preset cards (docs/specs/33-themes.md §2).
 
 use gpui::{div, prelude::*, px, AnyElement, Context, SharedString};
+use nf_i18n::{tf, tr};
 use nf_theme::{presets, Theme};
 
 use super::super::widgets::{self, card, row, switch};
@@ -72,13 +73,14 @@ pub fn render(_view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyEl
     let theme = cx.theme().clone();
     let custom = app_theme::customization(cx).clone();
     let matching = custom.match_appearance.clone();
-    let description = format!(
+    let description = tf!(
         "Follow macOS light and dark mode. Light mode: {} · Dark mode: {}. Clicking a \
          preset assigns it to the mode that fits its brightness.",
-        matching.light, matching.dark
+        matching.light,
+        matching.dark
     );
     let match_row = row(
-        "Match macOS appearance",
+        tr("Match macOS appearance"),
         description,
         switch("settings-match-appearance", matching.enabled, &theme)
             .on_click(move |_, _, cx| app_theme::set_match_appearance(!matching.enabled, cx)),
@@ -95,9 +97,9 @@ pub fn render(_view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyEl
             let mode = if !custom.match_appearance.enabled {
                 None
             } else if preset.name == custom.match_appearance.light {
-                Some("Light mode")
+                Some(tr("Light mode"))
             } else if preset.name == custom.match_appearance.dark {
-                Some("Dark mode")
+                Some(tr("Dark mode"))
             } else {
                 None
             };
@@ -114,8 +116,10 @@ pub fn render(_view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyEl
         .children(cards)
         .into_any_element();
     card(
-        "Theme",
-        Some("Pick a starting palette, then fine-tune the colors below."),
+        tr("Theme"),
+        Some(tr(
+            "Pick a starting palette, then fine-tune the colors below.",
+        )),
         vec![match_row, grid],
         &theme,
     )

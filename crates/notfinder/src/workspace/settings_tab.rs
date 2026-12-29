@@ -1,12 +1,20 @@
 //! Settings as a tab (docs/specs/34-settings.md §2): select the existing
 //! Settings tab in any pane, or add one at the end of the active pane.
 
-use gpui::{Context, Window};
+use gpui::{App, Context, Window};
 
 use super::Workspace;
 use crate::pane::TabLocation;
 
 impl Workspace {
+    pub fn has_settings_tab(&self, cx: &App) -> bool {
+        self.panes.iter().any(|pane| {
+            pane.read(cx)
+                .tabs()
+                .any(|tab| matches!(tab.read(cx).location(), TabLocation::Settings))
+        })
+    }
+
     pub fn open_settings_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         for (pane_index, pane) in self.panes.clone().into_iter().enumerate() {
             let existing = pane

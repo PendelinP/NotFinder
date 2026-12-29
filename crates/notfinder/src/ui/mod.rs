@@ -10,8 +10,8 @@ pub use menu_model::{MenuEntry, MenuItem};
 pub use text_input::{TextInput, TextInputEvent};
 
 use gpui::{
-    div, prelude::*, px, AnyView, App, Context, ElementId, IntoElement, ParentElement, Render,
-    SharedString, Stateful, Styled, Window,
+    canvas, div, prelude::*, px, AnyView, App, Context, DispatchPhase, ElementId, FileDropEvent,
+    IntoElement, ParentElement, Render, SharedString, Stateful, Styled, Window,
 };
 
 use crate::theme::ActiveTheme;
@@ -42,6 +42,24 @@ pub fn icon_button(
                 .active(move |s| s.bg(pressed))
         })
         .child(glyphs::glyph(icon, 14., color))
+}
+
+/// An invisible child that runs `left` when dragged files leave the window
+/// (or were dropped). GPUI ends the drag then, but neither tells the
+/// elements nor redraws them, so a highlight would stay.
+pub fn on_files_left(left: impl Fn(&mut App) + 'static) -> impl IntoElement {
+    canvas(
+        |_, _, _| {},
+        move |_, _, window, _| {
+            window.on_mouse_event(move |event: &FileDropEvent, phase, _, cx| {
+                if phase == DispatchPhase::Bubble && matches!(event, FileDropEvent::Exited) {
+                    left(cx);
+                }
+            });
+        },
+    )
+    .absolute()
+    .size_0()
 }
 
 /// A plain text tooltip: `.tooltip(ui::tooltip("Back"))`.

@@ -90,7 +90,7 @@ Column widths of the List view are per **pane**, not per tab.
   - if it is the pane's last tab and the canvas is split, the whole pane closes
     and the split collapses (see "Closing a side");
   - if it is the last tab of the only pane, nothing happens (the window always
-    keeps one tab; ⌘W never closes the window).
+    keeps one tab; ⌘W never closes the window, ⇧⌘W does, spec 10).
 - **Close Other Tabs** (tab context menu, only shown when the pane has more
   than one tab): keeps the clicked tab only.
 
@@ -291,7 +291,8 @@ Clicking outside the menu closes it.
 - With "Open Settings in a tab" enabled, ⌘, (or the palette's Settings
   command) shows Settings as a tab in the main window. If a Settings tab is
   already open in either pane, ⌘, just selects it; otherwise a new one is added
-  to the active pane.
+  to the active pane. With several main windows there is one Settings tab for
+  all of them: ⌘, brings the window that has it to the front.
 - A Settings tab shows only its tab strip and the Settings content filling the
   pane (no path bar, no toolbar, no filter pill). Its chip reads "⚙ Settings".
 - While a Settings tab is active, only these shortcuts work: close tab, new
@@ -320,6 +321,11 @@ Clicking outside the menu closes it.
   key and sort direction.
 - Not saved: remote (SFTP) tabs, Settings tabs, history, selection, scroll
   position, filters, Column-view chains, List column widths.
+- With several main windows all of this is saved for each of them, with their
+  frames and their order. On launch they all come back, the front one in front.
+  Those whose display is gone open in the middle of the main display, each a
+  step further. A window that is closed leaves the session, except the last one: it comes
+  back at the next launch or Dock click.
 - The layout is checked about once per second and written only when it
   changed; resetting the divider also saves immediately. Write it on quit too.
 - On launch:
@@ -332,9 +338,11 @@ Clicking outside the menu closes it.
     otherwise on the home folder;
   - every restored tab then loads its folder in the background;
   - saved SFTP servers marked "reconnect on launch" open as additional tabs in
-    the active pane (remote spec).
+    the active pane of the front window (remote spec).
 
 ### Details & edge cases
+- In the session file the front window keeps the fields a single window had,
+  the others follow in `more_windows`. An older NotFinder opens the front one.
 - A broken or unreadable session file must not crash NotFinder; fall back to
   the last folder / home and log.
 - Remote tabs and Settings tabs in a pane are skipped when saving; a pane with
@@ -355,7 +363,7 @@ Clicking outside the menu closes it.
   sets NotFinder as the Launch Services handler for the folder content type;
   turning it off hands folders back to Finder).
 - For each path:
-  - a **folder** opens in a **new tab** of the active pane, unless the active
+  - a **folder** opens in a **new tab** of the front window's active pane, unless the active
     pane's current tab already shows exactly that local folder (then nothing
     new opens);
   - a **file** opens its enclosing folder the same way and then selects the

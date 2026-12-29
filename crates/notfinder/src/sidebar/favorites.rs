@@ -14,6 +14,7 @@ use gpui::{
     MouseButton, ParentElement, Render, SharedString, Stateful, Styled, Window,
 };
 use nf_core::places::StandardPlace;
+use nf_i18n::tr;
 use nf_macos::drag::{set_drop_badge, DropBadge};
 
 use super::item::{render_row, Disclosure, RowStyle};
@@ -101,7 +102,7 @@ fn shown_ids(existing: &[(&'static str, PathBuf)], prefs: &SidebarPrefs) -> Vec<
 fn label(place: StandardPlace, path: &std::path::Path) -> String {
     match place {
         StandardPlace::Home => nf_core::entry::display_name(path),
-        other => other.label().to_string(),
+        other => tr(other.label()).to_string(),
     }
 }
 
@@ -162,7 +163,7 @@ impl SidebarSection for Favorites {
     }
 
     fn title(&self) -> SharedString {
-        "Favorites".into()
+        tr("Favorites").into()
     }
 
     fn set_context(&mut self, context: &SectionContext, cx: &mut Context<Self>) {
@@ -182,7 +183,7 @@ impl Favorites {
         let location = TabLocation::disk_usage(nf_core::places::home_dir());
         let item = SidebarItem {
             id: "fav-disk-usage".into(),
-            label: "Disk Usage".into(),
+            label: tr("Disk Usage").into(),
             path: None,
             glyph: None,
             location: location.clone(),
@@ -193,7 +194,7 @@ impl Favorites {
             } else {
                 Disclosure::None
             },
-            tooltip: Some("What takes up the space on this Mac".into()),
+            tooltip: Some(tr("What takes up the space on this Mac").into()),
             icon: Some(Glyph::DiskUsage),
             ..RowStyle::default()
         };
@@ -217,7 +218,7 @@ impl Favorites {
     fn recents_row(&self, emit: &Emit, cx: &mut App) -> Stateful<Div> {
         let item = SidebarItem {
             id: "fav-recents".into(),
-            label: "Recents".into(),
+            label: tr("Recents").into(),
             path: None,
             glyph: None,
             location: TabLocation::Recents,
@@ -228,7 +229,7 @@ impl Favorites {
             } else {
                 Disclosure::None
             },
-            tooltip: Some("Files you opened lately".into()),
+            tooltip: Some(tr("Files you opened lately").into()),
             icon: Some(Glyph::Clock),
             ..RowStyle::default()
         };
@@ -255,7 +256,7 @@ impl Favorites {
     fn trash_row(&self, emit: &Emit, cx: &mut App) -> Stateful<Div> {
         let item = SidebarItem {
             id: "fav-trash".into(),
-            label: nf_core::trash::TRASH_LABEL.into(),
+            label: tr(nf_core::trash::TRASH_LABEL).into(),
             path: None,
             glyph: None,
             location: TabLocation::Trash,
@@ -266,11 +267,11 @@ impl Favorites {
             } else {
                 Disclosure::None
             },
-            tooltip: Some("Deleted files, until you empty the Trash".into()),
+            tooltip: Some(tr("Deleted files, until you empty the Trash").into()),
             icon: Some(Glyph::Trash),
             ..RowStyle::default()
         };
-        let tint = cx.theme().accent.opacity(0.2);
+        let lit_up = super::tree::lit_up(cx.theme());
         let (click, menu) = (emit.clone(), emit.clone());
         render_row(&item, &self.context, style, cx, move |_, _, cx| {
             click(SidebarEvent::Navigate(TabLocation::Trash), cx)
@@ -285,7 +286,7 @@ impl Favorites {
                 cx,
             );
         })
-        .drag_over::<ExternalPaths>(move |style, _, _, _| style.bg(tint))
+        .drag_over::<ExternalPaths>(move |style, _, _, _| lit_up(style))
         .on_drag_move::<ExternalPaths>(|event: &DragMoveEvent<ExternalPaths>, _, _| {
             if event.bounds.contains(&event.event.position) {
                 set_drop_badge(DropBadge::Move);
@@ -304,9 +305,9 @@ impl Favorites {
         let block = div().flex().flex_col();
         // Disk Usage, Recents and the Trash aren't folders.
         let row = match id {
-            DISK_USAGE_ID => Some((self.disk_usage_row(emit, cx), "Disk Usage")),
-            RECENTS_ID => Some((self.recents_row(emit, cx), "Recents")),
-            TRASH_ID => Some((self.trash_row(emit, cx), nf_core::trash::TRASH_LABEL)),
+            DISK_USAGE_ID => Some((self.disk_usage_row(emit, cx), tr("Disk Usage"))),
+            RECENTS_ID => Some((self.recents_row(emit, cx), tr("Recents"))),
+            TRASH_ID => Some((self.trash_row(emit, cx), tr(nf_core::trash::TRASH_LABEL))),
             _ => None,
         };
         if let Some((row, label)) = row {

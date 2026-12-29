@@ -10,6 +10,8 @@ use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
+use nf_i18n::{language, tr, Language};
+
 /// `clonefile` flags (sys/clonefile.h).
 const CLONE_NOFOLLOW: u32 = 0x0001;
 /// Where macOS notes which app made an item. Only the system can change it.
@@ -20,7 +22,7 @@ pub fn c_path(path: &Path) -> io::Result<CString> {
     CString::new(path.as_os_str().as_bytes()).map_err(|_| {
         io::Error::new(
             io::ErrorKind::InvalidInput,
-            "the path contains an invalid character",
+            tr("the path contains an invalid character"),
         )
     })
 }
@@ -456,7 +458,7 @@ pub fn unlock(path: &Path) -> io::Result<()> {
 /// refused it.
 pub fn reason_at(err: &io::Error, path: &Path) -> String {
     if err.kind() == io::ErrorKind::PermissionDenied && is_locked(path) {
-        "it is locked".into()
+        tr("it is locked").into()
     } else {
         reason(err)
     }
@@ -527,20 +529,30 @@ pub fn device_of(path: &Path) -> io::Result<u64> {
 /// A short reason for an error, as used in messages ("permission denied").
 pub fn reason(err: &io::Error) -> String {
     match err.raw_os_error() {
-        Some(libc::EACCES) | Some(libc::EPERM) => "permission denied".into(),
-        Some(libc::EEXIST) => "an item with that name already exists".into(),
-        Some(libc::ENOENT) => "it no longer exists".into(),
-        Some(libc::ENOSPC) => "the disk is full".into(),
-        Some(libc::EROFS) => "the disk is read-only".into(),
-        Some(libc::ENAMETOOLONG) => "the name is too long".into(),
-        Some(libc::EBUSY) => "it is in use".into(),
-        _ if err.kind() == io::ErrorKind::Interrupted => "cancelled".into(),
+        Some(libc::EACCES) | Some(libc::EPERM) => tr("permission denied").into(),
+        Some(libc::EEXIST) => tr("an item with that name already exists").into(),
+        Some(libc::ENOENT) => tr("it no longer exists").into(),
+        Some(libc::ENOSPC) => tr("the disk is full").into(),
+        Some(libc::EROFS) => tr("the disk is read-only").into(),
+        Some(libc::ENAMETOOLONG) => tr("the name is too long").into(),
+        Some(libc::EBUSY) => tr("it is in use").into(),
+        // The system's own words, here so that they can be translated.
+        Some(libc::EIO) => tr("input/output error").into(),
+        Some(libc::EINVAL) => tr("invalid argument").into(),
+        Some(libc::ENOTSUP) => tr("operation not supported").into(),
+        Some(libc::ENOTEMPTY) => tr("directory not empty").into(),
+        Some(libc::ETIMEDOUT) => tr("operation timed out").into(),
+        Some(libc::EHOSTDOWN) => tr("host is down").into(),
+        Some(libc::EHOSTUNREACH) => tr("no route to host").into(),
+        _ if err.kind() == io::ErrorKind::Interrupted => tr("cancelled").into(),
         _ => {
             let text = err.to_string();
             // "Permission denied (os error 13)" → "Permission denied"
             let text = text.split(" (os error").next().unwrap_or(&text);
             let mut chars = text.chars();
             match chars.next() {
+                // German nouns keep their capital.
+                _ if language() != Language::ENGLISH => text.to_string(),
                 Some(c) => c.to_lowercase().chain(chars).collect(),
                 None => text.to_string(),
             }

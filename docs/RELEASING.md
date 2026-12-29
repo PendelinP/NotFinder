@@ -18,7 +18,13 @@ Every published asset also gets a signed
 
 ## Cutting a release
 
-1. Make sure `main` is green in CI and pull it.
+1. Make sure `main` is green in CI and pull it. Check that every text has its
+   German translation, and fill in what this lists:
+
+   ```sh
+   cargo run -p nf-i18n --example untranslated
+   ```
+
 2. Bump the version. This rewrites `[workspace.package] version` in the root
    `Cargo.toml`, refreshes `Cargo.lock`, and commits. It never tags or pushes.
 
@@ -46,6 +52,13 @@ Every published asset also gets a signed
 
    The run summary shows whether the shaders were precompiled, and whether the
    app was signed and notarized.
+
+5. Write the release notes: add "What's new" at the top of the published
+   release, above the part the workflow wrote. [CLAUDE.md](../CLAUDE.md)
+   ("Release notes") says how.
+
+6. Tell the people who asked: comment on the issues whose topic is now
+   released. [CLAUDE.md](../CLAUDE.md) ("Issues after a release") says how.
 
 A version with a pre-release suffix (`0.3.0-beta.1`, tag `v0.3.0-beta.1`)
 becomes a GitHub pre-release and is not marked Latest, and the Homebrew cask

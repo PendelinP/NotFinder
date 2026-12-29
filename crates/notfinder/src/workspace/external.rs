@@ -2,9 +2,9 @@
 //! Open With, `open <folder>` once NotFinder is the folder app (spec 11
 //! "Opening folders from outside").
 //!
-//! A folder opens in a new tab of the active pane (unless the active tab
-//! already shows it); a file opens its folder the same way and is then
-//! selected. A closed main window is reopened first, and NotFinder comes to
+//! A folder opens in a new tab of the front window's active pane (unless the
+//! active tab already shows it); a file opens its folder the same way and is
+//! then selected. A closed main window is reopened first, and NotFinder comes to
 //! the front. URLs that arrive before the window exists wait in the
 //! channel until [`listen`] runs.
 
@@ -16,7 +16,7 @@ use futures::StreamExt;
 use gpui::App;
 use nf_core::package::GoTarget;
 
-use super::Workspace;
+use super::windows;
 use crate::pane::TabLocation;
 
 /// The local path of a `file://` URL (percent-decoded); `None` for other
@@ -87,15 +87,10 @@ fn open_targets(targets: Vec<(PathBuf, Option<String>)>, open_window: fn(&mut Ap
     if targets.is_empty() {
         return;
     }
-    let find = |cx: &App| {
-        cx.windows()
-            .into_iter()
-            .find_map(|w| w.downcast::<Workspace>())
-    };
-    if find(cx).is_none() {
+    if windows::front(cx).is_none() {
         open_window(cx);
     }
-    let Some(handle) = find(cx) else {
+    let Some(handle) = windows::front(cx) else {
         return;
     };
     handle

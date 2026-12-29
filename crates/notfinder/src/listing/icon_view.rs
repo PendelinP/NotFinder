@@ -1,39 +1,19 @@
-//! Icon view: a virtualized grid of 108 px cells, each a 52 px icon above
-//! the name (spec 12 "Icon view"). One `uniform_list` row holds one grid
-//! row, so only visible rows are built. Clicks behave as in List view;
-//! pressing empty space starts a marquee, right-clicking it opens the
-//! background menu.
+//! Icon view: a virtualized grid of cells, each an icon above the name, in
+//! the size the user chose (spec 12 "Icon view", `icon_grid.rs`). One
+//! `uniform_list` row holds one grid row, so only visible rows are built.
+//! Clicks behave as in List view; pressing empty space starts a marquee,
+//! right-clicking it opens the background menu.
 
 use std::ops::Range;
 
 use gpui::{
     div, img, prelude::*, px, uniform_list, AnyElement, Context, MouseButton, SharedString, Window,
 };
+use nf_i18n::tr;
 
+use super::icon_grid::{self, rows_for, CELL_PADDING, LABEL_GAP, LABEL_HEIGHT};
 use super::{states, Listing, LoadState};
 use crate::theme::{ActiveTheme, Colors};
-
-pub const CELL_WIDTH: f32 = 108.0;
-/// Side padding of each grid row.
-pub const GRID_PADDING: f32 = 8.0;
-const CELL_PADDING: f32 = 8.0;
-const ICON_AREA: f32 = 56.0;
-pub const ICON_SIZE: u32 = 52;
-const LABEL_GAP: f32 = 4.0;
-const LABEL_HEIGHT: f32 = 16.0;
-pub const CELL_HEIGHT: f32 = CELL_PADDING + ICON_AREA + LABEL_GAP + LABEL_HEIGHT + CELL_PADDING;
-
-/// Cells per grid row for a list `width` px wide (treated as at least
-/// 240 px), at least one.
-pub fn columns_for(width: f32) -> usize {
-    let usable = width.max(240.0) - 2.0 * GRID_PADDING;
-    ((usable / CELL_WIDTH).floor() as usize).max(1)
-}
-
-/// Grid rows needed for `len` items.
-pub fn rows_for(len: usize, columns: usize) -> usize {
-    len.div_ceil(columns.max(1))
-}
 
 pub(super) fn render(
     this: &mut Listing,
@@ -42,26 +22,27 @@ pub(super) fn render(
 ) -> AnyElement {
     let theme = cx.theme().clone();
     if let LoadState::Failed(error) = &this.state {
-        let folder = this.location.title(&crate::sidebar::boot_volume_name(cx));
+        let folder = this.folder_title(cx);
         return states::error_view(error, &folder, this.protected_folder().as_deref(), &theme);
     }
     let columns = this.icon_columns();
+    let row_height = px(this.icon_grid().cell_height());
     let rows = rows_for(this.order.len(), columns);
     let hint = match &this.state {
-        LoadState::Loading { since } if since.elapsed().as_millis() >= 300 => Some("Loading…"),
+        LoadState::Loading { since } if since.elapsed().as_millis() >= 300 => Some(tr("Loading…")),
         LoadState::Ready if this.order.is_empty() => Some(if this.entries.is_empty() {
-            this.empty_hint()
+            this.empty_hint(cx)
         } else {
-            "No visible items"
+            tr("No visible items")
         }),
         _ => None,
     };
 
     let mut grid = uniform_list(
         "icon-rows",
-        super::toast_room::row_count(rows, px(CELL_HEIGHT), cx),
+        super::toast_room::row_count(rows, row_height, window, cx),
         cx.processor(move |this: &mut Listing, range: Range<usize>, window, cx| {
-            super::toast_room::rows(range, rows, px(CELL_HEIGHT), |range| {
+            super::toast_room::rows(range, rows, row_height, |range| {
                 this.render_icon_rows(range, columns, window, cx)
             })
         }),
@@ -117,18 +98,18 @@ impl Listing {
         let is_local = self.shows_local_items();
         let focused = self.focus_handle.contains_focused(window, cx);
         let len = self.order.len();
+        let height = self.icon_grid().cell_height();
         range
             .map(|row| {
-                let start = row * columns;
-                let end = (start + columns).min(len);
+                let cells = icon_grid::cells_of_row(row, columns, len);
                 div()
-                    .h(px(CELL_HEIGHT))
+                    .h(px(height))
                     .w_full()
-                    .px(px(GRID_PADDING))
+                    .px(px(icon_grid::PADDING))
                     .flex()
                     .flex_row()
                     .children(
-                        (start..end).map(|ix| {
+                        cells.map(|ix| {
                             self.render_icon_cell(ix, is_local, focused, &theme, window, cx)
                         }),
                     )
@@ -146,20 +127,22 @@ impl Listing {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let grid = self.icon_grid();
+        let icon_size = px(grid.icon);
         let Some(entry) = self.entry(ix) else {
             return div().into_any_element();
         };
         let selected = self.selection.is_selected(ix);
         let hidden = entry.is_hidden;
-        let icon = crate::icons::entry_icon_at(entry, is_local, ICON_SIZE, cx);
-        let badge = super::views::cloud_badge(entry, is_local, 16.0, theme, cx);
+        let icon = crate::icons::grid_icon(entry, is_local, self.icon_size(), cx);
+        let badge = super::views::cloud_badge(entry, is_local, grid.badge(), theme, cx);
         let Some(entry) = self.entry(ix) else {
             return div().into_any_element();
         };
         let name_color = super::views::name_color(entry, selected, theme);
         let name: SharedString = super::name_fit::fit_name(
             entry.name.clone(),
-            CELL_WIDTH - 2.0 * CELL_PADDING - super::tag_dots::room(entry),
+            grid.label_width() - super::tag_dots::room(entry),
             12.0,
             window,
         );
@@ -174,7 +157,7 @@ impl Listing {
         };
         let icon_slot = div()
             .flex_none()
-            .h(px(ICON_AREA))
+            .h(px(grid.icon_area()))
             .w_full()
             .flex()
             .items_center()
@@ -183,8 +166,8 @@ impl Listing {
             Some(image) => icon_slot.child(
                 div()
                     .relative()
-                    .size(px(ICON_SIZE as f32))
-                    .child(img(image).size(px(ICON_SIZE as f32)))
+                    .size(icon_size)
+                    .child(img(image).size(icon_size))
                     .children(badge),
             ),
             None => icon_slot,
@@ -214,7 +197,7 @@ impl Listing {
         let menu_target = self.is_menu_target(ix);
         let cell = div()
             .flex_none()
-            .w(px(CELL_WIDTH))
+            .w(px(grid.cell_width()))
             .h_full()
             .p(px(CELL_PADDING))
             .rounded(px(6.))
@@ -245,21 +228,5 @@ impl Listing {
                 }),
             )
             .into_any_element()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn grid_columns() {
-        assert_eq!(columns_for(0.0), 2);
-        assert_eq!(columns_for(240.0), 2);
-        assert_eq!(columns_for(1000.0), 9);
-        assert_eq!(columns_for(50.0), 2);
-        assert_eq!(rows_for(10, 3), 4);
-        assert_eq!(rows_for(0, 3), 0);
-        assert_eq!(rows_for(9, 9), 1);
     }
 }

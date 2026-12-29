@@ -19,10 +19,11 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use gpui::{
-    canvas, prelude::*, px, Context, DispatchPhase, Div, DragMoveEvent, ExternalPaths,
-    FileDropEvent, InteractiveElement, MouseButton, MouseMoveEvent, Pixels, Point, Stateful,
-    Styled, Window,
+    prelude::*, px, App, Context, Div, DragMoveEvent, ExternalPaths, InteractiveElement,
+    MouseButton, MouseMoveEvent, Pixels, Point, Stateful, Styled, Window,
 };
+use nf_core::volumes::same_volume;
+use nf_i18n::tr;
 use nf_macos::drag::DropBadge;
 
 use super::Listing;
@@ -71,12 +72,19 @@ pub struct DragState {
     volume_cache: Option<(PathBuf, PathBuf, bool)>,
 }
 
-fn same_volume(a: &Path, b: &Path) -> bool {
-    use std::os::unix::fs::MetadataExt;
-    match (std::fs::symlink_metadata(a), std::fs::metadata(b)) {
-        (Ok(a), Ok(b)) => a.dev() == b.dev(),
-        _ => false,
-    }
+/// Files were dropped on the folder `dest` of this Mac: move or copy them
+/// there, as the keys held now say.
+pub fn drop_into(paths: &ExternalPaths, dest: PathBuf, window: &mut Window, cx: &mut App) {
+    let held = nf_macos::drag::held_modifiers();
+    window.dispatch_action(
+        Box::new(DropFiles {
+            paths: paths.paths().to_vec(),
+            dest,
+            force_copy: held.option,
+            force_move: held.command && !held.option,
+        }),
+        cx,
+    );
 }
 
 impl Listing {
@@ -122,34 +130,23 @@ impl Listing {
             nf_macos::drag::set_drop_badge(DropBadge::None);
             return;
         };
-        let held = nf_macos::drag::held_modifiers();
-        let badge = if held.option {
-            DropBadge::Copy
-        } else if held.command {
-            DropBadge::Move
-        } else {
-            let Some(first) = paths.first() else {
-                return;
-            };
-            let cached = self
-                .file_ops
-                .drag
-                .volume_cache
-                .as_ref()
-                .filter(|(d, f, _)| *d == dest && f == first)
-                .map(|(_, _, same)| *same);
-            let same = cached.unwrap_or_else(|| {
-                let same = same_volume(first, &dest);
-                self.file_ops.drag.volume_cache = Some((dest.clone(), first.clone(), same));
-                same
-            });
-            if same {
-                DropBadge::Move
-            } else {
-                DropBadge::Copy
-            }
+        let Some(first) = paths.first() else {
+            return;
         };
-        nf_macos::drag::set_drop_badge(badge);
+        let cached = self
+            .file_ops
+            .drag
+            .volume_cache
+            .as_ref()
+            .filter(|(d, f, _)| *d == dest && f == first)
+            .map(|(_, _, same)| *same);
+        let same = cached.unwrap_or_else(|| {
+            let same = same_volume(first, &dest);
+            self.file_ops.drag.volume_cache = Some((dest.clone(), first.clone(), same));
+            same
+        });
+        let held = nf_macos::drag::held_modifiers();
+        nf_macos::drag::set_drop_badge(DropBadge::for_drop(held, Some(same)));
     }
 
     /// The highlighted drop row, while a file drag is over this pane.
@@ -221,22 +218,13 @@ impl Listing {
             return;
         }
         if !self.takes_drops() {
-            crate::notices::show(cx, "Dropping files here isn't supported yet");
+            crate::notices::show(cx, tr("Dropping files here isn't supported yet"));
             return;
         }
         let Some(dest) = self.drop_target_path(row) else {
             return;
         };
-        let held = nf_macos::drag::held_modifiers();
-        window.dispatch_action(
-            Box::new(DropFiles {
-                paths: paths.paths().to_vec(),
-                dest,
-                force_copy: held.option,
-                force_move: held.command && !held.option,
-            }),
-            cx,
-        );
+        drop_into(paths, dest, window, cx);
     }
 
     fn body_mouse_move(
@@ -446,31 +434,20 @@ impl Listing {
             .child(Self::drag_leave_watcher(cx))
     }
 
-    /// Takes the highlight down when a file drag leaves the window. GPUI
-    /// ends the drag then, but neither tells the elements nor redraws them.
+    /// Takes the highlight down when a file drag leaves the window.
     fn drag_leave_watcher(cx: &mut Context<Self>) -> impl IntoElement {
         let listing = cx.weak_entity();
-        canvas(
-            |_, _, _| {},
-            move |_, _, window, _| {
-                window.on_mouse_event(move |event: &FileDropEvent, phase, _, cx| {
-                    if phase != DispatchPhase::Bubble || !matches!(event, FileDropEvent::Exited) {
-                        return;
+        crate::ui::on_files_left(move |cx| {
+            listing
+                .update(cx, |this, cx| {
+                    let drag = &mut this.file_ops.drag;
+                    if drag.over_body || drag.over_row.is_some() {
+                        drag.over_body = false;
+                        drag.over_row = None;
+                        cx.notify();
                     }
-                    listing
-                        .update(cx, |this, cx| {
-                            let drag = &mut this.file_ops.drag;
-                            if drag.over_body || drag.over_row.is_some() {
-                                drag.over_body = false;
-                                drag.over_row = None;
-                                cx.notify();
-                            }
-                        })
-                        .ok();
-                });
-            },
-        )
-        .absolute()
-        .size_0()
+                })
+                .ok();
+        })
     }
 }

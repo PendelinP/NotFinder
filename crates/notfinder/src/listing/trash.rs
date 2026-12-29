@@ -5,9 +5,10 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
-use gpui::{Context, Task};
+use gpui::{App, Context, Task};
 use nf_core::format::{format_count, format_size};
 use nf_core::Entry;
+use nf_i18n::tr;
 
 use super::load::ListResult;
 use super::{Listing, LoadState};
@@ -86,21 +87,29 @@ impl Listing {
         if self.is_trash() {
             return Some(nf_core::places::home_dir().join(".Trash"));
         }
-        self.location.local_path().map(Path::to_path_buf)
+        self.location
+            .local_path()
+            .or(self.searched_folder())
+            .map(Path::to_path_buf)
     }
 
     /// The hint of a listing without any items.
-    pub(super) fn empty_hint(&self) -> &'static str {
+    pub(super) fn empty_hint(&self, cx: &App) -> &'static str {
         if self.is_trash() {
-            "The Trash is empty"
+            tr("The Trash is empty")
+        } else if self.searches_for_a_query() {
+            match self.is_searching(cx) {
+                true => tr("Searching…"),
+                false => tr("Nothing found"),
+            }
         } else {
-            "Folder is empty"
+            tr("Folder is empty")
         }
     }
 }
 
 fn summary(count: usize, bytes: Option<u64>) -> String {
-    let items = format_count(count, "item", "items");
+    let items = format_count(count, tr("item"), tr("items"));
     match bytes {
         Some(bytes) => format!("{items} · {}", format_size(bytes)),
         None => items,

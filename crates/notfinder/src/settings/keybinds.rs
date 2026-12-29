@@ -5,6 +5,7 @@
 use std::collections::BTreeMap;
 
 use gpui::{div, prelude::*, px, AnyElement, Context, FontWeight, Keystroke, SharedString, Window};
+use nf_i18n::{tf, tr};
 
 use super::capture::{self, Capture, RecordOutcome};
 use super::widgets::{self, card};
@@ -48,53 +49,30 @@ fn conflict_note(conflicts: &[ConflictWith]) -> String {
     for c in conflicts {
         let name = match c {
             ConflictWith::Action { label, .. } => label.to_string(),
-            ConflictWith::Fixed { description, .. } => format!("built-in {description}"),
+            ConflictWith::Fixed { description, .. } => tf!("built-in {description}"),
         };
         if !names.contains(&name) {
             names.push(name);
         }
     }
-    format!("Also used by {} — only one will run", names.join(", "))
+    tf!("Also used by {} — only one will run", names.join(", "))
 }
 
 fn preset_switch(current: Preset, cx: &mut Context<SettingsView>) -> AnyElement {
     let theme = cx.theme().clone();
     let segments = Preset::ALL.map(|preset| {
-        let active = preset == current;
-        let hover = theme.hover;
-        div()
-            .id(SharedString::from(format!(
-                "keymap-preset-{}",
-                preset.label()
-            )))
-            .px(px(12.))
-            .py(px(4.))
-            .rounded(px(5.))
-            .text_size(px(12.))
-            .cursor_pointer()
-            .when(active, |d| d.bg(theme.accent).text_color(theme.on_accent))
-            .when(!active, |d| {
-                d.text_color(theme.text).hover(move |s| s.bg(hover))
-            })
-            .child(preset.label())
-            .on_click(cx.listener(move |this, _, _, cx| {
+        let id = SharedString::from(format!("keymap-preset-{}", preset.label()));
+        widgets::segment(id, preset.label(), preset == current, &theme).on_click(cx.listener(
+            move |this, _, _, cx| {
                 this.capture = None;
                 keymap::set_preset(preset, cx);
-            }))
+            },
+        ))
     });
     widgets::row(
-        "Preset",
-        "Start from macOS or Windows Explorer shortcuts; your own changes are kept on top.",
-        div()
-            .flex()
-            .flex_row()
-            .p(px(2.))
-            .gap(px(2.))
-            .rounded(px(7.))
-            .bg(theme.surface)
-            .border_1()
-            .border_color(theme.border)
-            .children(segments),
+        tr("Preset"),
+        tr("Start from macOS or Windows Explorer shortcuts; your own changes are kept on top."),
+        widgets::segments(segments, &theme),
         &theme,
     )
     .into_any_element()
@@ -103,6 +81,7 @@ fn preset_switch(current: Preset, cx: &mut Context<SettingsView>) -> AnyElement 
 fn action_row(
     action: &KeyAction,
     keys: &[String],
+    hint: Option<String>,
     conflicts: Option<&Vec<ConflictWith>>,
     recording: bool,
     cx: &mut Context<SettingsView>,
@@ -111,9 +90,9 @@ fn action_row(
     let conflicts = conflicts.filter(|_| !recording);
     let id = action.id;
     let (chip_text, chip_color): (SharedString, _) = if recording {
-        ("Press keys… (⌫ clear, esc cancel)".into(), theme.text)
+        (tr("Press keys… (⌫ clear, esc cancel)").into(), theme.text)
     } else if keys.is_empty() {
-        ("Unbound".into(), theme.text_dim)
+        (tr("Unbound").into(), theme.text_dim)
     } else {
         (
             keys.iter()
@@ -164,8 +143,12 @@ fn action_row(
                 .flex()
                 .flex_col()
                 .gap(px(1.))
-                .child(div().text_color(theme.text).child(action.label))
-                .children(action.hint.map(|hint| {
+                .child(
+                    div()
+                        .text_color(theme.text)
+                        .child(nf_i18n::tr(action.label)),
+                )
+                .children(hint.map(|hint| {
                     div()
                         .text_size(px(11.))
                         .text_color(theme.text_dim)
@@ -204,8 +187,8 @@ pub fn render(
 
     let mut blocks = vec![
         widgets::page_header(
-            "Keybinds",
-            "Click a shortcut, then press the keys. ⌫ clears it, Esc cancels.",
+            tr("Keybinds"),
+            tr("Click a shortcut, then press the keys. ⌫ clears it, Esc cancels."),
             &theme,
         )
         .into_any_element(),
@@ -219,9 +202,9 @@ pub fn render(
     ];
     if conflicting > 0 {
         let noun = if conflicting == 1 {
-            "shortcut conflicts"
+            tr("shortcut conflicts")
         } else {
-            "shortcuts conflict"
+            tr("shortcuts conflict")
         };
         blocks.push(
             div()
@@ -241,7 +224,7 @@ pub fn render(
                         .child(format!("{conflicting} {noun}")),
                 )
                 .child(div().text_size(px(12.)).text_color(theme.text_muted).child(
-                    "Rebind or clear one shortcut of each pair; otherwise only one of them runs.",
+                    tr("Rebind or clear one shortcut of each pair; otherwise only one of them runs."),
                 ))
                 .into_any_element(),
         );
@@ -258,6 +241,7 @@ pub fn render(
                 action_row(
                     action,
                     &keys,
+                    keymap::hint(action, &registry, &file),
                     conflicts.get(action.id),
                     recording == Some(action.id),
                     cx,
@@ -272,7 +256,7 @@ pub fn render(
             .child(
                 widgets::destructive_button(
                     "settings-reset-keys",
-                    "Reset Shortcuts to Default",
+                    tr("Reset Shortcuts to Default"),
                     &theme,
                 )
                 .on_click(cx.listener(|this, _, _, cx| {
@@ -299,7 +283,7 @@ mod tests {
             },
             ConflictWith::Fixed {
                 keystroke: "enter".into(),
-                description: "↩ (rename / open)",
+                description: "↩ (rename / open)".into(),
             },
         ]);
         assert_eq!(

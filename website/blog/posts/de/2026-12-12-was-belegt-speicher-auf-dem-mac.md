@@ -6,7 +6,7 @@ en: what-is-taking-up-space-on-my-mac
 related: warum-ich-einen-finder-ersatz-baue, ordnergroessen-auf-dem-mac
 ---
 
-Als ich die neue Ansicht **Disk Usage** von NotFinder zum ersten Mal auf meinen eigenen Benutzerordner losließ, füllten drei Rechtecke fast den ganzen Bildschirm:
+Als ich die neue Ansicht **Speicherbelegung** von NotFinder zum ersten Mal auf meinen eigenen Benutzerordner losließ, füllten drei Rechtecke fast den ganzen Bildschirm:
 
 - rund **300 GB Rohvideo** von einem Drohnenflug,
 - **50 GB** in CapCut,
@@ -50,15 +50,15 @@ Das ist genau und kostet nichts. Es ist aber auch viel Tipparbeit, wenn der Übe
 
 ## Alles auf einen Blick
 
-Ich wollte all das in einem einzigen Bild sehen, also habe ich es diese Woche in NotFinder eingebaut. Klick ganz oben in der Seitenleiste unter **Favorites** auf **Disk Usage**, und NotFinder durchsucht deinen Benutzerordner (oder das ganze Laufwerk) und zeichnet ihn als Karte: Je größer das Rechteck, desto mehr Platz belegt es.
+Ich wollte all das in einem einzigen Bild sehen, also habe ich es diese Woche in NotFinder eingebaut. Klick ganz oben in der Seitenleiste unter **Favoriten** auf **Speicherbelegung**, und NotFinder durchsucht deinen Benutzerordner (oder das ganze Laufwerk) und zeichnet ihn als Karte: Je größer das Rechteck, desto mehr Platz belegt es.
 
-![Die Ansicht Disk Usage in NotFinder: ein Benutzerordner als verschachtelte Rechtecke, jeweils so groß wie der Platz, den Movies, Pictures, Library, Developer und Downloads belegen, nach Art eingefärbt, über einer Liste der größten Dateien](/img/screenshot-disk-usage.png "Disk Usage: oben die Karte, darunter die größten Dateien.")
+![Die Ansicht Speicherbelegung in NotFinder, hier auf Englisch: ein Benutzerordner als verschachtelte Rechtecke, jeweils so groß wie der Platz, den Movies, Pictures, Library, Developer und Downloads belegen, nach Art eingefärbt, über einer Liste der größten Dateien](/img/screenshot-disk-usage.png "Speicherbelegung, hier auf Englisch: oben die Karte, darunter die größten Dateien.")
 
 - **Farben zeigen die Dateiart**: Videos, Fotos, Disk-Images und Entwickler-Kram. Meine Drohnenaufnahmen waren ein großer Block in Videofarbe und damit kaum zu übersehen.
 - **Doppelklick** auf einen Ordner zoomt hinein. Der Zurück-Knopf, die Pfadleiste oder <kbd>⌘[</kbd> bringen dich wieder heraus.
 - Unter der Karte stehen die **größten Dateien** aus dem ganzen Ordner, den du gerade ansiehst, mit ihrem Speicherort und dem Datum, an dem du sie zuletzt geöffnet hast.
 - Markier etwas und drück [[⌘⌫]]: Es wandert in den Papierkorb, und die Karte schrumpft sofort. [[⌘Z]] holt es zurück.
-- Klick mit der rechten Maustaste auf einen Ordner oder ein Laufwerk und wähl **Show Disk Usage**, um dort anzufangen.
+- Klick mit der rechten Maustaste auf einen Ordner oder ein Laufwerk und wähl **Speicherbelegung anzeigen**, um dort anzufangen.
 
 Wie `du` zählt die Karte, was auf dem Datenträger tatsächlich belegt ist. Dateien in iCloud, die nicht heruntergeladen sind, zählen deshalb als null, und eine Sparse-Datei wie das Disk-Image von Docker zeigt den Platz, den sie wirklich belegt, nicht das Maximum, auf das sie wachsen könnte. Im Hintergrund wird nichts indiziert: Der Scan läuft, wenn du ihn startest, und das Ergebnis bleibt im Arbeitsspeicher. Auf meinem M2 Max braucht ein Ordner mit rund 170.000 Dateien 0,2 Sekunden, `du` etwa eine Sekunde.
 

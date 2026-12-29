@@ -10,6 +10,7 @@ use gpui::{
 use nf_core::archive::{list_archive, ArchiveKind};
 use nf_core::format::format_count;
 use nf_core::Entry;
+use nf_i18n::{tf, tr};
 
 use super::content::PreviewContent;
 use crate::theme::Colors;
@@ -43,9 +44,9 @@ impl ItemList {
 /// Header line of a folder listing.
 pub fn folder_header(count: usize) -> String {
     if count == 0 {
-        "Empty folder".to_string()
+        tr("Empty folder").to_string()
     } else {
-        format_count(count, "item", "items")
+        format_count(count, tr("item"), tr("items"))
     }
 }
 
@@ -96,7 +97,11 @@ pub fn folder(path: &Path) -> std::io::Result<ItemList> {
 pub fn archive(path: &Path, kind: ArchiveKind) -> ItemList {
     let listing = list_archive(path, kind, MAX_ROWS);
     ItemList {
-        header: format!("Archive · {}", format_count(listing.total, "item", "items")).into(),
+        header: tf!(
+            "Archive · {}",
+            format_count(listing.total, tr("item"), tr("items"))
+        )
+        .into(),
         rows: listing
             .items
             .into_iter()
@@ -149,7 +154,7 @@ pub fn render(
                     let more = list.total - list.rows.len();
                     return row_base
                         .text_color(dim)
-                        .child(format!(
+                        .child(tf!(
                             "…and {} more",
                             nf_core::format::group_thousands(more as u64)
                         ))

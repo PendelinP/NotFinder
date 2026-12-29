@@ -1,23 +1,25 @@
 //! Synthetic mouse events for the developer smoke test (`NF_SMOKE_KEYS`
-//! steps `click:`, `dblclick:`, `press:`, `drag:`, `release:`, `back:` and
-//! `forward:`): real AppKit events sent to the app's own window, so they
-//! travel the same path as a trackpad click or drag. No permission is needed
-//! for events an app sends to itself. (Right clicks can't be made this way:
-//! AppKit reports them as button 0. The back and forward buttons are made
-//! from a `CGEvent`, which does carry the button.)
+//! steps `click:`, `dblclick:`, `press:`, `drag:`, `release:`,
+//! `rightclick:`, `back:` and `forward:`): real AppKit events sent to the
+//! app's own window, so they travel the same path as a trackpad click or
+//! drag. No permission is needed for events an app sends to itself. (An
+//! `NSEvent` made here always says button 0, so the right, back and forward
+//! buttons are made from a `CGEvent`, which does carry the button.)
 //!
 //! A native file drag follows the real pointer and can't be made this way.
 //! A `drag:` that begins one goes without the native session, and
 //! [`file_drag`] sends the window what AppKit would send it as the drag's
-//! destination (steps `file-enter:`, `file-move:` and `file-leave:`).
+//! destination (steps `file-enter:`, `file-move:`, `file-leave:` and
+//! `file-drop:`).
 
 use std::ffi::c_void;
 use std::path::PathBuf;
 
 use objc2::rc::Retained;
-use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass};
+use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass, MainThreadMarker};
 use objc2_app_kit::{
-    NSDragOperation, NSEvent, NSEventModifierFlags, NSEventType, NSPasteboard, NSView,
+    NSApplication, NSDragOperation, NSEvent, NSEventModifierFlags, NSEventType, NSMenu,
+    NSPasteboard, NSView,
 };
 use objc2_core_graphics::{CGDisplayBounds, CGEvent, CGEventType, CGMainDisplayID, CGMouseButton};
 use objc2_foundation::{NSArray, NSObject, NSPoint, NSString};
@@ -33,6 +35,8 @@ pub enum Mouse {
     /// Move with the button held.
     Drag,
     Release,
+    /// Press and release the right button.
+    Right,
     /// Press and release the back button of a mouse.
     Back,
     /// Press and release the forward button of a mouse.
@@ -84,8 +88,9 @@ pub unsafe fn mouse(
         Mouse::Press => NSEventType::LeftMouseDown,
         Mouse::Drag => NSEventType::LeftMouseDragged,
         Mouse::Release => NSEventType::LeftMouseUp,
-        Mouse::Back => return side_button(view, 3, location),
-        Mouse::Forward => return side_button(view, 4, location),
+        Mouse::Right => return other_button(view, 1, location),
+        Mouse::Back => return other_button(view, 3, location),
+        Mouse::Forward => return other_button(view, 4, location),
     };
     let modifiers = if option {
         NSEventModifierFlags::Option
@@ -117,24 +122,135 @@ pub unsafe fn mouse(
     }
 }
 
-/// Press and release mouse button `number` (3: back, 4: forward) at
-/// `location`, in AppKit's coordinates of the view's window.
-fn side_button(view: &NSView, number: u32, location: NSPoint) {
+/// Press and release mouse button `number` (1: right, 3: back, 4: forward)
+/// at `location`, in AppKit's coordinates of the view's window.
+fn other_button(view: &NSView, number: u32, location: NSPoint) {
     // The event belongs to no window, so AppKit reports its place on the
     // screen, measured from the bottom, as its place in the window.
     let screen_height = CGDisplayBounds(CGMainDisplayID()).size.height;
     let position = NSPoint::new(location.x, screen_height - location.y);
-    for kind in [CGEventType::OtherMouseDown, CGEventType::OtherMouseUp] {
+    let (down, up) = match number {
+        1 => (CGEventType::RightMouseDown, CGEventType::RightMouseUp),
+        _ => (CGEventType::OtherMouseDown, CGEventType::OtherMouseUp),
+    };
+    for kind in [down, up] {
         let event = CGEvent::new_mouse_event(None, kind, position, CGMouseButton(number));
         let Some(event) = event.and_then(|e| NSEvent::eventWithCGEvent(&e)) else {
             return;
         };
-        if kind == CGEventType::OtherMouseDown {
-            view.otherMouseDown(&event);
-        } else {
-            view.otherMouseUp(&event);
+        match kind {
+            CGEventType::RightMouseDown => view.rightMouseDown(&event),
+            CGEventType::RightMouseUp => view.rightMouseUp(&event),
+            CGEventType::OtherMouseDown => view.otherMouseDown(&event),
+            _ => view.otherMouseUp(&event),
         }
     }
+}
+
+/// Close the view's window as its red button does (the window may ask or
+/// save first).
+///
+/// # Safety
+/// As for [`click`].
+pub unsafe fn close(ns_view: *mut c_void) {
+    // SAFETY: the caller passes a live NSView.
+    let view: &NSView = unsafe { &*(ns_view as *const NSView) };
+    if let Some(window) = view.window() {
+        window.performClose(None);
+    }
+}
+
+/// The items of the menu bar's menu `title`, checked for whether they can
+/// be used right now, as when the user opens it: `New Tab ⌘t`, with `(off)`
+/// behind a greyed one. Call it outside any GPUI update.
+pub fn menu_items(title: &str) -> Vec<String> {
+    let Some(mtm) = MainThreadMarker::new() else {
+        return Vec::new();
+    };
+    let menu = NSApplication::sharedApplication(mtm)
+        .mainMenu()
+        .and_then(|bar| bar.itemWithTitle(&NSString::from_str(title)))
+        .and_then(|item| item.submenu());
+    menu.map(|menu| describe_items(&menu)).unwrap_or_default()
+}
+
+fn describe_items(menu: &NSMenu) -> Vec<String> {
+    menu.update();
+    let items = menu.itemArray();
+    items
+        .iter()
+        .filter(|item| !item.isSeparatorItem() && !item.isHidden())
+        .map(|item| {
+            let mut text = item.title().to_string();
+            let key = item.keyEquivalent().to_string();
+            if !key.is_empty() {
+                text.push_str(&format!(" [{key}]"));
+            }
+            if !item.isEnabled() {
+                text.push_str(" (off)");
+            }
+            text
+        })
+        .collect()
+}
+
+/// Hand `path` to the app as macOS does for `open <folder>` or a drop on
+/// the Dock icon. Call it outside any GPUI update.
+pub fn open_from_outside(path: &std::path::Path) {
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    let app = NSApplication::sharedApplication(mtm);
+    if let Some(delegate) = app.delegate() {
+        let urls = NSArray::from_retained_slice(&[crate::files::file_url(path)]);
+        // SAFETY: an NSApplicationDelegate method; GPUI's delegate has it.
+        let _: () = unsafe { msg_send![&*delegate, application: &*app, openURLs: &*urls] };
+    }
+}
+
+/// Click the app's Dock icon. Call it outside any GPUI update.
+pub fn dock_click() {
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    let app = NSApplication::sharedApplication(mtm);
+    if let Some(delegate) = app.delegate() {
+        let visible = app.windows().iter().any(|w| w.isVisible());
+        // SAFETY: as above; GPUI's version returns nothing.
+        let _: () = unsafe {
+            msg_send![&*delegate, applicationShouldHandleReopen: &*app, hasVisibleWindows: visible]
+        };
+    }
+}
+
+/// The items the app adds to its Dock icon's right-click menu, as in
+/// [`menu_items`]. Call it outside any GPUI update.
+pub fn dock_menu_items() -> Vec<String> {
+    dock_menu()
+        .map(|menu| describe_items(&menu))
+        .unwrap_or_default()
+}
+
+/// Choose `title` in the Dock icon's right-click menu; whether it is there.
+/// Call it outside any GPUI update.
+pub fn choose_in_dock_menu(title: &str) -> bool {
+    let Some(menu) = dock_menu() else {
+        return false;
+    };
+    menu.update();
+    let index = menu.indexOfItemWithTitle(&NSString::from_str(title));
+    if index >= 0 {
+        menu.performActionForItemAtIndex(index);
+    }
+    index >= 0
+}
+
+fn dock_menu() -> Option<Retained<NSMenu>> {
+    let app = NSApplication::sharedApplication(MainThreadMarker::new()?);
+    let delegate = app.delegate()?;
+    // SAFETY: an NSApplicationDelegate method; GPUI's delegate has it and
+    // returns a menu or nil.
+    unsafe { msg_send![&*delegate, applicationDockMenu: &*app] }
 }
 
 /// Where files dragged over the view are.
@@ -144,6 +260,8 @@ pub enum FileDrag {
     Move,
     /// Out of the window.
     Leave,
+    /// Let go: the files land, and a simulated drag ends.
+    Drop,
 }
 
 struct InfoIvars {
@@ -177,7 +295,7 @@ define_class!(
 );
 
 /// Tell the view's window that `paths` are dragged over it, at `(x, y)`
-/// (points from its top left). Nothing is dropped. Returns the
+/// (points from its top left), or dropped there. Returns the
 /// `NSDragOperation` the window answers with, which picks the cursor badge.
 ///
 /// # Safety
@@ -221,6 +339,13 @@ pub unsafe fn file_drag(
             FileDrag::Leave => {
                 let _: () = msg_send![&*window, draggingExited: &*info];
                 0
+            }
+            FileDrag::Drop => {
+                let operation = msg_send![&*window, draggingUpdated: &*info];
+                let _: bool = msg_send![&*window, performDragOperation: &*info];
+                let _: () = msg_send![&*window, concludeDragOperation: &*info];
+                drag::end_simulated();
+                operation
             }
         };
         let _: () = msg_send![&*pasteboard, releaseGlobally];

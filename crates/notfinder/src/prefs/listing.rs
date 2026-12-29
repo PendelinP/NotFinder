@@ -15,8 +15,8 @@ pub struct ListingPrefs {
     /// Font size in px of the rows in List and Column view (11–20).
     pub text_size: u8,
     /// The optional List view columns turned on (spec 40 F30, F38), by id:
-    /// `date_created`, `date_taken`, `dimensions`, `duration`, `pages`,
-    /// `tags`. Unknown ids are ignored.
+    /// `date_created`, `date_added`, `date_taken`, `dimensions`,
+    /// `duration`, `pages`, `tags`. Unknown ids are ignored.
     pub columns: Vec<String>,
     /// The order the user dragged the List view columns into (spec 40 F36),
     /// left to right, by id: `name`, `kind`, `date_modified`, `size` and
@@ -29,6 +29,8 @@ pub struct ListingPrefs {
     /// List view: shade every second row (spec 40 F39, "Alternate row
     /// colors").
     pub alternate_row_colors: bool,
+    /// Icon view: the size of the icons in px (32–128).
+    pub icon_size: u16,
 }
 
 impl Default for ListingPrefs {
@@ -42,6 +44,7 @@ impl Default for ListingPrefs {
             column_order: Vec::new(),
             fit_column_widths: false,
             alternate_row_colors: false,
+            icon_size: ListingPrefs::ICON_SIZE_DEFAULT,
         }
     }
 }
@@ -50,6 +53,13 @@ impl ListingPrefs {
     pub const TEXT_SIZE_MIN: u8 = 11;
     pub const TEXT_SIZE_MAX: u8 = 20;
     pub const TEXT_SIZE_DEFAULT: u8 = 13;
+    pub const ICON_SIZE_MIN: u16 = 32;
+    pub const ICON_SIZE_MAX: u16 = 128;
+    pub const ICON_SIZE_DEFAULT: u16 = 52;
+    /// The slider's steps.
+    pub const ICON_SIZE_STEP: u16 = 4;
+    /// The sizes ⌘= and ⌘− go through.
+    const ICON_SIZES: [u16; 8] = [32, 40, 52, 64, 80, 96, 112, 128];
     /// The row height at the default text size and below.
     const ROW_HEIGHT_MIN: f32 = 24.0;
 
@@ -70,6 +80,28 @@ impl ListingPrefs {
     /// with it so larger text keeps the same space around it.
     pub fn row_height(&self) -> f32 {
         (self.text_size() + 11.0).max(Self::ROW_HEIGHT_MIN)
+    }
+
+    /// The icon size, clamped to 32–128.
+    pub fn icon_size(&self) -> u16 {
+        self.icon_size
+            .clamp(Self::ICON_SIZE_MIN, Self::ICON_SIZE_MAX)
+    }
+
+    /// The icon size after zooming from `size` by `steps` of the usual sizes
+    /// (0 = back to the default).
+    pub fn zoomed_icon_size(size: u16, steps: isize) -> u16 {
+        let sizes = Self::ICON_SIZES;
+        let at = match steps {
+            0 => return Self::ICON_SIZE_DEFAULT,
+            // The slider may have left it between two of them.
+            1.. => sizes.iter().rposition(|&s| s <= size).unwrap_or(0),
+            _ => sizes
+                .iter()
+                .position(|&s| s >= size)
+                .unwrap_or(sizes.len() - 1),
+        };
+        sizes[at.saturating_add_signed(steps).min(sizes.len() - 1)]
     }
 
     /// Turn the optional column `id` on or off.
@@ -98,6 +130,41 @@ mod tests {
         assert!(!old.alternate_row_colors);
         let on: ListingPrefs = serde_json::from_str(r#"{"alternate_row_colors": true}"#).unwrap();
         assert!(on.alternate_row_colors);
+    }
+
+    #[test]
+    fn icon_size_is_clamped_and_defaults_to_52() {
+        let size = |json: &str| {
+            serde_json::from_str::<ListingPrefs>(json)
+                .unwrap()
+                .icon_size()
+        };
+        // Files from before the setting existed don't name it.
+        assert_eq!(size("{}"), 52);
+        assert_eq!(size(r#"{"icon_size": 96}"#), 96);
+        assert_eq!(size(r#"{"icon_size": 4}"#), 32);
+        assert_eq!(size(r#"{"icon_size": 512}"#), 128);
+    }
+
+    #[test]
+    fn zooming_goes_through_the_usual_icon_sizes() {
+        let zoomed = ListingPrefs::zoomed_icon_size;
+        assert_eq!((zoomed(52, 1), zoomed(52, -1)), (64, 40));
+        // From between two of them to the next one, never past it.
+        assert_eq!((zoomed(72, 1), zoomed(72, -1)), (80, 64));
+        // It stops at the ends.
+        assert_eq!((zoomed(128, 1), zoomed(32, -1)), (128, 32));
+        assert_eq!((zoomed(120, 1), zoomed(36, -1)), (128, 32));
+        assert_eq!((zoomed(128, 0), zoomed(36, 0)), (52, 52));
+    }
+
+    #[test]
+    fn the_slider_reaches_every_usual_icon_size() {
+        for size in ListingPrefs::ICON_SIZES {
+            let from_min = size - ListingPrefs::ICON_SIZE_MIN;
+            assert_eq!(from_min % ListingPrefs::ICON_SIZE_STEP, 0, "{size}");
+        }
+        assert!(ListingPrefs::ICON_SIZES.contains(&ListingPrefs::ICON_SIZE_DEFAULT));
     }
 
     #[test]

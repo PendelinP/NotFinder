@@ -3,6 +3,7 @@
 //! rules (shared with the List Rows and Menu sections).
 
 use gpui::{div, prelude::*, px, AnyElement, Context, Keystroke};
+use nf_i18n::tr;
 use nf_theme::{Customization, Rgba, RowShades};
 
 use super::super::capture::{self, Capture, HexKey, HexTarget, HEX_MAX};
@@ -137,24 +138,24 @@ pub fn render(view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyEle
             view,
             HexTarget::Background,
             "color-background",
-            "Background",
-            "The main window and the file list.",
+            tr("Background"),
+            tr("The main window and the file list."),
             cx,
         ),
         color_block(
             view,
             HexTarget::Text,
             "color-text",
-            "Text",
-            "Primary text.",
+            tr("Text"),
+            tr("Primary text."),
             cx,
         ),
         color_block(
             view,
             HexTarget::Hover,
             "color-hover",
-            "Mouseover",
-            "The highlight behind hovered rows and buttons.",
+            tr("Mouseover"),
+            tr("The highlight behind hovered rows and buttons."),
             cx,
         ),
     ];
@@ -165,16 +166,20 @@ pub fn render(view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyEle
                 .px(px(16.))
                 .py(px(10.))
                 .child(widgets::note(
-                    "Match macOS appearance is on: these edits are replaced the next time \
+                    tr(
+                        "Match macOS appearance is on: these edits are replaced the next time \
                      the appearance switches.",
+                    ),
                     &theme,
                 ))
                 .into_any_element(),
         );
     }
     card(
-        "Colors",
-        Some("Core interface colors; each edit changes only that color."),
+        tr("Colors"),
+        Some(tr(
+            "Core interface colors; each edit changes only that color.",
+        )),
         rows,
         &theme,
     )

@@ -130,8 +130,8 @@ installer and the bloated `node_modules` stand out at a glance.
 * List, icon, column, and gallery views, with sorting, grouping by kind, and
   folder sizes. In column view, drag a column's edge to set its width, or let
   every column fit its longest name.
-* **Metadata columns** (right-click the column header): Date Taken,
-  Dimensions, Duration and Pages, sortable and filterable
+* **Metadata columns** (right-click the column header): Date Added,
+  Date Taken, Dimensions, Duration and Pages, sortable and filterable
   (`duration:>10m`, `width:>=1920`, `taken:>2024-01-01`). Drag a header
   sideways to put the columns in your own order.
 * **Flat view:** every file in all subfolders in one sortable list.
@@ -139,14 +139,19 @@ installer and the bloated `node_modules` stand out at a glance.
   **two-finger swipes** on the trackpad.
 * A resizable sidebar with Favorites (drag them into your own order, hide the
   ones you never use), Devices, cloud drives, bookmarks, recent folders, and
-  **saved searches**. Drag a section by its title to move it, say Bookmarks
+  **saved searches** with names of your own. Drag a section by its title to move it, say Bookmarks
   to the top.
+* **Drop files on any folder in the sidebar.** With the Explorer folder tree on,
+  folders open while you hover over them, so you get as deep as you like.
+* **Bookmarks with names of your own**, kept in a
+  [small file](docs/BOOKMARKS.md) that your setup scripts can write.
 
 **Find anything**
 * **Command palette** (`⌘P` / `⌘F`): millisecond fuzzy search over your home
   folder, with typo tolerance and path browsing.
 * `⇧↩` opens **all hits in a results tab** with sortable columns, and `⌘↩`
-  jumps to the file's folder.
+  jumps to the file's folder. `⌘S` **saves the search** in the sidebar, for one
+  folder, a folder with its subfolders, or your whole home folder.
 * **Recents** (`⇧⌘F`, or at the top of Favorites): every file you opened
   lately, from any folder, grouped into Today, Yesterday, Previous 7 Days and
   so on, the same list Finder shows.
@@ -202,6 +207,9 @@ installer and the bloated `node_modules` stand out at a glance.
   colors you pick.
 * Every shortcut is rebindable, with macOS and Windows Explorer presets.
 * Apps and bundles behave like files, the way you expect.
+* **In English and German**, following macOS or your choice in Settings. Yours
+  is missing? [Adding a language](CONTRIBUTING.md#translate-notfinder) takes
+  one file and no code.
 
 ## 📦 Install
 
@@ -223,6 +231,11 @@ is out, a toast offers to install it and relaunch.
 > **Still on 0.1.0 or 0.1.1?** Those early builds weren't signed yet and can't
 > update themselves. Download the latest version once by hand; from then on,
 > updates install with one click.
+
+> **Still on macOS 10.15 Catalina?** Have a look at
+> [NotFinderCE](https://github.com/Thermoptic/NotFinderCE), an early, unofficial
+> experiment by Thermoptic that you build yourself. It isn't tested or
+> supported here.
 
 Every release is built in CI from a tagged commit, and you can verify where a
 download came from:
@@ -260,10 +273,12 @@ explains the layout.
 | Copy / Cut / Paste | `⌘C` / `⌘X` / `⌘V` | `⌘C` / `⌘X` / `⌘V` |
 | Undo / Redo | `⌘Z` / `⇧⌘Z` | `⌘Z` / `⇧⌘Z` |
 | Get Info | `⌘I` | `⌥Return` or `⌘I` |
-| Preview / Quick Look | `Space` / `⇧Space` | `Space` / `⇧Space` |
+| Quick Look | `Space` or `⌘Y` | `⇧Space` or `⌘Y` |
+| Show / hide the preview | `⇧⌘P` or `⇧Space` | `Space` |
 | Refresh | `⌘R` | `F5` |
 | Edit the path | `⌘L` or `⇧⌘G` | `⌘L` or `⇧⌘G` |
 | New tab / Close tab | `⌘T` / `⌘W` | `⌘T` / `⌘W` |
+| New window / Close window | `⌘N` / `⇧⌘W` | `⌘N` / `⇧⌘W` |
 | Show hidden files | `⇧⌘.` | `⇧⌘.` |
 | All shortcuts | `F1` | `F1` |
 | Settings | `⌘,` | `⌘,` |

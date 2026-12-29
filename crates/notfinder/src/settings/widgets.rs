@@ -31,7 +31,8 @@ pub fn page_header(title: &'static str, subtitle: &'static str, theme: &Colors) 
 }
 
 /// A full-width card: header (title + optional subtitle), a hairline, then
-/// the rows separated by hairlines.
+/// the rows separated by hairlines. A subtitle that doesn't fit next to the
+/// title goes below it, and wraps there if it has to.
 pub fn card(
     title: &'static str,
     subtitle: Option<&'static str>,
@@ -61,8 +62,10 @@ pub fn card(
                 .py(px(10.))
                 .flex()
                 .flex_row()
+                .flex_wrap()
                 .items_baseline()
-                .gap(px(8.))
+                .gap_x(px(8.))
+                .gap_y(px(2.))
                 .border_b_1()
                 .border_color(theme.border)
                 .child(
@@ -71,14 +74,22 @@ pub fn card(
                         .text_color(theme.text)
                         .child(title),
                 )
-                .children(
-                    subtitle.map(|s| div().text_size(px(12.)).text_color(theme.text_dim).child(s)),
-                ),
+                .children(subtitle.map(|s| {
+                    div()
+                        .min_w_0()
+                        .text_size(px(12.))
+                        .text_color(theme.text_dim)
+                        .child(s)
+                })),
         )
         .child(body)
 }
 
-/// Title + description on the left, `control` on the right.
+/// The least room for a row's text. With less, the control goes below it.
+const ROW_TEXT_MIN: f32 = 160.;
+
+/// Title + description on the left, `control` on the right, or below when
+/// the text would get too narrow next to it.
 pub fn row(
     title: impl Into<SharedString>,
     description: impl Into<SharedString>,
@@ -103,12 +114,14 @@ pub fn row_with_note(
         .py(px(12.))
         .flex()
         .flex_row()
+        .flex_wrap()
         .items_center()
-        .gap(px(16.))
+        .gap_x(px(16.))
+        .gap_y(px(8.))
         .child(
             div()
                 .flex_1()
-                .min_w_0()
+                .min_w(px(ROW_TEXT_MIN))
                 .flex()
                 .flex_col()
                 .gap(px(2.))
@@ -121,7 +134,7 @@ pub fn row_with_note(
                         .child(description),
                 }),
         )
-        .child(div().flex_none().child(control))
+        .child(div().flex_none().max_w_full().child(control))
 }
 
 /// The 38 × 20 pill switch with a white 16 px knob.
@@ -172,6 +185,42 @@ pub fn step_value(label: impl Into<SharedString>, theme: &Colors) -> Div {
         .w(px(40.))
         .text_center()
         .text_color(theme.text)
+        .child(label.into())
+}
+
+/// A few choices side by side, made with [`segment`].
+pub fn segments(choices: impl IntoIterator<Item = Stateful<Div>>, theme: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_row()
+        .p(px(2.))
+        .gap(px(2.))
+        .rounded(px(7.))
+        .bg(theme.surface)
+        .border_1()
+        .border_color(theme.border)
+        .children(choices)
+}
+
+/// One choice of [`segments`]; the `active` one is filled.
+pub fn segment(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    active: bool,
+    theme: &Colors,
+) -> Stateful<Div> {
+    let hover = theme.hover;
+    div()
+        .id(id)
+        .px(px(12.))
+        .py(px(4.))
+        .rounded(px(5.))
+        .text_size(px(12.))
+        .cursor_pointer()
+        .when(active, |d| d.bg(theme.accent).text_color(theme.on_accent))
+        .when(!active, |d| {
+            d.text_color(theme.text).hover(move |s| s.bg(hover))
+        })
         .child(label.into())
 }
 

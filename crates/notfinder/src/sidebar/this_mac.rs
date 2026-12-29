@@ -6,6 +6,7 @@
 use std::path::PathBuf;
 
 use gpui::{App, Context, EventEmitter, IntoElement, Render, SharedString, Window};
+use nf_i18n::tr;
 
 use super::places::boot_volume_name;
 use super::tree::{rows, RowSpec, THIS_MAC};
@@ -32,7 +33,7 @@ impl SidebarSection for ThisMac {
     }
 
     fn title(&self) -> SharedString {
-        "This Mac".into()
+        tr("This Mac").into()
     }
 
     fn set_context(&mut self, context: &SectionContext, cx: &mut Context<Self>) {

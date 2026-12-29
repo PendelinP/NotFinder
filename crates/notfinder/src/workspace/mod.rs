@@ -3,7 +3,8 @@
 //!
 //! Files: `layout.rs` (rendering), `actions.rs` (routing commands to the
 //! active pane/tab/listing), `overlays.rs` (palette, dialogs, menus),
-//! `session.rs` (saving the tab layout), `about.rs` (About panel).
+//! `session.rs` and `session_store.rs` (saving the tab layout), `windows.rs` (the open main windows,
+//! front to back), `about.rs` (About panel).
 //!
 //! Extension points:
 //! * Workspace-wide command handlers: `workspace/actions.rs`.
@@ -27,23 +28,27 @@ mod layout;
 pub mod overlays;
 mod panes;
 pub mod session;
+pub mod session_store;
 mod settings_tab;
 mod trash_menu;
+pub mod windows;
 
-use gpui::{AnyView, AppContext, Context, Entity, FocusHandle, Focusable, Subscription, Window};
+use gpui::{
+    AnyView, App, AppContext, Context, Entity, FocusHandle, Focusable, Subscription, Window,
+};
 
+use crate::language::LanguageGlobal;
 use crate::listing::Listing;
 use crate::pane::tab::Tab;
 use crate::pane::{Pane, PaneEvent, TabLocation};
+use crate::search::saved::SavedSearches;
 use crate::sidebar::{Sidebar, SidebarEvent};
 use crate::status_bar::StatusBar;
-use crate::toasts::{Toasts, ToastsGlobal};
 
 pub struct Workspace {
     sidebar: Entity<Sidebar>,
     panes: Vec<Entity<Pane>>,
     active_pane: usize,
-    toasts: Entity<Toasts>,
     status_bar: Entity<StatusBar>,
     overlay: Option<overlays::Overlay>,
     right_panel: Option<AnyView>,
@@ -64,24 +69,35 @@ impl Focusable for Workspace {
 }
 
 impl Workspace {
-    /// The main window's workspace: the saved session, plus `location` (a
-    /// folder handed over at launch) in a new tab.
-    pub fn new(location: Option<TabLocation>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let toasts = cx.new(|_| Toasts::default());
-        cx.set_global(ToastsGlobal(toasts.downgrade()));
+    /// A main window's workspace: what `start` says it had, plus `location`
+    /// (a folder handed over at launch, or the one a new window starts in)
+    /// in a new tab.
+    pub fn new(
+        start: session_store::Start,
+        location: Option<TabLocation>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let registered = windows::register(window, cx);
         let sidebar = cx.new(Sidebar::new);
         let status_bar = cx.new(|_| StatusBar::default());
         let sidebar_events = cx.subscribe_in(&sidebar, window, Self::on_sidebar_event);
+        // The window title names them, and follows the language.
+        let saved_searches = cx.observe_global_in::<SavedSearches>(window, |ws, window, cx| {
+            ws.sync_title(window, cx);
+        });
+        let language = cx.observe_global_in::<LanguageGlobal>(window, |ws, window, cx| {
+            ws.sync_title(window, cx);
+        });
         let mut workspace = Workspace {
             sidebar,
             panes: Vec::new(),
             active_pane: 0,
-            toasts,
             status_bar,
             overlay: None,
             right_panel: None,
             focus_handle: cx.focus_handle(),
-            _subscriptions: vec![sidebar_events],
+            _subscriptions: vec![registered, sidebar_events, saved_searches, language],
             chrome: chrome::ChromeState::new(window, cx),
             inspector: {
                 let workspace = cx.weak_entity();
@@ -89,7 +105,7 @@ impl Workspace {
             },
             archive_opens: Default::default(),
         };
-        workspace.restore_session(location, window, cx);
+        workspace.restore_session(start, location, window, cx);
         workspace
     }
 
@@ -153,9 +169,15 @@ impl Workspace {
         });
         self.status_bar
             .update(cx, |s, cx| s.set_listing(listing, cx));
-        window.set_window_title(&location.title(&crate::sidebar::boot_volume_name(cx)));
+        self.sync_title(window, cx);
         self.sync_chrome(cx);
         cx.notify();
+    }
+
+    /// The window's title, which macOS shows in the Window menu.
+    fn sync_title(&self, window: &mut Window, cx: &App) {
+        let tab = self.active_tab(cx);
+        window.set_window_title(&tab.read(cx).location().title_in(cx));
     }
 
     /// A one-line summary of the active pane for logs and the smoke test.
@@ -193,6 +215,9 @@ impl Workspace {
                 l.sort(),
                 l.view_mode(),
             ));
+            if l.view_mode() == crate::listing::ViewMode::Icons {
+                out.push_str(&format!(" icon_size={}", l.icon_size()));
+            }
         }
         if crate::terminal_bar::is_enabled(cx) {
             let terminal = self.chrome.terminal.read(cx).debug_state();
@@ -201,16 +226,18 @@ impl Workspace {
         out
     }
 
-    /// Developer tool: what each pane highlights for a file drag, left to
-    /// right (`Listing::drop_highlight`).
-    pub fn drop_highlights(&self, cx: &gpui::App) -> Vec<&'static str> {
-        self.panes
-            .iter()
-            .map(|pane| {
-                let tab = pane.read(cx).active_tab().read(cx);
-                tab.listing()
-                    .map_or("", |listing| listing.read(cx).drop_highlight(cx))
-            })
+    /// Developer tool: what the sidebar and each pane highlight for a file
+    /// drag, left to right (`Sidebar::drop_highlight`,
+    /// `Listing::drop_highlight`).
+    pub fn drop_highlights(&self, cx: &gpui::App) -> Vec<String> {
+        let panes = self.panes.iter().map(|pane| {
+            let tab = pane.read(cx).active_tab().read(cx);
+            tab.listing()
+                .map_or("", |listing| listing.read(cx).drop_highlight(cx))
+                .to_string()
+        });
+        std::iter::once(self.sidebar.read(cx).drop_highlight(cx))
+            .chain(panes)
             .collect()
     }
 
@@ -245,13 +272,11 @@ impl Workspace {
                 let entries = crate::sidebar::menus::entries(target, cx);
                 self.show_menu(entries, *position, window, cx);
             }
-            SidebarEvent::Eject { name, path } => crate::sidebar::eject::eject(
-                name.clone(),
-                path.clone(),
-                &self.panes,
-                &self.sidebar,
-                cx,
-            ),
+            SidebarEvent::Eject { name, path } => {
+                // Later: it reads every window's workspace, this one too.
+                let (name, path) = (name.clone(), path.clone());
+                cx.defer(move |cx| crate::sidebar::eject::eject(name, path, cx));
+            }
         }
     }
 

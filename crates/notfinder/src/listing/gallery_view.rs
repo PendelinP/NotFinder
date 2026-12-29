@@ -16,6 +16,7 @@ use gpui::{
 };
 use nf_core::info::Fingerprint;
 use nf_core::Entry;
+use nf_i18n::tr;
 
 use super::{states, Listing, LoadState};
 use crate::preview::cache::Lru;
@@ -186,7 +187,7 @@ impl Listing {
             return div()
                 .text_size(px(13.))
                 .text_color(theme.text_dim)
-                .child("Select an item")
+                .child(tr("Select an item"))
                 .into_any_element();
         };
         let thumbnail = if is_local {
@@ -347,7 +348,7 @@ pub(super) fn render(
 ) -> AnyElement {
     let theme = cx.theme().clone();
     if let LoadState::Failed(error) = &this.state {
-        let folder = this.location.title(&crate::sidebar::boot_volume_name(cx));
+        let folder = this.folder_title(cx);
         return states::error_view(error, &folder, this.protected_folder().as_deref(), &theme);
     }
     let preview = this.render_gallery_preview(cx);
@@ -401,7 +402,7 @@ pub(super) fn render(
                 div()
                     .text_color(theme.text_dim)
                     .font_weight(FontWeight::NORMAL)
-                    .child(this.empty_hint()),
+                    .child(this.empty_hint(cx)),
             )
         })
         .children(this.rename_pill(cx));

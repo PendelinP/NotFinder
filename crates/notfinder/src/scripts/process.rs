@@ -16,6 +16,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use nf_i18n::tf;
+
 /// How much of stdout and stderr is kept (the end of each).
 const TAIL_BYTES: usize = 16 * 1024;
 /// How often the child is checked.
@@ -93,8 +95,8 @@ pub fn failure_reason(status: ExitStatus, stderr: &str) -> String {
         return line.to_string();
     }
     match (status.code(), status.signal()) {
-        (Some(code), _) => format!("exit status {code}"),
-        (None, Some(signal)) => format!("killed by signal {signal}"),
+        (Some(code), _) => tf!("exit status {code}"),
+        (None, Some(signal)) => tf!("killed by signal {signal}"),
         _ => status.to_string(),
     }
 }

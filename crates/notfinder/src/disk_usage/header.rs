@@ -9,6 +9,7 @@ use std::time::Duration;
 use gpui::{div, prelude::*, px, Context, IntoElement, SharedString, Window};
 use nf_core::disk_usage::{Category, Item, Phase, TileKind};
 use nf_core::format::{format_count, format_size};
+use nf_i18n::{tf, tr};
 
 use super::colors;
 use super::store;
@@ -30,7 +31,7 @@ pub(super) fn render(
     let disk = PathBuf::from("/");
     let boot = crate::sidebar::boot_volume_name(cx);
     let root = view.place.root.clone();
-    let mut scopes = vec![(home.clone(), "Home".to_string()), (disk, boot)];
+    let mut scopes = vec![(home.clone(), tr("Home").to_string()), (disk, boot)];
     if !scopes.iter().any(|(p, _)| *p == root) {
         scopes.push((root.clone(), nf_core::entry::display_name(&root)));
     }
@@ -65,7 +66,7 @@ pub(super) fn render(
         }));
 
     let running = view.scan.is_running();
-    let button_label = if running { "Stop" } else { "Rescan" };
+    let button_label = if running { tr("Stop") } else { tr("Rescan") };
     let hover = theme.hover;
     let button = div()
         .id("disk-usage-rescan")
@@ -82,9 +83,9 @@ pub(super) fn render(
         .hover(move |s| s.bg(hover))
         .child(button_label)
         .tooltip(tooltip(if running {
-            "Stop scanning"
+            tr("Stop scanning")
         } else {
-            "Scan this folder again"
+            tr("Scan this folder again")
         }))
         .on_click(cx.listener(move |this, _, _, cx| {
             if running {
@@ -126,14 +127,14 @@ pub(super) fn render(
                     .flex_none()
                     .cursor_pointer()
                     .text_color(accent)
-                    .child(format!(
+                    .child(tf!(
                         "{} not readable",
-                        format_count(unreadable as usize, "folder", "folders")
+                        format_count(unreadable as usize, tr("folder"), tr("folders"))
                     ))
-                    .tooltip(tooltip(
+                    .tooltip(tooltip(tr(
                         "macOS keeps these folders private. Give NotFinder Full Disk Access in \
                          System Settings to count them, then rescan.",
-                    ))
+                    )))
                     .on_click(|_, _, cx| {
                         cx.background_executor()
                             .spawn(async {
@@ -151,7 +152,7 @@ pub(super) fn render(
                 div()
                     .flex_none()
                     .text_color(theme.text_muted)
-                    .child("Changed since the scan"),
+                    .child(tr("Changed since the scan")),
             )
         })
         .child(button)
@@ -163,14 +164,14 @@ fn summary(view: &DiskUsageView) -> SharedString {
     match scan.phase() {
         Phase::Running => {
             let p = scan.progress();
-            format!(
+            tf!(
                 "Scanning… {} · {}",
-                format_count(p.files as usize, "file", "files"),
+                format_count(p.files as usize, tr("file"), tr("files")),
                 format_size(p.bytes)
             )
             .into()
         }
-        Phase::Failed(reason) => format!("Couldn't scan: {reason}").into(),
+        Phase::Failed(reason) => tf!("Couldn't scan: {reason}").into(),
         phase => {
             let Some(dir) = view.dir else {
                 return SharedString::default();
@@ -181,17 +182,17 @@ fn summary(view: &DiskUsageView) -> SharedString {
                 (d.bytes, d.file_count)
             };
             let when = match phase {
-                Phase::Cancelled => "scan stopped".to_string(),
+                Phase::Cancelled => tr("scan stopped").to_string(),
                 _ => {
                     let age = scan.started().elapsed();
                     let took = scan.duration().unwrap_or_default();
-                    format!("scanned {} in {}", ago(age), seconds(took))
+                    tf!("scanned {} in {}", ago(age), seconds(took))
                 }
             };
-            format!(
+            tf!(
                 "{} in {} · {when}",
                 format_size(bytes),
-                format_count(files as usize, "file", "files")
+                format_count(files as usize, tr("file"), tr("files"))
             )
             .into()
         }
@@ -202,9 +203,9 @@ fn summary(view: &DiskUsageView) -> SharedString {
 pub(crate) fn ago(age: Duration) -> String {
     let secs = age.as_secs();
     match secs {
-        0..=59 => "just now".to_string(),
-        60..=3599 => format!("{} min ago", secs / 60),
-        _ => format!("{} h ago", secs / 3600),
+        0..=59 => tr("just now").to_string(),
+        60..=3599 => tf!("{} min ago", secs / 60),
+        _ => tf!("{} h ago", secs / 3600),
     }
 }
 
@@ -212,7 +213,7 @@ pub(crate) fn ago(age: Duration) -> String {
 pub(crate) fn seconds(took: Duration) -> String {
     let s = took.as_secs_f32();
     if s < 10.0 {
-        format!("{s:.1} s")
+        format!("{} s", nf_i18n::format::decimal(s.into(), 1))
     } else {
         format!("{} s", s.round() as u64)
     }

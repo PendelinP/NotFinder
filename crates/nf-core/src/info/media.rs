@@ -7,6 +7,8 @@
 
 use std::collections::HashMap;
 
+use nf_i18n::tr;
+
 use super::format;
 
 /// The attributes requested from Spotlight.
@@ -88,27 +90,27 @@ impl MediaDetails {
                 rows.push((label, value));
             }
         };
-        push("Title", self.title.clone());
-        push("Artist", self.artist.clone());
-        push("Album", self.album.clone());
-        push("Duration", self.duration.map(format::duration));
+        push(tr("Title"), self.title.clone());
+        push(tr("Artist"), self.artist.clone());
+        push(tr("Album"), self.album.clone());
+        push(tr("Duration"), self.duration.map(format::duration));
         push(
-            "Dimensions",
+            tr("Dimensions"),
             self.width
                 .zip(self.height)
                 .map(|(w, h)| format::dimensions(w, h)),
         );
         push(
-            "Codecs",
+            tr("Codecs"),
             (!self.codecs.is_empty()).then(|| self.codecs.join(", ")),
         );
         push(
-            "Bit rate",
+            tr("Bit rate"),
             self.bit_rate_kbps
                 .map(|kbps| format::bit_rate(kbps * 1000.0)),
         );
-        push("Sample rate", self.sample_rate.map(format::sample_rate));
-        push("Channels", self.channels.map(format::channels));
+        push(tr("Sample rate"), self.sample_rate.map(format::sample_rate));
+        push(tr("Channels"), self.channels.map(format::channels));
         rows
     }
 }

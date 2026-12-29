@@ -3,6 +3,8 @@
 
 use std::time::SystemTime;
 
+use nf_i18n::{tf, tr};
+
 use crate::format::{format_date, format_size, group_thousands};
 
 /// A local date like `Mar 4, 2026 9:41 AM`, or `--` when unknown.
@@ -14,8 +16,8 @@ pub fn date_or_dash(time: Option<SystemTime>) -> String {
 /// Sizes under 1 KB are just `512 bytes` (`1 byte`).
 pub fn size_with_bytes(bytes: u64) -> String {
     let exact = match bytes {
-        1 => "1 byte".to_string(),
-        n => format!("{} bytes", group_thousands(n)),
+        1 => tr("1 byte").to_string(),
+        n => tf!("{} bytes", group_thousands(n)),
     };
     if bytes < 1000 {
         exact
@@ -26,10 +28,10 @@ pub fn size_with_bytes(bytes: u64) -> String {
 
 /// A folder total: `1.2 GB on disk · 3,456 items`.
 pub fn folder_total(bytes: u64, items: usize) -> String {
-    format!(
+    tf!(
         "{} on disk · {}",
         format_size(bytes),
-        crate::format::format_count(items, "item", "items")
+        crate::format::format_count(items, tr("item"), tr("items"))
     )
 }
 
@@ -80,20 +82,20 @@ pub fn duration(seconds: f64) -> String {
 
 /// A bit rate given in bits per second: `N kbps`.
 pub fn bit_rate(bits_per_second: f64) -> String {
-    format!("{} kbps", (bits_per_second / 1000.0).round() as u64)
+    tf!("{} kbps", (bits_per_second / 1000.0).round() as u64)
 }
 
 /// A sample rate in Hz: `44.1 kHz`.
 pub fn sample_rate(hz: f64) -> String {
-    format!("{:.1} kHz", hz / 1000.0)
+    tf!("{} kHz", nf_i18n::format::decimal(hz / 1000.0, 1))
 }
 
 /// An audio channel count: Mono, Stereo or `N channels`.
 pub fn channels(count: u32) -> String {
     match count {
-        1 => "Mono".to_string(),
-        2 => "Stereo".to_string(),
-        n => format!("{n} channels"),
+        1 => tr("Mono").to_string(),
+        2 => tr("Stereo").to_string(),
+        n => tf!("{n} channels"),
     }
 }
 

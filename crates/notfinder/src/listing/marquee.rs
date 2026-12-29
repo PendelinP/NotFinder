@@ -11,7 +11,6 @@ use gpui::{
     MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Task, Window,
 };
 
-use super::icon_view::{CELL_HEIGHT, CELL_WIDTH, GRID_PADDING};
 use super::list_view::row_height;
 use super::rows::Row;
 use super::{Listing, ViewMode};
@@ -73,24 +72,6 @@ pub fn autoscroll_step(y: f32, top: f32, bottom: f32) -> f32 {
     }
 }
 
-/// Icon view: the display indices of the cells a content rectangle covers.
-pub fn cells_in_rect(lo: Point<f32>, hi: Point<f32>, columns: usize, len: usize) -> Vec<usize> {
-    let grid_right = GRID_PADDING + columns as f32 * CELL_WIDTH;
-    if hi.y < 0.0 || hi.x < GRID_PADDING || lo.x >= grid_right || len == 0 {
-        return Vec::new();
-    }
-    let col =
-        |x: f32| (((x - GRID_PADDING) / CELL_WIDTH).floor().max(0.0) as usize).min(columns - 1);
-    let (c0, c1) = (col(lo.x), col(hi.x));
-    let r0 = (lo.y.max(0.0) / CELL_HEIGHT).floor() as usize;
-    let r1 = (hi.y / CELL_HEIGHT).floor() as usize;
-    let last_row = (len - 1) / columns;
-    (r0..=r1.min(last_row))
-        .flat_map(|r| (c0..=c1).map(move |c| r * columns + c))
-        .filter(|&ix| ix < len)
-        .collect()
-}
-
 impl Listing {
     /// Whether the click ending a marquee should be ignored.
     pub(super) fn marquee_swallows_click(&self) -> bool {
@@ -149,7 +130,7 @@ impl Listing {
             }
             ViewMode::Icons => {
                 let columns = self.icon_columns();
-                let hit = cells_in_rect(
+                let hit = self.icon_grid().cells_in_rect(
                     Point::new(x, y),
                     Point::new(x, y),
                     columns,
@@ -247,7 +228,8 @@ impl Listing {
                 }
             }
             ViewMode::Icons => {
-                let cells = cells_in_rect(lo, hi, self.icon_columns(), self.order.len());
+                let (columns, len) = (self.icon_columns(), self.order.len());
+                let cells = self.icon_grid().cells_in_rect(lo, hi, columns, len);
                 self.selection.set_selected(cells);
             }
             ViewMode::Columns | ViewMode::Gallery => {}
@@ -357,21 +339,5 @@ mod tests {
         assert!(at_edge > 2.0 && at_edge < 28.0);
         assert_eq!(autoscroll_step(2000.0, 0.0, 500.0), 28.0);
         assert_eq!(autoscroll_step(-500.0, 0.0, 500.0), -28.0);
-    }
-
-    #[test]
-    fn icon_cells_under_a_rectangle() {
-        // 3 columns, 7 items: rows [0 1 2] [3 4 5] [6].
-        let cell =
-            |c: f32, r: f32| Point::new(GRID_PADDING + c * CELL_WIDTH + 5.0, r * CELL_HEIGHT + 5.0);
-        assert_eq!(cells_in_rect(cell(0.0, 0.0), cell(0.0, 0.0), 3, 7), vec![0]);
-        assert_eq!(
-            cells_in_rect(cell(1.0, 0.0), cell(2.0, 1.0), 3, 7),
-            vec![1, 2, 4, 5]
-        );
-        assert_eq!(cells_in_rect(cell(0.0, 2.0), cell(2.0, 5.0), 3, 7), vec![6]);
-        // Left of the grid, or empty listing.
-        assert!(cells_in_rect(Point::new(0.0, 0.0), Point::new(4.0, 50.0), 3, 7).is_empty());
-        assert!(cells_in_rect(cell(0.0, 0.0), cell(1.0, 1.0), 3, 0).is_empty());
     }
 }

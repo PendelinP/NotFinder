@@ -6,6 +6,7 @@
 use std::time::SystemTime;
 
 use chrono::{DateTime, Datelike, Local, NaiveDate};
+use nf_i18n::tr;
 
 /// A date section, newest first in declaration order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -27,17 +28,17 @@ pub enum DateSection {
 impl DateSection {
     pub fn label(self) -> String {
         match self {
-            DateSection::Today => "Today".to_string(),
-            DateSection::Yesterday => "Yesterday".to_string(),
-            DateSection::Previous7Days => "Previous 7 Days".to_string(),
-            DateSection::Previous30Days => "Previous 30 Days".to_string(),
+            DateSection::Today => tr("Today").to_string(),
+            DateSection::Yesterday => tr("Yesterday").to_string(),
+            DateSection::Previous7Days => tr("Previous 7 Days").to_string(),
+            DateSection::Previous30Days => tr("Previous 30 Days").to_string(),
             DateSection::Month(month) => u8::try_from(month)
                 .ok()
                 .and_then(|m| chrono::Month::try_from(m).ok())
-                .map(|m| m.name().to_string())
+                .map(|m| tr(m.name()).to_string())
                 .unwrap_or_else(|| month.to_string()),
             DateSection::Year(year) => year.to_string(),
-            DateSection::Unknown => "No Date".to_string(),
+            DateSection::Unknown => tr("No Date").to_string(),
         }
     }
 }
@@ -149,5 +150,15 @@ mod tests {
             section_of_time(None, day(2026, 12, 8)),
             DateSection::Unknown
         );
+    }
+
+    #[test]
+    fn german() {
+        nf_i18n::with_language(nf_i18n::Language::GERMAN, || {
+            let today = day(2026, 12, 8);
+            let label = |date| section_of_day(date, today).label();
+            assert_eq!(label(day(2026, 12, 7)), "Gestern");
+            assert_eq!(label(day(2026, 3, 1)), "März");
+        });
     }
 }

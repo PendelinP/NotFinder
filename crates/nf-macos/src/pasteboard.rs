@@ -17,16 +17,27 @@ use objc2_foundation::{NSArray, NSDictionary, NSNumber, NSString, NSURL};
 
 use crate::files::{file_url, url_path};
 
+/// The general pasteboard. `NF_PASTEBOARD=<name>` uses another one, so tests
+/// leave the user's clipboard alone.
+fn pasteboard() -> Retained<NSPasteboard> {
+    match std::env::var("NF_PASTEBOARD") {
+        Ok(name) if !name.is_empty() => {
+            NSPasteboard::pasteboardWithName(&NSString::from_str(&name))
+        }
+        _ => NSPasteboard::generalPasteboard(),
+    }
+}
+
 /// The pasteboard's change count; it changes whenever any app writes.
 pub fn change_count() -> isize {
-    NSPasteboard::generalPasteboard().changeCount()
+    pasteboard().changeCount()
 }
 
 /// Put `paths` on the general pasteboard as file URLs. Returns the new
 /// change count.
 pub fn write_files(paths: &[PathBuf]) -> isize {
     autoreleasepool(|_| {
-        let pasteboard = NSPasteboard::generalPasteboard();
+        let pasteboard = pasteboard();
         pasteboard.clearContents();
         let writers: Vec<Retained<ProtocolObject<dyn NSPasteboardWriting>>> = paths
             .iter()
@@ -40,7 +51,7 @@ pub fn write_files(paths: &[PathBuf]) -> isize {
 /// Put plain text on the general pasteboard.
 pub fn write_text(text: &str) {
     autoreleasepool(|_| {
-        let pasteboard = NSPasteboard::generalPasteboard();
+        let pasteboard = pasteboard();
         pasteboard.clearContents();
         // SAFETY: NSPasteboardTypeString is a valid type constant.
         pasteboard.setString_forType(&NSString::from_str(text), unsafe { NSPasteboardTypeString });
@@ -51,7 +62,7 @@ pub fn write_text(text: &str) {
 /// exist now. Text, images and other content are ignored.
 pub fn read_files() -> Vec<PathBuf> {
     autoreleasepool(|_| {
-        let pasteboard = NSPasteboard::generalPasteboard();
+        let pasteboard = pasteboard();
         let classes = NSArray::from_slice(&[NSURL::class()]);
         let yes = NSNumber::new_bool(true);
         let value: &AnyObject = &yes;

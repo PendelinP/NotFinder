@@ -41,10 +41,10 @@ Wenn du einmal pro Woche eine Datei verschiebst, reicht [[⌥⌘V]], und du muss
 
 In NotFinder funktionieren Ausschneiden und Einfügen deshalb so, wie Windows es mir beigebracht hat:
 
-- [[⌘X]] und [[⌘V]] funktionieren mit Dateien. Nach [[⌘X]] steht in der Statusleiste „✂ 3 items to move“, so siehst du, dass noch etwas zum Einfügen bereitliegt.
+- [[⌘X]] und [[⌘V]] funktionieren mit Dateien. Nach [[⌘X]] steht in der Statusleiste „✂ 3 Objekte zum Verschieben“, so siehst du, dass noch etwas zum Einfügen bereitliegt.
 - Kopierst du zwischendurch etwas anderes, wird beim Einfügen ganz normal kopiert. Nichts wird aus Versehen verschoben.
 - [[⌥⌘V]] geht auch, falls sich deine Finger schon an die Mac-Art gewöhnt haben.
-- Ist ein Name vergeben, wählst du **Replace**, **Keep Both** oder **Skip**. **Replace** legt die alte Datei in den Papierkorb, also holt [[⌘Z]] sie zurück.
+- Ist ein Name vergeben, wählst du **Ersetzen**, **Beide behalten** oder **Überspringen**. **Ersetzen** legt die alte Datei in den Papierkorb, also holt [[⌘Z]] sie zurück.
 - Beim Ziehen gelten die Regeln des Finders: Auf demselben Laufwerk wird verschoben, auf ein anderes kopiert, [[⌘]] und [[⌥]] ändern das.
 
 Du kommst von Windows? Dann schalte in den Einstellungen gleich die Tastenbelegung **Windows Explorer** ein. Danach öffnet Return Dateien, [[F2]] benennt um, [[Entf]] (auf dem MacBook fn + Rückschritttaste) legt in den Papierkorb, und die Rückschritttaste geht zurück.
