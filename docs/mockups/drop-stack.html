@@ -3,7 +3,8 @@
 <meta charset="utf-8">
 <title>Drop Stack mockups</title>
 <!-- Issue #34. Variant A (sidebar) was chosen and is built (spec 43); B and C are
-     the alternatives. D is an idea for later: A in one row, the rest on hover. -->
+     the alternatives. D and E are ideas for a compact view, nothing of them is built:
+     E is what the folded stack becomes, D a row of its own that needs a setting. -->
 <link rel="stylesheet" href="app.css">
 <style>
   .stack { flex: none; padding-bottom: 10px; border-top: 1px solid var(--border); }
@@ -60,6 +61,16 @@
   .from-rail::after { left: -6px; bottom: 18px; border-width: 0 0 1px 1px !important; }
   .from-status-bar { right: 104px; bottom: 32px; }
   .from-status-bar::after { right: 44px; bottom: -6px; border-width: 0 1px 1px 0 !important; }
+  /* Variant E: folded to one line */
+  .stack.folded { padding-bottom: 6px; }
+  .stack.folded .section-header { margin: 4px 6px 0; padding: 6px 6px; border-radius: 6px; }
+  .stack.folded.hovered .section-header { background: var(--hover); color: var(--text); }
+  .stack.folded .count { margin-left: auto; font-weight: 500; font-size: 11.5px; color: var(--text); }
+  .stack.folded .count.adding { color: var(--accent); }
+  .stack.folded.drop-target { box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .from-folded { left: 228px; bottom: 30px; }
+  .from-folded::after { left: -6px; bottom: 14px; border-width: 0 0 1px 1px !important; }
+
   .from-sidebar { left: 228px; bottom: 34px; }
   .from-sidebar::after { left: -6px; bottom: 58px; border-width: 0 0 1px 1px !important; }
 
@@ -190,6 +201,16 @@
       </div>`;
   };
 
+  /** Variant E: folded, the stack is one line with the number of files. */
+  const foldedStack = (groups, { hovered, dropping } = {}) => {
+    const count = groups.reduce((sum, g) => sum + g.files.length, 0);
+    const text = dropping ? `Add ${dropping} items` : count ? `${count} items` : "Empty";
+    return `
+      <div class="${classes("stack", "folded", hovered && "hovered", dropping && "drop-target")}">
+        ${sectionHeader("DROP STACK", { arrow: "▸", accessory: `<span class="${classes("count", dropping && "adding")}">${text}</span>` })}
+      </div>`;
+  };
+
   // The window around it.
   const tabs = ["Downloads", "Receipts", "Taxes 2026"];
   const bookmarks = ["Taxes 2026", "Projects"];
@@ -272,6 +293,25 @@
       panes: taxesPane({ filter: false }),
       statusExtra: `<span class="status-pill">${glyph("stack", 12)}9 on the stack</span>`,
       over: stack(expanded, { as: "popover from-status-bar", to: "Taxes 2026", hovered: true }) + pointer(870, 690),
+    }),
+    "E1-folded": () => appWindow({ ...inTaxes, side: taxesSidebar(foldedStack(groups)) }),
+    "E2-folded-hover": () => appWindow({
+      ...inTaxes,
+      side: taxesSidebar(foldedStack(groups, { hovered: true })),
+      over: stack(groups, { as: "popover from-folded", to: "Taxes 2026" }) + pointer(150, 700),
+    }),
+    "E3-folded-deliver-one": () => appWindow({
+      ...inTaxes,
+      side: taxesSidebar(foldedStack([fromDownloads, fromDesktop, { ...fromReceipts, dragging: true }])),
+      panes: taxesPane({ dropRow: "Travel" }),
+      over: draggedFiles(400, 210, "jpg", 4),
+    }),
+    "E4-folded-collect": () => appWindow({
+      title: "/Users/anna/Pictures/Receipts",
+      side: sidebar({ bookmarks, footer: foldedStack([fromDownloads, fromDesktop], { dropping: 4 }) }),
+      panes: pane({ tabs, tab: 1, path: [...home, "Pictures", "Receipts"], files: receipts, selected: names(photos) }),
+      status: "4 files selected (15.5 MB) of 6",
+      over: draggedFiles(76, 700, "jpg", 4),
     }),
     "D1-compact": () => appWindow({ ...inTaxes, side: taxesSidebar(compactStack(groups)) }),
     "D2-compact-hover": () => appWindow({
