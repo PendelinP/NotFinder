@@ -177,9 +177,9 @@ Header: "General" — how the explorer behaves and what the side panels show.
 
 | Control | Type | Default | Effect |
 |---|---|---|---|
-| **Preview** | toggle | off | Clicking/focusing a file shows its preview in the inspector (32). Also toggled by ⇧⌘P and ⇧Space in the file list; the description names the current shortcut, and none when there is none |
+| **Preview** | toggle | off | Clicking/focusing a file shows the inspector with its preview (32). Also toggled by ⇧⌘P and ⇧Space in the file list; the description names the current shortcut, and none when there is none |
 | **Preview page controls** | toggle | on | PDFs show every page in a continuous, zoomable scroll (local) or with ‹ › page arrows (remote); off: first page as a thumbnail |
-| **Information** | toggle | off | Shows the focused item's details (kind, size, dates, dimensions, colour space, signature) in the inspector |
+| **Information** | toggle | off | Shows the focused item's details (kind, size, dates, dimensions, colour space, signature) below the preview; nothing on its own |
 
 ### 4.3 Command Palette — "The ⌘P search and actions."
 

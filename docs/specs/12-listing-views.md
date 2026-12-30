@@ -447,8 +447,8 @@ Apps & Installers and `.pages`/`.numbers`/`.key` documents in Office.)
   scrolled into view, and let ← / → move the focus (they do nothing in the
   baseline).
 - No context menu, drag or drop in Gallery in the baseline.
-- The inspector's preview part is suppressed in Gallery (Information can still
-  show).
+- The inspector's preview part is suppressed in Gallery (with Preview on,
+  Information can still show).
 
 ---
 
@@ -685,8 +685,8 @@ keyboard:
 - **Quick Look:** Space or ⌘Y shows the system Quick Look panel for the
   selection (or the focused item), via the system Quick Look tool. Local items
   only; on servers and phones these keys show or hide the Preview.
-- **⇧⌘P** or ⇧Space shows or hides the inspector's Preview (it toggles the
-  persisted Preview setting) and loads the focused item's preview when turned
+- **⇧⌘P** or ⇧Space shows or hides the inspector (it toggles the persisted
+  Preview setting) and loads the focused item's preview when turned
   on. The Windows Explorer preset has other keys for both (35 §4).
 
 ### Details & edge cases

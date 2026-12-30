@@ -1417,8 +1417,8 @@ msgstr "In PDFs kannst du durch alle Seiten scrollen und zoomen. Aus: nur die er
 msgid "Information"
 msgstr "Informationen"
 
-msgid "Shows the focused item's details (kind, size, dates, dimensions, signature)."
-msgstr "Zeigt Details zum ausgewählten Objekt (Art, Größe, Datum, Bildmaße, Signatur)."
+msgid "Shows the item's details below the preview (kind, size, dates, dimensions, signature)."
+msgstr "Zeigt unter der Vorschau Details zum Objekt (Art, Größe, Datum, Bildmaße, Signatur)."
 
 msgid "Inspector"
 msgstr "Inspector"

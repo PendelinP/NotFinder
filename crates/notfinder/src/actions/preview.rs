@@ -8,9 +8,10 @@ use crate::keymap::{Category, KeyAction};
 actions!(
     preview,
     [
-        /// Show / hide the preview (flips the Preview setting).
+        /// Show / hide the inspector with the preview (flips the Preview
+        /// setting).
         TogglePreview,
-        /// Show / hide the Information section of the inspector.
+        /// Show / hide the Information section below the preview.
         ToggleInformation,
         /// The system Quick Look panel for the selection; the preview on
         /// servers and phones.
