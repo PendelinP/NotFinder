@@ -3,6 +3,7 @@
 //! state.
 
 use gpui::{prelude::*, AnyElement, App, MouseButton, SharedString};
+use nf_i18n::{tf, tr};
 
 use super::{version, UpdateToast};
 use crate::theme::ActiveTheme;
@@ -18,16 +19,16 @@ pub fn render(cx: &App) -> Option<AnyElement> {
         UpdateToast::Hidden => return None,
         UpdateToast::Available(release) => {
             let label = if super::can_self_update(cx) {
-                "Update"
+                tr("Update")
             } else {
-                "Download manually"
+                tr("Download manually")
             };
             let close = card::close("update-toast-dismiss", theme)
                 .on_mouse_down(MouseButton::Left, |_, _, cx| super::dismiss(cx));
             body.child(card::row(
                 "↑",
                 theme.accent,
-                message(format!(
+                message(tf!(
                     "NotFinder {} is available (you have v{}).",
                     release.tag,
                     version::CURRENT
@@ -38,7 +39,7 @@ pub fn render(cx: &App) -> Option<AnyElement> {
             .child(
                 card::actions()
                     .child(
-                        card::quiet_action("update-toast-later", "Later", theme)
+                        card::quiet_action("update-toast-later", tr("Later"), theme)
                             .on_mouse_down(MouseButton::Left, |_, _, cx| super::hide_toast(cx)),
                     )
                     .child(
@@ -50,7 +51,7 @@ pub fn render(cx: &App) -> Option<AnyElement> {
         UpdateToast::Downloading(release) => body.child(card::row(
             "↓",
             theme.accent,
-            message(format!(
+            message(tf!(
                 "Downloading NotFinder {}… the app will relaunch itself.",
                 release.tag
             )),
@@ -63,13 +64,13 @@ pub fn render(cx: &App) -> Option<AnyElement> {
             body.child(card::row(
                 "⚠",
                 theme.error,
-                message(format!("Update failed: {reason}.")),
+                message(tf!("Update failed: {reason}.")),
                 Some(card::ERROR_LINES),
                 Some(close.into_any_element()),
             ))
             .child(
                 card::actions().child(
-                    card::action("update-toast-manual", "Download manually", theme)
+                    card::action("update-toast-manual", tr("Download manually"), theme)
                         .on_mouse_down(MouseButton::Left, move |_, _, cx| {
                             super::download_manually(&url, cx)
                         }),

@@ -142,6 +142,7 @@ switch in the navigation and footer).
   `en: <english slug>` in its header. The build warns about English posts
   without one.
 * **Style:** du, standard German, macOS and Windows terms exactly as their
-  German versions show them; NotFinder's own interface stays English. See
+  German versions show them; NotFinder's own labels as its German interface
+  has them. See
   `blog/STYLE.md` › German.
 

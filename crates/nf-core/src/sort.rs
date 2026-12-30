@@ -3,6 +3,7 @@
 
 use std::cmp::Ordering;
 
+use nf_i18n::tr;
 use serde::{Deserialize, Serialize};
 
 use crate::entry::Entry;
@@ -23,6 +24,8 @@ pub enum SortKey {
     Kind,
     DateModified,
     DateCreated,
+    /// When the item came into its folder (spec 40 F30).
+    DateAdded,
     Size,
     /// Keep the order the entries came in (a search's ranking, spec 40
     /// F19). Not offered in menus.
@@ -46,31 +49,33 @@ pub enum SortKey {
 }
 
 impl SortKey {
-    pub const ALL: [SortKey; 6] = [
+    pub const ALL: [SortKey; 7] = [
         SortKey::None,
         SortKey::Name,
         SortKey::Kind,
         SortKey::DateModified,
         SortKey::DateCreated,
+        SortKey::DateAdded,
         SortKey::Size,
     ];
 
     pub fn label(self) -> &'static str {
         match self {
-            SortKey::None => "None",
-            SortKey::Name => "Name",
-            SortKey::Kind => "Kind",
-            SortKey::DateModified => "Date Modified",
-            SortKey::DateCreated => "Date Created",
-            SortKey::Size => "Size",
-            SortKey::Relevance => "Relevance",
-            SortKey::FoundIn => "Found in",
-            SortKey::DateLastOpened => "Date Last Opened",
-            SortKey::DateTaken => "Date Taken",
-            SortKey::Dimensions => "Dimensions",
-            SortKey::Duration => "Duration",
-            SortKey::Pages => "Pages",
-            SortKey::Tags => "Tags",
+            SortKey::None => tr("None"),
+            SortKey::Name => tr("Name"),
+            SortKey::Kind => tr("Kind"),
+            SortKey::DateModified => tr("Date Modified"),
+            SortKey::DateCreated => tr("Date Created"),
+            SortKey::DateAdded => tr("Date Added"),
+            SortKey::Size => tr("Size"),
+            SortKey::Relevance => tr("Relevance"),
+            SortKey::FoundIn => tr("Found in"),
+            SortKey::DateLastOpened => tr("Date Last Opened"),
+            SortKey::DateTaken => tr("Date Taken"),
+            SortKey::Dimensions => tr("Dimensions"),
+            SortKey::Duration => tr("Duration"),
+            SortKey::Pages => tr("Pages"),
+            SortKey::Tags => tr("Tags"),
         }
     }
 }
@@ -168,6 +173,7 @@ fn compare_key(a: &Entry, b: &Entry, key: SortKey) -> Ordering {
         // Items without a value sort first when ascending.
         SortKey::DateModified => a.modified.cmp(&b.modified),
         SortKey::DateCreated => a.created.cmp(&b.created),
+        SortKey::DateAdded => a.added.cmp(&b.added),
         SortKey::DateLastOpened => a.last_opened.cmp(&b.last_opened),
         SortKey::Size => a.size.cmp(&b.size),
         SortKey::Relevance => Ordering::Equal,
@@ -506,6 +512,23 @@ mod tests {
         arrangement.sort = spec(SortKey::Kind, SortDirection::Descending);
         let order = arrange(&entries, &arrangement, None);
         assert_eq!(names(&entries, &order), vec!["b.txt", "a.png", "z"]);
+    }
+
+    #[test]
+    fn date_added_sorts_by_when_an_item_came_into_the_folder() {
+        let added = |name: &str, secs: Option<u64>| {
+            let mut e = Entry::synthetic(name, false);
+            e.added = secs.map(|s| SystemTime::UNIX_EPOCH + Duration::from_secs(s));
+            e
+        };
+        let entries = vec![
+            added("new", Some(300)),
+            added("unknown", None),
+            added("old", Some(100)),
+        ];
+        let by = |direction| arranged(&entries, spec(SortKey::DateAdded, direction), false);
+        assert_eq!(by(SortDirection::Descending), ["new", "old", "unknown"]);
+        assert_eq!(by(SortDirection::Ascending), ["unknown", "old", "new"]);
     }
 
     #[test]

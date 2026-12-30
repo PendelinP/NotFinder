@@ -3428,11 +3428,12 @@ checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
 
 [[package]]
 name = "nf-core"
-version = "0.1.26"
+version = "0.1.32"
 dependencies = [
  "chrono",
  "libc",
  "log",
+ "nf-i18n",
  "notify",
  "plist",
  "rayon",
@@ -3444,20 +3445,32 @@ dependencies = [
 
 [[package]]
 name = "nf-discovery"
-version = "0.1.26"
+version = "0.1.32"
 dependencies = [
  "libc",
  "log",
 ]
 
 [[package]]
+name = "nf-i18n"
+version = "0.1.32"
+dependencies = [
+ "nf-i18n-macros",
+]
+
+[[package]]
+name = "nf-i18n-macros"
+version = "0.1.32"
+
+[[package]]
 name = "nf-macos"
-version = "0.1.26"
+version = "0.1.32"
 dependencies = [
  "anyhow",
  "block2",
  "libc",
  "log",
+ "nf-i18n",
  "objc2",
  "objc2-app-kit",
  "objc2-av-foundation",
@@ -3468,12 +3481,14 @@ dependencies = [
  "objc2-image-io",
  "objc2-quick-look-thumbnailing",
  "objc2-quick-look-ui",
+ "serde",
+ "serde_json",
  "tempfile",
 ]
 
 [[package]]
 name = "nf-mtp"
-version = "0.1.26"
+version = "0.1.32"
 dependencies = [
  "bytes",
  "chrono",
@@ -3481,31 +3496,31 @@ dependencies = [
  "log",
  "mtp-rs",
  "nf-core",
+ "nf-i18n",
  "nusb",
  "parking_lot",
  "tempfile",
- "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "nf-remote"
-version = "0.1.26"
+version = "0.1.32"
 dependencies = [
  "chrono",
  "libc",
  "log",
  "nf-core",
+ "nf-i18n",
  "parking_lot",
  "security-framework",
  "serde",
  "serde_json",
  "tempfile",
- "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "nf-search"
-version = "0.1.26"
+version = "0.1.32"
 dependencies = [
  "chrono",
  "log",
@@ -3520,7 +3535,7 @@ dependencies = [
 
 [[package]]
 name = "nf-theme"
-version = "0.1.26"
+version = "0.1.32"
 dependencies = [
  "serde",
  "serde_json",
@@ -3586,7 +3601,7 @@ checksum = "0676bb32a98c1a483ce53e500a81ad9c3d5b3f7c920c28c24e9cb0980d0b5bc8"
 
 [[package]]
 name = "notfinder"
-version = "0.1.26"
+version = "0.1.32"
 dependencies = [
  "anyhow",
  "chrono",
@@ -3597,6 +3612,7 @@ dependencies = [
  "log",
  "nf-core",
  "nf-discovery",
+ "nf-i18n",
  "nf-macos",
  "nf-mtp",
  "nf-remote",
@@ -3608,6 +3624,7 @@ dependencies = [
  "serde_json",
  "smallvec",
  "syntect",
+ "tempfile",
 ]
 
 [[package]]

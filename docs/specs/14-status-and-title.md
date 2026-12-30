@@ -44,7 +44,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
   3. The pane toolbar (spec 10).
 - **Right-click** anywhere on the path bar opens a small menu: New Tab, Copy
   Path (copies the pane's current folder as plain text), and, for local
-  folders, Reveal in Finder (shows the folder in Finder).
+  folders, Reveal in Finder (shows the folder in Finder) and Remember / Forget
+  This Folder's View (spec 40 F41).
 
 ### Shortcuts
 - ⌘[ / ⌘] back/forward (rebindable).
@@ -134,6 +135,16 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
        `1 folder selected of 12`, `3 files selected (12 B) of 3`.
      - More than 5,000 items selected: the breakdown and size are skipped:
        `6000 items selected of 9000`.
+  3. **Icon size slider**, only while the active tab is in Icon view: a 96 px
+     long, 3 px thin track with an 11 px round knob (muted; primary text
+     colour on hover and while dragged). See spec 12 "Icon size".
+     - Dragging the knob changes the size live, also when the pointer leaves
+       the status bar. A press beside the knob brings it there and starts a
+       drag. A double-click goes back to the default size.
+     - The size is saved when the knob is let go.
+     - Tooltip: "Icon size" with the zoom shortcuts.
+- In a narrow window the summary is cut off with an ellipsis; the slider keeps
+  its width.
 
 ### Details & edge cases
 - Folder sizes are not included in the selection total (only files).
@@ -151,7 +162,11 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 Notices, errors and update offers appear as **toasts**: floating cards in the
 main window's bottom-right corner. There are three kinds (see `CONTEXT.md`):
 the notice toast, the error toast and the update toast. Toasts appear only in
-the main window, never in the Settings window.
+the main window, never in the Settings window. With several main windows the
+toasts and the job progress panel show in the **front** one, the window used
+last, and move along when the user switches; nothing shows twice. A toast that
+comes up while no main window is open shows in the next one, if it is still
+current by then.
 
 ### Behaviour
 - **Column:** the toasts and the job progress panel share one column, 12 px
@@ -193,6 +208,7 @@ the main window, never in the Settings window.
   paste, undo / redo results ("Undid …", "Couldn't undo … — the items have
   moved since"), nothing to undo/redo, batch rename done, path copied, cloud
   sync status, ejecting / ejected / eject failed.
+- The message wraps to at most four lines.
 - A **timed** notice hides itself after **6 s**. While the pointer rests on
   it, the timer is paused; when the pointer leaves, the full 6 s start again.
 - A **sticky** notice (e.g. "Ejecting …", "Syncing …") stays until another

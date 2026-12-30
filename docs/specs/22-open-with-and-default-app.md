@@ -27,7 +27,7 @@ NotFinder.
   its default app via LaunchServices; folders in the selection open as new tabs
   in the same pane.
 - **Open folder in new tab** (⌘Return): opens the focused folder in a new tab of
-  the same pane (files: no action).
+  the same pane (files: no action). ⇧⌘Return: in a new window (spec 10).
 - **SFTP tabs**: opening a file downloads it to ~/Downloads (free name, see
   spec 20 numbering) in the background and then opens the local copy with its
   default app. Failure shows "Download failed: <reason>" in the error toast
@@ -82,16 +82,18 @@ NotFinder.
 ## Quick Look [important]
 
 **Behaviour**
-- **⌘Y** (rebindable) and **⇧Space** (fixed) open the system Quick Look viewer
-  for the targets (selection, else focused item), sorted by path; with several
+- **⌘Y** (rebindable) and **Space** (until another action gets it; ⇧Space in
+  the Windows Explorer preset) open the system Quick Look viewer for the
+  targets (selection, else focused item), sorted by path; with several
   items the user can page through them in the viewer.
 - Context menu: **Quick Look** / **Quick Look N Items**.
-- Plain **Space** does not open Quick Look; it toggles NotFinder's own preview
-  pane (preview spec).
+- **⇧⌘P** and **⇧Space** toggle NotFinder's own preview pane instead (preview
+  spec). All of these can be changed (35 §4).
 - Uses the system Quick Look panel (QLPreviewPanel). Launching the system
   `qlmanage -p` previewer as a detached process (output discarded) is an
   acceptable implementation.
-- Local items only; on SFTP tabs nothing happens.
+- Local items only; on servers and phones the shortcuts show or hide the
+  preview pane instead.
 
 ---
 
@@ -167,6 +169,6 @@ NotFinder.
 ## Reopening from the Dock [core]
 
 **Behaviour**
-- Clicking NotFinder's Dock icon while it is running with no window open
+- Clicking NotFinder's Dock icon while it is running with no main window open
   creates the main window again (restoring the session like a launch) and
   activates the app. With a window open, the click just activates it.

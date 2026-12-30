@@ -1,8 +1,9 @@
 //! Ejecting a volume (docs/specs/25-volumes.md "Eject", spec 13):
 //!
-//! 1. every tab showing a folder on the volume goes to the home folder, so
-//!    NotFinder itself doesn't keep the volume busy (the active pane stays
-//!    active), and the sidebar forgets cached folders on it;
+//! 1. in every main window, every tab showing a folder on the volume goes
+//!    to the home folder, so NotFinder itself doesn't keep the volume busy
+//!    (the active pane stays active), and the sidebar forgets cached
+//!    folders on it;
 //! 2. a sticky notice says `Ejecting "name"…`;
 //! 3. `nf_macos::eject::eject_volume` runs in the background (eject, then
 //!    unmount as a fallback);
@@ -14,36 +15,34 @@
 use std::path::{Path, PathBuf};
 
 use gpui::{App, Entity};
+use nf_i18n::tf;
 
-use super::Sidebar;
 use crate::pane::{Pane, TabLocation};
+use crate::workspace::windows;
 
-/// Eject the volume mounted at `path`, moving `panes` out of it first.
-pub fn eject(
-    name: String,
-    path: PathBuf,
-    panes: &[Entity<Pane>],
-    sidebar: &Entity<Sidebar>,
-    cx: &mut App,
-) {
-    leave_volume(panes, &path, cx);
-    sidebar.update(cx, |s, cx| s.forget_under(&path, cx));
-    crate::notices::show_sticky(cx, format!("Ejecting “{name}”…"));
+/// Eject the volume mounted at `path`, moving every window out of it first.
+/// Call it outside an update of a workspace.
+pub fn eject(name: String, path: PathBuf, cx: &mut App) {
+    for workspace in windows::workspaces(cx) {
+        let workspace = workspace.read(cx);
+        let (panes, sidebar) = (workspace.panes().to_vec(), workspace.sidebar().clone());
+        leave_volume(&panes, &path, cx);
+        sidebar.update(cx, |s, cx| s.forget_under(&path, cx));
+    }
+    crate::notices::show_sticky(cx, tf!("Ejecting “{name}”…"));
     let mount = path.clone();
     let task = cx
         .background_executor()
         .spawn(async move { nf_macos::eject::eject_volume(&mount) });
-    let sidebar = sidebar.downgrade();
     cx.spawn(async move |cx| {
         let result = task.await;
         cx.update(|cx| {
             match result {
-                Ok(()) => crate::notices::show(cx, format!("Ejected “{name}”")),
-                Err(reason) => {
-                    crate::notices::show(cx, format!("Couldn't eject “{name}”: {reason}"))
-                }
+                Ok(()) => crate::notices::show(cx, tf!("Ejected “{name}”")),
+                Err(reason) => crate::notices::show(cx, tf!("Couldn't eject “{name}”: {reason}")),
             }
-            if let Some(sidebar) = sidebar.upgrade() {
+            for workspace in windows::workspaces(cx) {
+                let sidebar = workspace.read(cx).sidebar().clone();
                 sidebar.update(cx, |s, cx| s.rescan_places(cx));
             }
         })

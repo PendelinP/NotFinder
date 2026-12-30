@@ -8,6 +8,7 @@ use nf_core::entry::display_name;
 use nf_core::ops::journal::items;
 use nf_core::ops::tagging;
 use nf_core::tags::{on_all, Tag, TagChange};
+use nf_i18n::{tf, tr};
 
 use super::file_ops::pointer_position;
 use super::file_ops_menu::{command, item, MenuFacts};
@@ -44,17 +45,17 @@ pub(super) fn menu(facts: &MenuFacts) -> MenuEntry {
     entries.push(MenuEntry::Separator);
     entries.extend(tags.choices.own.iter().map(entry));
     entries.push(MenuEntry::Separator);
-    entries.push(item("New Tag…", facts, Command::NewTag));
+    entries.push(item(tr("New Tag…"), facts, Command::NewTag));
     // Unknown tags may be there to remove.
     let any = on_targets.is_none_or(|files| files.iter().any(|tags| !tags.is_empty()));
     entries.push(MenuEntry::Item(
         MenuItem::new(
-            "Remove All Tags",
+            tr("Remove All Tags"),
             command(facts, Command::Tag(TagChange::RemoveAll)),
         )
         .enabled(any),
     ));
-    MenuEntry::submenu("Tags", entries)
+    MenuEntry::submenu(tr("Tags"), entries)
 }
 
 impl Workspace {
@@ -69,7 +70,7 @@ impl Workspace {
         let job = change.clone();
         run_job(
             cx,
-            format!("Changing the tags of {}", items(targets.len())),
+            tf!("Changing the tags of {}", items(targets.len())),
             move |_, cancel| {
                 tagging::change_tags(&targets, &job, &crate::tags::color_names(), cancel)
             },
@@ -110,7 +111,7 @@ impl Workspace {
             this.update_in(cx, |ws, window, cx| {
                 let this = cx.entity().downgrade();
                 let label = match targets.as_slice() {
-                    [one] => messages::quoted(&display_name(one)),
+                    [one] => nf_i18n::quoted(&display_name(one)),
                     _ => items(targets.len()),
                 };
                 let add = move |tag, cx: &mut gpui::App| {
@@ -138,7 +139,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         if super::trash_menu::is_for(&targets) {
-            crate::notices::show(cx, "Tags can't be changed in the Trash");
+            crate::notices::show(cx, tr("Tags can't be changed in the Trash"));
             return;
         }
         let mut in_use = crate::tags::in_use(cx);

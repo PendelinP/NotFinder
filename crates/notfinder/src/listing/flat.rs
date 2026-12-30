@@ -8,6 +8,7 @@ use std::sync::Arc;
 use gpui::{App, Context};
 use nf_core::flat::{list_flat, FLAT_CAP};
 use nf_core::format::group_thousands;
+use nf_i18n::{tf, tr};
 
 use super::load::ListResult;
 use super::Listing;
@@ -34,7 +35,7 @@ impl FlatState {
     /// "List incomplete" text once after a capped walk.
     pub fn take_cut_notice(&mut self) -> Option<String> {
         self.cut.swap(false, Ordering::Relaxed).then(|| {
-            format!(
+            tf!(
                 "The list is incomplete: only the first {} files are shown",
                 group_thousands(FLAT_CAP as u64)
             )
@@ -53,7 +54,7 @@ impl Listing {
         if !matches!(self.location, TabLocation::Local(_)) {
             crate::notices::show(
                 cx,
-                "Files in subfolders can only be shown for folders on this Mac",
+                tr("Files in subfolders can only be shown for folders on this Mac"),
             );
             return;
         }
@@ -61,6 +62,7 @@ impl Listing {
         self.selection.reset();
         if !self.flat.on {
             self.flat.turn_off();
+            self.restore_folder_view(cx);
         } else {
             self.flat.walked_hidden = crate::prefs::prefs(cx).listing.show_hidden_files;
             self.flat._observe_prefs =
@@ -73,7 +75,7 @@ impl Listing {
                 }));
             crate::notices::show(
                 cx,
-                format!(
+                tf!(
                     "Showing the files in all subfolders (up to {})",
                     group_thousands(FLAT_CAP as u64)
                 ),

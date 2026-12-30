@@ -6,7 +6,6 @@
 
 use gpui::{prelude::*, Context, Div, ScrollStrategy, Stateful};
 
-use super::icon_view::CELL_HEIGHT;
 use super::keyboard::Step;
 use super::{Listing, ViewMode};
 use crate::actions::listing::{ExtendLeft, ExtendRight, SelectLeft, SelectRight};
@@ -117,7 +116,7 @@ impl Listing {
     /// Grid rows that fit in the viewport minus one (at least 1).
     fn icon_page_rows(&self) -> usize {
         let viewport = f32::from(self.scroll.0.borrow().base_handle.bounds().size.height);
-        ((viewport / CELL_HEIGHT).floor() as usize)
+        ((viewport / self.icon_grid().cell_height()).floor() as usize)
             .saturating_sub(1)
             .max(1)
     }

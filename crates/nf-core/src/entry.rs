@@ -4,6 +4,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::SystemTime;
 
+use nf_i18n::tr;
+
 /// A file, folder or link as shown in a listing.
 ///
 /// Entries are produced on a background thread by [`crate::listing`] (local
@@ -28,6 +30,10 @@ pub struct Entry {
     pub size: Option<u64>,
     pub modified: Option<SystemTime>,
     pub created: Option<SystemTime>,
+    /// When the item came into its folder (Finder's Date Added). `None` in
+    /// the cheap first pass, for remote items and on disks that don't keep
+    /// it.
+    pub added: Option<SystemTime>,
     /// When the file was last opened (Spotlight's `kMDItemLastUsedDate`).
     /// Only Recents fills it in; folder listings leave it `None`.
     pub last_opened: Option<SystemTime>,
@@ -77,9 +83,14 @@ impl Entry {
             size: if is_dir { None } else { Some(0) },
             modified: None,
             created: None,
+            added: None,
             last_opened: None,
             mode: 0o644,
-            kind: Arc::from(if is_dir { "Directory" } else { "Document" }),
+            kind: Arc::from(if is_dir {
+                tr("Directory")
+            } else {
+                tr("Document")
+            }),
             media: None,
             tags: Vec::new(),
         }

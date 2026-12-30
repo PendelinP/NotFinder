@@ -28,6 +28,7 @@ nf-macos.workspace = true
 nf-remote.workspace = true
 nf-mtp.workspace = true
 nf-discovery.workspace = true
+nf-i18n.workspace = true
 
 gpui.workspace = true
 anyhow.workspace = true
@@ -42,3 +43,6 @@ image.workspace = true
 syntect.workspace = true
 pulldown-cmark.workspace = true
 raw-window-handle.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

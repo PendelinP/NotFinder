@@ -12,9 +12,11 @@ use nf_core::{Entry, SortKey, SortSpec};
 
 use super::column_state::Columns;
 use super::columns::{self, ColumnWidths, Fitted};
+use super::icon_grid::{IconGrid, Shown, Zoom};
 use super::rows::RowMap;
-use super::{header_order, icon_view, list_header, marquee, sizes, Listing, ViewMode};
+use super::{header_order, list_header, marquee, sizes, Listing, ViewMode};
 use crate::pane::TabLocation;
+use crate::prefs::ListingPrefs;
 
 pub(super) struct ViewState {
     /// The listing's size on screen in the last frame (the pane's width).
@@ -30,6 +32,9 @@ pub(super) struct ViewState {
     /// The horizontal scrollbar's thumb being dragged.
     pub hscroll_drag: Option<super::hscroll::ThumbDrag>,
     pub marquee: marquee::MarqueeState,
+    /// The icon size Icon view is laid out for.
+    icon_size: u16,
+    zoom: Zoom,
     pub sizes: sizes::FolderSizes,
     /// Metadata of the optional columns being read (`media.rs`).
     pub media: super::media::MediaLoads,
@@ -67,6 +72,8 @@ impl Default for ViewState {
             reorder: Default::default(),
             hscroll_drag: None,
             marquee: Default::default(),
+            icon_size: ListingPrefs::ICON_SIZE_DEFAULT,
+            zoom: Zoom::default(),
             sizes: Default::default(),
             media: Default::default(),
             columns: Columns::with_default_width(super::column_resize::last_default_width()),
@@ -205,9 +212,7 @@ impl Listing {
         self.views.marquee.cancel();
         if old == ViewMode::Columns {
             self.views.columns.clear();
-            // The preview column goes (and its media player with it).
-            self.hide_column_preview(cx);
-            self.views.column_preview = None;
+            self.close_column_preview(cx);
         }
         if self.view_mode == ViewMode::Columns {
             self.open_column_for_focus(0, cx);
@@ -223,6 +228,7 @@ impl Listing {
         self.views.media.cancel_all();
         self.views.columns.clear();
         self.views.marquee.cancel();
+        self.views.zoom = Zoom::default();
         self.views.groups = None;
         self.views.hovered = None;
         self.file_ops.pending_column_rename = None;
@@ -317,7 +323,72 @@ impl Listing {
 
     /// Icon view: cells per grid row for the measured width.
     pub(super) fn icon_columns(&self) -> usize {
-        icon_view::columns_for(f32::from(self.measured_width()))
+        self.icon_grid()
+            .columns_for(f32::from(self.measured_width()))
+    }
+
+    /// Icon view's layout for this listing's icon size.
+    pub(super) fn icon_grid(&self) -> IconGrid {
+        IconGrid::new(self.views.icon_size)
+    }
+
+    /// The size of the icons in Icon view, in px.
+    pub fn icon_size(&self) -> u16 {
+        self.views.icon_size
+    }
+
+    /// The icon size this listing should have. All folders share one; this
+    /// and [`Self::set_icon_size`] are the places to change for one per folder.
+    fn wanted_icon_size(&self, cx: &App) -> u16 {
+        crate::prefs::prefs(cx).listing.icon_size()
+    }
+
+    /// Choose another icon size. It is written to disk by
+    /// [`crate::prefs::save`]: the slider calls this many times a second.
+    pub fn set_icon_size(&mut self, size: u16, cx: &mut Context<Self>) {
+        crate::prefs::update_unsaved(cx, |p| p.listing.icon_size = size);
+    }
+
+    /// ⌘= / ⌘− / ⌘0 in Icon view: the next larger or smaller of the usual
+    /// icon sizes, or (0) the default. `false` in the other views.
+    pub fn zoom_icons(&mut self, steps: isize, cx: &mut Context<Self>) -> bool {
+        if self.view_mode != ViewMode::Icons {
+            return false;
+        }
+        self.set_icon_size(ListingPrefs::zoomed_icon_size(self.icon_size(), steps), cx);
+        crate::prefs::save(cx);
+        true
+    }
+
+    /// Lay Icon view out for the icon size it should have. What the user
+    /// looks at stays in its place.
+    pub(super) fn sync_icon_size(&mut self, cx: &App) {
+        let wanted = self.wanted_icon_size(cx);
+        if wanted == self.views.icon_size {
+            return;
+        }
+        let old = self.shown_icons();
+        self.views.icon_size = wanted;
+        if self.view_mode != ViewMode::Icons {
+            return;
+        }
+        // Its rectangle is anchored to cells that move now.
+        self.views.marquee.cancel();
+        let new = self.shown_icons();
+        let top = self.views.zoom.step(old, new, self.selection.focused());
+        let handle = self.scroll.0.borrow().base_handle.clone();
+        handle.set_offset(gpui::point(handle.offset().x, gpui::px(-top)));
+    }
+
+    fn shown_icons(&self) -> Shown {
+        let (bounds, offset) = self.list_geometry();
+        Shown {
+            grid: self.icon_grid(),
+            columns: self.icon_columns(),
+            len: self.order.len(),
+            top: -f32::from(offset.y),
+            height: f32::from(bounds.size.height),
+        }
     }
 
     /// The row of the view's list that shows display index `ix`.

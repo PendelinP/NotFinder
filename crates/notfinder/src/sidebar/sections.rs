@@ -61,10 +61,10 @@ impl Reorderable for Sidebar {
 }
 
 impl Sidebar {
-    /// While a section is dragged: keep looking whether the pointer is near
-    /// an edge.
+    /// While a section is dragged, or files are: keep looking whether the
+    /// pointer is near an edge.
     pub(super) fn follow_drag(&mut self, cx: &mut Context<Self>) {
-        if self.reorder.dragging_at().is_none() {
+        if self.dragging_at(cx).is_none() {
             self.drag_scroll = None;
         } else if self.drag_scroll.is_none() {
             self.drag_scroll = Some(cx.spawn(async move |this, cx| loop {
@@ -80,7 +80,7 @@ impl Sidebar {
     }
 
     fn drag_scroll_tick(&mut self, cx: &mut Context<Self>) {
-        let Some(pointer) = self.reorder.dragging_at() else {
+        let Some(pointer) = self.dragging_at(cx) else {
             return;
         };
         let (view, offset) = (self.scroll.bounds(), self.scroll.offset());

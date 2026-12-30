@@ -6,6 +6,7 @@
 
 use gpui::{prelude::*, Context, Div, Stateful, Window};
 use nf_core::{Entry, SortKey, SortSpec};
+use nf_i18n::tr;
 
 use super::columns::{self, Column, OPTIONAL_COLUMNS};
 use super::{header_order, ViewMode};
@@ -25,7 +26,7 @@ pub fn sort_keys(location: &TabLocation, optional: &[Column]) -> Vec<SortKey> {
     if matches!(location, TabLocation::Recents) {
         keys.push(SortKey::DateLastOpened);
     }
-    // Date Created is always there.
+    // Date Created and Date Added are always there.
     let shown = optional.iter().map(|c| c.sort_key());
     keys.extend(shown.filter(|key| !SortKey::ALL.contains(key)));
     keys
@@ -46,7 +47,7 @@ pub fn columns_menu(shown: &[Column], order: &[String]) -> Vec<MenuEntry> {
         .collect();
     entries.push(MenuEntry::Separator);
     entries.push(
-        MenuItem::new("Reset Column Order", ResetColumnOrder)
+        MenuItem::new(tr("Reset Column Order"), ResetColumnOrder)
             .enabled(!header_order::is_default(order))
             .into(),
     );
@@ -65,6 +66,7 @@ pub fn sort_menu(sort: SortSpec, grouped: bool, keys: &[SortKey]) -> Vec<MenuEnt
                 SortKey::Kind => MenuItem::new(key.label(), view::SortByKind),
                 SortKey::DateModified => MenuItem::new(key.label(), view::SortByDateModified),
                 SortKey::DateCreated => MenuItem::new(key.label(), view::SortByDateCreated),
+                SortKey::DateAdded => MenuItem::new(key.label(), view::SortByDateAdded),
                 SortKey::Size => MenuItem::new(key.label(), view::SortBySize),
                 SortKey::DateLastOpened => MenuItem::new(key.label(), view::SortByDateLastOpened),
                 SortKey::DateTaken
@@ -87,7 +89,7 @@ pub fn sort_menu(sort: SortSpec, grouped: bool, keys: &[SortKey]) -> Vec<MenuEnt
         .collect();
     entries.push(MenuEntry::Separator);
     entries.push(
-        MenuItem::new("Group by Kind", ToggleGroupByKind)
+        MenuItem::new(tr("Group by Kind"), ToggleGroupByKind)
             .checked(grouped)
             .into(),
     );
@@ -101,14 +103,28 @@ pub fn view_menu(current: ViewMode) -> Vec<MenuEntry> {
         .iter()
         .map(|&mode| {
             let item = match mode {
-                ViewMode::List => MenuItem::new("as List", view::ViewAsList),
-                ViewMode::Icons => MenuItem::new("as Icons", view::ViewAsIcons),
-                ViewMode::Columns => MenuItem::new("as Columns", view::ViewAsColumns),
-                ViewMode::Gallery => MenuItem::new("as Gallery", view::ViewAsGallery),
+                ViewMode::List => MenuItem::new(tr("as List"), view::ViewAsList),
+                ViewMode::Icons => MenuItem::new(tr("as Icons"), view::ViewAsIcons),
+                ViewMode::Columns => MenuItem::new(tr("as Columns"), view::ViewAsColumns),
+                ViewMode::Gallery => MenuItem::new(tr("as Gallery"), view::ViewAsGallery),
             };
             item.checked(mode == current).into()
         })
         .collect()
+}
+
+/// The background and path bar menus' entry for a folder on this Mac:
+/// "Remember / Forget This Folder's View" (spec 40 F41); empty elsewhere.
+/// `remembered`: the folder has its own view. `every`: every folder's view
+/// is remembered (Settings), so there is nothing to pick.
+pub fn folder_view_menu(location: &TabLocation, remembered: bool, every: bool) -> Vec<MenuEntry> {
+    let label = match (remembered, every) {
+        _ if location.local_path().is_none() => return Vec::new(),
+        (true, _) => tr("Forget This Folder's View"),
+        (false, false) => tr("Remember This Folder's View"),
+        (false, true) => return Vec::new(),
+    };
+    vec![MenuItem::new(label, view::ToggleFolderView).into()]
 }
 
 /// Item-menu entries for a package ("Show Package Contents", F23); empty
@@ -118,7 +134,7 @@ pub fn package_menu(entry: &Entry) -> Vec<MenuEntry> {
         return Vec::new();
     }
     vec![MenuItem::new(
-        "Show Package Contents",
+        tr("Show Package Contents"),
         ShowPackageContents {
             path: Some(entry.path.clone()),
         },
@@ -130,6 +146,11 @@ pub(crate) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
     element
         .on_action(cx.listener(|_, _: &ToggleGroupByKind, _, cx| {
             crate::prefs::update(cx, |p| p.listing.group_by_kind = !p.listing.group_by_kind);
+        }))
+        .on_action(cx.listener(|ws, _: &view::ToggleFolderView, _, cx| {
+            if let Some(listing) = ws.active_listing(cx) {
+                listing.update(cx, |l, cx| l.toggle_folder_view(cx));
+            }
         }))
         .on_action(cx.listener(|ws, action: &ShowPackageContents, window, cx| {
             show_package_contents(ws, action, window, cx)
@@ -224,15 +245,16 @@ mod tests {
             direction: SortDirection::Descending,
         };
         let entries = sort_menu(sort, true, &SortKey::ALL);
-        assert_eq!(entries.len(), 8);
-        assert!(matches!(entries[6], MenuEntry::Separator));
+        assert_eq!(entries.len(), 9);
+        assert!(matches!(entries[7], MenuEntry::Separator));
         let items = labels_and_marks(&entries);
         assert_eq!(items[0], ("None".into(), None, false));
-        assert_eq!(items[5], ("Size".into(), Some("▼".into()), false));
-        assert_eq!(items[6], ("Group by Kind".into(), None, true));
+        assert_eq!(items[5], ("Date Added".into(), None, false));
+        assert_eq!(items[6], ("Size".into(), Some("▼".into()), false));
+        assert_eq!(items[7], ("Group by Kind".into(), None, true));
         let none = labels_and_marks(&sort_menu(SortSpec::default(), false, &SortKey::ALL));
         assert_eq!(none[0].1.as_deref(), Some("•"));
-        assert!(!none[6].2);
+        assert!(!none[7].2);
     }
 
     #[test]
@@ -247,7 +269,7 @@ mod tests {
         };
         let items = labels_and_marks(&sort_menu(sort, false, &keys));
         assert_eq!(
-            items[6],
+            items[7],
             ("Date Last Opened".into(), Some("▼".into()), false)
         );
     }
@@ -255,21 +277,27 @@ mod tests {
     #[test]
     fn metadata_columns_add_their_sort_keys_and_menu() {
         let folder = crate::pane::TabLocation::local("/tmp");
-        let shown = [Column::DateCreated, Column::Duration, Column::Tags];
+        let shown = [
+            Column::DateCreated,
+            Column::DateAdded,
+            Column::Duration,
+            Column::Tags,
+        ];
         let keys = sort_keys(&folder, &shown);
-        // Date Created is always offered; the others while their column shows.
+        // Date Created and Date Added are always offered; the others while their column shows.
         assert_eq!(
             &keys[SortKey::ALL.len()..],
             &[SortKey::Duration, SortKey::Tags]
         );
         let items = labels_and_marks(&sort_menu(SortSpec::default(), false, &keys));
-        assert_eq!(items[6].0, "Duration");
+        assert_eq!(items[7].0, "Duration");
         let menu = labels_and_marks(&columns_menu(&[Column::Pages], &[]));
         let labels: Vec<_> = menu.iter().map(|i| i.0.as_str()).collect();
         assert_eq!(
             labels,
             [
                 "Date Created",
+                "Date Added",
                 "Date Taken",
                 "Dimensions",
                 "Duration",
@@ -299,7 +327,25 @@ mod tests {
         let items = labels_and_marks(&view_menu(ViewMode::Columns));
         let checked: Vec<_> = items.iter().filter(|i| i.2).map(|i| i.0.as_str()).collect();
         assert_eq!(checked, vec!["as Columns"]);
-        assert_eq!(items.len(), 4);
+        // Finder's order, the same as ⌘1–⌘4.
+        let labels: Vec<_> = items.iter().map(|i| i.0.as_str()).collect();
+        assert_eq!(labels, ["as Icons", "as List", "as Columns", "as Gallery"]);
+    }
+
+    #[test]
+    fn only_folders_on_this_mac_have_their_own_view() {
+        let here = TabLocation::local("/tmp");
+        assert_eq!(folder_view_menu(&here, false, false).len(), 1);
+        for elsewhere in [TabLocation::Recents, TabLocation::Trash] {
+            assert!(folder_view_menu(&elsewhere, false, false).is_empty());
+        }
+    }
+
+    #[test]
+    fn with_every_view_remembered_there_is_only_forget() {
+        let here = TabLocation::local("/tmp");
+        assert!(folder_view_menu(&here, false, true).is_empty());
+        assert_eq!(folder_view_menu(&here, true, true).len(), 1);
     }
 
     #[test]

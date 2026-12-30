@@ -197,8 +197,9 @@ because these Foundation/File Provider calls can block for a long time.
 **Contract**
 - Success: exit status 0 and a single line on stdout (a small JSON object is
   recommended, e.g. ok / launched app name / busy count).
-- Failure: a one-line human-readable message on stderr and a non-zero exit
-  status. NotFinder shows the last non-empty stderr line.
+- Failure: one line on stderr and a non-zero exit status. The line is JSON
+  with an English text and its values, which NotFinder translates (spec 42),
+  or a message of macOS as it is. NotFinder shows the last non-empty line.
 - The blocking provider calls run on a worker thread while the main thread
   enforces a deadline: 300 s for third-party downloads, 30 s otherwise. On
   expiry the helper prints a timeout message and exits non-zero. An

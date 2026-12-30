@@ -11,6 +11,7 @@ use nf_core::ops::create::{self, NewKind};
 use nf_core::ops::journal::{items, new_label, rename_label};
 use nf_core::ops::undo::Direction;
 use nf_core::ops::{Mode, Record, Step};
+use nf_i18n::tf;
 
 use super::overlays::Placement;
 use super::Workspace;
@@ -358,7 +359,7 @@ impl Workspace {
             return;
         }
         let Some(dir) = self.target_folder(cx) else {
-            crate::notices::show(cx, format!("A new {} can't be created here", kind.noun()));
+            crate::notices::show(cx, kind.refusal());
             return;
         };
         self.create_new_in(kind, dir, cx);
@@ -457,7 +458,7 @@ impl Workspace {
         let ws = cx.entity().downgrade();
         run_job(
             cx,
-            format!("Renaming {}", items(renames.len())),
+            tf!("Renaming {}", items(renames.len())),
             move |_, _| nf_core::ops::rename::rename_batch(&renames),
             move |outcome, cx| {
                 let mut record = Record::new(rename_label(&names));
@@ -470,7 +471,7 @@ impl Workspace {
                 history::record(cx, record);
                 match messages::problems_text(&outcome.failures) {
                     Some(text) => crate::notices::show_error(cx, text),
-                    None => crate::notices::show(cx, format!("Renamed {}", items(done))),
+                    None => crate::notices::show(cx, tf!("Renamed {}", items(done))),
                 }
                 ws.update(cx, |ws, cx| {
                     ws.select_in_panes(&placed, cx);

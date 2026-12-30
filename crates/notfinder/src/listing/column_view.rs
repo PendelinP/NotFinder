@@ -28,7 +28,7 @@ pub(super) fn render(
 ) -> AnyElement {
     let theme = cx.theme().clone();
     if let LoadState::Failed(error) = &this.state {
-        let folder = this.location.title(&crate::sidebar::boot_volume_name(cx));
+        let folder = this.folder_title(cx);
         return states::error_view(error, &folder, this.protected_folder().as_deref(), &theme);
     }
     this.validate_columns(cx);
@@ -37,7 +37,7 @@ pub(super) fn render(
     let columns: Vec<AnyElement> = widths
         .iter()
         .enumerate()
-        .map(|(col, &width)| render_column(this, col, width, &theme, cx))
+        .map(|(col, &width)| render_column(this, col, width, &theme, window, cx))
         .collect();
     // The preview column (column_preview.rs).
     let preview = this.render_column_preview(cx);
@@ -75,6 +75,7 @@ fn render_column(
     col: usize,
     width: f32,
     theme: &Colors,
+    window: &Window,
     cx: &mut Context<Listing>,
 ) -> AnyElement {
     let len = this.column_len(col);
@@ -91,7 +92,7 @@ fn render_column(
     };
     let mut rows = uniform_list(
         ("column", col),
-        super::toast_room::row_count(len, row_height(cx), cx),
+        super::toast_room::row_count(len, row_height(cx), window, cx),
         cx.processor(move |this: &mut Listing, range: Range<usize>, window, cx| {
             let height = row_height(cx);
             super::toast_room::rows(range, len, height, |range| {

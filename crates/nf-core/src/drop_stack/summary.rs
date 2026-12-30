@@ -1,4 +1,4 @@
-//! What a delivery says when it is done (docs/specs/42-drop-stack.md
+//! What a delivery says when it is done (docs/specs/43-drop-stack.md
 //! "Summary"). Pure.
 
 use std::path::Path;

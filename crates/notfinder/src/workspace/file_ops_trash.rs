@@ -14,6 +14,7 @@ use nf_core::ops::journal::{
 };
 use nf_core::ops::{sys, Record, Step};
 use nf_core::ListError;
+use nf_i18n::{tf, tr};
 
 use super::overlays::Placement;
 use super::Workspace;
@@ -66,7 +67,7 @@ impl Workspace {
         let (question, mut hint) = if whole > 0 {
             (
                 crate::duplicates::rows::whole_sets_question(whole, name.as_deref()),
-                crate::duplicates::rows::WHOLE_SETS_HINT.to_string(),
+                tr(crate::duplicates::rows::WHOLE_SETS_HINT).to_string(),
             )
         } else if !locked.is_empty() {
             (
@@ -80,14 +81,14 @@ impl Workspace {
             )
         };
         if !locked.is_empty() {
-            hint.push_str(" Locked items are unlocked first.");
+            hint.push_str(tr(" Locked items are unlocked first."));
         }
         let ws = cx.entity().downgrade();
         let dialog = cx.new(|cx| {
             ConfirmDialog::new(
                 question,
                 hint,
-                "Move to Trash",
+                tr("Move to Trash"),
                 true,
                 move |_, cx| {
                     ws.update(cx, |ws, cx| ws.move_to_trash(targets, locked, cx))
@@ -130,7 +131,7 @@ impl Workspace {
         let ws = cx.entity().downgrade();
         run_job(
             cx,
-            format!("Moving {} to the Trash", items(targets.len())),
+            tf!("Moving {} to the Trash", items(targets.len())),
             move |_, cancel| {
                 let mut results = Vec::new();
                 for path in targets {
@@ -160,10 +161,14 @@ impl Workspace {
                                 in_trash,
                             });
                         }
-                        Err(e) if e.kind() == std::io::ErrorKind::Unsupported => failures.push(format!(
+                        Err(e) if e.kind() == std::io::ErrorKind::Unsupported => failures.push(tf!(
                             "“{name}” can't be moved to the Trash on this volume; use Delete Immediately instead"
                         )),
-                        Err(e) => failures.push(format!("“{name}”: {}", sys::reason_at(&e, &path))),
+                        Err(e) => failures.push(format!(
+                            "{}: {}",
+                            nf_i18n::quoted(&name),
+                            sys::reason_at(&e, &path)
+                        )),
                     }
                 }
                 record.label = trash_label(names.len());
@@ -187,7 +192,7 @@ impl Workspace {
                     let first = failures[0].clone();
                     crate::notices::show_error(
                         cx,
-                        format!(
+                        tf!(
                             "Couldn't move {} to the Trash: {}",
                             items(failures.len()),
                             nf_core::ops::undo::with_more(first, failures.len())
@@ -213,22 +218,33 @@ impl Workspace {
             return;
         }
         let title = match targets.as_slice() {
-            [one] => format!(
+            [one] => tf!(
                 "Delete “{}” immediately?",
                 nf_core::entry::display_name(one)
             ),
-            _ => format!("Delete {} immediately?", items(targets.len())),
+            _ => tf!("Delete {} immediately?", items(targets.len())),
         };
         let message = match self.whole_duplicate_sets(&targets, cx) {
-            (0, _) if targets.iter().all(|p| is_in_trash(p)) => "This can't be undone.".to_string(),
-            (0, _) => "This can't be undone. The items won't go to the Trash.".to_string(),
-            (whole, _) => format!(
+            (0, _) if targets.iter().all(|p| is_in_trash(p)) => {
+                tr("This can't be undone.").to_string()
+            }
+            (0, _) => tr("This can't be undone. The items won't go to the Trash.").to_string(),
+            (whole, _) => tf!(
                 "This can't be undone, and no copy of {} would be left.",
-                nf_core::format::format_count(whole, "file", "files")
+                nf_core::format::format_count(whole, tr("file"), tr("files"))
             ),
         };
-        let label = format!("Deleting {}", items(targets.len()));
-        self.ask_and_delete(title, message, "Delete", label, None, targets, window, cx);
+        let label = tf!("Deleting {}", items(targets.len()));
+        self.ask_and_delete(
+            title,
+            message,
+            tr("Delete"),
+            label,
+            None,
+            targets,
+            window,
+            cx,
+        );
     }
 
     /// Empty Trash: reads what is in the Trash of every drive now, asks,
@@ -254,14 +270,14 @@ impl Workspace {
             drop(timeout);
             this.update_in(cx, |ws, window, cx| match found {
                 Ok((paths, _)) if paths.is_empty() => {
-                    crate::notices::show(cx, "The Trash is already empty")
+                    crate::notices::show(cx, tr("The Trash is already empty"))
                 }
                 Ok((paths, bytes)) => ws.ask_and_delete(
-                    "Empty the Trash?".to_string(),
+                    tr("Empty the Trash?").to_string(),
                     messages::empty_trash_hint(paths.len(), bytes),
-                    "Empty Trash",
-                    "Emptying the Trash".to_string(),
-                    Some("Emptied the Trash"),
+                    tr("Empty Trash"),
+                    tr("Emptying the Trash").to_string(),
+                    Some(tr("Emptied the Trash")),
                     paths,
                     window,
                     cx,
@@ -272,9 +288,9 @@ impl Workspace {
                 }
                 Err(error) => crate::notices::show_error(
                     cx,
-                    format!(
+                    tf!(
                         "Couldn't empty the Trash: {}",
-                        error.message(nf_core::trash::TRASH_LABEL)
+                        error.message(tr(nf_core::trash::TRASH_LABEL))
                     ),
                 ),
             })
@@ -373,8 +389,8 @@ impl Workspace {
         let dialog = cx.new(|cx| {
             ConfirmDialog::new(
                 locked_delete_question(&locked),
-                "This can't be undone.",
-                "Delete",
+                tr("This can't be undone."),
+                tr("Delete"),
                 true,
                 move |_, cx| {
                     ws.update(cx, |ws, cx| ws.delete_unlocking(held, done, cx))
@@ -395,7 +411,7 @@ impl Workspace {
         let ws = cx.entity().downgrade();
         run_job(
             cx,
-            format!("Deleting {}", items(targets.len())),
+            tf!("Deleting {}", items(targets.len())),
             move |_, cancel| {
                 let mut run = DeleteRun::default();
                 for path in targets {
@@ -467,7 +483,7 @@ impl DeleteRun {
         if let Some(first) = self.errors.first() {
             crate::notices::show_error(
                 cx,
-                format!("Couldn't delete {}: {first}", items(self.errors.len())),
+                tf!("Couldn't delete {}: {first}", items(self.errors.len())),
             );
         }
     }
@@ -482,7 +498,7 @@ impl DeleteRun {
         if self.cancelled {
             crate::notices::show(
                 cx,
-                format!("Cancelled; {} already deleted", items(self.deleted.len())),
+                tf!("Cancelled; {} already deleted", items(self.deleted.len())),
             );
         } else if let Some(done) = done {
             crate::notices::show(cx, done);

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Rename bookmark mockups</title>
+<!-- Issue #45: a bookmark's name in the sidebar can differ from its folder's. Variant B
+     (a dialog) was chosen, because it says that the folder keeps its name; A and C are the
+     alternatives. -->
+<link rel="stylesheet" href="app.css">
+<style>
+  .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .sidebar-item:has(.hovered) { background: var(--hover); }
+
+  /* The text field of the inline rename in the listing (listing/rename.rs) */
+  .field {
+    flex: 1; min-width: 0; height: 20px; padding: 0 4px; display: flex; align-items: center;
+    background: var(--bg); border: 1px solid var(--accent); border-radius: 3px; color: var(--text); white-space: nowrap;
+  }
+  .field .selection { background: #7aa2f766; }
+  .field .caret { width: 1.5px; height: 14px; background: var(--accent); }
+  .field .placeholder { color: var(--dim); }
+  /* The name stays where it was. */
+  .sidebar-item .field { margin: 0 -4px 0 -5px; }
+
+  .tooltip {
+    position: absolute; z-index: 40; padding: 4px 8px; white-space: nowrap; font-size: 12px; line-height: 17px;
+    background: var(--surface); border: 1px solid var(--strong-border); border-radius: 5px; box-shadow: 0 4px 12px #0006;
+  }
+
+  /* Beside a row: the collapsed sidebar, and variant C */
+  .popover {
+    position: absolute; z-index: 20; padding: 8px;
+    background: var(--surface); border: 1px solid var(--strong-border); border-radius: 8px; box-shadow: 0 12px 34px #0009;
+  }
+  .popover::after {
+    content: ""; position: absolute; left: -6px; top: var(--arrow); width: 10px; height: 10px; transform: rotate(45deg);
+    background: var(--surface); border: solid var(--strong-border); border-width: 0 0 1px 1px;
+  }
+  .popover .field { height: 24px; padding: 0 7px; border-radius: 5px; }
+
+  /* Dialogs, as in "New Group" (sidebar/group_dialog.rs) */
+  .backdrop { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: #00000066; }
+  .dialog {
+    width: 360px; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    background: var(--surface); border: 1px solid var(--strong-border); border-radius: 10px; box-shadow: 0 10px 30px #0008;
+  }
+  .form b { font-weight: 600; }
+  .form .field { flex: none; height: 28px; padding: 0 8px; border-radius: 6px; }
+  .form .field.idle { border-color: var(--strong-border); }
+  .form .note { font-size: 12px; line-height: 17px; color: var(--muted); }
+  .form .buttons { justify-content: flex-end; gap: 8px; }
+  .form .button { flex: none; height: 28px; padding: 0 14px; font-size: 13px; }
+  .form .button.reset { margin-right: auto; }
+  .form .button.hovered { background: var(--hover); }
+  .form .button.primary { background: var(--accent); border-color: var(--strong-border); color: #fff; }
+  .popover.form { width: 330px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .popover .setting { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 8px; color: var(--muted); }
+  .popover .setting .field:last-child { grid-column: 2 / -1; }
+  .popover .setting .button { height: 26px; padding: 0 9px; font-size: 12px; color: var(--text); background: #ffffff0f; }
+</style>
+<body>
+<script src="build/glyphs.js"></script>
+<script src="app.js"></script>
+<script>
+  // Two folders called "Website", both bookmarked.
+  const own = [
+    file("images", "folder", "Dec 18, 2026 3:20 PM", "46.2 MB"),
+    file("posts", "folder", "Dec 21, 2026 9:14 AM", "1.8 MB"),
+    file("ideas.md", "md", "Dec 19, 2026 8:40 PM", "3.4 KB"),
+    file("logo.png", "png", "Nov 30, 2026 11:26 AM", "84.1 KB"),
+    file("visitors-2026.csv", "csv", "Dec 20, 2026 7:05 AM", "22.7 KB"),
+  ];
+  const client = [
+    file("photos", "folder", "Dec 15, 2026 1:52 PM", "212.5 MB"),
+    file("texts", "folder", "Dec 16, 2026 10:31 AM", "640.0 KB"),
+    file("feedback.txt", "txt", "Dec 22, 2026 4:48 PM", "2.6 KB"),
+    file("offer.pdf", "pdf", "Dec 3, 2026 9:02 AM", "188.3 KB"),
+    file("opening-hours.csv", "csv", "Dec 10, 2026 2:17 PM", "1.1 KB"),
+    file("storefront.jpg", "jpg", "Dec 15, 2026 1:55 PM", "4.2 MB"),
+  ];
+
+  // Labels of bookmark rows. `path` tells the two apart for `current`.
+  const label = (text, path, state) => `<span class="${classes("label", state)}" data-path="${path}">${text}</span>`;
+  const field = (content, ...states) => `<div class="${classes("field", ...states)}">${content}</div>`;
+  const caret = '<span class="caret"></span>';
+  const selected = (text) => field(`<span class="selection">${text}</span>`);
+  const typed = (text) => field(text + caret);
+  const empty = (placeholder) => field(`${caret}<span class="placeholder">${placeholder}</span>`);
+  const tooltip = (x, y, text) => `<div class="tooltip" style="left:${x}px;top:${y}px">${text}</div>`;
+
+  const taxes = label("Taxes 2026", "~/Documents/Taxes 2026");
+  const ownMark = label("Website", "~/Projects/Website");
+  const clientMark = (text = "Website", state) => label(text, "~/Clients/Website", state);
+
+  // The window around it: in ~/Projects/Website, or in ~/Clients/Website.
+  const home = ["Macintosh HD", "Users", "anna"];
+  const inOwn = (mark, options) => appWindow({
+    title: "/Users/anna/Projects/Website",
+    side: sidebar({ current: ownMark, bookmarks: [taxes, ownMark, mark] }),
+    panes: pane({ tabs: ["Website"], path: [...home, "Projects", "Website"], files: own }),
+    status: "5 items",
+    ...options,
+  });
+  const inClient = (mark, options) => appWindow({
+    title: "/Users/anna/Clients/Website",
+    side: sidebar({ current: mark, bookmarks: [taxes, ownMark, mark] }),
+    panes: pane({ tabs: ["Website"], path: [...home, "Clients", "Website"], files: client }),
+    status: "6 items",
+    ...options,
+  });
+
+  // The middle of the third bookmark's row, in window coordinates.
+  const ROW = 470;
+  const RAIL_ROW = 433;
+  /** A popover beside a row, with its arrow at `y`. */
+  const popover = (x, y, arrow, width, content, as) =>
+    `<div class="${classes("popover", as)}" style="left:${x}px;top:${y - arrow - 6}px;width:${width}px;--arrow:${arrow}px">${content}</div>`;
+
+  const menu = (rename) => inOwn(clientMark("Website", "hovered"), {
+    over: contextMenu(96, ROW + 2, [
+      ["Open in New Tab"], "-", ["Move Up"], "-", [rename, "", "hovered"], ["Remove Bookmark"],
+    ]) + pointer(262, ROW + 87),
+  });
+  const result = () => {
+    const mark = clientMark("Clients/Website");
+    return inClient(mark, { over: tooltip(166, ROW + 20, "~/Clients/Website") + pointer(160, ROW - 4) });
+  };
+  /** `reset`: "Use Folder Name", only there while the bookmark has a name of its own. */
+  const dialog = (input, { reset = "", over = "" } = {}) => ({
+    over: `
+      <div class="backdrop">
+        <div class="dialog form">
+          <b>Rename Bookmark</b>
+          ${input}
+          <div class="note">Only the name in the sidebar changes. The folder is still called “Website”.</div>
+          <div class="buttons">${reset}${button("Cancel")}${button("Rename", "primary")}</div>
+        </div>
+      </div>${over}`,
+  });
+
+  show({
+    "A1-menu": () => menu("Rename Bookmark"),
+    "A2-field": () => inOwn(selected("Website")),
+    "A3-typing": () => inOwn(typed("Clients/Website")),
+    "A4-result": result,
+    "A5-original-name": () => inClient(empty("Website")),
+    "A6-collapsed-sidebar": () => inOwn("", {
+      side: rail({ current: ownMark, bookmarks: [taxes, ownMark, clientMark()] }),
+      over: popover(60, RAIL_ROW, 15, 220, typed("Clients/Website")),
+    }),
+    "B1-menu": () => menu("Rename Bookmark…"),
+    "B2-dialog": () => inOwn(clientMark(), dialog(selected("Website"))),
+    "B3-typing": () => inOwn(clientMark(), dialog(typed("Clients/Website"))),
+    "B4-result": result,
+    "B5-use-folder-name": () => inClient(clientMark("Clients/Website"), dialog(selected("Clients/Website"), {
+      reset: button("Use Folder Name", "reset", "hovered"),
+      over: pointer(547, 433),
+    })),
+    "B6-original-name": () => inClient(clientMark()),
+    "C-edit-popover": () => inOwn(clientMark("Website", "hovered"), {
+      over: popover(226, ROW, 36, 330, `
+        <b>Edit Bookmark</b>
+        <div class="setting">Name${typed("Clients/Website")}</div>
+        <div class="setting">Folder${field("~/Clients/Website", "idle")}${button("Choose…")}</div>
+        <div class="buttons">${button("Cancel")}${button("Save", "primary")}</div>`, "form"),
+    }),
+  });
+</script>
+</body>
+</html>

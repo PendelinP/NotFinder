@@ -159,8 +159,8 @@ by default).
 ## Move (drag and drop, Move to other pane) [core]
 
 **Behaviour**
-- Dropping files onto a folder row, the ".." parent row, or the empty area of a
-  pane moves them into that folder. This applies to drags that start in
+- Dropping files onto a folder row, the ".." parent row, the empty area of a
+  pane, or a folder in the sidebar moves them into that folder. This applies to drags that start in
   NotFinder and to files dragged in from Finder or other apps. (Drag mechanics,
   drop targets and hover feedback are in the drag-and-drop spec, 15; this
   section defines what the drop *does*.)
@@ -227,7 +227,9 @@ duplicate, other-pane copy/move, and undo/redo of those).
   afterwards, on locked items too; a disk that can't store it is no error.
   A folder's own metadata and dates are applied after its children are
   written, so writing the children doesn't bump its date and a read-only folder
-  can still be filled.
+  can still be filled. `com.apple.provenance` on folders is left out: macOS
+  keeps it itself, and SMB servers refuse to overwrite an attribute of a
+  hidden folder, such as the staging folder.
 - **Symlinks are copied as symlinks** (never followed). Sockets, FIFOs and
   device files are skipped (a move leaves them behind in the source).
 - Files inside one folder are copied in parallel on a small worker pool (about
@@ -245,6 +247,11 @@ duplicate, other-pane copy/move, and undo/redo of those).
      changed or newly added child stays.
   - If the flush fails, nothing is deleted and the message says the original
     was kept.
+  - Files are opened for writing to flush them: SMB servers with Apple's full
+    sync refuse a flush on a read-only handle ("permission denied"). What can't
+    be opened for writing (folders, read-only and locked files) falls back to
+    fsync when the server refuses the full flush. Other flush errors never
+    fall back.
   - If some sources changed during the move, they are kept and the message
     says so ("changed during the move; kept the original").
   - If cleanup partly fails (e.g. permission denied on a source), the message
@@ -584,14 +591,16 @@ trash (fixed).
 
 **Behaviour**
 - ⌘Z undoes and ⇧⌘Z redoes the most recent **file operation**. There is one
-  history for the whole window (not per tab), kept only for the running
-  session (not persisted). Each stack keeps the most recent **64** entries;
-  older ones fall off. Any fresh operation clears the redo stack.
+  history for the whole app (not per tab), kept only for the running
+  session (not persisted). An operation that finishes after its window was
+  closed is recorded, and its errors are shown, all the same. Each stack
+  keeps the most recent **64** entries; older ones fall off. Any fresh
+  operation clears the redo stack.
 - **Undoable**: moves (drag/drop, cut-paste, paste-move, move to other pane),
   copies (paste, copy to other pane, duplicate), renames (single and batch),
   Move to Trash, new folder, new file, make alias, make symlink, compress,
   extract, tag changes (spec 40 F38), deliveries of the Drop Stack (one entry
-  each, which also puts the files back on the stack, spec 42).
+  each, which also puts the files back on the stack, spec 43).
 - **Not undoable**: Delete Immediately, everything on SFTP servers, image
   quick actions (rotate edits in place), script actions, cloud
   download / free up space.
@@ -726,7 +735,7 @@ skip). If built, it must follow these rules:
 | Cut files | ⌘X |
 | Paste files | ⌘V |
 | Move pasted files here | ⌥⌘V |
-| Add to Drop Stack / Move Drop Stack here (spec 42) | ⌘S / ⇧⌘V |
+| Add to Drop Stack / Move Drop Stack here (spec 43) | ⌘S / ⇧⌘V |
 | Duplicate | ⌘D |
 | New folder | ⇧⌘N |
 | New file | unbound |

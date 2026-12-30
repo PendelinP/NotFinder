@@ -1,5 +1,5 @@
 //! Undo and redo of file operations (spec 20 "Undo and redo"): one
-//! history for the window, run as background jobs ("Undoing Move of 3
+//! history for the app, run as background jobs ("Undoing Move of 3
 //! items"), each recording its own inverse on the other stack.
 
 use std::path::PathBuf;
@@ -9,11 +9,13 @@ use nf_core::drop_stack::{redone, undone, Group};
 use nf_core::ops::journal::Step;
 use nf_core::ops::undo::{message, reverse, Direction, Reversal};
 use nf_core::ops::Record;
+use nf_i18n::{tf, tr};
 
 use super::{ops, run_job, SystemTrash};
 
 /// Record a finished operation (clears the redo stack).
 pub fn record(cx: &mut App, record: Record) {
+    log::debug!("recorded for undo: {}", record.label);
     // Disk usage scans follow the Trash themselves; anything else they
     // can only flag as out of date (spec 40 F28).
     let changed: Vec<PathBuf> = record
@@ -42,15 +44,15 @@ pub fn step(direction: Direction, cx: &mut App, refresh: impl FnOnce(&mut App) +
         crate::notices::show(
             cx,
             match direction {
-                Direction::Undo => "Nothing to undo",
-                Direction::Redo => "Nothing to redo",
+                Direction::Undo => tr("Nothing to undo"),
+                Direction::Redo => tr("Nothing to redo"),
             },
         );
         return;
     };
     let label = match direction {
-        Direction::Undo => format!("Undoing {}", record.label),
-        Direction::Redo => format!("Redoing {}", record.label),
+        Direction::Undo => tf!("Undoing {}", record.label),
+        Direction::Redo => tf!("Redoing {}", record.label),
     };
     run_job(
         cx,
@@ -85,7 +87,7 @@ pub fn step(direction: Direction, cx: &mut App, refresh: impl FnOnce(&mut App) +
 }
 
 /// What an undone delivery puts back on the Drop Stack, and what a redone
-/// one takes off it again (spec 42). Blocks.
+/// one takes off it again (spec 43). Blocks.
 fn drop_stack_change(
     direction: Direction,
     record: &Record,

@@ -7,6 +7,7 @@ use gpui::{
     div, prelude::*, px, App, Context, DismissEvent, Entity, EventEmitter, FocusHandle, Focusable,
     FontWeight, IntoElement, Render, SharedString, Subscription, Window,
 };
+use nf_i18n::tr;
 
 use super::store;
 use crate::theme::ActiveTheme;
@@ -27,7 +28,7 @@ impl Focusable for NewGroupDialog {
 
 impl NewGroupDialog {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let input = cx.new(|cx| TextInput::new(cx).with_placeholder("Group name"));
+        let input = cx.new(|cx| TextInput::new(cx).with_placeholder(tr("Group name")));
         let subscription = cx.subscribe_in(
             &input,
             window,
@@ -79,9 +80,9 @@ impl NewGroupDialog {
 impl Render for NewGroupDialog {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme().clone();
-        let cancel = Self::button("new-group-cancel", "Cancel", false, cx)
+        let cancel = Self::button("new-group-cancel", tr("Cancel"), false, cx)
             .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent)));
-        let create = Self::button("new-group-create", "Create", true, cx)
+        let create = Self::button("new-group-create", tr("Create"), true, cx)
             .on_click(cx.listener(|this, _, _, cx| this.create(cx)));
         div()
             .id("new-group-dialog")
@@ -102,7 +103,7 @@ impl Render for NewGroupDialog {
                 div()
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(theme.text)
-                    .child("New Group"),
+                    .child(tr("New Group")),
             )
             .child(
                 div()

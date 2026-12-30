@@ -7,11 +7,11 @@
 
 use std::ops::Range;
 
-use gpui::{div, prelude::*, AnyElement, App, Pixels};
+use gpui::{div, prelude::*, AnyElement, App, Pixels, Window};
 
 /// The listing's row count with the spacer rows the toast column needs.
-pub fn row_count(real: usize, row_height: Pixels, cx: &App) -> usize {
-    real + crate::toasts::spacer_rows(row_height, cx)
+pub fn row_count(real: usize, row_height: Pixels, window: &Window, cx: &App) -> usize {
+    real + crate::toasts::spacer_rows(row_height, window, cx)
 }
 
 /// Rows `range` of a list whose first `real` rows come from `render` and

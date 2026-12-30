@@ -5,9 +5,11 @@
 //! cached folders' modification times are checked off-thread; a changed
 //! folder is re-read, a vanished one is forgotten everywhere).
 //!
-//! `rows.rs` draws tree rows for any section.
+//! `rows.rs` draws tree rows for any section, `files.rs` lets them take
+//! dragged files.
 
 mod expansion;
+mod files;
 mod rows;
 
 use std::cell::Cell;
@@ -21,8 +23,10 @@ use gpui::{Bounds, Context, Pixels, Task};
 use nf_core::subfolders::Subfolder;
 
 use expansion::Expansion;
+use files::FileDrag;
 
 use super::motion::{Fold, Motions};
+pub use files::lit_up;
 pub use rows::{rows, RowAction, RowSpec};
 
 /// The section key of This Mac, whose rows reveal the open folder.
@@ -48,6 +52,8 @@ pub struct Tree {
     expansion: Expansion,
     /// What the user's clicks open and close (`motion.rs`).
     motions: Motions,
+    /// Files dragged over the rows.
+    files: FileDrag,
     /// Where This Mac's current-folder row was drawn last (for scrolling it
     /// into view after a reveal).
     pub(super) current_row_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
@@ -86,6 +92,7 @@ impl Tree {
             nodes: HashMap::new(),
             expansion: Expansion::default(),
             motions,
+            files: FileDrag::default(),
             current_row_bounds: Rc::default(),
             polling: false,
             _poll: poll,

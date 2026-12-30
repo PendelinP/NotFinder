@@ -147,7 +147,7 @@
       </header>
 
       <div class="post-body">
-<p>Als ich die neue Ansicht <strong>Disk Usage</strong> von NotFinder zum ersten Mal auf meinen eigenen Benutzerordner losließ, füllten drei Rechtecke fast den ganzen Bildschirm:</p>
+<p>Als ich die neue Ansicht <strong>Speicherbelegung</strong> von NotFinder zum ersten Mal auf meinen eigenen Benutzerordner losließ, füllten drei Rechtecke fast den ganzen Bildschirm:</p>
 <ul>
 <li>rund <strong>300 GB Rohvideo</strong> von einem Drohnenflug,</li>
 <li><strong>50 GB</strong> in CapCut,</li>
@@ -175,14 +175,14 @@
 <p>Das listet jeden Ordner direkt in deinem Benutzerordner auf, versteckte eingeschlossen, nach Größe sortiert, den größten ganz unten (die allerletzte Zeile ist die Summe). <code>-h</code> zeigt Größen wie 12G statt Blockzahlen, <code>-d 1</code> hört eine Ebene tiefer auf, und <code>2&gt;/dev/null</code> blendet die Zeilen „Operation not permitted“ für Ordner aus, die macOS unter Verschluss hält. Dann lässt du es im größten Ordner noch einmal laufen, und noch einmal.</p>
 <p>Das ist genau und kostet nichts. Es ist aber auch viel Tipparbeit, wenn der Übeltäter fünf Ebenen tiefer sitzt.</p>
 <h2 id="alles-auf-einen-blick">Alles auf einen Blick</h2>
-<p>Ich wollte all das in einem einzigen Bild sehen, also habe ich es diese Woche in NotFinder eingebaut. Klick ganz oben in der Seitenleiste unter <strong>Favorites</strong> auf <strong>Disk Usage</strong>, und NotFinder durchsucht deinen Benutzerordner (oder das ganze Laufwerk) und zeichnet ihn als Karte: Je größer das Rechteck, desto mehr Platz belegt es.</p>
-<figure class="post-fig"><picture><source srcset="/img/screenshot-disk-usage.webp" type="image/webp"><img src="/img/screenshot-disk-usage.png" width="1600" height="1000" alt="Die Ansicht Disk Usage in NotFinder: ein Benutzerordner als verschachtelte Rechtecke, jeweils so groß wie der Platz, den Movies, Pictures, Library, Developer und Downloads belegen, nach Art eingefärbt, über einer Liste der größten Dateien" loading="lazy" decoding="async"></picture><figcaption>Disk Usage: oben die Karte, darunter die größten Dateien.</figcaption></figure>
+<p>Ich wollte all das in einem einzigen Bild sehen, also habe ich es diese Woche in NotFinder eingebaut. Klick ganz oben in der Seitenleiste unter <strong>Favoriten</strong> auf <strong>Speicherbelegung</strong>, und NotFinder durchsucht deinen Benutzerordner (oder das ganze Laufwerk) und zeichnet ihn als Karte: Je größer das Rechteck, desto mehr Platz belegt es.</p>
+<figure class="post-fig"><picture><source srcset="/img/screenshot-disk-usage.webp" type="image/webp"><img src="/img/screenshot-disk-usage.png" width="1600" height="1000" alt="Die Ansicht Speicherbelegung in NotFinder, hier auf Englisch: ein Benutzerordner als verschachtelte Rechtecke, jeweils so groß wie der Platz, den Movies, Pictures, Library, Developer und Downloads belegen, nach Art eingefärbt, über einer Liste der größten Dateien" loading="lazy" decoding="async"></picture><figcaption>Speicherbelegung, hier auf Englisch: oben die Karte, darunter die größten Dateien.</figcaption></figure>
 <ul>
 <li><strong>Farben zeigen die Dateiart</strong>: Videos, Fotos, Disk-Images und Entwickler-Kram. Meine Drohnenaufnahmen waren ein großer Block in Videofarbe und damit kaum zu übersehen.</li>
 <li><strong>Doppelklick</strong> auf einen Ordner zoomt hinein. Der Zurück-Knopf, die Pfadleiste oder <kbd>⌘[</kbd> bringen dich wieder heraus.</li>
 <li>Unter der Karte stehen die <strong>größten Dateien</strong> aus dem ganzen Ordner, den du gerade ansiehst, mit ihrem Speicherort und dem Datum, an dem du sie zuletzt geöffnet hast.</li>
 <li>Markier etwas und drück <kbd>⌘⌫</kbd>: Es wandert in den Papierkorb, und die Karte schrumpft sofort. <kbd>⌘Z</kbd> holt es zurück.</li>
-<li>Klick mit der rechten Maustaste auf einen Ordner oder ein Laufwerk und wähl <strong>Show Disk Usage</strong>, um dort anzufangen.</li>
+<li>Klick mit der rechten Maustaste auf einen Ordner oder ein Laufwerk und wähl <strong>Speicherbelegung anzeigen</strong>, um dort anzufangen.</li>
 </ul>
 <p>Wie <code>du</code> zählt die Karte, was auf dem Datenträger tatsächlich belegt ist. Dateien in iCloud, die nicht heruntergeladen sind, zählen deshalb als null, und eine Sparse-Datei wie das Disk-Image von Docker zeigt den Platz, den sie wirklich belegt, nicht das Maximum, auf das sie wachsen könnte. Im Hintergrund wird nichts indiziert: Der Scan läuft, wenn du ihn startest, und das Ergebnis bleibt im Arbeitsspeicher. Auf meinem M2 Max braucht ein Ordner mit rund 170.000 Dateien 0,2 Sekunden, <code>du</code> etwa eine Sekunde.</p>
 <h2 id="die-ublichen-verdachtigen">Die üblichen Verdächtigen</h2>
@@ -201,7 +201,7 @@ docker system prune -a   # jedes Image entfernen, das kein Container nutzt
         <img src="/img/icon-192.png" width="64" height="64" alt="">
         <div>
           <h2>NotFinder ist kostenlos und Open Source</h2>
-          <p>Ein Dateimanager für macOS mit Tabs, geteilter Ansicht, Ordnerbaum und echtem Ausschneiden und Einfügen. Für macOS 12 oder neuer, auf Apple Silicon und Intel. Die App selbst ist auf Englisch.</p>
+          <p>Ein Dateimanager für macOS mit Tabs, geteilter Ansicht, Ordnerbaum und echtem Ausschneiden und Einfügen. Für macOS 12 oder neuer, auf Apple Silicon und Intel. Die App spricht Deutsch und Englisch.</p>
           <a class="btn btn-primary" href="https://github.com/PendelinP/NotFinder/releases/latest/download/NotFinder.dmg">
             <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> Für macOS herunterladen
           </a>
@@ -216,7 +216,7 @@ docker system prune -a   # jedes Image entfernen, das kein Container nutzt
         </div>
       </footer>
 
-      <nav class="more-posts" aria-label="Mehr aus dem Blog"><h2>Mehr aus dem Blog</h2><ul><li><a href="/de/blog/warum-ich-einen-finder-ersatz-baue/">Warum ich nach 20 Jahren Windows einen Finder-Ersatz baue</a></li><li><a href="/de/blog/woher-die-github-stars-kamen/">25 GitHub-Stars an einem Tag, und ich wusste nicht, warum</a></li></ul></nav>
+      <nav class="more-posts" aria-label="Mehr aus dem Blog"><h2>Mehr aus dem Blog</h2><ul><li><a href="/de/blog/warum-ich-einen-finder-ersatz-baue/">Warum ich nach 20 Jahren Windows einen Finder-Ersatz baue</a></li><li><a href="/de/blog/android-fotos-auf-den-mac/">Android-Fotos auf den Mac übertragen: was 2026 noch funktioniert</a></li></ul></nav>
     </article>
 
   </main>

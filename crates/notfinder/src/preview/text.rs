@@ -9,6 +9,7 @@ use std::sync::OnceLock;
 
 use gpui::{div, prelude::*, AnyElement, StyledText, UniformListScrollHandle};
 use gpui::{px, uniform_list, FontStyle, FontWeight, HighlightStyle, Hsla, Rgba, SharedString};
+use nf_i18n::tr;
 use syntect::easy::HighlightLines;
 use syntect::highlighting::{FontStyle as SynFontStyle, ThemeSet};
 use syntect::parsing::{SyntaxReference, SyntaxSet};
@@ -359,7 +360,7 @@ pub fn render(
                     .flex_none()
                     .text_size(px(11.))
                     .text_color(theme.text_dim)
-                    .child("Showing the first 1 MB"),
+                    .child(tr("Showing the first 1 MB")),
             )
         })
         .into_any_element()

@@ -11,6 +11,7 @@ use gpui::{
     div, App, Context, EventEmitter, IntoElement, ParentElement, Render, SharedString, Styled,
     Window,
 };
+use nf_i18n::tr;
 
 use super::header::{empty_hint, rail_divider, render_header, Header};
 use super::motion::{unfold, Fold};
@@ -45,7 +46,7 @@ impl SidebarSection for Groups {
     }
 
     fn title(&self) -> SharedString {
-        "Groups".into()
+        tr("Groups").into()
     }
 
     fn set_context(&mut self, context: &SectionContext, cx: &mut Context<Self>) {
@@ -116,13 +117,14 @@ impl Render for Groups {
                         group: group.name.clone(),
                         path: path.clone(),
                     });
+                spec.package = store::is_package(cx, path);
                 if store::is_folder(cx, path) == Some(true) {
                     spec.folder = Some(path.clone());
                 }
                 children.push(rows(spec, &self.context, &emit, cx, |row| row));
             }
             if group.members.is_empty() && !rail {
-                children.push(empty_hint("Right-click a file to add it", cx));
+                children.push(empty_hint(tr("Right-click a file to add it"), cx));
             }
             column = column.child(unfold(motion, self.context.column(&key, children)));
         }

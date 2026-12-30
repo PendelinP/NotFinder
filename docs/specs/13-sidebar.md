@@ -22,12 +22,12 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
   ("icon rail"): **52 px** wide. Sidebar background colour, 1 px hairline border on the
   right, scrolls vertically when its content is taller than the window, 12 px
   bottom padding.
-- The **Drop Stack** (spec 42) sits below the scrolling part, behind a hairline,
+- The **Drop Stack** (spec 43) sits below the scrolling part, behind a hairline,
   and is always in view.
 - The first row is a **collapse / expand chevron**: « right-aligned when
   expanded (tooltip "Collapse sidebar"), » centred when collapsed (tooltip
   "Expand sidebar"). Dim, primary colour on hover.
-- The View menu's "Hide/Show Sidebar" toggles the same state.
+- The View menu's "Hide/Show Sidebar" (⌃⌘S) toggles the same state.
 
 ### Settings/persistence
 - Collapsed state: persisted preference, default **expanded**.
@@ -161,14 +161,37 @@ Help ([#44](https://github.com/PendelinP/NotFinder/issues/44)).
     folder;
   - pinning something already pinned does nothing; new bookmarks go to the
     end.
-- **Rows:** label = the item's name; icon = its file-type icon (folders get the
-  folder icon). Clicking a folder bookmark navigates; clicking a file bookmark
-  opens it in its default app.
+- **Rows:** label = the bookmark's own name if it has one, else the item's name;
+  icon = its file-type icon (folders get the folder icon). Clicking a folder
+  bookmark navigates; clicking a file bookmark opens it in its default app.
+  The tooltip shows the real path.
 - **Empty state:** dim hint "Click + to pin a folder" (not shown in the rail).
 - **Right-click menu** (minimum 180 px wide):
   - Move Up (unless first), Move Down (unless last),
   - a separator (when there is more than one bookmark),
+  - Rename Bookmark…,
   - Remove Bookmark.
+- **Rename Bookmark…** gives the bookmark a name of its own, so that two
+  folders called "Website" can be told apart. (Asked for in
+  [#45](https://github.com/PendelinP/NotFinder/issues/45); the mockups are in
+  `docs/mockups/rename-bookmark.html`, variant B.)
+  - A modal dialog (360 px wide, dimmed backdrop) with a field holding the
+    current name, selected. Any text goes, also with a `/`. Below it: `Only the
+    name in the sidebar changes. The folder is still called "Website".` ("The
+    file …" for a file.)
+  - Rename or Return renames, Cancel, Esc or a click on the backdrop doesn't.
+  - **Use Folder Name** ("Use File Name"), at the left end of the buttons and
+    only while the bookmark has its own name, brings the item's back with one
+    click. So does an empty field, whose placeholder is the item's name, and
+    typing exactly that name.
+  - Blanks at the start of a name stay, those at its end don't: people indent
+    bookmarks with them to show a hierarchy
+    ([#98](https://github.com/PendelinP/NotFinder/issues/98)).
+  - The buttons always stand side by side: where they need more than 360 px, as
+    in German, the dialog is wider.
+  - The own name shows wherever the bookmark does: the row, the chip while it is
+    dragged, the rail's tooltip and the folder picker (spec 40). Tabs, the path
+    bar and other sections show the folder, so they keep its real name.
 - The listing's context menu shows "Remove Bookmark" instead of "Add to
   Bookmarks" for an item that is already pinned.
 - **Reorder by drag:** drag a bookmark row up or down; a floating chip with
@@ -180,13 +203,73 @@ Help ([#44](https://github.com/PendelinP/NotFinder/issues/44)).
 ### Details & edge cases
 - In the rail, the **+** appears as its own centred row under the divider
   that precedes the Bookmarks section.
-- Bookmarks whose paths no longer exist are dropped when NotFinder starts.
-- Files from the listing cannot be dropped onto the sidebar to pin them in the
-  baseline. *Recommended [nice]:* accept file/folder drops on the Bookmarks
-  section to pin them.
+- **A bookmark whose item doesn't exist stays**, in the sidebar and in the file:
+  its folder may still come, such as one in a cloud drive that hasn't synced
+  yet on a new Mac. The row is pale (60 % opacity) with the plain folder icon,
+  and its tooltip adds "Doesn't exist at the moment". Clicking it looks again:
+  it opens if the item is there by now, else a notice says `"<path>" doesn't
+  exist at the moment`. Its menu has everything but Open in New Tab. The row
+  turns normal within 3 s of the item appearing.
+- Files dropped on a bookmark go into its folder, as on every folder of the
+  sidebar (spec 15 "The sidebar"). Dropping doesn't pin anything in the
+  baseline. *Recommended [nice]:* pin folders dropped between two bookmarks or
+  on the section's header.
 
 ### Settings/persistence
-- The ordered bookmark list is persisted.
+- The ordered bookmark list is persisted in `bookmarks.json` (below).
+
+### The bookmarks file
+
+`bookmarks.json` in the support folder is made to be written by scripts and kept
+under version control ([docs/BOOKMARKS.md](../BOOKMARKS.md) explains it to
+users):
+
+```json
+{
+  "paths": [
+    "~/some-user",
+    { "path": "~/Library/CloudStorage/Dropbox/some-user", "name": "Dropbox/some-user" }
+  ]
+}
+```
+
+- **Entries:** a path, or an object with `path` and maybe `name`. Paths start
+  with `/`, or with `~` for the home folder. A blank name means none; blanks of
+  any kind at the start of a name are shown, those at its end aren't. Files from
+  before names (up to 0.1.26) are lists of paths and load as they are.
+- **Writing keeps what is there.** Only entries the user changes are written
+  anew. All others keep their text (`~`, the order of their fields), and so do
+  line breaks, indentation and other fields. A renamed path becomes an object, an
+  object that loses its name a path again (unless it has other fields).
+  New entries are written with `~` if another entry has one, else in full.
+- **Repeated paths** (`~/a` and `/Users/anna/a/` are the same) are one bookmark,
+  at the first place and with the first name given. The next change in the app
+  tidies them up in the file.
+- **Entries NotFinder doesn't understand**, such as a relative path or one from a
+  newer version, aren't shown. They stay in the file, and the log names them.
+- **Changes from outside** show up right away: the support folder is watched,
+  so replacing the file by renaming counts too. Reading never writes, so
+  NotFinder's own writes can't cause a loop.
+- **Both at once:** a change in the app is made to what the file says at that
+  moment, so it doesn't undo what a script has just written.
+- **A broken or half-written file** neither empties the list nor is overwritten.
+  The last good list stays, with the hint "bookmarks.json can't be read" below it
+  (tooltip: the mistake and its line). NotFinder looks a second time after 0.6 s
+  before it says so. Changes in the app are refused with an error toast until
+  the file is fixed.
+- **A deleted or blank file** leaves the list as it is until NotFinder quits; the
+  next change writes it anew.
+- If the file can't be written, the change is taken back and an error toast
+  says why.
+- The file may be a **symbolic link**. It stays one, and the file behind it is
+  written. That one isn't watched but read every 3 s.
+
+### Tests
+- Reading and writing the file, byte for byte; names; repeated and unknown
+  entries (`sidebar/store/bookmarks/`).
+- Changes by the app and by a script in any order, broken, missing and
+  write-protected files, links (`sidebar/store/bookmarks/sync.rs`).
+- What a typed name means (`sidebar/bookmark_dialog.rs`).
 
 ---
 
@@ -216,7 +299,7 @@ Help ([#44](https://github.com/PendelinP/NotFinder/issues/44)).
 
 ### Details & edge cases
 - Members that no longer exist stay in the group (they are not pruned in the
-  baseline); clicking one does nothing visible.
+  baseline); clicking one shows the same notice as for a bookmark.
 - Right-clicking empty sidebar space does nothing when groups are disabled.
 
 ### Settings/persistence
@@ -297,7 +380,7 @@ The section contains, in order:
    Server dialog (remote spec).
 
 ### Eject
-- Before ejecting, every pane currently showing a folder on that volume is
+- Before ejecting, every pane of every window currently showing a folder on that volume is
   navigated to the home folder (so NotFinder itself doesn't keep the volume
   busy); the active pane stays active.
 - A sticky notice shows `Ejecting "<name>"…` (spec 14). The eject runs in the
@@ -362,12 +445,12 @@ The section contains, in order:
   size from Settings), with a strong-border outline and shadow.
 - Contents per target:
   - empty sidebar space: New Group (only when groups are enabled);
-  - bookmark: Move Up / Move Down / Remove Bookmark;
+  - bookmark: Move Up / Move Down / Rename Bookmark… / Remove Bookmark;
   - group header: New Group / Delete Group;
   - group member: Remove from Group;
   - volume: Open / Eject;
   - SFTP server: Connect / Edit… / Remove;
-  - group or file on the Drop Stack: spec 42;
+  - group or file on the Drop Stack: spec 43;
   - computer in Network (spec 40 F34): Open / Connect As… / Open over SFTP /
     Copy Address / Add to Servers (spec 21).
 - If a menu would be empty it shows a single disabled "No actions" row.
@@ -389,7 +472,7 @@ The section contains, in order:
     folder");
   - SFTP servers and Connect to Server show just their glyphs;
   - the Drop Stack is a button with the number of files on it at the bottom of
-    the rail (spec 42).
+    the rail (spec 43).
 - The current-folder highlight works the same way.
 
 ---
@@ -404,5 +487,6 @@ The section contains, in order:
 - Cloud and volume lists are otherwise refreshed in the background at most
   every ~2 s while the sidebar is being drawn; folder/file checks for bookmarks
   and group members every ~3 s.
+- Changes to `bookmarks.json` show up right away (see Bookmarks).
 - Real macOS icons for newly appeared volumes and cloud folders are fetched
   when they first show up (on navigation or startup, never while drawing).

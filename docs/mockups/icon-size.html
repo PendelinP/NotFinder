@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Icon size mockups</title>
+<!-- Issue #60: icons as big as you like in Icon view (spec 12). Variant A (slider in the status bar) is
+     recommended. The alternatives: B (slider behind a toolbar button), C (fixed sizes in the menu). -->
+<link rel="stylesheet" href="app.css">
+<style>
+  /* Icon view: a cell is 56 px wider (108 px at least) and 40 px taller than its icon. */
+  .grid { display: flex; flex-wrap: wrap; align-content: flex-start; padding: 0 8px; }
+  .cell {
+    width: max(108px, calc(var(--icon) + 56px)); height: calc(var(--icon) + 40px); padding: 8px; border-radius: 6px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .cell img { width: var(--icon); height: var(--icon); margin: 2px 0; }
+  .cell span {
+    max-width: 100%; font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .cell.selected { background: var(--selected); }
+
+  .with-slider { display: flex; align-items: center; gap: 14px; }
+  .slider { position: relative; width: 96px; height: 24px; }
+  .slider::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 3px; border-radius: 2px;
+    background: var(--strong-border);
+  }
+  .slider i {
+    position: absolute; top: 6px; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%; background: var(--muted);
+  }
+  .slider.hovered i { background: var(--text); }
+  .tooltip {
+    position: absolute; z-index: 40; padding: 3px 8px; border-radius: 5px; font-size: 12px; white-space: nowrap;
+    background: var(--surface); border: 1px solid var(--strong-border); box-shadow: 0 6px 16px #0008;
+  }
+  .tooltip span { margin-left: 8px; color: var(--muted); }
+
+  /* B: a popover below the toolbar's button */
+  .popover {
+    position: absolute; z-index: 30; display: flex; align-items: center; gap: 10px; padding: 4px 14px;
+    background: var(--surface); border: 1px solid var(--strong-border); border-radius: 8px; box-shadow: 0 12px 34px #0009;
+    color: var(--muted);
+  }
+  .popover .slider { width: 130px; }
+  .popover .slider::before { background: #55555f; }
+
+  /* A6: the macOS menu bar above the window */
+  .menu-bar {
+    position: absolute; z-index: 29; inset: 0 0 auto; height: 34px; padding: 0 16px;
+    display: flex; align-items: center; gap: 4px; background: #101013; font-size: 13px;
+  }
+  .menu-bar span { padding: 2px 9px; border-radius: 4px; }
+  .menu-bar span:first-child { font-weight: 600; }
+  .menu-bar .open { background: #ffffff26; }
+</style>
+<body>
+<script src="build/glyphs.js"></script>
+<script src="app.js"></script>
+<script>
+  // Not in the app yet: a small and a large square.
+  GLYPHS["icon-size"] = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="1.5" y="9.5" width="4" height="4" rx="1"/><rect x="7.5" y="4.5" width="7" height="9" rx="1.4"/></svg>`;
+
+  const [MIN, DEFAULT, MAX] = [32, 52, 128];
+  const names = [
+    ["2025", "folder"], ["Garden plan", "folder"], ["Recipes", "folder"], ["Travel", "folder"],
+    ["Budget 2026.csv", "csv"], ["Camping list.md", "md"], ["Concert.mov", "mov"], ["Floor plan.pdf", "pdf"],
+    ["Hike 01.jpg", "jpg"], ["Hike 02.jpg", "jpg"], ["Hike 03.jpg", "jpg"], ["Hike 04.jpg", "jpg"],
+    ["Insurance.pdf", "pdf"], ["Invoice 0425.pdf", "pdf"], ["Lake.png", "png"], ["Manual bike.pdf", "pdf"],
+    ["Notes.txt", "txt"], ["Packing list.txt", "txt"], ["Photos old.zip", "zip"], ["Poster.png", "png"],
+    ["Seat map.png", "png"], ["Song ideas.md", "md"], ["Tickets.pdf", "pdf"], ["Timer.dmg", "dmg"],
+    ["Trip budget.csv", "csv"], ["Trip video.mov", "mov"], ["Warranty.pdf", "pdf"], ["Workout.md", "md"],
+  ];
+  const more = [...Array(72).keys()].map((i) => [`Scan ${String(i + 1).padStart(3, "0")}.${i % 9 === 4 ? "pdf" : "jpg"}`, i % 9 === 4 ? "pdf" : "jpg"]);
+  const files = [...names, ...more].map(([name, kind]) => file(name, kind, "Dec 12, 2026 10:02 AM", "1.4 MB"));
+
+  const grid = (size, selected = "Floor plan.pdf") => `
+    <div class="grid" style="--icon:${size}px">
+      ${each(files, (f) => `<div class="${classes("cell", f.name === selected && "selected")}">${icon(f.kind)}<span>${f.name}</span></div>`)}
+    </div>`;
+  const slider = (size, hovered) =>
+    `<span class="${classes("slider", hovered && "hovered")}"><i style="left:${(100 * (size - MIN)) / (MAX - MIN)}%"></i></span>`;
+  /** Where the knob of the status bar's slider is in the window. */
+  const knob = (size) => 1180 - 12 - 96 + (96 * (size - MIN)) / (MAX - MIN);
+
+  const STATUS = "1 file selected (1.4 MB) of 100";
+  const place = { tabs: ["Holiday", "Downloads"], path: ["Macintosh HD", "Users", "anna", "Documents", "Holiday"] };
+  /** Icon view with icons of `size`; `slides`: the slider is in the status bar. */
+  const icons = (size, { slides = true, hovered, tools, over = "" } = {}) => appWindow({
+    title: "/Users/anna/Documents/Holiday",
+    side: sidebar({ bookmarks: ["Holiday", "Projects"], current: "Holiday" }),
+    panes: pane({ ...place, view: "view-icons", body: grid(size), tools }),
+    status: slides ? `<span class="with-slider">${STATUS}${slider(size, hovered)}</span>` : STATUS,
+    over,
+  });
+  const onKnob = (size, over = "") => ({ hovered: true, over: over + pointer(knob(size), 725) });
+  const tooltip = (html, right, bottom) => `<div class="tooltip" style="right:${right}px;bottom:${bottom}px">${html}</div>`;
+
+  show({
+    "A1-default": () => icons(DEFAULT, onKnob(DEFAULT, tooltip("Icon size<span>⌘+ / ⌘−</span>", 14, 30))),
+    "A2-drag": () => icons(92, onKnob(92)),
+    "A3-largest": () => icons(MAX, onKnob(MAX)),
+    "A4-smallest": () => icons(MIN, onKnob(MIN)),
+    "A5-list-view": () => appWindow({
+      title: "/Users/anna/Documents/Holiday",
+      side: sidebar({ bookmarks: ["Holiday", "Projects"], current: "Holiday" }),
+      panes: pane({ ...place, files: files.slice(0, 40), selected: ["Floor plan.pdf"] }),
+      status: STATUS,
+      over: pointer(1082, 82),
+    }),
+    "A6-view-menu": () => icons(64, {
+      over: `<div class="menu-bar">${each(["NotFinder", "File", "Edit", "View", "Go", "Window", "Help"], (m) => `<span class="${m === "View" ? "open" : ""}">${m}</span>`)}</div>`
+        + contextMenu(186, 34, [
+          ["as Icons", "⌘1"], ["as List", "⌘2"], ["as Columns", "⌘3"], ["as Gallery", "⌘4"], "-",
+          ["Zoom In", "⌘+", "hovered"], ["Zoom Out", "⌘−"], ["Reset Zoom", "⌘0"], "-",
+          ["Sort By", "›"], "-",
+          ["Search…", "⌘F"], ["Command Palette", "⌘P"], ["Filter Current Folder", "/"],
+        ]) + pointer(300, 162),
+    }),
+    "B-toolbar": () => icons(80, {
+      slides: false,
+      tools: `<span class="tool on">${glyph("icon-size")}</span>`,
+      over: `<div class="popover" style="right:8px;top:100px">${icon("folder").replace("<img", '<img width="14"')}${slider(80, true)}${icon("folder").replace("<img", '<img width="24"')}</div>`
+        + pointer(1058, 117),
+    }),
+    "C-menu": () => icons(96, {
+      slides: false,
+      over: contextMenu(560, 440, [
+        ["New Folder", "⇧⌘N"], ["New File"], "-", ["Icon Size", "›", "hovered"],
+      ]) + contextMenu(794, 522, [
+        ["Small"], ["Medium"], ["✓ Large", "", "hovered"], ["Extra Large"],
+      ]) + pointer(850, 588),
+    }),
+  });
+</script>
+</body>
+</html>

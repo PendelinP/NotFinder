@@ -69,6 +69,7 @@ Groups are separated by separators. Items in the Trash have a shorter menu
   end of the active pane. For a single file listed away from its folder
   (search results, Recents, flat view) it reads **Open Enclosing Folder in New
   Tab** and selects the file there. Absent otherwise.
+- **Open in New Window** (single folder) — spec 10.
 - **Open With ›** (single only) — apps that can open the item, alphabetical;
   "No applications" when none (spec 22).
 - **Quick Look** / **Quick Look N Items** — the system Quick Look panel for the
@@ -92,7 +93,7 @@ Groups are separated by separators. Items in the Trash have a shorter menu
 **Group 3 – clipboard**
 - **Copy** / **Copy N Items** — files to the pasteboard (spec 20).
 - **Add to Drop Stack** / **Add N Items to Drop Stack** — collects the targets
-  for a later delivery (spec 42); hint shows the current shortcut (⌘S).
+  for a later delivery (spec 43); hint shows the current shortcut (⌘S).
 - **Copy Path** / **Copy Paths** — newline-separated absolute paths as text.
 - **Paste 1 Item Into Folder** / **Paste N Items Into Folder** — single folder
   target and the pasteboard holds files; pastes into that folder (spec 20).
@@ -149,6 +150,10 @@ Groups are separated by separators. Items in the Trash have a shorter menu
 - **Sync Now with <Provider>** — only when the pane's folder is inside a cloud
   store and the cloud helper is installed (spec 23).
 - **New Folder**, **New File**.
+- separator
+- **Remember This Folder's View**, or **Forget This Folder's View** when it has
+  its own (spec 40 F41), below the entries of the filter and flat view (F14,
+  F22). With "Remember the view of every folder" on there is only "Forget".
 
 ---
 
@@ -181,15 +186,19 @@ about 180 px). Any click outside closes them. They use the same menu
 appearance settings as the file-area menu. When a target has no actions, a
 single disabled "No actions" row is shown.
 
-- **Bookmark row**: **Open in New Tab** and a separator (folders only),
+- **Bookmark row**: **Open in New Tab**, **Open in New Window** and a
+  separator (folders only),
   **Move Up** (unless first), **Move Down** (unless last), a separator (when
-  there is more than one bookmark), **Remove Bookmark**.
+  there is more than one bookmark), **Rename Bookmark…** (spec 13), **Remove
+  Bookmark**.
 - **Group header** (groups enabled): **New Group**, separator, **Delete
   Group**.
-- **Group member row**: **Open in New Tab** and a separator (folders only),
+- **Group member row**: **Open in New Tab**, **Open in New Window** and a
+  separator (folders only),
   **Remove from Group**.
 - **Empty sidebar space** (only when groups are enabled): **New Group**.
 - **Mounted volume / network share row**: **Open**, **Open in New Tab**,
+  **Open in New Window**,
   **Show Disk Usage**, **Find Duplicates**, separator, **Eject** (not on the
   startup disk) (spec 25).
 - **Saved SFTP server row**: **Connect**, **Edit…** (opens the Connect to
@@ -200,12 +209,14 @@ single disabled "No actions" row is shown.
   files and offer SSH), separator, **Copy Address**, **Add to Servers**
   (SSH computers that aren't saved yet).
 - **Favorites row** (including Recents and Disk Usage): **Open**, **Open in
-  New Tab**, separator, **Remove from Favorites** (spec 40 F25, F27, F28).
+  New Tab**, **Open in New Window**, separator, **Remove from Favorites** (spec 40 F25, F27, F28).
   The Trash row adds **Empty Trash…** (F33).
-- **Group or file on the Drop Stack** (spec 42): **Move to “<folder>”** and
+- **Group or file on the Drop Stack** (spec 43): **Move to “<folder>”** and
   **Copy to “<folder>”** (the active pane's folder; left out when it has none),
   separator, **Open “<folder>” in New Tab** (where the files are, when they share
   a folder), separator, **Remove from Drop Stack**.
+- **Saved search row** (spec 40 F14): **Open in New Tab**, separator,
+  **Rename Saved Search…**, **Remove Saved Search**.
 - Recent Folders and Cloud rows have no menu of their own.
 
 ---
@@ -232,6 +243,9 @@ Right-click on a pane's path/navigation bar:
   tabs).
 - **Reveal in Finder** — opens the current folder in a Finder window (local
   tabs only).
+- separator
+- **Remember This Folder's View** / **Forget This Folder's View** — as in the
+  background menu (local tabs only).
 
 ---
 

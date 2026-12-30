@@ -1,4 +1,4 @@
-# 42 · Drop Stack
+# 43 · Drop Stack
 
 **Priority:** P1
 

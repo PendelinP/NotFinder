@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use gpui::{App, Context, Global, SharedString, Window};
 use nf_core::vfs::Vfs;
+use nf_i18n::{tf, tr};
 use nf_mtp::{DeviceId, PhoneDevice, PhoneError, UsbMode};
 
 use crate::actions::remote::OpenPhone;
@@ -64,9 +65,9 @@ fn changed(old: &[PhoneDevice], new: &[PhoneDevice]) -> bool {
 
 fn row(device: &PhoneDevice) -> ExtraRow {
     let id = device.id.as_str().to_string();
-    let mut tooltip = format!("{}\nAndroid phone (MTP) on USB", device.name);
+    let mut tooltip = tf!("{}\nAndroid phone (MTP) on USB", device.name);
     if device.mode == UsbMode::NoFileTransfer {
-        tooltip.push_str("\nNot set up for file transfer");
+        tooltip.push_str(tr("\nNot set up for file transfer"));
     }
     ExtraRow {
         id: SharedString::from(format!("phone-{id}")),
@@ -92,7 +93,7 @@ pub fn open(id: &str, window: &mut Window, cx: &mut Context<Workspace>) {
         .find(|d| d.id.as_str() == id)
         .cloned();
     let Some(device) = device else {
-        crate::notices::show(cx, "The phone isn\u{2019}t connected any more.");
+        crate::notices::show(cx, tr("The phone isn\u{2019}t connected any more."));
         return;
     };
     if device.mode == UsbMode::NoFileTransfer {

@@ -44,9 +44,12 @@ const file = (name, kind, date, size, tags = []) => ({ name, kind, date, size, t
  * while files are dragged over it, `filter: false` hides the Filter pill,
  * `hovered` (a file name), `tagsColumn`: shows the Tags column after Name;
  * a function gets the file and returns the cell's HTML (nothing: as today).
+ * Another view: `view` (its toolbar button) and `body` (HTML for the list's
+ * place). `tools`: HTML at the end of the toolbar.
  */
 function pane({
   tabs, tab = 0, path, files, selected = [], active, narrow, dropRow, dropBody, filter = true, hovered, tagsColumn,
+  view = "view-list", body, tools = "",
 }) {
   const tool = (name, state) => `<span class="${classes("tool", state)}">${glyph(name)}</span>`;
   const tagNames = (f) => (f.name === ".." ? "" : f.tags.map((t) => t.name).join(", ") || "--");
@@ -65,12 +68,12 @@ function pane({
       <div class="path-bar">
         ${tool("chevron-left")}${tool("chevron-right")}${tool("arrow-up", "bright")}
         <div class="breadcrumb">${path.slice(0, -1).map((p) => `${p}<i>/</i>`).join("")}<b>${path.at(-1)}</b></div>
-        ${each(["new-folder", "share", "trash", "search"], (n) => tool(n))}${tool("view-list", "on")}
-        ${narrow ? "" : each(["view-icons", "view-columns", "view-gallery"], (n) => tool(n))}${tool("sort")}
+        ${each(["new-folder", "share", "trash", "search"], (n) => tool(n))}
+        ${each(narrow ? [view] : ["view-icons", "view-list", "view-columns", "view-gallery"], (n) => tool(n, n === view && "on"))}${tool("sort")}${tools}
       </div>
-      <div class="columns"><span>Name</span>${tagsColumn ? "<span>Tags</span>" : ""}${narrow ? "" : "<span>Kind</span>"}<span>Date Modified</span><span>Size</span></div>
+      ${body ? "" : `<div class="columns"><span>Name</span>${tagsColumn ? "<span>Tags</span>" : ""}${narrow ? "" : "<span>Kind</span>"}<span>Date Modified</span><span>Size</span></div>`}
       <div class="${classes("listing", dropBody && "drop-target")}">
-        ${each([file("..", "folder", "", ""), ...files], row)}
+        ${body || each([file("..", "folder", "", ""), ...files], row)}
         ${filter ? `<div class="filter">${glyph("search", 11)}Filter</div>` : ""}
       </div>
     </div>`;

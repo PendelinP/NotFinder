@@ -3,15 +3,25 @@
 //! listing whose reader runs the search, kept in the search's ranking
 //! until a column header is clicked.
 
-use gpui::{App, Context};
-use nf_core::format::format_count;
-use nf_core::{SortKey, SortSpec};
+use std::path::{Path, PathBuf};
+
+use gpui::{App, Context, Subscription};
+use nf_core::format::{format_count, group_thousands};
+use nf_core::{ListError, SortKey, SortSpec};
+use nf_i18n::{tf, tr};
+use nf_search::RESULTS_TAB_LIMIT;
 
 use super::load::ListResult;
-use super::Listing;
+use super::{Listing, LoadState};
+use crate::palette::{engine, index_service};
+use crate::pane::location::SearchQuery;
 use crate::pane::TabLocation;
 
 type Reader = Box<dyn FnOnce() -> ListResult + Send>;
+
+/// A search of the home folder waiting for the index being built.
+#[derive(Default)]
+pub(super) struct IndexWait(Option<Subscription>);
 
 impl Listing {
     pub fn is_search_results(&self) -> bool {
@@ -26,15 +36,71 @@ impl Listing {
 
     /// The status bar text of a results tab with nothing selected:
     /// "Searching…", then "N items found" (spec 40 F19).
-    pub fn results_status(&self) -> Option<String> {
-        if !self.is_search_results() || !self.selection.is_empty() {
+    pub fn results_status(&self, cx: &App) -> Option<String> {
+        let failed = matches!(self.state, LoadState::Failed(_));
+        if !self.is_search_results() || !self.selection.is_empty() || failed {
             return None;
         }
-        Some(if self.loader.is_loading() {
-            "Searching…".to_string()
+        Some(if self.is_searching(cx) {
+            tr("Searching…").to_string()
         } else {
-            format_count(self.order.len(), "item found", "items found")
+            found(self.order.len(), self.searches_for_a_query())
         })
+    }
+
+    /// The search runs, or there is no index yet it could look in.
+    pub(super) fn is_searching(&self, cx: &App) -> bool {
+        self.is_search_results()
+            && (self.loader.is_loading()
+                || (self.index_wait.0.is_some() && index_service::current(cx).is_none()))
+    }
+
+    /// A palette query or a saved search, not Find Files.
+    pub(super) fn searches_for_a_query(&self) -> bool {
+        matches!(
+            &self.location,
+            TabLocation::SearchResults(SearchQuery { find: None, .. })
+        )
+    }
+
+    /// The folder a search is limited to.
+    pub(super) fn searched_folder(&self) -> Option<&Path> {
+        match &self.location {
+            TabLocation::SearchResults(SearchQuery {
+                scope: Some(folder),
+                find: None,
+                ..
+            }) => Some(folder),
+            _ => None,
+        }
+    }
+
+    /// The name of the folder that couldn't be read.
+    pub(super) fn folder_title(&self, cx: &App) -> String {
+        match self.searched_folder() {
+            Some(folder) => nf_core::entry::display_name(folder),
+            None => self.location.title(&crate::sidebar::boot_volume_name(cx)),
+        }
+    }
+
+    /// Bring the index up to date for a search of the whole home folder. The
+    /// search answers from the one there is and runs again with the new one.
+    pub(super) fn refresh_index(&mut self, cx: &mut Context<Self>) {
+        self.index_wait.0 = None;
+        if !self.searches_for_a_query() || self.searched_folder().is_some() {
+            return;
+        }
+        index_service::ensure_fresh(cx);
+        if !index_service::is_building(cx) {
+            return;
+        }
+        let observe = cx.observe_global::<index_service::IndexService>(|this, cx| {
+            if !index_service::is_building(cx) {
+                this.index_wait.0 = None;
+                this.relist(cx);
+            }
+        });
+        self.index_wait.0 = Some(observe);
     }
 
     /// The search area's reader, if it replaces the folder read: flat view,
@@ -46,10 +112,12 @@ impl Listing {
                 return Some(Box::new(move || Ok(find.entries())));
             }
             let text = query.text.clone();
-            let inputs = crate::palette::engine::Inputs::capture(cx);
+            if let Some(folder) = query.scope.clone() {
+                return Some(Box::new(move || read_below(&folder, &text)));
+            }
+            let inputs = engine::Inputs::capture(cx);
             return Some(Box::new(move || {
-                let paths = crate::palette::engine::all_hits(&text, &inputs);
-                Ok(nf_search::hits::entries_for_paths(&paths))
+                Ok(entries(engine::all_hits(&text, &inputs)))
             }));
         }
         self.flat_reader(cx)
@@ -61,6 +129,7 @@ impl Listing {
     pub(super) fn on_navigate_search(&mut self, cx: &mut Context<Self>) {
         self.clear_filter_state();
         self.flat.turn_off();
+        self.refresh_index(cx);
         if self.is_search_results() {
             self.sort = SortSpec {
                 key: SortKey::Relevance,
@@ -72,7 +141,7 @@ impl Listing {
             self.sort.key,
             SortKey::Relevance | SortKey::FoundIn | SortKey::DateLastOpened
         ) {
-            self.sort = SortSpec::default();
+            self.sort = crate::prefs::prefs(cx).listing.default_view().sort;
         }
         if let TabLocation::Local(path) = &self.location {
             let path = path.clone();
@@ -81,20 +150,66 @@ impl Listing {
     }
 }
 
+fn entries(paths: Vec<PathBuf>) -> Vec<nf_core::Entry> {
+    nf_search::hits::entries_for_paths(&paths)
+}
+
+/// The hits below `folder`, or why it can't be searched.
+fn read_below(folder: &Path, query: &str) -> ListResult {
+    std::fs::read_dir(folder).map_err(|e| ListError::from_io(&e))?;
+    Ok(entries(engine::hits_below(folder, query)))
+}
+
+/// "N items found". `capped`: the search stops at a number of hits, and
+/// "First 2,000 items found" says when it did.
+fn found(count: usize, capped: bool) -> String {
+    if capped && count >= RESULTS_TAB_LIMIT {
+        return tf!("First {} items found", group_thousands(count as u64));
+    }
+    format_count(count, tr("item found"), tr("items found"))
+}
+
 /// Paste, dropping onto the background, New Folder and New File are
 /// refused in a results tab, Recents or the Trash with a notice (spec 40
 /// F19, F27, F33; files dropped on the Trash go to it before this).
 /// Returns `true` when refused. The file-operations area calls this first.
 pub fn refuse_in_results(location: &TabLocation, cx: &mut App) -> bool {
     let what = match location {
-        TabLocation::SearchResults(_) => "Search results aren't",
-        TabLocation::Recents => "Recents isn't",
-        TabLocation::Trash => "The Trash isn't",
+        TabLocation::SearchResults(_) => tr("Search results aren't"),
+        TabLocation::Recents => tr("Recents isn't"),
+        TabLocation::Trash => tr("The Trash isn't"),
         _ => return false,
     };
     crate::notices::show(
         cx,
-        format!("{what} a folder: paste or create files in a real folder"),
+        tf!("{what} a folder: paste or create files in a real folder"),
     );
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_status_says_when_there_may_be_more() {
+        assert_eq!(found(0, true), "0 items found");
+        assert_eq!(found(1, true), "1 item found");
+        assert_eq!(found(1_999, true), "1,999 items found");
+        assert_eq!(found(2_000, true), "First 2,000 items found");
+        // Find Files lists everything.
+        assert_eq!(found(2_000, false), "2,000 items found");
+    }
+
+    #[test]
+    fn a_folder_that_is_gone_is_an_error() {
+        let dir = crate::scripts::testdir::TestDir::new("search");
+        std::fs::create_dir(dir.path().join("Garden")).unwrap();
+        std::fs::write(dir.path().join("Garden/plan.png"), b"x").unwrap();
+        let found = read_below(dir.path(), "ext:png").unwrap();
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].path, dir.path().join("Garden/plan.png"));
+        let gone = read_below(&dir.path().join("gone"), "ext:png");
+        assert!(matches!(gone, Err(ListError::NotFound)));
+    }
 }

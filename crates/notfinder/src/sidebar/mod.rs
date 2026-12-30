@@ -15,20 +15,24 @@
 //! `tree/` (folder trees, shared subfolder cache), `places.rs` (volumes and
 //! cloud locations, polled), `store/` (bookmarks, groups, recents),
 //! `menus.rs` (right-click menus as data), `actions.rs` (their handlers),
-//! `eject.rs`, `extra.rs` (rows added by other areas: phones, SFTP
-//! servers), `width.rs` (F02 width rules), `group_dialog.rs`, `network.rs`
+//! `file_drag.rs` (files dragged over the sidebar), `eject.rs`,
+//! `extra.rs` (rows added by other areas: phones, SFTP servers),
+//! `width.rs` (F02 width rules), `group_dialog.rs`,
+//! `bookmark_dialog.rs` (Rename Bookmark), `network.rs`
 //! (F34, computers on the local network), `reorder.rs`
 //! (dragging Favorites, F37, and Bookmarks into another order),
 //! `sections.rs` (dragging whole sections, F40), `order.rs` (the saved
 //! orders of F37 and F40).
 
 pub mod actions;
+mod bookmark_dialog;
 mod bookmarks;
 mod cloud;
 mod devices;
 pub mod eject;
 pub mod extra;
 mod favorites;
+mod file_drag;
 mod group_dialog;
 mod groups;
 mod header;
@@ -58,7 +62,9 @@ use gpui::{
     DragMoveEvent, Entity, EventEmitter, IntoElement, MouseButton, Pixels, Point, Render,
     ScrollHandle, SharedString, Subscription, Task, WeakEntity, Window,
 };
+use nf_i18n::tr;
 
+pub use bookmarks::bookmark_label;
 pub use devices::boot_volume_name;
 #[allow(unused_imports)] // Settings › General › Sidebar lists them
 pub use favorites::{
@@ -140,6 +146,8 @@ pub enum SidebarTarget {
     },
     /// A row another area added (`extra.rs`), by its id.
     Extra(SharedString),
+    /// A saved search (spec 40 F14).
+    SavedSearch(crate::search::saved::SavedSearch),
     /// A computer in Network (spec 40 F34), by its `nf_discovery::Host` id.
     Computer(String),
 }
@@ -264,11 +272,13 @@ pub struct Sidebar {
     places: Entity<Places>,
     tree: Entity<Tree>,
     scroll: ScrollHandle,
-    /// Below the sections, always in view (spec 42).
+    /// Below the sections, always in view (spec 43).
     drop_stack: Entity<crate::drop_stack::panel::Panel>,
     /// The section being dragged to another place (F40).
     reorder: Reorder<&'static str>,
-    /// Scrolls while a section is dragged near an edge.
+    /// Where files dragged over the sidebar are.
+    files_at: Option<Point<Pixels>>,
+    /// Scrolls while a section or files are dragged near an edge.
     drag_scroll: Option<Task<()>>,
     /// Width while dragging, until it is saved to the prefs.
     live_width: Option<f32>,
@@ -305,6 +315,7 @@ impl Sidebar {
             scroll: ScrollHandle::new(),
             drop_stack: cx.new(|_| crate::drop_stack::panel::Panel::default()),
             reorder: Reorder::default(),
+            files_at: None,
             drag_scroll: None,
             live_width: None,
             save_width: None,
@@ -618,9 +629,9 @@ impl Render for Sidebar {
             .hover(|s| s.text_color(theme.text))
             .child(if rail { "»" } else { "«" })
             .tooltip(crate::ui::tooltip(if rail {
-                "Expand sidebar"
+                tr("Expand sidebar")
             } else {
-                "Collapse sidebar"
+                tr("Collapse sidebar")
             }))
             .on_click(cx.listener(|this, _, _, cx| this.toggle_rail(cx)));
 
@@ -681,6 +692,11 @@ impl Render for Sidebar {
             )
         });
 
+        let this = cx.weak_entity();
+        let files_left = crate::ui::on_files_left(move |cx| {
+            this.update(cx, |this, cx| this.files_left(cx)).ok();
+        });
+
         div()
             .id("sidebar")
             .relative()
@@ -697,6 +713,8 @@ impl Render for Sidebar {
                     this.drag_to(event, window, cx)
                 }),
             )
+            .on_drag_move(cx.listener(|this, event, _, cx| this.files_moved(event, cx)))
+            .child(files_left)
             .child(scroll)
             .child(drop_stack)
             .children(grip)

@@ -21,6 +21,50 @@ for a star, whenever it fits. For example, from the discussion about tags:
 * **Ask once per thread.** Check the earlier replies first, and skip it if the
   person says they already left a star.
 
+## Release notes
+
+A release isn't done until its notes are. The workflow only writes the download
+part and a list of pull requests. Once the release is published, add what
+changed, so that people see it at a glance. Release 0.1.29 is the example.
+
+* **"What's new" goes to the top**, above "Download", with the groups **New**,
+  **Changed** and **Fixed**; leave out the empty ones. One point per change
+  that people notice, the most important first.
+* **Write for the people who use NotFinder:** what they can do now and where to
+  find it, in plain English, not how it was built. Link the issue it came from.
+* **Point out what works differently than before**, such as a shortcut or a
+  default, so that nobody has to find out by accident.
+* **Leave nothing out:** go through `git log vOLD..vNEW` and the merged pull
+  requests. Mockups, blog posts and internal work stay out.
+* **Keep the rest as the workflow wrote it.** Take the notes with
+  `gh release view vX.Y.Z --json body --jq .body`, add the section, save them
+  with `gh release edit vX.Y.Z --notes-file notes.md`, and look at the page
+  once.
+
+## Issues after a release
+
+Everyone who opens an issue hears from us once their topic is in a release, so
+that nobody is forgotten. When the release notes are done, go through the
+issues and comment wherever that news is still missing. The last reply in #70
+is the example.
+
+* **Find them all:** look up the issue or discussion behind every change in
+  `git log vOLD..vNEW` and the merged pull requests. Include closed issues:
+  most are closed by the merge, before the release is out.
+* **Check that it is really in:** `git tag --contains <commit>` must list the
+  version. #64 was merged on the day of 0.1.29, but isn't part of it.
+* **Say that it is released:** name the version, link the release, and say what
+  they can do now and where to find it. If an earlier reply already explained
+  it, a sentence or two is enough; "will be part of the next release" alone
+  doesn't count as the news. Mention others in the thread who asked for it too.
+* **If only a part is in,** say what is still missing and leave the issue open.
+  Otherwise close it if it is still open.
+* **Then look for people still waiting:** issues without any reply from us, or
+  with a question after our last one. Don't promise anything there; list them
+  for the maintainer.
+* **Finish with a short overview** for the maintainer: where you commented, and
+  which issues you left out and why.
+
 ## Mockups for feature ideas
 
 When an idea changes the UI, show it as mockups before building it. Issue #34
@@ -38,3 +82,19 @@ When an idea changes the UI, show it as mockups before building it. Issue #34
   `![Mockup: what it shows](./name.png)` and post with
   `gh issue comment <number> --body-file reply.md --attach ./name.png` (one
   `--attach` per image). `gh` uploads them and replaces the paths.
+
+## One worktree per branch
+
+Several branches are often in progress at once, so make changes in a git
+worktree of their own, never in the main checkout.
+
+* **New work:** a new branch and worktree from the latest `origin/main`, unless
+  it builds on another branch.
+* **Follow-up work:** use the worktree the branch already has
+  (`git worktree list`).
+* **Not needed** when no files in the repo change, such as for questions,
+  reviews and replies to issues.
+* **Running the app:** set `NOTFINDER_SUPPORT_DIR` to a folder of its own, so
+  that builds of different branches don't share settings.
+* **Commit what should last**, including mockup sources. Remove the worktree
+  only after the branch is merged and nothing uncommitted is left.

@@ -13,6 +13,7 @@ use gpui::{
     div, prelude::*, px, Action, App, ClickEvent, Context, ElementId, IntoElement, ParentElement,
     Stateful, Styled, Window,
 };
+use nf_i18n::{tf, tr};
 
 use super::location::TabLocation;
 use super::tab::Tab;
@@ -54,6 +55,8 @@ struct State {
     remote: bool,
     /// Items here are in the Trash already: its button deletes them.
     in_trash: bool,
+    /// The folder has its own view, and it is shown (spec 40 F41).
+    own_view: bool,
 }
 
 pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> impl IntoElement {
@@ -64,6 +67,7 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
             has_target: !l.selection().is_empty() || l.focused_entry().is_some(),
             remote: matches!(tab.location(), TabLocation::Remote(_)),
             in_trash: tab.location().is_in_trash(),
+            own_view: l.has_folder_view() && !l.is_flat(),
         },
         None => State {
             mode: None,
@@ -71,6 +75,7 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
             has_target: false,
             remote: false,
             in_trash: false,
+            own_view: false,
         },
     };
     let theme = cx.theme().clone();
@@ -81,7 +86,7 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
         command_button(
             "toolbar-new-folder",
             Glyph::NewFolder,
-            "New Folder",
+            tr("New Folder"),
             "file.new_folder",
             true,
             None,
@@ -93,18 +98,21 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
         command_button(
             "toolbar-share",
             Glyph::Share,
-            "Share…",
+            tr("Share…"),
             "file.share",
             state.has_target,
-            Some("Select an item to share it"),
+            Some(tr("Select an item to share it")),
             &theme,
             cx,
         )
     });
     let (trash_label, trash_hint) = if state.in_trash {
-        ("Delete Immediately…", "Select items to delete them")
+        (tr("Delete Immediately…"), tr("Select items to delete them"))
     } else {
-        ("Move to Trash", "Select items to move them to the Trash")
+        (
+            tr("Move to Trash"),
+            tr("Select items to move them to the Trash"),
+        )
     };
     let trash = local.then(|| {
         command_button(
@@ -119,26 +127,31 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
         )
     });
     let search = (!layout.hide_extras).then(|| {
-        let tip = with_shortcut("Search", "palette.toggle", cx);
+        let tip = with_shortcut(tr("Search"), "palette.toggle", cx);
         button("toolbar-search", Glyph::Search, true, false, &theme)
             .tooltip(tooltip(tip))
             .on_click(|_, window, cx| {
                 // "Search…" opens the palette and never closes it.
                 let action =
                     registered("palette.search", cx).or_else(|| registered("palette.toggle", cx));
-                dispatch_or_explain(action, "Search", window, cx);
+                dispatch_or_explain(action, tr("Search"), window, cx);
             })
     });
 
     let views = if layout.fold_views {
         let mode = state.mode.unwrap_or_default();
+        let tip = match state.own_view {
+            true => own_view_tip(mode),
+            false => tr("View").to_string(),
+        };
         vec![
             button("toolbar-view-menu", mode.icon(), true, false, &theme)
                 .w_auto()
                 .px(px(4.))
                 .gap(px(1.))
                 .child(glyph(Glyph::ChevronDown, 10., theme.text_dim))
-                .tooltip(tooltip("View"))
+                .when(state.own_view, |d| d.relative().child(own_view_dot(&theme)))
+                .tooltip(tooltip(tip))
                 .on_click(|event: &ClickEvent, window, cx| {
                     window.dispatch_action(
                         Box::new(ShowViewMenu {
@@ -152,6 +165,11 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
     } else {
         let view_button = |mode: ViewMode, action: Box<dyn Action>| {
             let selected = state.mode == Some(mode);
+            let own = selected && state.own_view;
+            let tip = match own {
+                true => own_view_tip(mode),
+                false => tf!("{} view", mode.label()),
+            };
             button(
                 ("view-mode", mode as usize),
                 mode.icon(),
@@ -159,13 +177,14 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
                 selected,
                 &theme,
             )
-            .tooltip(tooltip(format!("{} view", mode.label())))
+            .when(own, |d| d.relative().child(own_view_dot(&theme)))
+            .tooltip(tooltip(tip))
             .on_click(move |_, window, cx| window.dispatch_action(action.boxed_clone(), cx))
             .into_any_element()
         };
         vec![
-            view_button(ViewMode::List, Box::new(ViewAsList)),
             view_button(ViewMode::Icons, Box::new(ViewAsIcons)),
+            view_button(ViewMode::List, Box::new(ViewAsList)),
             view_button(ViewMode::Columns, Box::new(ViewAsColumns)),
             view_button(ViewMode::Gallery, Box::new(ViewAsGallery)),
         ]
@@ -175,9 +194,9 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
     let sort_enabled = state.mode != Some(ViewMode::Columns);
     let sort = button("toolbar-sort", Glyph::Sort, sort_enabled, false, &theme)
         .tooltip(tooltip(if sort_enabled {
-            "Sort By"
+            tr("Sort By")
         } else {
-            "Sorting isn't available in Column view"
+            tr("Sorting isn't available in Column view")
         }))
         .when(sort_enabled, |d| {
             d.on_click(|event: &ClickEvent, window, cx| {
@@ -240,6 +259,23 @@ fn button(
         .child(glyph(icon, ICON_SIZE, color))
 }
 
+/// The tooltip of a view button marked with [`own_view_dot`].
+fn own_view_tip(mode: ViewMode) -> String {
+    tf!("{} view, remembered for this folder", mode.label())
+}
+
+/// The mark on the current view's button in a folder with its own view.
+fn own_view_dot(theme: &Colors) -> impl IntoElement {
+    div()
+        .absolute()
+        // At the corner of the icon, also while the button holds a ▾.
+        .left(px(16.))
+        .bottom(px(1.))
+        .size(px(6.))
+        .rounded_full()
+        .bg(theme.accent)
+}
+
 /// A button running the action registered under keymap id `id`.
 #[allow(clippy::too_many_arguments)]
 fn command_button(
@@ -292,7 +328,7 @@ fn dispatch_or_explain(
 ) {
     match action {
         Some(action) => window.dispatch_action(action, cx),
-        None => crate::notices::show(cx, format!("{label} isn't available yet")),
+        None => crate::notices::show(cx, tf!("{label} isn't available yet")),
     }
 }
 

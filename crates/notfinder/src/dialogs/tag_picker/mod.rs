@@ -16,6 +16,7 @@ use gpui::{
     MouseButton, MouseDownEvent, Pixels, Render, ScrollHandle, SharedString, Subscription, Window,
 };
 use nf_core::tags::{Choices, Tag, TagChange, COLOR_ORDER};
+use nf_i18n::{tf, tr};
 
 use super::common::tag_swatch;
 use crate::listing::fit_text;
@@ -133,7 +134,7 @@ impl TagPicker {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let input = cx.new(|cx| TextInput::new(cx).with_placeholder("Find or create a tag"));
+        let input = cx.new(|cx| TextInput::new(cx).with_placeholder(tr("Find or create a tag")));
         let typing =
             cx.subscribe_in(
                 &input,
@@ -301,7 +302,7 @@ impl TagPicker {
             Mark::None => (None, None),
             Mark::Some(n) => (
                 Some(div().text_color(dim).child("–")),
-                Some(format!("{n} of {}", self.model.items())),
+                Some(tf!("{n} of {}", self.model.items())),
             ),
             Mark::All => (Some(div().child("✓")), None),
         };
@@ -381,7 +382,7 @@ impl TagPicker {
                     .into_any_element()
             }
             Row::Tag(tag, mark) => (Some((tag, *mark)), tag.name.clone()),
-            Row::New(name) => (None, format!("New Tag “{name}”")),
+            Row::New(name) => (None, tf!("New Tag “{name}”")),
         };
         let is_new = tag.is_none();
         div()
@@ -402,12 +403,12 @@ impl TagPicker {
     fn render_foot(&self, rows: &[Row], theme: &Colors, cx: &App) -> impl IntoElement {
         let row = self.highlight.filter(|_| self.return_ticks);
         let (enter, more) = match row.and_then(|ix| rows.get(ix)) {
-            Some(Row::Tag(_, Mark::All)) => ("↩ Remove", 0.),
-            Some(Row::Tag(..) | Row::New(_)) => ("↩ Add", TARGETS_MORE),
-            Some(Row::Separator) | None => ("↩ Done", TARGETS_MORE),
+            Some(Row::Tag(_, Mark::All)) => (tr("↩ Remove"), 0.),
+            Some(Row::Tag(..) | Row::New(_)) => (tr("↩ Add"), TARGETS_MORE),
+            Some(Row::Separator) | None => (tr("↩ Done"), TARGETS_MORE),
         };
         let about = match self.choosing_color {
-            true => "← → Color".into(),
+            true => tr("← → Color").into(),
             false => fit_text(
                 self.targets.clone(),
                 TARGETS_WIDTH + more,
@@ -435,7 +436,7 @@ impl TagPicker {
                     .child(about),
             )
             .child(div().flex_none().child(enter))
-            .child(div().flex_none().child("Esc Cancel"))
+            .child(div().flex_none().child(tr("Esc Cancel")))
     }
 }
 

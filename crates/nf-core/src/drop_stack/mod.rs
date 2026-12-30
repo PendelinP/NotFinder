@@ -1,4 +1,4 @@
-//! The Drop Stack (docs/specs/42-drop-stack.md): files collected from many
+//! The Drop Stack (docs/specs/43-drop-stack.md): files collected from many
 //! folders, to be delivered to one. The stack only remembers paths, so
 //! nothing here touches a file; [`delivery`] plans and runs a delivery with
 //! the transfer engine of [`crate::ops`], [`presence`] tells which files

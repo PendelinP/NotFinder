@@ -81,12 +81,13 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 - Switch with ⌘1–⌘4, the toolbar buttons (or the folded view menu in narrow
   panes, spec 10), or the View menu.
 - The view is remembered per tab and restored with the session. New tabs open
-  in List view.
+  in List view. A folder can have a view and sort of its own, which win over
+  the tab's while it is shown (spec 40 F41).
 - Switching to Gallery focuses the current focused item, or, if there is none,
   the first **file** in the folder, and starts loading its large preview.
 
 ### Shortcuts
-- ⌘1 List, ⌘2 Icons, ⌘3 Columns, ⌘4 Gallery (rebindable).
+- ⌘1 Icons, ⌘2 List, ⌘3 Columns, ⌘4 Gallery, as in Finder (rebindable).
 
 ---
 
@@ -130,8 +131,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 - Each label has a resize handle on its right edge: an 11 px wide grab zone
   centred on a 1 px strong-border line, resize cursor, selection-colour hover.
 - Right-clicking the header offers the optional columns Date Created, Date
-  Taken, Dimensions, Duration and Pages (spec 40 F30) and Tags (F38), which
-  follow Size.
+  Added, Date Taken, Dimensions, Duration and Pages (spec 40 F30) and Tags
+  (F38), which follow Size.
 - Dragging a label sideways moves its column; the header's menu puts the
   columns back (spec 40 F36).
 
@@ -233,15 +234,16 @@ Folder → "Directory". Files by extension (case-insensitive):
 
 ### Behaviour
 - Sort keys: **None** (default), **Name**, **Kind**, **Date Modified**,
-  **Date Created**, **Size**; ascending or descending. Per tab, persisted with
-  the session.
+  **Date Created**, **Date Added** (spec 40 F30), **Size**; ascending or
+  descending. Per tab, persisted with the session, or remembered for the
+  folder (spec 40 F41).
 - **None** = folders first, then files, each group by natural name ascending.
   It has no direction.
 - **Name** = natural name order, **folders and files mixed**.
 - **Kind** = by the Kind label (case-insensitive), folders and files mixed
   (folders sort under "Directory").
-- **Date Modified / Date Created / Size** = by that value; items without a
-  value sort first when ascending. Size sorts by each item's own byte size
+- **Date Modified / Date Created / Date Added / Size** = by that value; items
+  without a value sort first when ascending. Size sorts by each item's own byte size
   (folders by their small on-disk entry size, not by the computed total).
 - Ties are always broken by natural name **A→Z**, even when the main order is
   descending, so equal items keep one stable order across reloads.
@@ -249,8 +251,9 @@ Folder → "Directory". Files by extension (case-insensitive):
   - clicking a column header: if it is already the sort key, flip the
     direction; otherwise switch to it, ascending;
   - the toolbar's Sort button opens a "Sort By" menu at the pointer (minimum
-    180 px wide): None, Name, Kind, Date Modified, Date Created, Size. The
-    current key is marked (• for None, ▲/▼ for the others, accent colour).
+    180 px wide): None, Name, Kind, Date Modified, Date Created, Date
+    Added, Size. The current key is marked (• for None, ▲/▼ for the others,
+    accent colour).
     Choosing the current key flips its direction; choosing another selects it
     ascending. Below a separator: **Group by Kind** with a check mark when on.
   - there is no way back to None from the header; use the menu.
@@ -316,9 +319,10 @@ Apps & Installers and `.pages`/`.numbers`/`.key` documents in Office.)
 - A virtualised grid. Each cell is **108 px** wide with 8 px padding, rounded
   corners: a **52 px** icon centred in a 56 px tall area, 4 px gap, then the
   name in small (12 px) text on a single line with an ellipsis. Folder names
-  are accent-coloured.
-- Columns = floor(list width / 108), at least 1 (width treated as at least
-  240 px). Each grid row has 8 px side padding.
+  are accent-coloured. These are the sizes for the default icon size; see
+  "Icon size" below.
+- Columns = floor(list width / cell width), at least 1 (width treated as at
+  least 240 px). Each grid row has 8 px side padding.
 - Cell states match list rows (hover, selected, pressed, menu target).
 - Click, ⌘-click, ⇧-click, double-click and right-click behave as in List
   view. Pressing a cell and moving starts a file drag (spec 15). Folder cells
@@ -331,11 +335,31 @@ Apps & Installers and `.pages`/`.numbers`/`.key` documents in Office.)
   nothing (selection is kept). Right-clicking empty space does nothing in the
   baseline. *Recommended [important]:* support the marquee and the background
   menu here as in List view.
-- Icon size is fixed; there is no zoom slider or pinch-to-zoom in the baseline.
-  *Recommended [nice]:* ⌘+ / ⌘− or pinch to scale cells between about 64 and
-  160 px.
 - Inline rename has no visible field in this view in the baseline (see Inline
   rename).
+
+### Icon size [nice]
+- Icons can be **32 to 128 px**, 52 by default. A cell is 56 px wider than its
+  icon but never narrower than 108 px, so names have at least the room they
+  have at the default size, and 40 px taller. The name stays 12 px; the cloud
+  badge grows with the icon (11 to 24 px).
+- Ways to change it:
+  - the slider in the status bar (spec 14), in steps of 4 px;
+  - ⌘= (or ⌘+) and ⌘−, or View › Zoom In and Zoom Out: through 32, 40, 52,
+    64, 80, 96, 112 and 128 px;
+  - ⌘0, View › Reset Zoom or a double-click on the slider: back to 52 px.
+- The zoom shortcuts are shared with the PDF preview (spec 32 §4.2): while the
+  inspector shows a PDF they zoom that. Only without one, and in Icon view,
+  they change the icon size.
+- What the user looks at stays in its place: the focused item if it is in
+  view, else the first item in view. Moving the slider back and forth ends
+  where it started. A marquee in progress ends.
+- Marquee, arrow and page keys, inline rename, file drags and the tag picker
+  work the same at every size. The picture under the pointer during a file
+  drag stays 48 px.
+- There is no pinch-to-zoom: GPUI 0.2 doesn't pass the gesture on.
+- Persisted preference (`listing.icon_size`), one for all folders, tabs and
+  panes.
 
 ---
 
@@ -451,8 +475,14 @@ Apps & Installers and `.pages`/`.numbers`/`.key` documents in Office.)
   colour separates it from the icon. Local files have no badge.
 
 ### Details & edge cases
-- Sizes: 16 px in List and Column view, 52 px in Icon view, 44 px in the
-  filmstrip, 128 px as the Gallery fallback.
+- Sizes: 16 px in List and Column view, 32 to 128 px in Icon view (52 px by
+  default), 44 px in the filmstrip, 128 px as the Gallery fallback.
+- Icon view's icons are rendered at 32, 52, 72, 96 and 128 px (twice that in
+  pixels). Sizes in between are scaled down from the next larger one, so
+  moving the slider doesn't render every icon for every step. Until a size is
+  ready, the closest one there is stands in.
+- Icons above 16 px have a budget of 96 MB: beyond it, those not drawn for the
+  longest time are dropped, but never one that is on screen.
 - Content thumbnails in the listing (Icon view showing image contents) are not
   in the baseline. *Recommended [nice]:* Quick Look thumbnails for images, videos
   and PDFs in Icon view, generated off-thread and cached.
@@ -649,15 +679,15 @@ keyboard:
   - **Return**, only when the setting "Return opens items" is on: opens the
     focused item (never the item under the pointer). With the setting off,
     Return renames (see Inline rename).
-  - **⌘↩** opens the focused folder in a new tab.
+  - **⌘↩** opens the focused folder in a new tab, **⇧⌘↩** in a new window.
   - Context menu › Open / "Open N Items" (multi-selection opens each item
     through Launch Services).
-- **Quick Look:** ⇧Space or ⌘Y shows the system Quick Look panel for the
+- **Quick Look:** Space or ⌘Y shows the system Quick Look panel for the
   selection (or the focused item), via the system Quick Look tool. Local items
-  only.
-- **Space** (without ⇧) shows or hides the inspector's Preview (it toggles the
+  only; on servers and phones these keys show or hide the Preview.
+- **⇧⌘P** or ⇧Space shows or hides the inspector's Preview (it toggles the
   persisted Preview setting) and loads the focused item's preview when turned
-  on.
+  on. The Windows Explorer preset has other keys for both (35 §4).
 
 ### Details & edge cases
 - ⌘↓ / Return-open act on the focused item only, not on a multi-selection.
@@ -846,7 +876,7 @@ text field, dialog or menu has the keyboard. "Focused item" = the anchor item.
 | ⇧⌘G *(R)* | Go to folder (edit the path) |
 | ⇧⌘H / ⇧⌘D / ⌥⌘L / ⇧⌘O / ⇧⌘A *(R)* | Home / Desktop / Downloads / Documents / Applications |
 | ⌘↓ *(R)* | Open focused item |
-| ⌘↩ *(R)* | Open focused folder in a new tab |
+| ⌘↩ / ⇧⌘↩ *(R)* | Open focused folder in a new tab / window |
 | Return | Rename item under pointer, else focused item (or open, with "Return opens items") |
 
 ### Selection
@@ -860,13 +890,13 @@ text field, dialog or menu has the keyboard. "Focused item" = the anchor item.
 ### Views, sort, display
 | Keys | Action |
 |---|---|
-| ⌘1 / ⌘2 / ⌘3 / ⌘4 *(R)* | List / Icons / Columns / Gallery |
+| ⌘1 / ⌘2 / ⌘3 / ⌘4 *(R)* | Icons / List / Columns / Gallery |
 | ⇧⌘. *(R)* | Show / hide hidden files |
 | ⌘R *(R)* | Refresh (sync for cloud folders) |
-| Space | Show / hide the Preview inspector |
-| ⇧Space, ⌘Y *(R)* | Quick Look |
+| Space, ⌘Y *(R)* | Quick Look |
+| ⇧Space, ⇧⌘P *(R)* | Show / hide the Preview inspector |
 | ⌥↑ / ⌥↓ *(R)* | Scroll the preview up / down |
-| ⌘= / ⌘− / ⌘0 *(R)* | Zoom the preview in / out / fit |
+| ⌘= / ⌘− / ⌘0 *(R)* | Zoom in / out / reset: the PDF in the preview, else the icons in Icon view |
 
 ### Items (details in the file-operations spec)
 | Keys | Action |
@@ -888,6 +918,7 @@ text field, dialog or menu has the keyboard. "Focused item" = the anchor item.
 | Keys | Action |
 |---|---|
 | ⌘T / ⌘W *(R)* | New tab / close tab |
+| ⌘N / ⇧⌘W *(R)* | New window / close window |
 | ⌃⇥ / ⌃⇧⇥ *(R)* | Next / previous tab |
 | ⌥⇥ *(R)* | Switch active pane |
 | ⌘P *(R)* | Command palette |

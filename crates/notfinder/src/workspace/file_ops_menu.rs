@@ -11,10 +11,12 @@
 use std::path::PathBuf;
 
 use gpui::{AppContext, Context, Entity, Pixels, Point, Window};
+use nf_i18n::{tf, tr};
 
 use super::overlays::Placement;
 use super::Workspace;
 use crate::actions::file_ops::{self as fa, Command, FileCommand};
+use crate::listing::view_actions::folder_view_menu;
 use crate::pane::{Pane, TabLocation};
 use crate::tags::TagFacts;
 use crate::ui::menu::ContextMenu;
@@ -64,7 +66,8 @@ pub struct MenuExtras {
     /// Search / Forget This Saved Search, Show / Hide Files in Subfolders.
     pub search: Vec<MenuEntry>,
     /// Type-specific entries of the views for a single target: Show
-    /// Package Contents (spec 40 F23).
+    /// Package Contents (spec 40 F23); or the background menu's Remember /
+    /// Forget This Folder's View (F41).
     pub views: Vec<MenuEntry>,
     /// The user's script actions that apply to the targets (spec 26).
     pub scripts: Vec<MenuEntry>,
@@ -112,7 +115,7 @@ pub(super) fn open_in_new_tab(facts: &MenuFacts) -> Option<MenuEntry> {
             path: target.clone(),
             reveal: None,
         };
-        return Some(MenuEntry::item("Open in New Tab", action));
+        return Some(MenuEntry::item(tr("Open in New Tab"), action));
     }
     let parent = target.parent()?;
     if facts.folder.as_deref() == Some(parent) {
@@ -122,23 +125,41 @@ pub(super) fn open_in_new_tab(facts: &MenuFacts) -> Option<MenuEntry> {
         path: parent.to_path_buf(),
         reveal: target.file_name().map(|n| n.to_string_lossy().into_owned()),
     };
-    Some(MenuEntry::item("Open Enclosing Folder in New Tab", action))
+    Some(MenuEntry::item(
+        tr("Open Enclosing Folder in New Tab"),
+        action,
+    ))
+}
+
+/// "Open in New Window" for a single folder.
+pub(super) fn open_in_new_window(facts: &MenuFacts) -> Option<MenuEntry> {
+    let [target] = facts.targets.as_slice() else {
+        return None;
+    };
+    facts.single_folder.then(|| {
+        let location = TabLocation::Local(target.clone());
+        MenuEntry::item(
+            tr("Open in New Window"),
+            crate::actions::tabs::OpenInNewWindow { location },
+        )
+    })
 }
 
 /// The first group of the item menus: Open, `new_tab` (Open in New Tab),
-/// Open With ›, Quick Look.
+/// Open in New Window, Open With ›, Quick Look.
 pub(super) fn open_entries(facts: &MenuFacts, new_tab: Option<MenuEntry>) -> Vec<MenuEntry> {
     let n = facts.targets.len();
     let mut out = vec![item(
-        n_items(n, "Open", "Open {n} Items"),
+        n_items(n, tr("Open"), tr("Open {n} Items")),
         facts,
         Command::Open,
     )];
     out.extend(new_tab);
+    out.extend(open_in_new_window(facts));
     if n == 1 {
         let apps: Vec<MenuEntry> = if facts.open_with.is_empty() {
             vec![MenuEntry::Item(
-                MenuItem::new("No applications", gpui::NoAction).enabled(false),
+                MenuItem::new(tr("No applications"), gpui::NoAction).enabled(false),
             )]
         } else {
             facts
@@ -146,7 +167,7 @@ pub(super) fn open_entries(facts: &MenuFacts, new_tab: Option<MenuEntry>) -> Vec
                 .iter()
                 .map(|app| {
                     let label = if app.is_default {
-                        format!("{} (default)", app.name)
+                        tf!("{} (default)", app.name)
                     } else {
                         app.name.clone()
                     };
@@ -154,10 +175,10 @@ pub(super) fn open_entries(facts: &MenuFacts, new_tab: Option<MenuEntry>) -> Vec
                 })
                 .collect()
         };
-        out.push(MenuEntry::submenu("Open With", apps));
+        out.push(MenuEntry::submenu(tr("Open With"), apps));
     }
     let mut quick_look = MenuItem::new(
-        n_items(n, "Quick Look", "Quick Look {n} Items"),
+        n_items(n, tr("Quick Look"), tr("Quick Look {n} Items")),
         command(facts, Command::QuickLook),
     );
     if let Some(key) = &facts.quick_look_key {
@@ -179,18 +200,18 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
     // Group 2: cloud, type-specific, scripts.
     out.extend(extras.cloud);
     if single && facts.single_archive {
-        out.push(item("Extract Here", facts, Command::ExtractHere));
+        out.push(item(tr("Extract Here"), facts, Command::ExtractHere));
     }
     out.extend(extras.views);
     if single && facts.single_folder {
         out.push(MenuEntry::item(
-            "Show Disk Usage",
+            tr("Show Disk Usage"),
             crate::actions::disk_usage::ShowDiskUsage {
                 path: facts.targets[0].clone(),
             },
         ));
         out.push(MenuEntry::item(
-            "Find Duplicates",
+            tr("Find Duplicates"),
             crate::actions::duplicates::FindDuplicates {
                 path: facts.targets[0].clone(),
             },
@@ -201,7 +222,7 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
 
     // Group 3: clipboard.
     out.push(item(
-        n_items(n, "Copy", "Copy {n} Items"),
+        n_items(n, tr("Copy"), tr("Copy {n} Items")),
         facts,
         Command::Copy,
     ));
@@ -214,7 +235,7 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
     }
     out.push(MenuEntry::Item(stack));
     out.push(item(
-        n_items(n, "Copy Path", "Copy Paths"),
+        n_items(n, tr("Copy Path"), tr("Copy Paths")),
         facts,
         Command::CopyPath,
     ));
@@ -222,8 +243,8 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
         out.push(item(
             n_items(
                 facts.pasteboard_files,
-                "Paste 1 Item Into Folder",
-                "Paste {n} Items Into Folder",
+                tr("Paste 1 Item Into Folder"),
+                tr("Paste {n} Items Into Folder"),
             ),
             facts,
             Command::PasteInto(facts.targets[0].clone()),
@@ -233,61 +254,57 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
 
     // Group 4: file operations.
     if single {
-        let mut rename = MenuItem::new("Rename", command(facts, Command::Rename));
+        let mut rename = MenuItem::new(tr("Rename"), command(facts, Command::Rename));
         if !facts.return_opens_items {
             rename = rename.hint("↩");
         }
         out.push(MenuEntry::Item(rename));
     }
     out.push(item(
-        n_items(n, "Duplicate", "Duplicate {n} Items"),
+        n_items(n, tr("Duplicate"), tr("Duplicate {n} Items")),
         facts,
         Command::Duplicate,
     ));
     if single {
-        out.push(item("Make Alias", facts, Command::MakeAlias));
+        out.push(item(tr("Make Alias"), facts, Command::MakeAlias));
     }
     let symlinks = match (&facts.other_pane, n) {
-        (Some(_), 1) => "Make Symlink in Other Pane".to_string(),
-        (Some(_), _) => format!("Make {n} Symlinks in Other Pane"),
-        (None, 1) => "Make Symlink".to_string(),
-        (None, _) => format!("Make {n} Symlinks"),
+        (Some(_), 1) => tr("Make Symlink in Other Pane").to_string(),
+        (Some(_), _) => tf!("Make {n} Symlinks in Other Pane"),
+        (None, 1) => tr("Make Symlink").to_string(),
+        (None, _) => tf!("Make {n} Symlinks"),
     };
     out.push(item(symlinks, facts, Command::MakeSymlinks));
     out.push(item(
-        n_items(n, "Compress", "Compress {n} Items"),
+        n_items(n, tr("Compress"), tr("Compress {n} Items")),
         facts,
         Command::Compress,
     ));
-    out.push(item("Share…", facts, Command::Share));
+    out.push(item(tr("Share…"), facts, Command::Share));
     if single {
-        let mut info = MenuItem::new("Get Info", command(facts, Command::GetInfo));
+        let mut info = MenuItem::new(tr("Get Info"), command(facts, Command::GetInfo));
         if let Some(key) = &facts.get_info_key {
             info = info.hint(key.clone());
         }
         out.push(MenuEntry::Item(info));
     } else {
-        out.push(item(
-            format!("Rename {n} Items…"),
-            facts,
-            Command::BatchRename,
-        ));
+        out.push(item(tf!("Rename {n} Items…"), facts, Command::BatchRename));
     }
     if let Some(other) = &facts.other_pane {
         let name = folder_label(other);
         out.push(item(
-            format!("Copy to “{name}”"),
+            tf!("Copy to “{name}”"),
             facts,
             Command::CopyToOtherPane,
         ));
         out.push(item(
-            format!("Move to “{name}”"),
+            tf!("Move to “{name}”"),
             facts,
             Command::MoveToOtherPane,
         ));
     }
     if single {
-        out.push(item("Reveal in Finder", facts, Command::RevealInFinder));
+        out.push(item(tr("Reveal in Finder"), facts, Command::RevealInFinder));
         out.extend(extras.sidebar);
     }
     out.push(MenuEntry::Separator);
@@ -300,7 +317,7 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
     // Group 6: destructive.
     out.push(MenuEntry::Item(
         MenuItem::new(
-            n_items(n, "Move to Trash", "Move {n} Items to Trash"),
+            n_items(n, tr("Move to Trash"), tr("Move {n} Items to Trash")),
             command(facts, Command::MoveToTrash),
         )
         .destructive()
@@ -318,12 +335,12 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
 fn new_items(facts: &MenuFacts) -> [MenuEntry; 2] {
     match facts.folder {
         Some(_) => [
-            item("New Folder", facts, Command::NewFolder),
-            item("New File", facts, Command::NewFile),
+            item(tr("New Folder"), facts, Command::NewFolder),
+            item(tr("New File"), facts, Command::NewFile),
         ],
         None => [
-            MenuEntry::item("New Folder", fa::NewFolder),
-            MenuEntry::item("New File", fa::NewFile),
+            MenuEntry::item(tr("New Folder"), fa::NewFolder),
+            MenuEntry::item(tr("New File"), fa::NewFile),
         ],
     }
 }
@@ -332,7 +349,11 @@ fn new_items(facts: &MenuFacts) -> [MenuEntry; 2] {
 pub fn background_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
     let mut out = Vec::new();
     if facts.pasteboard_files > 0 {
-        let label = n_items(facts.pasteboard_files, "Paste 1 Item", "Paste {n} Items");
+        let label = n_items(
+            facts.pasteboard_files,
+            tr("Paste 1 Item"),
+            tr("Paste {n} Items"),
+        );
         out.push(match &facts.folder {
             Some(folder) => item(label, facts, Command::PasteInto(folder.clone())),
             // Search results: ⌘V's command, refused with its notice.
@@ -345,9 +366,10 @@ pub fn background_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> 
         out.push(MenuEntry::Separator);
     }
     out.extend(new_items(facts));
-    if !extras.search.is_empty() {
+    if !extras.search.is_empty() || !extras.views.is_empty() {
         out.push(MenuEntry::Separator);
         out.extend(extras.search);
+        out.extend(extras.views);
     }
     out
 }
@@ -453,13 +475,18 @@ impl Workspace {
                 } else if super::trash_menu::is_for(&facts.targets) {
                     super::trash_menu::item_menu(&facts, cx)
                 } else if facts.targets.is_empty() {
+                    let shown = listing.read(cx);
+                    let every = crate::prefs::prefs(cx).listing.remember_views;
+                    let views = folder_view_menu(shown.location(), shown.has_folder_view(), every);
+                    let search = crate::search::menu::background_menu_entries(shown, cx);
                     let extras = MenuExtras {
                         cloud: facts
                             .folder
                             .as_ref()
                             .map(|folder| crate::cloud::background_entries(folder, cx))
                             .unwrap_or_default(),
-                        search: crate::search::menu::background_menu_entries(listing.read(cx), cx),
+                        search,
+                        views,
                         ..Default::default()
                     };
                     background_menu(&facts, extras)
@@ -615,7 +642,10 @@ pub(super) mod tests {
         let mut f = facts(&["/d/Projects"]);
         f.single_folder = true;
         let menu = item_menu(&f, MenuExtras::default());
-        assert_eq!(labels(&menu)[..2], ["Open", "Open in New Tab"]);
+        assert_eq!(
+            labels(&menu)[..3],
+            ["Open", "Open in New Tab", "Open in New Window"]
+        );
         let (_, action) = new_tab_action(&menu).unwrap();
         assert_eq!(action.path, PathBuf::from("/d/Projects"));
         assert_eq!(action.reveal, None);
@@ -738,6 +768,28 @@ pub(super) mod tests {
         assert_eq!(
             labels(&background_menu(&f, MenuExtras::default())),
             ["Paste 2 Items", "—", "New Folder", "New File"]
+        );
+    }
+
+    #[test]
+    fn background_menu_ends_with_the_folders_view() {
+        let here = TabLocation::local("/d");
+        let menu = |remembered, search| {
+            let extras = MenuExtras {
+                views: folder_view_menu(&here, remembered, false),
+                search,
+                ..Default::default()
+            };
+            labels(&background_menu(&facts(&[]), extras))
+        };
+        assert_eq!(
+            menu(false, Vec::new()),
+            ["New Folder", "New File", "—", "Remember This Folder's View"]
+        );
+        let flat = vec![MenuEntry::item("Show Files in Subfolders", gpui::NoAction)];
+        assert_eq!(
+            menu(true, flat)[2..],
+            ["—", "Show Files in Subfolders", "Forget This Folder's View"]
         );
     }
 

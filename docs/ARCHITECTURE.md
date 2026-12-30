@@ -25,7 +25,10 @@ contributor (human or agent) works against. Read it before you write code.
    `RENAME_EXCL`).
 6. **Tests.** Every pure function that encodes a rule (naming, sorting,
    parsing, conflict planning, path shortening) gets a unit test next to it.
-7. **English everywhere** in code, comments, UI strings, and docs.
+7. **English everywhere** in code, comments, and docs. The texts of the
+   interface are English in the code too, inside `tr("…")` or `tf!("…")`,
+   which look up the translation (spec 42). Never compare, parse or store a
+   translated text.
 
 ## Workspace layout
 
@@ -43,6 +46,9 @@ crates/
                            QuickLook/statfs/pasteboard/trash/appearance, NetFS mounts
   nf-remote/               SFTP via the system `ssh`/`sftp`, implements nf_core::vfs::Vfs
   nf-mtp/                  Android phones over USB (MTP), implements nf_core::vfs::Vfs
+  nf-i18n/                 the language of the interface: tr, tf!, formats, and the
+                           translations (languages/*.po, one file per language);
+                           nf-i18n-macros/ has the tf! macro
   nf-discovery/            computers on the local network (F34): Bonjour (dns_sd)
                            and WS-Discovery (Windows PCs) on background threads,
                            merged into one list of hosts
@@ -56,8 +62,8 @@ docs/specs/                behavioural feature specs (what to build, not how)
 ```
 
 Dependency direction: `notfinder` → (`nf-*`). Library crates never depend on
-`notfinder` or on `gpui`. `nf-remote` and `nf-mtp` depend on `nf-core` only;
-`nf-discovery` on none of ours.
+`notfinder` or on `gpui`. `nf-remote` and `nf-mtp` depend on `nf-core` and
+`nf-i18n` only; `nf-i18n` and `nf-discovery` on none of ours (but the macro).
 
 ## The app crate (`crates/notfinder/src`)
 
@@ -80,8 +86,12 @@ keymap/                    KeyAction registry, presets, keymap.json overrides, f
   conflicts.rs  store.rs
 prefs/                     Prefs (prefs.json), one struct per section: explorer,
   mod.rs  …                  listing, sidebar, palette, terminal, inspector,
-                             developer; prefs::update() is the one setter
+                             interface, developer; prefs::update() is the one setter
+                             (update_unsaved() + save() while dragging)
+language.rs                the language chosen in Settings or in macOS (spec 42);
+                             LanguageGlobal tells who keeps translated texts
 paths.rs                   Application Support locations, atomic writes, JSON reads
+folder_views.rs            the views remembered for folders (F41), folder_views.json
 theme.rs  theme/           nf_theme roles → gpui colors; ThemeGlobal; cx.theme();
                              appearance (F24), Dock icon, icon packs
 icons.rs                   NSWorkspace file icons rendered off-thread, cached by IconKey
@@ -89,7 +99,8 @@ notices.rs                 notice toasts (6 s / sticky) and error toasts, from a
 toasts/                    the bottom-right toast column above the job panel:
   mod.rs  card.rs  model.rs  view, card parts, replace/auto-hide/hover rules (tested)
 status_bar/                24 px bar: selection summary, folder totals (F12), drive
-                             space (F13), results text (F19), flashes (F09)
+                             space (F13), results text (F19), flashes (F09), the
+                             slider for the icon size
 title_strip.rs             34 px strip: the full path, click to copy (F20)
 inspector.rs               the right-hand panel: header, preview, Information
 ui/                        shared widgets: icon_button, tooltip, TextInput (one-line
@@ -103,8 +114,11 @@ workspace/                 root view of the main window
                              Workspace::show_menu (opens the shared menu widget)
   overlays.rs                overlay layer: Modal / Top (palette) / At(point)
   file_ops*.rs               file commands, copy/move/paste, context menus (spec 21)
-  drop_stack.rs              the Drop Stack's commands and deliveries (spec 42)
-  session.rs  about.rs       session.json; About panel (F26)
+  drop_stack.rs              the Drop Stack's commands and deliveries (spec 43)
+  session.rs                 what is saved of one window; restoring it
+  session_store.rs           session.json: every main window
+  windows.rs                 the open main windows, front to back
+  about.rs                   About panel (F26)
   go_to_folder.rs            ⇧⌘G dialog (where a tab has no path bar)
   external.rs                folders and files handed over by macOS (Dock, open)
   settings_tab.rs  fps.rs    Settings as a tab; frame rate meter (spec 34 §4.8)
@@ -121,6 +135,7 @@ listing/                   the folder content of one tab (its mod.rs lists the
                              Column (with its preview column) and Gallery views;
                              inline rename, drag and drop, marquee, folder sizes,
                              the filter (spec 31), flat view (F22), results (F19),
+                             a folder's own view and the tab's (F41, folder_view.rs),
                              Recents (F27, polled Spotlight query), the Trash
                              (F33), metadata columns (F30, media.rs), the
                              columns' order (F36, header_order.rs), the dots of
@@ -146,7 +161,8 @@ ops/                       job runner and progress panel, file clipboard, undo h
                              which operations make a sound (sounds.rs)
 tags.rs                    Finder tags (F38): the tags in use (Spotlight), the menu's
                              facts, dot colours; the rules are in nf_core::tags
-search/                    saved searches (F14), the search area's menu entries
+search/                    saved searches (F14): the list and its file (saved.rs), their
+                             commands and dialogs; the search area's menu entries
 disk_usage/                the Disk Usage tab (F28): the session's scans (store.rs),
   mod.rs  view.rs  …         the view, the treemap canvas (map.rs), header, list,
                              item menu, category colours
@@ -158,8 +174,9 @@ sidebar/                   one file per section behind the SidebarSection trait;
                              width.rs (F02), dragging Favorites (F37),
                              bookmarks and whole sections (F40, sections.rs)
                              into order (reorder.rs), how folders and sections
-                             open and close (motion.rs), eject, menus
-drop_stack/                the Drop Stack (spec 42); its rules are in
+                             open and close (motion.rs), files dragged over it
+                             (file_drag.rs, tree/files.rs), eject, menus
+drop_stack/                the Drop Stack (spec 43); its rules are in
   mod.rs  store.rs  add.rs   nf_core::drop_stack. The one stack and
   panel.rs  rows.rs          drop_stack.json (store.rs), the panel below the
   drag_out.rs  popover.rs    sidebar's sections, dragging out of it, the rail's
@@ -190,9 +207,12 @@ area's own file plus at most one registration line elsewhere.
 
 | To add… | Do this |
 |---|---|
+| A text | `tr("New Tab")`, with values `tf!("Renamed “{old}”")`, where it is shown; a table keeps the English text and calls `tr` when it is drawn. Then paste what `cargo run -p nf-i18n --example untranslated` prints into `crates/nf-i18n/languages/de.po`; the German may stay empty (spec 42). |
+| A language | A file in `crates/nf-i18n/languages`, made with `cargo run -p nf-i18n --example language -- fr`; no code (spec 42, section 5). |
+| A date | `nf_core::format::format_date`, for a date field `format_day` and `parse_day`; never a format of your own (spec 42, "Dates"). |
 | A command | Declare it in `actions/<area>.rs` (`actions!`, or `#[derive(Action)]` with `#[action(no_json)]` for data). If it is rebindable, add a `KeyAction` line to that file's `key_actions()` with macOS defaults and, where they differ, `.windows(&[…])`. A new area file: one line in `actions::registry()`. |
 | Its handler | Workspace-wide commands (they act on the active pane/tab): `workspace/actions.rs`, or your own `register(div, cx)` called from there. Keys of the focused list: `listing/keyboard.rs`. App-level: `app/mod.rs`. |
-| A fixed key | One line in `keymap/fixed.rs` (contexts: `Listing`, `!TextInput`, or global). |
+| A fixed key | One line in `keymap/fixed.rs` (contexts: `Listing`, `!TextInput`, or global). A second key of a rebindable action that others may take: `.mac_extra(…)` / `.windows_extra(…)` on its `KeyAction` (Space for Quick Look). |
 | A menu item | The menu's function in `app/menus.rs`. Shortcuts are shown automatically. |
 | A preference | A field with a default in the section struct (`prefs/<section>.rs`); a new section is one field in `Prefs`. Change it with `prefs::update(cx, \|p\| …)`; react with `cx.observe_global::<PrefsGlobal>`. |
 | A color role | `nf_theme::roles::ThemeColors` (derived from the 11-color palette) and the list in `theme.rs`'s `colors!`. A preset: one file in `nf-theme/src/presets/` plus one line in `presets::builtin()`. Switch themes with `theme::set_theme`. |
@@ -237,28 +257,35 @@ Environment variables (grep the code for `env::var("NF_` to find them):
   `NF_SMOKE_DELAY_MS` sets the pause between keys (default 300). Besides
   keystrokes, a step can be `size:700x500` (resize the window),
   `action:file::NewFolder` (dispatch an action by name),
-  `action:sort-menu` / `action:view-menu` (open the toolbar's menus) or
+  `action:sort-menu` / `action:view-menu` (open the toolbar's menus),
+  `action:eject:<mount point>` (eject that volume) or
   `click:x:y`, `dblclick:x:y` (left clicks at a point of the window, in
-  points from its top left; for a right-click menu use
-  `action:file::ShowContextMenu`). `move:x:y` moves the pointer there without
-  a button (hover). `back:x:y` and `forward:x:y` press the back and forward
+  points from its top left). `rightclick:x:y` opens a right-click menu; for
+  the selected items there is also `action:file::ShowContextMenu`.
+  `move:x:y` moves the pointer there without a button (hover). `back:x:y` and `forward:x:y` press the back and forward
   buttons of a mouse. `press:x:y`, `drag:x:y` and
   `release:x:y` make a drag, one step each so frames are drawn in between
   (`press:450:400,drag:480:400,drag:520:400,release:520:400`); `opt-` in
   front of any mouse step holds ⌥ (`opt-dblclick:450:400`).
   `file-enter:x:y`, `file-move:x:y` and `file-leave:x:y` drag a file over
   the window without dropping it; after `press:` and `drag:` on a name they
-  continue that drag, which has no native session here. Use one `drag:` step
-  only: a second one is another drag and looks like a flicker. Without a drag
-  they carry the files in `NF_SMOKE_FILES` (paths separated by `:`), like files
-  from another app. `file-drop:x:y` lets go and **really moves or copies the
-  files**, so use it with invented folders only; without a drag or
-  `NF_SMOKE_FILES` it does nothing. `file-move` rests
+  continue that drag, which has no native session here. `file-move` rests
   for half a second and logs how often the drop highlight changed: once or
   never is right, more is a flicker. Keep the real pointer still
-  meanwhile, its moves count too. `f19` is
+  meanwhile, its moves count too. `file-drop:x:y` lets go and really moves
+  or copies the files, so use it with throwaway folders only;
+  `NF_SMOKE_FILES` names files that come from another app. `f19` is
   bound to nothing, so it works as a pause (for example to take a
-  screenshot between steps).
+  screenshot between steps); `pause:3000` waits without touching the window,
+  to measure the app at rest. With several main windows, `window:2` sends
+  the next steps to the second one opened and brings it to the front, and
+  `window:close` closes it as its red button does. `menu:Window` logs the
+  items of a menu and which of them are greyed. `open:<path>` hands over a
+  folder or file as `open` and drops on the Dock icon do, `dock-click` clicks
+  that icon, `dock-menu` logs its right-click menu and
+  `dock-menu:New Window` chooses an item of it.
+* `NF_PASTEBOARD=<name>` copies, cuts and pastes with another pasteboard, so
+  tests leave your clipboard alone.
 * `NF_SETTINGS_PAGE=<page>[:<section>]` opens Settings on that page at
   launch (`general:3` is General › Sidebar). `NF_SETTINGS_STATE=record:<id>`
   or `hex:<target>` starts with a shortcut being recorded or a colour field
@@ -301,9 +328,13 @@ processes may be running; never capture or kill those.
   and refreshes windows.
 * Persisted files live in `~/Library/Application Support/NotFinder/`
   (`paths.rs`): `prefs.json`, `theme.json`, `keymap.json`, `session.json`,
-  `bookmarks.json`, `saved_searches.json`, and so on. Use serde JSON, tolerate
-  missing or unknown fields (`#[serde(default)]`), and never crash on a broken
-  file: fall back to defaults and log.
+  `bookmarks.json`, `saved_searches.json`, `folder_views.json`, and so on.
+  Use serde JSON, tolerate missing or unknown fields (`#[serde(default)]`),
+  and never crash on a broken file: fall back to defaults and log.
+* `bookmarks.json` is also written by users' scripts while the app runs, so it
+  has its own rules (`sidebar/store/bookmarks/sync.rs`, spec 13 "The bookmarks
+  file"): it is watched, keeps what NotFinder didn't change, and is never
+  written while it is broken. Change it only with `store::update_bookmarks`.
 
 ## Actions and keybindings
 

@@ -10,6 +10,7 @@ use gpui::{
     div, img, prelude::*, px, uniform_list, AnyElement, Context, Div, ElementId, FontWeight,
     ListHorizontalSizingBehavior, MouseButton, Pixels, SharedString, Window,
 };
+use nf_i18n::tr;
 
 use super::columns::{Column, Fitted, NAME_MIN_WIDTH, ROW_PADDING};
 use super::rows::Row;
@@ -42,25 +43,25 @@ pub(super) fn render(
 ) -> AnyElement {
     let theme = cx.theme().clone();
     if let LoadState::Failed(error) = &this.state {
-        let folder = this.location.title(&crate::sidebar::boot_volume_name(cx));
+        let folder = this.folder_title(cx);
         return states::error_view(error, &folder, this.protected_folder().as_deref(), &theme);
     }
 
     let fitted = this.fitted_columns(cx);
     let row_count = this.with_rows(cx, |rows| rows.row_count());
     let hint = match &this.state {
-        LoadState::Loading { since } if since.elapsed().as_millis() >= 300 => Some("Loading…"),
+        LoadState::Loading { since } if since.elapsed().as_millis() >= 300 => Some(tr("Loading…")),
         LoadState::Ready if this.order.is_empty() => Some(if this.entries.is_empty() {
-            this.empty_hint()
+            this.empty_hint(cx)
         } else {
-            "No visible items"
+            tr("No visible items")
         }),
         _ => None,
     };
 
     let mut rows = uniform_list(
         "listing-rows",
-        super::toast_room::row_count(row_count, row_height(cx), cx),
+        super::toast_room::row_count(row_count, row_height(cx), window, cx),
         cx.processor(move |this: &mut Listing, range: Range<usize>, window, cx| {
             let height = row_height(cx);
             super::toast_room::rows(range, row_count, height, |range| {
@@ -269,16 +270,18 @@ impl Listing {
         let parent_row = self
             .row_base(("listing-parent", row), fitted, theme, cx)
             .hover(move |s| s.bg(row_hover))
-            .children(fitted.columns().iter().map(|&column| match column {
-                Column::Name => {
-                    let (icon, color) = (icon.clone(), theme.file_name);
-                    let cell = name_cell(icon, None, "..".into(), color, None, fitted, window, cx);
-                    self.file_drop_parent_cell(cell, cx)
+            .children(fitted.columns().iter().map(|&column| {
+                match column {
+                    Column::Name => {
+                        let (icon, color) = (icon.clone(), theme.file_name);
+                        let cell =
+                            name_cell(icon, None, "..".into(), color, None, fitted, window, cx);
+                        self.file_drop_parent_cell(cell, cx)
+                    }
+                    Column::Kind => text_cell(Column::Kind, fitted, tr("Directory"), cx)
+                        .text_color(theme.text_muted),
+                    _ => cell(column, fitted),
                 }
-                Column::Kind => {
-                    text_cell(Column::Kind, fitted, "Directory", cx).text_color(theme.text_muted)
-                }
-                _ => cell(column, fitted),
             }))
             .on_click(cx.listener(Listing::on_parent_row_click));
         shaded(parent_row, shade.background, fitted)
@@ -482,7 +485,7 @@ fn render_section_header(
     let Some(run) = run else {
         return row_frame(fitted).h(row_h).into_any_element();
     };
-    let count = nf_core::format::format_count(run.len, "item", "items");
+    let count = nf_core::format::format_count(run.len, tr("item"), tr("items"));
     row_frame(fitted)
         .h(row_h)
         .gap(px(8.))

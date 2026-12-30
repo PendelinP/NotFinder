@@ -5,8 +5,57 @@
   <link>https://notfinder.app/de/blog/</link>
   <description>Vom Windows-PC auf den Mac umsteigen, mehr aus deinen Dateien herausholen, und was es Neues in NotFinder gibt. Geschrieben von Philipp Pendelin, der NotFinder baut.</description>
   <language>de</language>
-  <lastBuildDate>Fri, 25 Dec 2026 07:00:00 +0100</lastBuildDate>
+  <lastBuildDate>Tue, 29 Dec 2026 07:00:00 +0100</lastBuildDate>
   <atom:link href="https://notfinder.app/de/blog/feed.xml" rel="self" type="application/rss+xml"/>
+  <item>
+    <title>Android-Fotos auf den Mac übertragen: was 2026 noch funktioniert</title>
+    <link>https://notfinder.app/de/blog/android-fotos-auf-den-mac/</link>
+    <guid isPermaLink="true">https://notfinder.app/de/blog/android-fotos-auf-den-mac/</guid>
+    <pubDate>Tue, 29 Dec 2026 07:00:00 +0100</pubDate>
+    <dc:creator>Philipp Pendelin</dc:creator>
+    <description>Android File Transfer ist von Googles Website verschwunden und startet nach macOS 27 nicht mehr auf Apple Silicon. Was stattdessen geht, mit Kabel und ohne.</description>
+    <content:encoded><![CDATA[<p>Unter Windows steckst du das Handy an, es taucht im Explorer neben deinen Laufwerken auf, und du ziehst die Fotos einfach rüber. Am Mac steckst du es an, und nichts passiert. Der Finder zeigt Android-Handys überhaupt nicht an.</p>
+<p>Jahrelang hieß die Antwort darauf Android File Transfer, eine App von Google. Diese Antwort gilt nicht mehr. Hier steht, was im Dezember 2026 noch funktioniert: mit Bordmitteln, kabellos, mit einer Zusatz-App und so, wie ich es mache.</p>
+<h2 id="was-aus-android-file-transfer-geworden-ist">Was aus Android File Transfer geworden ist</h2>
+<p>Google hat den Download-Link im Februar 2024 still und leise von android.com entfernt, und seit Juli 2024 leitet die alte Adresse android.com/filetransfer auf Quick Share für Windows weiter. Googles eigene Hilfeseite zum Übertragen von Dateien auf einen Computer behandelt inzwischen nur noch Windows und Chromebooks.</p>
+<p>Das alte Installationsprogramm liegt zwar noch auf Googles Servern, aber es ist Version 1.0.12 von 2018 und nur für Intel-Macs gebaut. Auf Apple Silicon läuft es über Rosetta, und Apple hat angekündigt, dass <a href="https://developer.apple.com/news/?id=w5ngl9k2">macOS 27 die letzte Version mit Rosetta ist</a>. Danach startet Android File Transfer auf keinem Mac mit Apple Silicon mehr. Ich würde jetzt nicht mehr anfangen, mich darauf zu verlassen.</p>
+<h2 id="mit-bordmitteln-digitale-bilder">Mit Bordmitteln: Digitale Bilder</h2>
+<p>macOS bringt die App „Digitale Bilder“ mit (du findest sie bei deinen Apps). Sie kann Fotos von einem Android-Handy importieren, wenn sich das Handy als Kamera ausgibt:</p>
+<ol>
+<li>Schließ das Handy mit einem Kabel an, das auch Daten überträgt, und entsperr es.</li>
+<li>Tipp auf die Benachrichtigung „Gerät wird über USB aufgeladen“ („Charging this device via USB“).</li>
+<li>Wähl unter „USB verwenden für“ („Use USB for“) die Option <strong>PTP</strong>. Samsung und andere Hersteller nennen sie etwas anders; nimm die Option, in der von Fotos oder Bildern die Rede ist.</li>
+<li>Öffne „Digitale Bilder“, wähl das Handy aus, leg fest, wohin die Fotos sollen, und importier sie.</li>
+</ol>
+<p>Das kostet nichts und braucht keine Zusatzsoftware. In diesem Modus gibt das Handy aber nur seine Fotoordner frei (DCIM und Pictures, im internen Speicher, nicht auf der SD-Karte), und es geht nur in eine Richtung: Aufs Handy kopieren kannst du nichts.</p>
+<h2 id="ohne-kabel">Ohne Kabel</h2>
+<p><strong>AirDrop, von manchen Android-Handys.</strong> Googles Quick Share kann inzwischen an AirDrop senden. Laut <a href="https://support.google.com/android/answer/9286773">Googles Hilfeseite</a> klappt das ab dem Pixel 8a und mit bestimmten Handys von Samsung, OnePlus, Xiaomi, Motorola und anderen; Samsung nennt die Galaxy-S26-Serie. Stell AirDrop am Mac vor dem Senden auf „10 Minuten für alle“.</p>
+<p><strong>NearDrop.</strong> <a href="https://github.com/grishka/NearDrop">NearDrop</a> ist eine kostenlose, inoffizielle App, mit der ein Mac Quick-Share-Übertragungen über dein WLAN empfangen kann. Weder Google noch Samsung bieten eine Quick-Share-App für den Mac an.</p>
+<p><strong>Cloud.</strong> Google Fotos oder ein beliebiger Cloud-Speicher bringt deine Fotos irgendwann auch rüber. Für ein paar Bilder reicht das, für ein paar Gigabyte Video ist es zäh.</p>
+<h2 id="mit-einer-zusatz-app">Mit einer Zusatz-App</h2>
+<p>Wer ganze Ordner kopiert, will meistens den kompletten Speicher des Handys sehen, nicht nur die Fotoordner. Dafür brauchst du am Handy den Modus „Dateiübertragung“ („File transfer“, also MTP) und auf dem Mac eine App, die MTP spricht:</p>
+<ul>
+<li><strong><a href="https://github.com/ganeshrvel/openmtp">OpenMTP</a></strong> ist kostenlos und Open Source. Es wird gepflegt und bekommt ab und zu neue Versionen; Version 3.3.0 vom August 2026 hat einen Absturz unter macOS 27 behoben.</li>
+<li><strong><a href="https://www.macdroid.app/subscription">MacDroid</a></strong> ist kostenlos, solange du vom Handy auf den Mac kopierst; für die andere Richtung brauchst du PRO für 19,99 $ im Jahr.</li>
+</ul>
+<h2 id="mit-notfinder">Mit NotFinder</h2>
+<p>NotFinder kann das von Haus aus, weil „Handy anstecken und Fotos kopieren“ eine der ersten Windows-Gewohnheiten auf meiner Liste war, die ich mitnehmen wollte. Stell das Handy auf <strong>Dateiübertragung</strong> („File transfer“), entsperr es, und es erscheint in der Seitenleiste unter <strong>Geräte</strong>, wie ein USB-Stick. Ab da funktioniert es wie jeder andere Ordner:</p>
+<ul>
+<li>du siehst alle Ordner auf dem Handy, nicht nur die Fotos,</li>
+<li>du kopierst in beide Richtungen, per Drag &amp; Drop oder mit <kbd>⌘C</kbd> und <kbd>⌘V</kbd>, auch ganze Ordner,</li>
+<li>du kannst umbenennen, löschen und Ordner anlegen,</li>
+<li>und du musst nichts installieren: kein Android File Transfer, keinen Treiber.</li>
+</ul>
+<p>Die Handy-Unterstützung ist die Arbeit von <a href="https://github.com/marcelkb">marcelkb</a>. Er hat sie zuerst für Shuffle gebaut, in <a href="https://github.com/WizenPainter/shuffle/pull/65">Pull Request #65</a>: MTP in reinem Rust, ohne Android File Transfer und ohne libmtp als Unterbau. Die Version in NotFinder wurde nach demselben Konzept neu gebaut. Als er den Pull Request eröffnete, hatte er die Ordner eines echten Android-Handys durchgeblättert und gesehen, dass ein Lenovo-Tablet auftauchte. Das Kopieren in beide Richtungen lief damals nur in den Tests, mit einem simulierten Handy.</p>
+<p>Bisher kennt die Funktion also nur wenige echte Handys. Wenn deines Probleme macht, <a href="https://github.com/PendelinP/NotFinder/issues/new/choose">sag mir, welches es ist</a>.</p>
+<h2 id="wenn-das-handy-nicht-auftaucht">Wenn das Handy nicht auftaucht</h2>
+<ul>
+<li><strong>Entsperr es.</strong> Ein gesperrtes Handy gibt seine Dateien nicht frei.</li>
+<li><strong>Prüf den USB-Modus.</strong> Viele Handys starten im Nur-Laden-Modus. Auf Samsung-Handys mit One UI 8 wechselst du von „Nur Telefon aufladen“ („Charging phone only“) auf „Dateien übertragen / Android Auto“ („Transferring files / Android Auto“).</li>
+<li><strong>Probier ein anderes Kabel.</strong> Manche Kabel laden nur und übertragen keine Daten.</li>
+<li><strong>Beende die anderen Apps.</strong> Es kann immer nur eine App mit dem Handy verbunden sein. Schließ also vorher Android File Transfer, OpenMTP oder MacDroid.</li>
+</ul>]]></content:encoded>
+  </item>
   <item>
     <title>25 GitHub-Stars an einem Tag, und ich wusste nicht, warum</title>
     <link>https://notfinder.app/de/blog/woher-die-github-stars-kamen/</link>
@@ -183,7 +232,7 @@
 <p>Schnell, kostenlos und Open Source (GPL-3.0 seit 2024), mit dem klassischen Tastatur-Workflow eines Commanders, einem Betrachter, der mit mehreren Gigabyte großen Dateien zurechtkommt, und einem Terminal. Nimble Commander ist nativ und größtenteils in C++ geschrieben.</p>
 <p><strong>Der Haken:</strong> Am 1. November 2026 hat der Autor <a href="https://github.com/mikekazakov/nimble-commander/discussions/756">angekündigt, dass Version 1.9.0 die letzte ist</a>. Es gibt Forks aus der Community, aber das Original ist abgeschlossen.</p>
 <h2 id="notfinder">NotFinder</h2>
-<p>Meiner. Kostenlos, unter der MIT-Lizenz, in Rust mit GPUI geschrieben und auf der GPU gezeichnet, wie Shuffle, aus dem es entstanden ist. Gebaut für alle, die von Windows kommen: eine Tastenbelegung wie im Windows-Explorer, ein Ordnerbaum, echtes Ausschneiden und Einfügen, ein Bereich <strong>Devices</strong> mit jedem Laufwerk und Android-Handys über USB ohne zusätzliche Software. Dazu kommen geteilte Ansichten, Tabs, eine fehlertolerante Befehlspalette, <a href="https://notfinder.app/de/blog/was-belegt-speicher-auf-dem-mac/">Disk Usage</a> (eine Karte, die zeigt, was deinen Speicher füllt), <strong>Find Duplicates</strong>, SFTP-Server in Tabs, eine Terminal-Leiste und 30 Themes. NotFinder braucht macOS 12.</p>
+<p>Meiner. Kostenlos, unter der MIT-Lizenz, in Rust mit GPUI geschrieben und auf der GPU gezeichnet, wie Shuffle, aus dem es entstanden ist. Gebaut für alle, die von Windows kommen: eine Tastenbelegung wie im Windows-Explorer, ein Ordnerbaum, echtes Ausschneiden und Einfügen, ein Bereich <strong>Geräte</strong> mit jedem Laufwerk und Android-Handys über USB ohne zusätzliche Software. Dazu kommen geteilte Ansichten, Tabs, eine fehlertolerante Befehlspalette, <a href="https://notfinder.app/de/blog/was-belegt-speicher-auf-dem-mac/">Speicherbelegung</a> (eine Karte, die zeigt, was deinen Speicher füllt), <strong>Duplikate finden</strong>, SFTP-Server in Tabs, eine Terminal-Leiste und 30 Themes. NotFinder braucht macOS 12.</p>
 <p><strong>Der Haken:</strong> Es ist zwei Wochen alt. Die Unterstützung für Android-Handys und SFTP-Server ist bisher wenig mit echter Hardware getestet, es gibt kein FTP, WebDAV oder S3 und keine Ordnersynchronisation, und hinter dem Projekt stehen vor allem ein Entwickler und ein paar großzügige Mitwirkende. Neue Versionen erscheinen mehrmals pro Woche. Das ist gut für Fehlerbehebungen und weniger gut, wenn du willst, dass alles so bleibt, wie es ist.</p>
 <h2 id="path-finder">Path Finder</h2>
 <p>Der Veteran: Path Finder hatte 2026 seinen 25. Geburtstag. Zwei Bereiche, Tabs und Module, die du andocken kannst (Terminal, Info, Vorschau, Prozesse), dazu Drop Stack zum Sammeln von Dateien, ein Größen-Browser, Massenumbenennung und Ordnersynchronisation. Version 26 hat einen Ordnervergleich und eine Duplikatsuche gebracht.</p>
@@ -241,10 +290,10 @@
 <p>Wenn du einmal pro Woche eine Datei verschiebst, reicht <kbd>⌥⌘V</kbd>, und du musst nichts installieren. Sechs Jahre am Mac haben aber nichts daran geändert, wie ich über das Verschieben von Dateien denke: hier ausschneiden, dort einfügen. Es war einer der zwei Gründe, warum ich <a href="https://notfinder.app/de/blog/warum-ich-einen-finder-ersatz-baue/">angefangen habe, meinen eigenen Dateimanager zu bauen</a>.</p>
 <p>In NotFinder funktionieren Ausschneiden und Einfügen deshalb so, wie Windows es mir beigebracht hat:</p>
 <ul>
-<li><kbd>⌘X</kbd> und <kbd>⌘V</kbd> funktionieren mit Dateien. Nach <kbd>⌘X</kbd> steht in der Statusleiste „✂ 3 items to move“, so siehst du, dass noch etwas zum Einfügen bereitliegt.</li>
+<li><kbd>⌘X</kbd> und <kbd>⌘V</kbd> funktionieren mit Dateien. Nach <kbd>⌘X</kbd> steht in der Statusleiste „✂ 3 Objekte zum Verschieben“, so siehst du, dass noch etwas zum Einfügen bereitliegt.</li>
 <li>Kopierst du zwischendurch etwas anderes, wird beim Einfügen ganz normal kopiert. Nichts wird aus Versehen verschoben.</li>
 <li><kbd>⌥⌘V</kbd> geht auch, falls sich deine Finger schon an die Mac-Art gewöhnt haben.</li>
-<li>Ist ein Name vergeben, wählst du <strong>Replace</strong>, <strong>Keep Both</strong> oder <strong>Skip</strong>. <strong>Replace</strong> legt die alte Datei in den Papierkorb, also holt <kbd>⌘Z</kbd> sie zurück.</li>
+<li>Ist ein Name vergeben, wählst du <strong>Ersetzen</strong>, <strong>Beide behalten</strong> oder <strong>Überspringen</strong>. <strong>Ersetzen</strong> legt die alte Datei in den Papierkorb, also holt <kbd>⌘Z</kbd> sie zurück.</li>
 <li>Beim Ziehen gelten die Regeln des Finders: Auf demselben Laufwerk wird verschoben, auf ein anderes kopiert, <kbd>⌘</kbd> und <kbd>⌥</kbd> ändern das.</li>
 </ul>
 <p>Du kommst von Windows? Dann schalte in den Einstellungen gleich die Tastenbelegung <strong>Windows Explorer</strong> ein. Danach öffnet Return Dateien, <kbd>F2</kbd> benennt um, <kbd>Entf</kbd> (auf dem MacBook fn + Rückschritttaste) legt in den Papierkorb, und die Rückschritttaste geht zurück.</p>
@@ -300,7 +349,7 @@
     <pubDate>Sat, 12 Dec 2026 07:00:00 +0100</pubDate>
     <dc:creator>Philipp Pendelin</dc:creator>
     <description>Speicher-Einstellungen, Ordnergrößen im Finder und der Befehl du im Terminal: was jedes davon zeigt und welche 450 GB ich auf meinem eigenen Mac gefunden habe.</description>
-    <content:encoded><![CDATA[<p>Als ich die neue Ansicht <strong>Disk Usage</strong> von NotFinder zum ersten Mal auf meinen eigenen Benutzerordner losließ, füllten drei Rechtecke fast den ganzen Bildschirm:</p>
+    <content:encoded><![CDATA[<p>Als ich die neue Ansicht <strong>Speicherbelegung</strong> von NotFinder zum ersten Mal auf meinen eigenen Benutzerordner losließ, füllten drei Rechtecke fast den ganzen Bildschirm:</p>
 <ul>
 <li>rund <strong>300 GB Rohvideo</strong> von einem Drohnenflug,</li>
 <li><strong>50 GB</strong> in CapCut,</li>
@@ -328,14 +377,14 @@
 <p>Das listet jeden Ordner direkt in deinem Benutzerordner auf, versteckte eingeschlossen, nach Größe sortiert, den größten ganz unten (die allerletzte Zeile ist die Summe). <code>-h</code> zeigt Größen wie 12G statt Blockzahlen, <code>-d 1</code> hört eine Ebene tiefer auf, und <code>2&gt;/dev/null</code> blendet die Zeilen „Operation not permitted“ für Ordner aus, die macOS unter Verschluss hält. Dann lässt du es im größten Ordner noch einmal laufen, und noch einmal.</p>
 <p>Das ist genau und kostet nichts. Es ist aber auch viel Tipparbeit, wenn der Übeltäter fünf Ebenen tiefer sitzt.</p>
 <h2 id="alles-auf-einen-blick">Alles auf einen Blick</h2>
-<p>Ich wollte all das in einem einzigen Bild sehen, also habe ich es diese Woche in NotFinder eingebaut. Klick ganz oben in der Seitenleiste unter <strong>Favorites</strong> auf <strong>Disk Usage</strong>, und NotFinder durchsucht deinen Benutzerordner (oder das ganze Laufwerk) und zeichnet ihn als Karte: Je größer das Rechteck, desto mehr Platz belegt es.</p>
-<figure class="post-fig"><picture><source srcset="https://notfinder.app/img/screenshot-disk-usage.webp" type="image/webp"><img src="https://notfinder.app/img/screenshot-disk-usage.png" width="1600" height="1000" alt="Die Ansicht Disk Usage in NotFinder: ein Benutzerordner als verschachtelte Rechtecke, jeweils so groß wie der Platz, den Movies, Pictures, Library, Developer und Downloads belegen, nach Art eingefärbt, über einer Liste der größten Dateien" loading="lazy" decoding="async"></picture><figcaption>Disk Usage: oben die Karte, darunter die größten Dateien.</figcaption></figure>
+<p>Ich wollte all das in einem einzigen Bild sehen, also habe ich es diese Woche in NotFinder eingebaut. Klick ganz oben in der Seitenleiste unter <strong>Favoriten</strong> auf <strong>Speicherbelegung</strong>, und NotFinder durchsucht deinen Benutzerordner (oder das ganze Laufwerk) und zeichnet ihn als Karte: Je größer das Rechteck, desto mehr Platz belegt es.</p>
+<figure class="post-fig"><picture><source srcset="https://notfinder.app/img/screenshot-disk-usage.webp" type="image/webp"><img src="https://notfinder.app/img/screenshot-disk-usage.png" width="1600" height="1000" alt="Die Ansicht Speicherbelegung in NotFinder, hier auf Englisch: ein Benutzerordner als verschachtelte Rechtecke, jeweils so groß wie der Platz, den Movies, Pictures, Library, Developer und Downloads belegen, nach Art eingefärbt, über einer Liste der größten Dateien" loading="lazy" decoding="async"></picture><figcaption>Speicherbelegung, hier auf Englisch: oben die Karte, darunter die größten Dateien.</figcaption></figure>
 <ul>
 <li><strong>Farben zeigen die Dateiart</strong>: Videos, Fotos, Disk-Images und Entwickler-Kram. Meine Drohnenaufnahmen waren ein großer Block in Videofarbe und damit kaum zu übersehen.</li>
 <li><strong>Doppelklick</strong> auf einen Ordner zoomt hinein. Der Zurück-Knopf, die Pfadleiste oder <kbd>⌘[</kbd> bringen dich wieder heraus.</li>
 <li>Unter der Karte stehen die <strong>größten Dateien</strong> aus dem ganzen Ordner, den du gerade ansiehst, mit ihrem Speicherort und dem Datum, an dem du sie zuletzt geöffnet hast.</li>
 <li>Markier etwas und drück <kbd>⌘⌫</kbd>: Es wandert in den Papierkorb, und die Karte schrumpft sofort. <kbd>⌘Z</kbd> holt es zurück.</li>
-<li>Klick mit der rechten Maustaste auf einen Ordner oder ein Laufwerk und wähl <strong>Show Disk Usage</strong>, um dort anzufangen.</li>
+<li>Klick mit der rechten Maustaste auf einen Ordner oder ein Laufwerk und wähl <strong>Speicherbelegung anzeigen</strong>, um dort anzufangen.</li>
 </ul>
 <p>Wie <code>du</code> zählt die Karte, was auf dem Datenträger tatsächlich belegt ist. Dateien in iCloud, die nicht heruntergeladen sind, zählen deshalb als null, und eine Sparse-Datei wie das Disk-Image von Docker zeigt den Platz, den sie wirklich belegt, nicht das Maximum, auf das sie wachsen könnte. Im Hintergrund wird nichts indiziert: Der Scan läuft, wenn du ihn startest, und das Ergebnis bleibt im Arbeitsspeicher. Auf meinem M2 Max braucht ein Ordner mit rund 170.000 Dateien 0,2 Sekunden, <code>du</code> etwa eine Sekunde.</p>
 <h2 id="die-ublichen-verdachtigen">Die üblichen Verdächtigen</h2>
@@ -374,10 +423,10 @@ docker system prune -a   # jedes Image entfernen, das kein Container nutzt
 <h2 id="was-in-010-steckt">Was in 0.1.0 steckt</h2>
 <p>Die erste Version ist seit heute draußen. Für alle, die von Windows kommen:</p>
 <ul>
-<li>Ein optionaler <strong>Ordnerbaum</strong> in der Seitenleiste, mit einem Bereich <strong>This Mac</strong>, der den Ordner aufklappt, in dem du gerade bist.</li>
+<li>Ein optionaler <strong>Ordnerbaum</strong> in der Seitenleiste, mit einem Bereich <strong>Dieser Mac</strong>, der den Ordner aufklappt, in dem du gerade bist.</li>
 <li><strong>Ausschneiden und Einfügen</strong>, das Dateien wirklich verschiebt, und eine <strong>Tastenbelegung wie im Windows-Explorer</strong>: Return öffnet, <kbd>F2</kbd> benennt um, Entf legt in den Papierkorb, die Rückschritttaste geht zurück, <kbd>F5</kbd> aktualisiert. Ein einziger Schalter in den Einstellungen.</li>
-<li>Ein Bereich <strong>Devices</strong> mit der Systemfestplatte und jedem USB-Stick und jeder externen Festplatte, jeweils mit einem Knopf zum Auswerfen.</li>
-<li><strong>Android-Handys über USB</strong> unter <strong>Devices</strong>: Ordner ansehen, in beide Richtungen kopieren, umbenennen, löschen, ohne dass du zusätzlich etwas installieren musst.</li>
+<li>Ein Bereich <strong>Geräte</strong> mit der Systemfestplatte und jedem USB-Stick und jeder externen Festplatte, jeweils mit einem Knopf zum Auswerfen.</li>
+<li><strong>Android-Handys über USB</strong> unter <strong>Geräte</strong>: Ordner ansehen, in beide Richtungen kopieren, umbenennen, löschen, ohne dass du zusätzlich etwas installieren musst.</li>
 </ul>
 <p>Und für alle: Tabs und geteilte Ansichten, Ordnergrößen in der Listendarstellung, eine Befehlspalette (<kbd>⌘P</kbd>), die deinen Benutzerordner fehlertolerant durchsucht, Widerrufen für jede Dateiaktion, SFTP-Server in Tabs und 30 Themes. Das Ganze ist nativ, ohne Electron und ohne Web-View, und Listen mit 100.000 Dateien scrollen so flüssig wie solche mit 10.</p>
 <h2 id="was-es-noch-nicht-ist">Was es noch nicht ist</h2>

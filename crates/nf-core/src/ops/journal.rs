@@ -5,6 +5,8 @@
 
 use std::path::{Path, PathBuf};
 
+use nf_i18n::{tf, tr};
+
 use super::fingerprint::{fingerprint, Fingerprint};
 use super::sys::Identity;
 use super::transfer::{How, Outcome};
@@ -57,7 +59,7 @@ pub enum Step {
 pub struct Record {
     pub label: String,
     pub steps: Vec<Step>,
-    /// What the operation took off the Drop Stack (spec 42): undo puts it
+    /// What the operation took off the Drop Stack (spec 43): undo puts it
     /// back there, redo takes it off again.
     pub from_stack: Vec<Group>,
 }
@@ -184,46 +186,46 @@ impl Journal {
 /// "1 item" / "N items".
 pub fn items(n: usize) -> String {
     if n == 1 {
-        "1 item".to_string()
+        tr("1 item").to_string()
     } else {
-        format!("{n} items")
+        tf!("{n} items")
     }
 }
 
 /// Undo labels (spec 20): "Move of 3 items", "Copy of 1 item".
 pub fn move_label(n: usize) -> String {
-    format!("Move of {}", items(n))
+    tf!("Move of {}", items(n))
 }
 
 pub fn copy_label(n: usize) -> String {
-    format!("Copy of {}", items(n))
+    tf!("Copy of {}", items(n))
 }
 
 pub fn trash_label(n: usize) -> String {
-    format!("Move to Trash of {}", items(n))
+    tf!("Move to Trash of {}", items(n))
 }
 
 pub fn tag_label(n: usize) -> String {
-    format!("Tag Change of {}", items(n))
+    tf!("Tag Change of {}", items(n))
 }
 
 /// The confirmation title before trashing: "Move “name” to the Trash?" or
 /// "Move N items to the Trash?".
 pub fn trash_question(targets: &[PathBuf]) -> String {
     match targets {
-        [one] => format!("Move “{}” to the Trash?", crate::entry::display_name(one)),
-        _ => format!("Move {} to the Trash?", items(targets.len())),
+        [one] => tf!("Move “{}” to the Trash?", crate::entry::display_name(one)),
+        _ => tf!("Move {} to the Trash?", items(targets.len())),
     }
 }
 
 /// The question before moving locked items to the Trash.
 pub fn locked_trash_question(locked: &[PathBuf]) -> String {
     match locked {
-        [one] => format!(
+        [one] => tf!(
             "“{}” is locked. Move it to the Trash anyway?",
             crate::entry::display_name(one)
         ),
-        _ => format!(
+        _ => tf!(
             "{} are locked. Move them to the Trash anyway?",
             items(locked.len())
         ),
@@ -234,11 +236,11 @@ pub fn locked_trash_question(locked: &[PathBuf]) -> String {
 /// Empty Trash left.
 pub fn locked_delete_question(locked: &[PathBuf]) -> String {
     match locked {
-        [one] => format!(
+        [one] => tf!(
             "“{}” is locked. Delete it anyway?",
             crate::entry::display_name(one)
         ),
-        _ => format!("{} are locked. Delete them anyway?", items(locked.len())),
+        _ => tf!("{} are locked. Delete them anyway?", items(locked.len())),
     }
 }
 
@@ -246,25 +248,25 @@ pub fn locked_delete_question(locked: &[PathBuf]) -> String {
 /// for several.
 pub fn trash_hint(n: usize) -> &'static str {
     if n == 1 {
-        "You can put it back from the Trash, or undo with ⌘Z."
+        tr("You can put it back from the Trash, or undo with ⌘Z.")
     } else {
-        "You can put them back from the Trash, or undo with ⌘Z."
+        tr("You can put them back from the Trash, or undo with ⌘Z.")
     }
 }
 
 /// "Rename of “new name”" or "Rename of N items".
 pub fn rename_label(names: &[String]) -> String {
     match names {
-        [one] => format!("Rename of “{one}”"),
-        _ => format!("Rename of {}", items(names.len())),
+        [one] => tf!("Rename of “{one}”"),
+        _ => tf!("Rename of {}", items(names.len())),
     }
 }
 
 /// "New “untitled folder”" or "New N items".
 pub fn new_label(names: &[String]) -> String {
     match names {
-        [one] => format!("New “{one}”"),
-        _ => format!("New {}", items(names.len())),
+        [one] => tf!("New “{one}”"),
+        _ => tf!("New {}", items(names.len())),
     }
 }
 

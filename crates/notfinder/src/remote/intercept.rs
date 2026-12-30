@@ -5,6 +5,7 @@
 //! are looked at, and everything else goes on to the Mac code.
 
 use gpui::{prelude::*, Action, Context, Div, Stateful, Window};
+use nf_i18n::tr;
 
 use super::guard::{self, FileAction, Route};
 use super::{clipboard, ops, paste};
@@ -79,7 +80,7 @@ pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful
             // Nor do they go to the Mac's Trash.
             if action.paths.iter().any(|p| guard::is_remote_entry(p)) {
                 cx.stop_propagation();
-                crate::notices::show(cx, "Only files on this Mac can go to the Trash");
+                crate::notices::show(cx, tr("Only files on this Mac can go to the Trash"));
             }
         }))
 }
@@ -172,7 +173,7 @@ fn menu_command(
     if remote_tab || !remote_targets.is_empty() {
         if !remote_tab {
             // Remote items outside their tab: never run the Mac code.
-            crate::notices::show(cx, "These items are no longer shown.");
+            crate::notices::show(cx, tr("These items are no longer shown."));
             return true;
         }
         return handle(ws, kind, Some(remote_targets), window, cx);

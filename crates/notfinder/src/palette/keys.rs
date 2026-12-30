@@ -1,5 +1,5 @@
 //! Keys inside the palette (spec 30 §9–11): result navigation, the ⌘K
-//! panel, ⌘↩ / ⇧↩, palette editing actions, history, and the toggle key.
+//! panel, ⌘↩ / ⇧↩ / ⌘S, palette editing actions, history, and the toggle key.
 //!
 //! Text editing itself is the `TextInput`'s. Its editing keys win over the
 //! palette's (they are bound deeper), so the palette-editing actions act
@@ -28,6 +28,7 @@ pub fn fixed_keys() -> Vec<FixedKey> {
         key("cmd-k", Box::new(ToggleActions)),
         key("cmd-enter", Box::new(ShowInFolder)),
         key("shift-enter", Box::new(AllResults)),
+        key("cmd-s", Box::new(SaveQuery)),
     ]
 }
 
@@ -96,6 +97,9 @@ impl Palette {
                 cx.listener(|this, _: &ShowInFolder, window, cx| this.show_in_folder(window, cx)),
             )
             .on_action(cx.listener(|this, _: &AllResults, window, cx| this.all_results(window, cx)))
+            .on_action(cx.listener(|this, _: &SaveQuery, window, cx| this.save_query(window, cx)))
+            // Not on the listing behind the palette.
+            .on_action(|_: &crate::actions::tabs::OpenFolderInNewWindow, _, _| {})
             .on_action(cx.listener(|this, _: &CursorStart, _, cx| {
                 this.input.update(cx, |i, cx| i.select(0..0, cx))
             }))

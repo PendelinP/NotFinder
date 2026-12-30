@@ -44,8 +44,9 @@ menus in `app/menus.rs`.
   arrive so they match.
 * **Display**: modifier symbols ⌘ ⌃ ⌥ ⇧ followed by the key, with key
   symbols ↩ (enter), ⎋ (escape), ⌫ (backspace), ⌦ (forward delete), ↑ ↓ ← →,
-  ␣ (space), ⇥ (tab); anything else upper-cased (`F1`, `P`, `/`). A key that
-  is itself `-` must display correctly (`⌘-`, and a bare `-`).
+  ⇥ (tab), and `Space` spelled out (⇧Space); anything else upper-cased (`F1`,
+  `P`, `/`). A key that is itself `-` must display correctly (`⌘-`, and a bare
+  `-`).
   NotFinder addition [nice]: show shifted punctuation the way the user typed
   it (⇧⌘.) rather than ⌘>.
 
@@ -65,11 +66,15 @@ Keybinds page groups rows under the category headings in this order.
 | `palette.search` | Search… | ⌘F | NotFinder addition: opens the palette (never closes it); same as View › Search… |
 | `find.files` | Find Files… | ⌥⌘F | Opens a Find Files tab on the current folder (40 F32) |
 | `filter.open` | Filter current folder | / | Opens the in-place filter (31) |
+| `search.save` | Save Search… | — | Saves the tab's filter or search (40 F14) |
 
 ### Tabs & panes
 
 | Suggested id | Label | macOS default | Notes |
 |---|---|---|---|
+| `window.new` | New window | ⌘N | Another main window on the same folder (10) |
+| `window.close` | Close window | ⇧⌘W | With all its tabs, as the red button (10) |
+| `window.open_folder` | Open folder in new window | ⇧⌘↩ | Focused item, if it is a folder |
 | `tab.new` | New tab | ⌘T | New tab in the active pane, same folder |
 | `tab.close` | Close tab | ⌘W | Closing a pane's last tab removes the pane; the very last tab is never closed |
 | `tab.next` | Next tab | ⌃⇥ | Cycles within the active pane, wraps |
@@ -105,7 +110,7 @@ Keybinds page groups rows under the category headings in this order.
 | `clip.paste` | Paste files | ⌘V | Copies, or moves after a cut |
 | `clip.paste_move` | Move pasted files here | ⌥⌘V | Always moves |
 | `clip.copy_path` | Copy path | — (unbound) | Focused item's absolute path as text |
-| `stack.add` | Add to Drop Stack | ⌘S | Selection (or focused item) onto the Drop Stack (spec 42) |
+| `stack.add` | Add to Drop Stack | ⌘S | Selection (or focused item) onto the Drop Stack (spec 43) |
 | `stack.move_here` | Move Drop Stack here | ⇧⌘V | Everything on the stack into the current folder |
 | `stack.copy_here` | Copy Drop Stack here | — | The same as copies |
 | `stack.clear` | Clear Drop Stack | — | Touches no file |
@@ -136,22 +141,25 @@ Keybinds page groups rows under the category headings in this order.
 
 | Suggested id | Label | macOS default | Notes |
 |---|---|---|---|
-| `view.list` | View as List | ⌘1 | |
-| `view.icons` | View as Icons | ⌘2 | |
+| `view.icons` | View as Icons | ⌘1 | ⌘1–⌘4 as in Finder |
+| `view.list` | View as List | ⌘2 | |
 | `view.columns` | View as Columns | ⌘3 | |
 | `view.gallery` | View as Gallery | ⌘4 | |
 | `view.hidden` | Show / hide hidden files | ⇧⌘. | Toggles the preference, re-lists all panes, shows a transient notice "Showing hidden files" / "Hiding hidden files" |
+| `view.sidebar` | Hide / show sidebar | ⌃⌘S | As in Finder; same as View › Hide/Show Sidebar |
+| `view.folder_view` | Remember / forget this folder's view | — | Spec 40 F41 |
 
 ### Preview
 
 | Suggested id | Label | macOS default | Notes |
 |---|---|---|---|
-| `preview.quicklook` | Quick Look | ⌘Y | System Quick Look panel (also fixed ⇧Space) |
+| `preview.quicklook` | Quick Look | ⌘Y | System Quick Look panel; on servers and phones the preview (32 §5). Hint: "Also Space" while Space is its extra key (section 4) |
+| `preview.toggle` | Show / hide preview | ⇧⌘P | The preview pane (32 §5). Hint: "Also ⇧Space" while ⇧Space is its extra key. Its default gives way to any other action on it (section 4) |
 | `preview.scroll_up` | Scroll preview up | ⌥↑ | 120 px |
 | `preview.scroll_down` | Scroll preview down | ⌥↓ | 120 px |
-| `preview.zoom_in` | Zoom preview in | ⌘= | PDF zoom |
-| `preview.zoom_out` | Zoom preview out | ⌘- | |
-| `preview.zoom_fit` | Zoom preview to fit | ⌘0 | 100 % = fit width |
+| `preview.zoom_in` | Zoom in | ⌘=, ⌘+ | The PDF in the preview; without one, the icons in Icon view (12) |
+| `preview.zoom_out` | Zoom out | ⌘- | Likewise |
+| `preview.zoom_fit` | Reset zoom | ⌘0 | The PDF to 100 % = fit width, or the default icon size |
 
 ### Help
 
@@ -192,6 +200,8 @@ Every action not listed keeps its macOS default. ⌘ stands in for Ctrl.
 | Go to folder… | ⌘L |
 | Search… | ⌘F (palette) |
 | Scroll preview up / down | unbound (⌥↑ is taken by Enclosing folder) |
+| Show / hide preview | Space |
+| Quick Look | ⌘Y, extra key ⇧Space (section 4) |
 
 * Copy/Cut/Paste stay ⌘C/⌘X/⌘V (with cut-then-paste moving, as in Explorer).
 * A preset default that deliberately takes over a fixed key (↩, ⌦) replaces
@@ -210,8 +220,7 @@ Every action not listed keeps its macOS default. ⌘ stands in for Ctrl.
 | ↑ ↓ ← → | Move the selection (grid-aware in Icons; across columns in Column view) |
 | ⇧ + arrows | Extend the selection from a pivot (not in Column view) |
 | Home / End / PgUp / PgDn | First / last item, page up / down (⇧ extends); not in Column view |
-| Space | Show / hide the preview pane |
-| ⇧Space | System Quick Look |
+| Space, ⇧Space | Quick Look and the preview, unless another action is bound to them (see below) |
 | ↩ | Rename: the item **under the mouse pointer** if it belongs to that pane's current folder and still exists, else the focused item. With "Return opens items" on: open the focused item (never the hovered one) |
 | ⌫ | Enclosing folder |
 | ⌦ (fn⌫) | Move the selection to the Trash (same confirmation flow as ⌘⌫) |
@@ -221,6 +230,44 @@ Every action not listed keeps its macOS default. ⌘ stands in for Ctrl.
 Keyboard navigation takes over from the mouse: after an arrow/Home/End/Page
 key, ↩ acts on the keyboard selection, not on a row the pointer happens to
 rest on, until the pointer moves onto a row again.
+
+**Space and ⇧Space.** The macOS preset follows Finder: Space and ⌘Y are Quick
+Look, ⇧⌘P is the preview, which also gets ⇧Space. The Windows Explorer preset
+keeps Space for the preview:
+
+| Preset | Quick Look | Show / hide preview |
+|---|---|---|
+| macOS | ⌘Y, extra key **Space** | ⇧⌘P, extra key **⇧Space** |
+| Windows Explorer | ⌘Y, extra key **⇧Space** | Space |
+
+* An **extra key** stays with its action when the action gets another shortcut
+  or is cleared. A default belongs to its action only until the user changes
+  that shortcut.
+* The extra keys and the preview's defaults give way to **any** other action
+  bound to them, wherever it stands in the canonical order.
+* The hint, the shortcut reference (section 9), the menus (section 10) and the
+  Preview setting's description (34 §4.2) show the keys that really work: a
+  key that gave way is not shown for its old action. Only the chip keeps
+  showing the binding, marked as a conflict (section 7).
+
+In the macOS preset:
+
+| Changed | Space | ⇧Space | Conflict |
+|---|---|---|---|
+| nothing | Quick Look (and ⌘Y) | Preview (and ⇧⌘P) | — |
+| Quick Look → Space (also from before Space was its key) | Quick Look | Preview (and ⇧⌘P) | — |
+| Preview → Space | Preview | Preview | Preview: built-in Space |
+| Quick Look → ⇧Space | Quick Look | Quick Look | Quick Look: built-in ⇧Space |
+| Preview → Space, Quick Look → ⇧Space | Preview | Quick Look | — |
+
+In the Windows Explorer preset:
+
+| Changed | Space | ⇧Space | Conflict |
+|---|---|---|---|
+| nothing | Preview | Quick Look (and ⌘Y) | — |
+| Quick Look → Space | Quick Look | Quick Look | Both rows: both are bound to Space |
+| Preview → ⇧Space | nothing | Preview (Quick Look keeps ⌘Y) | Preview: built-in ⇧Space |
+| both (swapped) | Quick Look | Preview | — |
 
 ### App level (always, not listed on the Keybinds page)
 
@@ -276,11 +323,12 @@ swallow everything else (modal), so shortcuts never fire underneath them.
 4. Palette open: palette-editing actions (history ones only when history is
    on), then ⌘K, then the palette's fixed keys.
 
-* A binding beats a fixed key: binding Space to Get Info makes Space open Get
-  Info instead of toggling the preview (this is what the conflict warning is
+* A binding beats a fixed key: binding Esc to Get Info makes Esc open Get
+  Info instead of clearing the selection (this is what the conflict warning is
   for).
 * If several actions in the same context share a keystroke, **only the first
-  in canonical order runs**.
+  in canonical order runs**. The preview's defaults come last
+  (section 4).
 * In a Settings tab only a few actions run (34 §2).
 
 ---
@@ -291,13 +339,17 @@ swallow everything else (modal), so shortcuts never fire underneath them.
 
 * An action conflicts when it has a binding and either:
   * another action **in the same context** has the identical keystroke; or
-  * it is a Browser action bound to one of the fixed browser keys: Space,
-    ⇧Space, ↩, ⌫, ⌦, Esc, ↑, ↓, ←, →, Home, End, PgUp, PgDn (unless the
-    active preset itself assigned that key, section 3).
+  * it is a Browser action bound to one of the fixed browser keys: ↩, ⌫, ⌦,
+    Esc, ↑, ↓, ←, →, Home, End, PgUp, PgDn (unless the active preset itself
+    assigned that key, section 3); or
+  * it is a Browser action bound to an extra key of another action (Space and
+    ⇧Space, section 4). That no longer counts once the user has changed or
+    cleared the other action's own shortcut, so giving Quick Look and the
+    preview each other's keys is not a conflict.
 * Conflicting rows: the chip border turns red (`#ef4444`) and a red note
   under the label reads like "Also used by Copy files, built-in ↩ (rename /
   open) — only one will run". Fixed keys are named descriptively (e.g. "Space
-  (preview)", "⌫ (enclosing folder)", "fn⌫ (Move to Trash)", "Esc (clear
+  (Quick Look)", "⌫ (enclosing folder)", "fn⌫ (Move to Trash)", "Esc (clear
   selection)").
 * A red-outlined banner above the list states how many shortcuts conflict
   (every row involved counts) and asks the user to rebind or clear one of
@@ -332,14 +384,15 @@ swallow everything else (modal), so shortcuts never fire underneath them.
   label or key text; placeholder "Type to filter…"; ⌫ deletes; IME
   composition works.
 * The list (26 px rows, scrollable; hover background): every **bound Browser
-  action** with its current keystroke (live — reflects rebinding), plus the
-  fixed keys described as:
+  action** with the keystrokes that run it (live — reflects rebinding; Quick
+  Look and the preview with their extra keys, section 4), plus the fixed keys
+  described as:
   Move the selection (↑ ↓ ← →), Extend the selection (⇧ + arrows), First /
-  last item (Home / End), Page up / down (PgUp / PgDn), Show / hide the
-  preview (Space), System Quick Look (⇧Space), Rename (↩) — or "Open the
-  selection (↩)" when "Return opens items" is on, Enclosing folder (⌫), Move
+  last item (Home / End), Page up / down (PgUp / PgDn), Rename (↩) — or "Open
+  the selection (↩)" when "Return opens items" is on, Enclosing folder (⌫), Move
   to Trash (fn ⌫), Clear the selection (Esc), Filter this folder (type any
-  letter), Palette actions for a result (⌘K in the palette).
+  letter), Palette actions for a result (⌘K in the palette), Save the
+  palette's search (⌘S in the palette).
   Palette-editing actions are not listed.
 * Sorted alphabetically by description. Keys are shown in small muted chips
   on a hover-coloured background, right-aligned.
@@ -357,22 +410,29 @@ shortcuts and act on the focused main window's active pane.
 | **NotFinder** | Settings… | open Settings (34 §1) | ⌘, |
 | | — separator — | | |
 | | Quit NotFinder | quit | ⌘Q |
-| **File** | New Tab | `tab.new` | ⌘T |
+| **File** | New Window | `window.new` | ⌘N |
+| | New Tab | `tab.new` | ⌘T |
 | | New Folder | `file.new_folder` | ⇧⌘N |
 | | — separator — | | |
 | | Close Tab | `tab.close` | ⌘W |
+| | Close Window | `window.close` | ⇧⌘W |
 | | Move to Trash | `file.trash` | ⌘⌫ |
 | | Empty Trash… | `file.empty_trash` | ⇧⌘⌫ |
 | **Edit** | Add to Drop Stack | `stack.add` | ⌘S |
 | | Move Drop Stack Here | `stack.move_here` | ⇧⌘V |
 | | Copy Drop Stack Here | `stack.copy_here` | — |
 | | Clear Drop Stack | `stack.clear` | — |
-| **View** | as List | `view.list` | ⌘1 |
-| | as Icons | `view.icons` | ⌘2 |
+| **View** | as Icons | `view.icons` | ⌘1 |
+| | as List | `view.list` | ⌘2 |
 | | as Columns | `view.columns` | ⌘3 |
 | | as Gallery | `view.gallery` | ⌘4 |
+| | Remember/Forget This Folder's View | `view.folder_view` | — |
 | | — separator — | | |
-| | Hide/Show Sidebar | toggles the sidebar between full width and the icon-only rail (persisted) | — |
+| | Zoom In | `preview.zoom_in` | ⌘= |
+| | Zoom Out | `preview.zoom_out` | ⌘- |
+| | Reset Zoom | `preview.zoom_fit` | ⌘0 |
+| | — separator — | | |
+| | Hide/Show Sidebar | `view.sidebar`: toggles the sidebar between full width and the icon-only rail (persisted) | ⌃⌘S |
 | | Search… | `palette.search` (opens the palette if closed) | ⌘F |
 | **Go** | Back | `nav.back` | ⌘[ |
 | | Forward | `nav.forward` | ⌘] |
@@ -391,6 +451,9 @@ shortcuts and act on the focused main window's active pane.
   key press itself is still dispatched by the keymap (section 6), so a menu
   key equivalent must not also fire the action a second time.
 * Clicking the Dock icon when no window is open reopens the main window.
+* The Dock icon's right-click menu has **New Window** (`window.new`). It works
+  from any Space and app, and brings NotFinder to the front once the window
+  is open.
 * NotFinder additions [nice], optional: an Edit menu (Undo/Redo file
   operation, Copy/Cut/Paste files, Select All), a Window menu (Minimize,
   Zoom) and a Help menu with "Keyboard Shortcuts" (F1).

@@ -188,7 +188,7 @@ DE = Lang(
         "cta_title": "NotFinder ist kostenlos und Open Source",
         "cta_text": "Ein Dateimanager für macOS mit Tabs, geteilter Ansicht, Ordnerbaum und "
                     "echtem Ausschneiden und Einfügen. Für macOS 12 oder neuer, auf Apple "
-                    "Silicon und Intel. Die App selbst ist auf Englisch.",
+                    "Silicon und Intel. Die App spricht Deutsch und Englisch.",
         "cta_button": "Für macOS herunterladen",
         "index_title": "Blog · NotFinder",
         "index_h1": "Blog",

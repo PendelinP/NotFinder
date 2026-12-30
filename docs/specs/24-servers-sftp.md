@@ -222,7 +222,7 @@ Information panel.
   current folder) or onto a remote folder row (into that folder). Each is
   uploaded with sftp, folders recursively, keeping its name. The listing
   reloads afterwards.
-- **The Drop Stack** (spec 42) neither takes files from a server nor delivers to
+- **The Drop Stack** (spec 43) neither takes files from a server nor delivers to
   one; both are refused with a notice.
 - All operations run in the background; a success clears any previous error
   toast and reloads the pane; a failure shows the error toast.

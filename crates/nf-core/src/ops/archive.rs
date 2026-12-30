@@ -8,6 +8,8 @@ use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use nf_i18n::{tf, tr};
+
 use super::zip_scan::{self, Encryption};
 use super::{naming, quarantine, sys};
 
@@ -73,7 +75,7 @@ impl From<String> for ExtractError {
 }
 
 fn not_started(command: &Command, e: std::io::Error) -> String {
-    format!("couldn't start {:?}: {e}", command.get_program())
+    tf!("couldn't start {:?}: {e}", command.get_program())
 }
 
 fn run(command: &mut Command) -> Result<(), String> {
@@ -90,7 +92,7 @@ fn last_line(stderr: &str) -> String {
         .lines()
         .rev()
         .find(|l| !l.trim().is_empty())
-        .unwrap_or("it failed")
+        .unwrap_or(tr("it failed"))
         .trim()
         .to_string()
 }
@@ -169,15 +171,15 @@ fn publish(
         }
     }
     let _ = sys::remove_tree(staging);
-    Err("no free name".into())
+    Err(tr("no free name").into())
 }
 
 /// Compress `items` (spec 20): one item → "<stem>.zip" beside it with
 /// `ditto` (Finder-compatible); several → "Archive.zip" in the folder of
 /// the first one with `zip`. Returns the archive's path.
 pub fn compress(items: &[PathBuf]) -> Result<PathBuf, String> {
-    let first = items.first().ok_or("nothing to compress")?;
-    let dir = first.parent().ok_or("no parent folder")?;
+    let first = items.first().ok_or(tr("nothing to compress"))?;
+    let dir = first.parent().ok_or(tr("no parent folder"))?;
     let (base_name, staging) = if let [item] = items {
         let name = crate::entry::display_name(item);
         let (stem, _) = naming::split_name(&name, item.is_dir());
@@ -188,11 +190,11 @@ pub fn compress(items: &[PathBuf]) -> Result<PathBuf, String> {
             .arg(&staging))?;
         (format!("{stem}.zip"), staging)
     } else {
-        let staging = dir.join(naming::staging_name("Archive.zip"));
+        let staging = dir.join(naming::staging_name(tr("Archive.zip")));
         run(Command::new("/usr/bin/zip")
             .current_dir(dir)
             .args(zip_args(&staging, dir, items)))?;
-        ("Archive.zip".to_string(), staging)
+        (tr("Archive.zip").to_string(), staging)
     };
     publish(&staging, dir, naming::candidates(&base_name, false))
 }
@@ -202,17 +204,19 @@ pub fn compress(items: &[PathBuf]) -> Result<PathBuf, String> {
 pub fn extract(archive: &Path, password: Option<&str>) -> Result<PathBuf, ExtractError> {
     let failed = |reason: &str| ExtractError::Failed(reason.to_string());
     let name = crate::entry::display_name(archive);
-    let (kind, stem) = archive_kind(&name).ok_or_else(|| failed("not a supported archive"))?;
-    let dir = archive.parent().ok_or_else(|| failed("no parent folder"))?;
+    let (kind, stem) = archive_kind(&name).ok_or_else(|| failed(tr("not a supported archive")))?;
+    let dir = archive
+        .parent()
+        .ok_or_else(|| failed(tr("no parent folder")))?;
     let encryption = match kind {
         // What can't be read here is for `ditto` to report.
         ArchiveKind::Zip => zip_scan::scan(archive).unwrap_or_default(),
         ArchiveKind::Tar => Encryption::default(),
     };
     if encryption.old_links {
-        return Err(failed(
+        return Err(failed(tr(
             "it has encrypted symlinks. Open it with Archive Utility instead",
-        ));
+        )));
     }
     let password = match (encryption.encrypted, password) {
         (true, None) => return Err(ExtractError::NeedsPassword),
@@ -236,13 +240,10 @@ fn extract_into(
     password: Option<&str>,
 ) -> Result<(), ExtractError> {
     match (kind, password) {
-        // `ditto` passes the quarantine on itself.
-        (ArchiveKind::Zip, None) => {
-            return Ok(run(Command::new("/usr/bin/ditto")
-                .args(["-x", "-k"])
-                .arg(archive)
-                .arg(staging))?)
-        }
+        (ArchiveKind::Zip, None) => run(Command::new("/usr/bin/ditto")
+            .args(["-x", "-k"])
+            .arg(archive)
+            .arg(staging))?,
         (ArchiveKind::Zip, Some(password)) => run_with_password(archive, staging, password)?,
         (ArchiveKind::Tar, _) => run(Command::new("/usr/bin/tar")
             .arg("-xf")
@@ -250,8 +251,9 @@ fn extract_into(
             .arg("-C")
             .arg(staging))?,
     }
+    // For `ditto` too: it does this itself, but changes the value.
     quarantine::pass_on(archive, staging).map_err(|e| {
-        ExtractError::Failed(format!(
+        ExtractError::Failed(tf!(
             "its download protection couldn't be passed on: {}",
             sys::reason(&e)
         ))
@@ -334,6 +336,7 @@ mod tests {
     fn what_comes_out_of_a_download_is_quarantined() {
         use crate::xattr::{get, set, Links};
         let name = c"com.apple.quarantine";
+        let mark = b"0081;65000000;Safari;";
         let dir = sample();
         tool("/usr/bin/tar", dir.path(), &["-czf", "t.tar.gz", "proj"]);
         tool("/usr/bin/zip", dir.path(), &["-qr", "z.zip", "proj"]);
@@ -345,11 +348,13 @@ mod tests {
             let plain = extract(&archive, password).unwrap();
             let file = plain.join("proj/sub/größe.txt");
             assert_eq!(get(&file, name, Links::Keep).unwrap(), None);
-            set(&archive, name, b"0081;65000000;Safari;").unwrap();
+            set(&archive, name, mark).unwrap();
             let marked = extract(&archive, password).unwrap();
             for inner in ["proj", "proj/a.txt", "proj/sub/größe.txt"] {
                 let value = get(&marked.join(inner), name, Links::Keep).unwrap();
-                assert!(value.is_some_and(|v| v.starts_with(b"0081;")), "{inner}");
+                let value = value.map(|v| String::from_utf8_lossy(&v).into_owned());
+                let expected = std::str::from_utf8(mark).unwrap();
+                assert_eq!(value.as_deref(), Some(expected), "{archive:?}: {inner}");
             }
         }
     }

@@ -1,5 +1,5 @@
 //! The workspace's window chrome state and commands: the split canvas,
-//! tab and path bar menus, the terminal bar, the session saver
+//! tab and path bar menus, the terminal bar
 //! (specs 11, 14, 16).
 //!
 //! `Workspace` keeps one [`ChromeState`]; `register` adds the chrome's
@@ -10,9 +10,11 @@ use gpui::{
     prelude::*, ClipboardItem, Context, Div, Entity, EntityId, Pixels, Point, Stateful,
     Subscription, Window,
 };
+use nf_i18n::tr;
 
 use super::Workspace;
 use crate::actions::{chrome, tabs};
+use crate::listing::view_actions::folder_view_menu;
 use crate::pane::menus;
 use crate::pane::split::SplitState;
 use crate::pane::{Pane, PaneEvent, TabLocation};
@@ -23,7 +25,8 @@ pub struct ChromeState {
     pub split: SplitState,
     pub(super) pane_subscriptions: Vec<(EntityId, Subscription)>,
     pub terminal: Entity<TerminalBar>,
-    pub(super) session: super::session::SessionSaver,
+    /// The last local folder the active tab showed (fallback at launch).
+    pub(super) last_folder: Option<std::path::PathBuf>,
     /// Inspector width, saved with the session (260–1100 px). The inspector
     /// reads and sets it.
     pub inspector_width: f32,
@@ -40,7 +43,7 @@ impl ChromeState {
             split: SplitState::default(),
             pane_subscriptions: Vec::new(),
             terminal,
-            session: Default::default(),
+            last_folder: None,
             inspector_width: super::session::DEFAULT_INSPECTOR_WIDTH,
             fps: Default::default(),
             _subscriptions: vec![terminal_events],
@@ -95,8 +98,16 @@ impl Workspace {
                 self.show_menu(entries, *position, window, cx);
             }
             PaneEvent::PathBarMenu { position } => {
-                let location = self.active_tab(cx).read(cx).location().clone();
-                self.show_menu(menus::path_bar_menu(&location), *position, window, cx);
+                let tab = self.active_tab(cx).read(cx);
+                let mut entries = menus::path_bar_menu(tab.location());
+                let remembered = tab.listing().is_some_and(|l| l.read(cx).has_folder_view());
+                let every = crate::prefs::prefs(cx).listing.remember_views;
+                let view = folder_view_menu(tab.location(), remembered, every);
+                if !view.is_empty() {
+                    entries.push(MenuEntry::Separator);
+                    entries.extend(view);
+                }
+                self.show_menu(entries, *position, window, cx);
             }
             PaneEvent::FolderActions { position } => {
                 // A Mac folder: the command palette on that folder with its
@@ -161,7 +172,7 @@ impl Workspace {
             _ => return,
         };
         cx.write_to_clipboard(ClipboardItem::new_string(text));
-        crate::notices::show(cx, "Path copied");
+        crate::notices::show(cx, tr("Path copied"));
     }
 
     fn reveal_folder(&mut self, cx: &mut Context<Self>) {

@@ -39,7 +39,7 @@ pub enum Glyph {
     /// The triangle of a closed folder or section in the sidebar, which
     /// turns as it opens (spec 13). Filled, unlike the others.
     Disclosure,
-    /// The Drop Stack in the collapsed sidebar (spec 42): stacked sheets.
+    /// The Drop Stack in the collapsed sidebar (spec 43): stacked sheets.
     Stack,
 }
 

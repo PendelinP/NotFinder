@@ -1,4 +1,4 @@
-//! The Drop Stack's commands (spec 42): add the selection, deliver to a
+//! The Drop Stack's commands (spec 43): add the selection, deliver to a
 //! folder, take things off. A delivery plans off the main thread, asks
 //! about taken names, then runs as one job with one undo record. What
 //! arrived leaves the stack; the rest stays, and a notice says why.

@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use nf_core::format::{format_count, format_size};
+use nf_i18n::{tf, tr};
 
 /// What is selected, for [`summary`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -15,25 +16,25 @@ pub struct SelectionCounts {
 /// "N items", or "2 folders, 3 files selected (1.2 MB) of 40" (spec 14).
 pub fn summary(total: usize, selected: Option<SelectionCounts>) -> String {
     let Some(sel) = selected.filter(|s| s.folders + s.files > 0) else {
-        return format_count(total, "item", "items");
+        return format_count(total, tr("item"), tr("items"));
     };
     let count = sel.folders + sel.files;
     if count > 5_000 {
-        return format!("{count} items selected of {total}");
+        return tf!("{count} items selected of {total}");
     }
     let mut parts = Vec::new();
     if sel.folders > 0 {
-        parts.push(format_count(sel.folders, "folder", "folders"));
+        parts.push(format_count(sel.folders, tr("folder"), tr("folders")));
     }
     if sel.files > 0 {
-        parts.push(format_count(sel.files, "file", "files"));
+        parts.push(format_count(sel.files, tr("file"), tr("files")));
     }
     let size = if sel.file_bytes > 0 {
         format!(" ({})", format_size(sel.file_bytes))
     } else {
         String::new()
     };
-    format!("{} selected{size} of {total}", parts.join(", "))
+    tf!("{} selected{size} of {total}", parts.join(", "))
 }
 
 /// What follows the item count when nothing is selected.
@@ -49,11 +50,11 @@ pub enum FolderExtra {
 
 /// "12 items", "3 items, 2.5 MB", "16 items, 7.7 GB available of 494.4 GB".
 pub fn folder_status(count: usize, extra: FolderExtra) -> String {
-    let items = format_count(count, "item", "items");
+    let items = format_count(count, tr("item"), tr("items"));
     match extra {
         FolderExtra::None => items,
         FolderExtra::Total(bytes) => format!("{items}, {}", format_size(bytes)),
-        FolderExtra::Space { available, total } => format!(
+        FolderExtra::Space { available, total } => tf!(
             "{items}, {} available of {}",
             format_size(available),
             format_size(total)
@@ -63,7 +64,7 @@ pub fn folder_status(count: usize, extra: FolderExtra) -> String {
 
 /// "✂ 3 items to move" (the cut indicator).
 pub fn cut_pill(count: usize) -> String {
-    format!("✂ {} to move", format_count(count, "item", "items"))
+    tf!("✂ {} to move", format_count(count, tr("item"), tr("items")))
 }
 
 /// Folders that may be a drive's root (no I/O): `/` and the direct

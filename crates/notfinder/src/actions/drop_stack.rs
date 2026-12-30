@@ -1,4 +1,4 @@
-//! The Drop Stack (spec 42). Handlers: `workspace/drop_stack.rs`.
+//! The Drop Stack (spec 43). Handlers: `workspace/drop_stack.rs`.
 
 use std::path::PathBuf;
 

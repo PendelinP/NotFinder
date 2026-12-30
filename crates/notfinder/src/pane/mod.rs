@@ -22,7 +22,7 @@ pub mod trail;
 mod trash_header;
 
 use gpui::{
-    div, prelude::*, Context, Entity, EventEmitter, IntoElement, MouseButton, MouseDownEvent,
+    div, prelude::*, App, Context, Entity, EventEmitter, IntoElement, MouseButton, MouseDownEvent,
     NavigationDirection, Pixels, Point, Render, ScrollWheelEvent, Subscription, Window,
 };
 
@@ -222,13 +222,19 @@ impl Pane {
 
     /// New tab after the others, on the active tab's location.
     pub fn new_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let location = self.active_tab().read(cx).location().clone();
-        let location = if location.is_folder() {
-            location
+        let location = self.new_tab_location(cx);
+        self.insert_tab(self.tabs.len(), location, window, cx);
+    }
+
+    /// Where a new tab or window starts: in the active tab's folder, or at
+    /// home when it shows something else.
+    pub fn new_tab_location(&self, cx: &App) -> TabLocation {
+        let location = self.active_tab().read(cx).location();
+        if location.is_folder() {
+            location.clone()
         } else {
             TabLocation::local(nf_core::places::home_dir())
-        };
-        self.insert_tab(self.tabs.len(), location, window, cx);
+        }
     }
 
     /// A new tab right after the tab at `index`, on the same folder (history,

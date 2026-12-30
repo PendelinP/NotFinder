@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use gpui::{App, Context, WeakEntity};
 use nf_core::vfs::Vfs;
+use nf_i18n::{tf, tr};
 
 use super::clipboard::{self, Paste};
 use super::transfer::{self, RemoteItems};
@@ -58,7 +59,7 @@ pub fn paste_into_remote(dest: RemoteLocation, cx: &mut Context<Workspace>) {
     match clipboard::decide(mac_files, remembered, true) {
         Paste::Upload(files) => upload_into(cx.entity().downgrade(), files, dest, cx),
         Paste::RefuseRemoteToRemote => transfer::refuse_remote_to_remote(cx),
-        _ => crate::notices::show(cx, "Nothing to paste"),
+        _ => crate::notices::show(cx, tr("Nothing to paste")),
     }
 }
 
@@ -109,11 +110,7 @@ pub fn upload_into(
 }
 
 fn flash_copied(count: usize, cx: &mut App) {
-    let text = if count == 1 {
-        "Copied 1 item".to_string()
-    } else {
-        format!("Copied {count} items")
-    };
+    let text = tf!("Copied {}", nf_core::ops::journal::items(count));
     crate::status_bar::flash(cx, text, crate::status_bar::FLASH_DURATION);
 }
 

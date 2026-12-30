@@ -104,7 +104,7 @@ pub enum Command {
     QuickLook,
     /// The Get Info card of the (single) target.
     GetInfo,
-    /// Onto the Drop Stack (spec 42).
+    /// Onto the Drop Stack (spec 43).
     AddToDropStack,
 }
 
