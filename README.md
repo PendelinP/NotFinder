@@ -127,9 +127,14 @@ installer and the bloated `node_modules` stand out at a glance.
 **Navigate your way**
 * Tabs and **split panes**: drag a tab to an edge to split, and drag between
   panes.
+* **Several windows** (`⌘N`), each with its own tabs and split view. Drag files
+  from one to another; all of them come back after a restart.
 * List, icon, column, and gallery views, with sorting, grouping by kind, and
   folder sizes. In column view, drag a column's edge to set its width, or let
   every column fit its longest name.
+* **Folders remember their view** if you like (**View › Remember This Folder's
+  View**), so Photos opens as a gallery and Downloads as a list by date. One
+  switch in Settings does it for every folder.
 * **Metadata columns** (right-click the column header): Date Added,
   Date Taken, Dimensions, Duration and Pages, sortable and filterable
   (`duration:>10m`, `width:>=1920`, `taken:>2024-01-01`). Drag a header
@@ -293,15 +298,17 @@ explains the layout.
 | Edit the path | `⌘L` or `⇧⌘G` | `⌘L` or `⇧⌘G` |
 | New tab / Close tab | `⌘T` / `⌘W` | `⌘T` / `⌘W` |
 | New window / Close window | `⌘N` / `⇧⌘W` | `⌘N` / `⇧⌘W` |
+| Add to Drop Stack | `⌘S` | `⌘S` |
+| Move the Drop Stack here / only its next group | `⇧⌘V` / `⌃⌘V` | `⇧⌘V` / `⌃⌘V` |
 | Show hidden files | `⇧⌘.` | `⇧⌘.` |
 | All shortcuts | `F1` | `F1` |
 | Settings | `⌘,` | `⌘,` |
 
-Every action can be rebound in **Settings › Keybindings**.
+Every action can be rebound in **Settings › Keybinds**.
 
 ## 🚧 Status
 
-NotFinder is young and moving fast. The core is covered by more than 700
+NotFinder is young and moving fast. The core is covered by more than 1,300
 unit tests, but some paths haven't met real hardware yet: Android phones,
 SFTP servers, and trackpad gestures in particular. If something breaks,
 [tell us](https://github.com/PendelinP/NotFinder/issues/new?template=bug_report.yml).

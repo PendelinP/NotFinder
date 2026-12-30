@@ -21,7 +21,7 @@ NotFinder came out on December 8, 2026. By the morning of December 28, 19 people
 
 Only four of the 23 issues were bug reports. I don't believe for a second that there are only four bugs, so please keep them coming. The other 19 were ideas.
 
-Sixteen of the 23 are done, the latest of them in version 0.1.30. That's how NotFinder got [columns that fit their names](https://github.com/PendelinP/NotFinder/issues/20) (JosephTLyons), [an install with Homebrew](https://github.com/PendelinP/NotFinder/issues/26) (md2perpe), [Finder's sounds](https://github.com/PendelinP/NotFinder/issues/37) (davidscheidt2) and [a slider for the icon size](https://github.com/PendelinP/NotFinder/issues/60) (moeen-4262).
+Sixteen of the 23 were done by then, the latest of them in version 0.1.30. That's how NotFinder got [columns that fit their names](https://github.com/PendelinP/NotFinder/issues/20) (JosephTLyons), [an install with Homebrew](https://github.com/PendelinP/NotFinder/issues/26) (md2perpe), [Finder's sounds](https://github.com/PendelinP/NotFinder/issues/37) (davidscheidt2) and [a slider for the icon size](https://github.com/PendelinP/NotFinder/issues/60) (moeen-4262).
 
 ## You changed my mind, too
 
@@ -29,7 +29,7 @@ In Finder, the space bar opens Quick Look. In NotFinder it opened the preview pa
 
 They were right. Since 0.1.30, Space opens Quick Look, unless you use the Windows shortcuts.
 
-jimratliff has opened four issues so far, more than anyone else, and knows Finder better than I do. [⌘1 and ⌘2 were the wrong way round](https://github.com/PendelinP/NotFinder/issues/72), for example. The request for a [Date Added column](https://github.com/PendelinP/NotFinder/issues/79) even named the place where the file system keeps that date, and that's where NotFinder now reads it.
+jimratliff had opened four issues by then, more than anyone else (more have come in since), and knows Finder better than I do. [⌘1 and ⌘2 were the wrong way round](https://github.com/PendelinP/NotFinder/issues/72), for example. The request for a [Date Added column](https://github.com/PendelinP/NotFinder/issues/79) even named the place where the file system keeps that date, and that's where NotFinder now reads it.
 
 Then there's the language. I live in Austria and speak German, the website was available in German, and the app wasn't. It took [a friendly message from Germany](https://github.com/PendelinP/NotFinder/issues/70), by gauraharinama-jpg, to get well over a thousand texts translated. NotFinder has spoken German since version 0.1.29.
 
@@ -49,12 +49,15 @@ By the time I said it, Thermoptic had it running. The port is called [NotFinderC
 
 ## Who is still waiting
 
-When I [started this blog](/blog/why-im-building-a-finder-replacement/), I wrote that every idea gets an answer. An answer isn't a feature yet, and six issues are still open:
+When I [started this blog](/blog/why-im-building-a-finder-replacement/), I wrote that every idea gets an answer. An answer isn't a feature yet, and on December 28, six issues were still open. Three of them have made it into NotFinder since:
 
-- [A Drop Stack](https://github.com/PendelinP/NotFinder/issues/34) to collect files from several folders (blip33).
+- [Several windows](https://github.com/PendelinP/NotFinder/issues/65) (jimratliff), in version 0.1.32.
+- [A view for each folder](https://github.com/PendelinP/NotFinder/issues/59) that NotFinder remembers (Olli0073), in 0.1.32 as well.
+- [A Drop Stack](https://github.com/PendelinP/NotFinder/issues/34) to collect files from several folders (blip33), in 0.1.33. A more compact view of it, also blip33's idea, is still to come.
+
+The other three are still waiting:
+
 - [Comparing two folders](https://github.com/PendelinP/NotFinder/issues/52). The mockups are in their second round, because 5hzfh6fnkn-maker's feedback was better than my first draft.
-- [A view for each folder](https://github.com/PendelinP/NotFinder/issues/59) that NotFinder remembers (Olli0073).
-- [Several windows](https://github.com/PendelinP/NotFinder/issues/65) (jimratliff).
 - [Dates in your Mac's own format](https://github.com/PendelinP/NotFinder/issues/71). 0such has offered to send the code.
 - [Saved searches](https://github.com/PendelinP/NotFinder/issues/63) (caltorix). They have names and cover whole folder trees since 0.1.30, but Find Files doesn't understand `kind:` and `date:` yet.
 

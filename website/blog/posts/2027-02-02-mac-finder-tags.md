@@ -73,4 +73,6 @@ Up to 0.1.19 it did less than it claimed. The menu only set the color label, whi
 
 The dots could easily have made big folders slower. Instead, they got faster. NotFinder already asked every file whether it had a custom icon, and asking a file for an attribute it doesn't have is surprisingly slow. Now it asks once which attributes there are and reads only those. A folder with 30,000 files takes 48 milliseconds to list, tags included, instead of 118 without them.
 
-What's missing, as of version 0.1.23: you can't search or filter by tag yet, and tagged folders keep their normal color. SFTP servers and Android phones have no tags at all. If you use tags in a way NotFinder doesn't cover, [tell me about it](https://github.com/PendelinP/NotFinder/discussions/29).
+Since version 0.1.26 you can search by tag as well: type `tag:red` or `tag:"Client A"` in the filter for one folder, or in the command palette ([[⌘P]]) for your whole home folder.
+
+What's missing, as of version 0.1.33: tagged folders keep their normal color, and SFTP servers and Android phones have no tags at all. If you use tags in a way NotFinder doesn't cover, [tell me about it](https://github.com/PendelinP/NotFinder/discussions/29).

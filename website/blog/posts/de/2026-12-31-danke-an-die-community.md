@@ -22,7 +22,7 @@ NotFinder ist am 8. Dezember 2026 erschienen. Bis zum Morgen des 28. Dezember ha
 
 Nur vier der 23 Issues waren Fehlerberichte. Dass es nur vier Fehler gibt, glaube ich keine Sekunde, also bitte weiter melden. Die anderen 19 waren Ideen.
 
-Sechzehn der 23 sind erledigt, die letzten davon mit Version 0.1.30. So kam NotFinder zu [Spalten, die sich an die Dateinamen anpassen](https://github.com/PendelinP/NotFinder/issues/20) (JosephTLyons), zur [Installation mit Homebrew](https://github.com/PendelinP/NotFinder/issues/26) (md2perpe), zu den [Tönen des Finders](https://github.com/PendelinP/NotFinder/issues/37) (davidscheidt2) und zu einem [Regler für die Symbolgröße](https://github.com/PendelinP/NotFinder/issues/60) (moeen-4262).
+Sechzehn der 23 waren da schon erledigt, die letzten davon mit Version 0.1.30. So kam NotFinder zu [Spalten, die sich an die Dateinamen anpassen](https://github.com/PendelinP/NotFinder/issues/20) (JosephTLyons), zur [Installation mit Homebrew](https://github.com/PendelinP/NotFinder/issues/26) (md2perpe), zu den [Tönen des Finders](https://github.com/PendelinP/NotFinder/issues/37) (davidscheidt2) und zu einem [Regler für die Symbolgröße](https://github.com/PendelinP/NotFinder/issues/60) (moeen-4262).
 
 ## Ihr habt mich auch umgestimmt
 
@@ -30,7 +30,7 @@ Im Finder öffnet die Leertaste Quick Look. In NotFinder öffnete sie die Vorsch
 
 Die beiden hatten recht. Seit 0.1.30 öffnet die Leertaste Quick Look, außer du verwendest die Windows-Tastenkürzel.
 
-jimratliff hat bisher vier Issues eröffnet, mehr als alle anderen, und kennt den Finder besser als ich. [⌘1 und ⌘2 waren zum Beispiel vertauscht](https://github.com/PendelinP/NotFinder/issues/72). Im Wunsch nach einer Spalte [**Hinzugefügt am**](https://github.com/PendelinP/NotFinder/issues/79) stand sogar, wo das Dateisystem dieses Datum aufbewahrt, und genau dort liest NotFinder es jetzt aus.
+jimratliff hatte bis dahin vier Issues eröffnet, mehr als alle anderen (inzwischen sind es noch mehr), und kennt den Finder besser als ich. [⌘1 und ⌘2 waren zum Beispiel vertauscht](https://github.com/PendelinP/NotFinder/issues/72). Im Wunsch nach einer Spalte [**Hinzugefügt am**](https://github.com/PendelinP/NotFinder/issues/79) stand sogar, wo das Dateisystem dieses Datum aufbewahrt, und genau dort liest NotFinder es jetzt aus.
 
 Und dann die Sprache. Ich lebe in Österreich und spreche Deutsch, die Website gab es auf Deutsch, nur die App nicht. Erst [eine nette Nachricht aus Deutschland](https://github.com/PendelinP/NotFinder/issues/70), von gauraharinama-jpg, hat den Anstoß gegeben, weit über tausend Texte zu übersetzen. Seit Version 0.1.29 spricht NotFinder Deutsch.
 
@@ -50,12 +50,15 @@ Als mein Nein kam, lief es bei Thermoptic schon. Die Portierung heißt [NotFinde
 
 ## Wer noch wartet
 
-[Zum Start dieses Blogs](/de/blog/warum-ich-einen-finder-ersatz-baue/) habe ich geschrieben, dass jede Idee eine Antwort bekommt. Eine Antwort ist noch keine Funktion, und sechs Issues sind weiterhin offen:
+[Zum Start dieses Blogs](/de/blog/warum-ich-einen-finder-ersatz-baue/) habe ich geschrieben, dass jede Idee eine Antwort bekommt. Eine Antwort ist noch keine Funktion, und am 28. Dezember waren sechs Issues noch offen. Drei davon stecken inzwischen in NotFinder:
 
-- [Ein Drop Stack](https://github.com/PendelinP/NotFinder/issues/34), der Dateien aus mehreren Ordnern sammelt (blip33).
+- [Mehrere Fenster](https://github.com/PendelinP/NotFinder/issues/65) (jimratliff), seit Version 0.1.32.
+- [Eine eigene Ansicht pro Ordner](https://github.com/PendelinP/NotFinder/issues/59), die NotFinder sich merkt (Olli0073), ebenfalls seit 0.1.32.
+- [Ein Drop Stack](https://github.com/PendelinP/NotFinder/issues/34), der Dateien aus mehreren Ordnern sammelt (blip33), seit 0.1.33. Eine kompaktere Ansicht dafür, auch eine Idee von blip33, kommt noch.
+
+Die anderen drei warten noch:
+
 - [Zwei Ordner vergleichen](https://github.com/PendelinP/NotFinder/issues/52). Die Entwürfe sind in der zweiten Runde, weil das Feedback von 5hzfh6fnkn-maker besser war als mein erster Versuch.
-- [Eine eigene Ansicht pro Ordner](https://github.com/PendelinP/NotFinder/issues/59), die NotFinder sich merkt (Olli0073).
-- [Mehrere Fenster](https://github.com/PendelinP/NotFinder/issues/65) (jimratliff).
 - [Datumsangaben im Format deines Macs](https://github.com/PendelinP/NotFinder/issues/71). 0such hat angeboten, den Code zu schicken.
 - [Gesicherte Suchen](https://github.com/PendelinP/NotFinder/issues/63) (caltorix). Seit 0.1.30 haben sie Namen und durchsuchen ganze Ordnerbäume, aber **Dateien suchen** versteht `kind:` und `date:` noch nicht.
 
