@@ -122,7 +122,7 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
   by keyboard navigation, marquee and Select All.
 
 ### Column header
-- Labels: **Name**, **Kind**, **Date Modified**, **Size**; small (12 px) dim
+- Labels: **Name**, **Kind**, **Date Modified**, **Size**; small (12 px) muted
   text, 4 px vertical / 12 px horizontal padding, hairline border below. The
   Name label is indented to line up with the names (past the icon). Size is
   right-aligned.
