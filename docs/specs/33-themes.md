@@ -40,7 +40,7 @@ bridge in `theme.rs`; Dock icon call in `nf-macos`.
 Section headers and column titles are small text that people need to read, so
 they use muted, not dim text. The contrast to their background is at least
 4.5:1 (WCAG AA) in the default themes and in every new preset; some palettes
-have a fainter muted text of their own and stay below it
+by others have a fainter muted text and stay below it
 (`only_known_themes_have_faint_headings` in `nf-theme` lists them).
 
 ### Fixed (non-theme) colours
@@ -95,7 +95,7 @@ of the way to 255 (adds p % of 255 − value), rounding down.
 | Selected | background × 1.90 | background × 0.84 |
 | Border | background × 1.40 | background × 0.88 |
 | Strong border | background × 2.00 | background × 0.80 |
-| Muted text | text × 0.70 | text lightened by 25 % |
+| Muted text | text × 0.70 | text lightened by 25 % (Mint, Sky, Lavender: 18 %) |
 | Dim text | text × 0.50 | text lightened by 45 % |
 
 Light presets lighten their text instead of scaling it: scaling barely
@@ -104,6 +104,11 @@ like plain text (the breadcrumb's forward tail, spec 14, read as "here").
 With 25 % / 45 % the light presets keep their three text levels about as far
 apart as the dark ones do. A theme saved with the old scaled values (text ×
 1.30 / × 1.60) of a light preset loads with the new ones.
+
+Mint, Sky and Lavender are NotFinder's own, so their muted text is strong
+enough for 4.5:1 on the sidebar (§1); so is Finder Light's (`#6d6d72`).
+Palettes by others, such as Solarized, keep their colours. A theme saved with
+the fainter muted text these four had before loads with the new one.
 
 The table below lists the resulting values; implement them as literal data.
 
@@ -136,9 +141,9 @@ The table below lists the resulting values; implement them as literal data.
 | 23 | Solarized Light | light | `#fdf6e3` | `#f0e9d7` | `#e3ddcc` | `#ebe4d3` | `#d4cebe` | `#ded8c7` | `#cac4b5` | `#586e75` | `#819297` | `#a3afb3` | `#268bd2` |
 | 24 | GitHub Light | light | `#ffffff` | `#f2f2f2` | `#e5e5e5` | `#ededed` | `#d6d6d6` | `#e0e0e0` | `#cccccc` | `#24292f` | `#5a5e63` | `#86898c` | `#0969da` |
 | 25 | Rosé Pine Dawn | light | `#faf4ed` | `#ede7e1` | `#e1dbd5` | `#e8e2dc` | `#d2ccc7` | `#dcd6d0` | `#c8c3bd` | `#575279` | `#817d9a` | `#a29fb5` | `#d7827e` |
-| 26 | Mint | light | `#f0faf4` | `#e4ede7` | `#d8e1db` | `#dfe8e2` | `#c9d2cc` | `#d3dcd6` | `#c0c8c3` | `#14532d` | `#4e7e61` | `#7da08b` | `#16a34a` |
-| 27 | Sky | light | `#eff6ff` | `#e3e9f2` | `#d7dde5` | `#dee4ed` | `#c8ced6` | `#d2d8e0` | `#bfc4cc` | `#1e3a5f` | `#566b87` | `#8392a7` | `#2563eb` |
-| 28 | Lavender | light | `#f6f2fe` | `#e9e5f1` | `#ddd9e4` | `#e4e1ec` | `#cecbd5` | `#d8d4df` | `#c4c1cb` | `#4c3a66` | `#786b8c` | `#9c92aa` | `#8b5cf6` |
+| 26 | Mint | light | `#f0faf4` | `#e4ede7` | `#d8e1db` | `#dfe8e2` | `#c9d2cc` | `#d3dcd6` | `#c0c8c3` | `#14532d` | `#3e7152` | `#7da08b` | `#16a34a` |
+| 27 | Sky | light | `#eff6ff` | `#e3e9f2` | `#d7dde5` | `#dee4ed` | `#c8ced6` | `#d2d8e0` | `#bfc4cc` | `#1e3a5f` | `#465d7b` | `#8392a7` | `#2563eb` |
+| 28 | Lavender | light | `#f6f2fe` | `#e9e5f1` | `#ddd9e4` | `#e4e1ec` | `#cecbd5` | `#d8d4df` | `#c4c1cb` | `#4c3a66` | `#6c5d81` | `#9c92aa` | `#8b5cf6` |
 
 Groups as shown in the grid: 1–5 signature/Catppuccin, 6–14 popular dark
 palettes, 15–22 bold single-hue darks, 23–28 light themes.

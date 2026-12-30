@@ -175,8 +175,8 @@ mod tests {
         }
     }
 
-    /// These palettes' own muted text stays below 4.5. Every other theme,
-    /// and every new one, has to reach it.
+    /// These palettes by others keep their muted text, which stays below
+    /// 4.5. Every other theme, and every new one, has to reach it.
     #[test]
     fn only_known_themes_have_faint_headings() {
         let faint: Vec<String> = presets::builtin()
@@ -189,12 +189,8 @@ mod tests {
             "One Dark",
             "Solarized Dark",
             "Everforest",
-            "Finder Light",
             "Solarized Light",
             "Rosé Pine Dawn",
-            "Mint",
-            "Sky",
-            "Lavender",
         ];
         assert_eq!(faint, known);
     }
