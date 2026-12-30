@@ -137,6 +137,9 @@ installer and the bloated `node_modules` stand out at a glance.
 * **Flat view:** every file in all subfolders in one sortable list.
 * Back and forward, also with the **side buttons of your mouse**, go up, and
   **two-finger swipes** on the trackpad.
+* **A path bar that remembers how deep you were.** The highlighted folder is the
+  one you're in. When you go up, the folders you came from stay in the path,
+  dimmed, and one click takes you back down, however many levels it was.
 * A resizable sidebar with Favorites (drag them into your own order, hide the
   ones you never use), Devices, cloud drives, bookmarks, recent folders, and
   **saved searches** with names of your own. Drag a section by its title to move it, say Bookmarks
