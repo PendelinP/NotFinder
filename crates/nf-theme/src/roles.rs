@@ -109,7 +109,7 @@ impl ThemeColors {
 
             sidebar: p.sidebar,
             sidebar_text: p.muted_text,
-            sidebar_heading: p.dim_text,
+            sidebar_heading: p.muted_text,
             sidebar_hover: p.hover,
             sidebar_current: p.surface,
             sidebar_current_text: p.text,
@@ -120,7 +120,7 @@ impl ThemeColors {
             tab_text_active: p.text,
             tab_hover: p.hover,
 
-            header_text: p.dim_text,
+            header_text: p.muted_text,
             header_text_active: p.text,
             row_hover: p.hover,
             row_selected: theme.effective_row_selected(),
@@ -153,6 +153,50 @@ mod tests {
         assert_eq!(c.row_selected_text, None);
         assert_eq!(c.scrollbar_thumb.a, 51);
         assert_eq!(c.error, Rgba::hex(0xef4444));
+    }
+
+    /// The lowest contrast of the sidebar's headings and names and of List
+    /// view's column titles, each on its own background (#108).
+    fn heading_contrast(c: &ThemeColors) -> f64 {
+        [
+            c.sidebar_heading.contrast(c.sidebar),
+            c.sidebar_text.contrast(c.sidebar),
+            c.header_text.contrast(c.background),
+        ]
+        .into_iter()
+        .fold(f64::INFINITY, f64::min)
+    }
+
+    #[test]
+    fn headings_are_readable_in_the_default_themes() {
+        for name in [presets::DEFAULT_LIGHT, presets::DEFAULT_DARK] {
+            let contrast = heading_contrast(&presets::by_name(name).unwrap().colors());
+            assert!(contrast >= 4.5, "{name}: {contrast:.3}");
+        }
+    }
+
+    /// These palettes' own muted text stays below 4.5. Every other theme,
+    /// and every new one, has to reach it.
+    #[test]
+    fn only_known_themes_have_faint_headings() {
+        let faint: Vec<String> = presets::builtin()
+            .into_iter()
+            .filter(|theme| heading_contrast(&theme.colors()) < 4.5)
+            .map(|theme| theme.name)
+            .collect();
+        let known = [
+            "Catppuccin Latte",
+            "One Dark",
+            "Solarized Dark",
+            "Everforest",
+            "Finder Light",
+            "Solarized Light",
+            "Rosé Pine Dawn",
+            "Mint",
+            "Sky",
+            "Lavender",
+        ];
+        assert_eq!(faint, known);
     }
 
     #[test]
