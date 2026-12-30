@@ -289,6 +289,12 @@ fn inspector_card(cx: &App) -> AnyElement {
         }
         None => tr("Clicking a file shows its preview in the inspector.").to_string(),
     };
+    let in_columns = match crate::keymap::display_binding("preview.toggle", cx) {
+        Some(key) => {
+            tf!("Clicking a file shows its preview as the last column. {key} toggles it in that view.")
+        }
+        None => tr("Clicking a file shows its preview as the last column.").to_string(),
+    };
     let rows = vec![
         toggle_row(
             "settings-inspector-preview",
@@ -296,6 +302,14 @@ fn inspector_card(cx: &App) -> AnyElement {
             preview,
             p.preview,
             |p, v| p.inspector.preview = v,
+            cx,
+        ),
+        toggle_row(
+            "settings-inspector-preview-in-columns",
+            tr("Preview in Column view"),
+            in_columns,
+            p.preview_in_columns,
+            |p, v| p.inspector.preview_in_columns = v,
             cx,
         ),
         toggle_row(
@@ -309,7 +323,7 @@ fn inspector_card(cx: &App) -> AnyElement {
         toggle_row(
             "settings-inspector-information",
             tr("Information"),
-            tr("Shows the focused item's details (kind, size, dates, dimensions, signature)."),
+            tr("Shows the item's details below the preview (kind, size, dates, dimensions, signature)."),
             p.information,
             |p, v| p.inspector.information = v,
             cx,

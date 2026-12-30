@@ -15,20 +15,26 @@ All content building runs off the main thread.
 ### Behaviour
 
 * A resizable panel on the right edge of the main window, beside the panes.
-  It contains, top to bottom: a **header**, the **preview** (if Preview is
-  on), and the **Information** section (if Information is on).
-* Two independent features control it, both **off by default** (Settings ›
-  General › Inspector):
-  * **Preview** — show a preview of the focused item;
-  * **Information** — show the focused item's details.
+  It contains, top to bottom: a **header**, the **preview**, and the
+  **Information** section (if Information is on).
+* Two settings control it, both **off by default** (Settings › General ›
+  Inspector). Column view has a preview switch of its own (section 9).
+  * **Preview** — show the inspector with a preview of the focused item. It is
+    the switch for the whole panel, so ⇧⌘P always shows or hides it;
+  * **Information** — add the focused item's details below the preview. It
+    never shows the panel on its own
+    ([#100](https://github.com/PendelinP/NotFinder/issues/100)).
+* **View › Show/Hide Information** hides the details if they show. Otherwise it
+  shows them, and turns Preview on as well if that is off, so that the command
+  always does something.
 * The inspector is shown when all of these hold:
-  * Preview or Information is on;
+  * Preview is on;
   * the active tab has a **focused item** (the item last clicked or reached
     with the keyboard);
-  * not (Preview is on **and** the active tab is in Column view) — in Column
-    view the preview is shown as the last column instead (section 9).
+  * the active tab is not in Column view — there the preview is shown as the
+    last column instead (section 9).
 * In Gallery view the Preview part is suppressed (Gallery shows its own large
-  preview); the inspector still appears if Information is on.
+  preview); the inspector still appears if Information is on as well.
 * It follows the **active pane's active tab**. Navigating to another folder
   clears the focused item, which hides the inspector until something is
   focused again.
@@ -49,7 +55,12 @@ All content building runs off the main thread.
 
 ### Settings/persistence
 
-* Preview and Information toggles: persisted preferences (34).
+* The Preview, Preview in Column view and Information toggles: persisted
+  preferences (34). Up to 0.1.32
+  Information showed the panel without Preview, too. Settings from then with
+  only Information on get Preview turned on once, so that the panel doesn't
+  disappear with the update (`inspector.information_needs_preview` marks
+  settings that are past this).
 * Inspector width: persisted with the window session (restored on launch,
   clamped to 260–1,100).
 
@@ -295,7 +306,7 @@ Used for local PDFs when Settings › Inspector › "Preview page controls" is o
 
 | Key | Effect |
 |---|---|
-| ⇧⌘P (rebindable "Show / hide preview"), ⇧Space | Show/hide the preview: flips the **Preview** setting (persisted) and, when turning it on, loads the focused local item's preview |
+| ⇧⌘P (rebindable "Show / hide preview"), ⇧Space | Show/hide the inspector: flips the **Preview** setting (persisted; in Column view **Preview in Column view**) and, when turning it on, loads the focused local item's preview |
 | Space, ⌘Y (rebindable "Quick Look") | System **Quick Look** panel for the selection (or the focused item if nothing is selected). On servers and phones, where the panel can't show anything, the same as ⇧⌘P |
 | ⌥↑ / ⌥↓ (rebindable) | Scroll the preview up/down by 120 px (text, Markdown, table, listing and PDF views alike) without moving the file-list focus |
 | ⌘= / ⌘− / ⌘0 (rebindable) | PDF zoom in / out / fit |
@@ -409,12 +420,15 @@ section 6).
 
 ## 9. Column view and Gallery interplay [important]
 
-* **Column view** with Preview on: when the focused item is a **file** in a
-  local tab, a preview column is appended after the last folder column. It
+* **Column view** has its own setting, **Preview in Column view**, which is
+  **on by default**, because Finder shows the preview there too. ⇧⌘P and
+  View › Show/Hide Preview flip this one while the active tab is in Column
+  view, and Show/Hide Information goes by it. With it on, when the focused item
+  is a **file** in a local tab, a preview column is appended after the last folder column. It
   fills the remaining width (minimum 320 px), uses the sidebar background and
   16 px padding, and contains the same header + preview + Information stack.
   Folders get no preview column (the next folder column shows their
-  contents). The side inspector is not shown in this case.
+  contents). The side inspector is never shown in Column view.
 * **Gallery view** shows its own large preview of the focused item (built via
   QuickLook thumbnails, generated even when the Preview setting is off, with
   a 120 ms debounce so only the item the selection settles on is built). The

@@ -387,10 +387,11 @@ Apps & Installers and `.pages`/`.numbers`/`.key` documents in Office.)
   closing columns to its right.
 - **⇧-click:** selects the range between the focused item and the clicked item
   **within that column**; columns to the right of that column close.
-- **Preview column:** when the Preview feature is on and the focused item is a
-  local file, a last column fills the remaining width (at least 320 px) with
-  that file's preview, sidebar background, 16 px padding; the side inspector is
-  hidden in this view.
+- **Preview column:** when "Preview in Column view" is on (the default, as in
+  Finder; ⇧⌘P toggles it in this view) and the focused item is a local file, a
+  last column fills the remaining width (at least 320 px) with that file's
+  preview, sidebar background, 16 px padding; the side inspector is hidden in
+  this view.
 - The row of columns scrolls horizontally when wider than the pane.
 
 ### Keyboard
@@ -411,7 +412,9 @@ Apps & Installers and `.pages`/`.numbers`/`.key` documents in Office.)
   tab's current (first-column) folder.
 - In the baseline the view does not scroll automatically to reveal a newly opened
   column. *Recommended [important]:* scroll so the newest column (or the
-  preview column) is fully visible.
+  preview column) is fully visible. The preview column scrolls into view when
+  it appears, but not in a pane too narrow to show it next to the column with
+  the file.
 - No ".." row, no marquee, no file drag from columns, no drop targets, and no
   visible inline-rename field in the baseline. The filter does not affect columns.
 - The status bar counts refer to the first column's folder.
@@ -447,8 +450,8 @@ Apps & Installers and `.pages`/`.numbers`/`.key` documents in Office.)
   scrolled into view, and let ← / → move the focus (they do nothing in the
   baseline).
 - No context menu, drag or drop in Gallery in the baseline.
-- The inspector's preview part is suppressed in Gallery (Information can still
-  show).
+- The inspector's preview part is suppressed in Gallery (with Preview on,
+  Information can still show).
 
 ---
 
@@ -685,9 +688,9 @@ keyboard:
 - **Quick Look:** Space or ⌘Y shows the system Quick Look panel for the
   selection (or the focused item), via the system Quick Look tool. Local items
   only; on servers and phones these keys show or hide the Preview.
-- **⇧⌘P** or ⇧Space shows or hides the inspector's Preview (it toggles the
-  persisted Preview setting) and loads the focused item's preview when turned
-  on. The Windows Explorer preset has other keys for both (35 §4).
+- **⇧⌘P** or ⇧Space shows or hides the inspector, in Column view the preview
+  column (it toggles the persisted setting of either), and loads the focused
+  item's preview when turned on. The Windows Explorer preset has other keys for both (35 §4).
 
 ### Details & edge cases
 - ⌘↓ / Return-open act on the focused item only, not on a multi-selection.
