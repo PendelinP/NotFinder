@@ -119,6 +119,11 @@ extern "C" fn copy_callback(
     _dst: *const c_char,
     ctx: *mut c_void,
 ) -> c_int {
+    if what == libc::COPYFILE_COPY_DATA && stage == libc::COPYFILE_ERR {
+        // "Continue" would repeat the failed write, on a full disk forever.
+        // Quitting keeps `errno`, so `copyfile` returns the real error.
+        return libc::COPYFILE_QUIT;
+    }
     if what != libc::COPYFILE_COPY_DATA || stage != libc::COPYFILE_PROGRESS || ctx.is_null() {
         return libc::COPYFILE_CONTINUE;
     }
@@ -425,7 +430,7 @@ fn remove_tree_with(path: &Path, locked: &mut LockedItems) -> io::Result<()> {
     let mut first_error = None;
     for child in std::fs::read_dir(path)? {
         let child = child?;
-        if let Err(e) = remove_tree_with(&child.path(), locked) {
+        if let Err(e) = remove_child(&child.path(), locked) {
             first_error.get_or_insert(e);
         }
     }
@@ -433,6 +438,16 @@ fn remove_tree_with(path: &Path, locked: &mut LockedItems) -> io::Result<()> {
         Some(e) => Err(e),
         None if locked.kept() > kept_before => Ok(()),
         None => std::fs::remove_dir(path),
+    }
+}
+
+/// [`remove_tree_with`] for something that was found in a folder. It may be
+/// gone by now: disks without extended attributes, such as exFAT, keep them
+/// in a "._" file that disappears together with the file it belongs to.
+fn remove_child(path: &Path, locked: &mut LockedItems) -> io::Result<()> {
+    match remove_tree_with(path, locked) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
+        result => result,
     }
 }
 
@@ -699,6 +714,25 @@ mod tests {
         assert!(seen <= 3_000_000);
     }
 
+    /// On a full disk a copy once went on forever, without an error: after a
+    /// failed write, "continue" makes `copyfile` try the same write again.
+    #[test]
+    fn a_failed_write_ends_the_copy() {
+        let answer = |what, stage| {
+            let (state, path) = (std::ptr::null_mut(), std::ptr::null());
+            copy_callback(what, stage, state, path, path, std::ptr::null_mut())
+        };
+        assert_eq!(
+            answer(libc::COPYFILE_COPY_DATA, libc::COPYFILE_ERR),
+            libc::COPYFILE_QUIT
+        );
+        // An attribute the other disk can't keep doesn't fail the copy.
+        assert_eq!(
+            answer(libc::COPYFILE_COPY_XATTR, libc::COPYFILE_ERR),
+            libc::COPYFILE_CONTINUE
+        );
+    }
+
     #[test]
     fn a_creation_date_can_be_passed_on() {
         use std::os::macos::fs::MetadataExt as _;
@@ -727,6 +761,18 @@ mod tests {
         fs::set_permissions(top.join("inner"), fs::Permissions::from_mode(0o500)).unwrap();
         remove_tree(&top).unwrap();
         assert!(!top.exists());
+    }
+
+    /// On exFAT, deleting "a" also deletes "._a", which was listed too. The
+    /// hidden staging folder of a failed copy stayed behind because of that.
+    #[test]
+    fn a_child_that_is_gone_already_does_not_stop_the_cleanup() {
+        let dir = tempfile::tempdir().unwrap();
+        let gone = dir.path().join("._a");
+        remove_child(&gone, &mut LockedItems::Fail).unwrap();
+        // Asked for directly, it is still an error.
+        let err = remove_tree(&gone).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::NotFound);
     }
 
     #[test]

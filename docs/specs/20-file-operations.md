@@ -257,8 +257,11 @@ duplicate, other-pane copy/move, and undo/redo of those).
   - If cleanup partly fails (e.g. permission denied on a source), the message
     says the move copied the item but source cleanup was incomplete, with the
     first error and the error count.
+- **A failed write ends the copy** of that item, with the reason ("the disk is
+  full"). It is never repeated: on a full disk that would go on forever.
 - A failed or cancelled copy removes its staging item completely, even when
-  folders inside it have already taken on read-only permissions.
+  folders inside it have already taken on read-only permissions, and on disks
+  such as exFAT, where deleting a file also deletes its "._" file.
 
 **Details & edge cases**
 - The folder-into-itself check is done with resolved paths at job start for
