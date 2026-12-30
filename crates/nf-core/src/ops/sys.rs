@@ -8,7 +8,7 @@ use std::ffi::{c_char, c_int, c_void, CStr, CString};
 use std::io;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use nf_i18n::{language, tr, Language};
 
@@ -370,88 +370,8 @@ pub fn pid_alive(pid: u32) -> bool {
     rc == 0 || io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
 }
 
-/// Remove `path` and everything in it, even folders that have become
-/// read-only (they get owner permissions back first). Never follows
-/// symlinks. Used to clean up staging items and for Delete Immediately.
-pub fn remove_tree(path: &Path) -> io::Result<()> {
-    remove_tree_with(path, &mut LockedItems::Fail)
-}
-
-/// [`remove_tree`], except that locked items (Finder's Locked, the
-/// `uchg` flag) and everything in a locked folder stay: their paths are
-/// added to `locked`, and the folders that still hold them stay too.
-pub fn remove_tree_except_locked(path: &Path, locked: &mut Vec<PathBuf>) -> io::Result<()> {
-    remove_tree_with(path, &mut LockedItems::Keep(locked))
-}
-
-/// [`remove_tree`] that unlocks locked items first. Only for items the
-/// user agreed to delete although they are locked.
-pub fn remove_tree_unlocking(path: &Path) -> io::Result<()> {
-    remove_tree_with(path, &mut LockedItems::Unlock)
-}
-
-/// What [`remove_tree_with`] does with a locked item.
-enum LockedItems<'a> {
-    /// Try to delete it anyway (and fail).
-    Fail,
-    Keep(&'a mut Vec<PathBuf>),
-    Unlock,
-}
-
-impl LockedItems<'_> {
-    fn kept(&self) -> usize {
-        match self {
-            LockedItems::Keep(list) => list.len(),
-            LockedItems::Fail | LockedItems::Unlock => 0,
-        }
-    }
-}
-
-fn remove_tree_with(path: &Path, locked: &mut LockedItems) -> io::Result<()> {
-    let meta = std::fs::symlink_metadata(path)?;
-    if flags_lock(&meta) {
-        match locked {
-            LockedItems::Keep(list) => {
-                list.push(path.to_path_buf());
-                return Ok(());
-            }
-            LockedItems::Unlock => unlock(path)?,
-            LockedItems::Fail => {}
-        }
-    }
-    if !meta.is_dir() {
-        return std::fs::remove_file(path);
-    }
-    if meta.permissions().mode() & 0o700 != 0o700 {
-        let mode = meta.permissions().mode() | 0o700;
-        std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))?;
-    }
-    let kept_before = locked.kept();
-    let mut first_error = None;
-    for child in std::fs::read_dir(path)? {
-        let child = child?;
-        if let Err(e) = remove_child(&child.path(), locked) {
-            first_error.get_or_insert(e);
-        }
-    }
-    match first_error {
-        Some(e) => Err(e),
-        None if locked.kept() > kept_before => Ok(()),
-        None => std::fs::remove_dir(path),
-    }
-}
-
-/// [`remove_tree_with`] for something that was found in a folder. It may be
-/// gone by now: disks without extended attributes, such as exFAT, keep them
-/// in a "._" file that disappears together with the file it belongs to.
-fn remove_child(path: &Path, locked: &mut LockedItems) -> io::Result<()> {
-    match remove_tree_with(path, locked) {
-        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
-        result => result,
-    }
-}
-
-fn flags_lock(meta: &std::fs::Metadata) -> bool {
+/// True if the `uchg` flag is set.
+pub(super) fn flags_lock(meta: &std::fs::Metadata) -> bool {
     std::os::macos::fs::MetadataExt::st_flags(meta) & libc::UF_IMMUTABLE != 0
 }
 
@@ -632,28 +552,6 @@ mod tests {
     }
 
     #[test]
-    fn removing_a_tree_keeps_locked_items() {
-        let dir = tempfile::tempdir().unwrap();
-        let top = dir.path().join("top");
-        fs::create_dir_all(top.join("sub")).unwrap();
-        fs::create_dir_all(top.join("locked dir")).unwrap();
-        fs::write(top.join("plain"), "x").unwrap();
-        fs::write(top.join("sub/locked"), "x").unwrap();
-        fs::write(top.join("locked dir/inside"), "x").unwrap();
-        lock(&top.join("sub/locked"));
-        lock(&top.join("locked dir"));
-        let mut locked = Vec::new();
-        remove_tree_except_locked(&top, &mut locked).unwrap();
-        locked.sort();
-        assert_eq!(locked, vec![top.join("locked dir"), top.join("sub/locked")]);
-        assert!(!top.join("plain").exists());
-        assert!(top.join("sub/locked").exists());
-        assert!(top.join("locked dir/inside").exists());
-        remove_tree_unlocking(&top).unwrap();
-        assert!(!top.exists());
-    }
-
-    #[test]
     fn case_sensitivity_matches_the_volume() {
         let dir = tempfile::tempdir().unwrap();
         fs::write(dir.path().join("a"), "").unwrap();
@@ -750,29 +648,6 @@ mod tests {
         let meta = fs::metadata(&new).unwrap();
         assert_eq!(meta.st_birthtime(), 1_500_000_000);
         assert_eq!(meta.st_birthtime_nsec(), 5);
-    }
-
-    #[test]
-    fn remove_tree_handles_read_only_folders() {
-        let dir = tempfile::tempdir().unwrap();
-        let top = dir.path().join("top");
-        fs::create_dir_all(top.join("inner")).unwrap();
-        fs::write(top.join("inner/f"), "x").unwrap();
-        fs::set_permissions(top.join("inner"), fs::Permissions::from_mode(0o500)).unwrap();
-        remove_tree(&top).unwrap();
-        assert!(!top.exists());
-    }
-
-    /// On exFAT, deleting "a" also deletes "._a", which was listed too. The
-    /// hidden staging folder of a failed copy stayed behind because of that.
-    #[test]
-    fn a_child_that_is_gone_already_does_not_stop_the_cleanup() {
-        let dir = tempfile::tempdir().unwrap();
-        let gone = dir.path().join("._a");
-        remove_child(&gone, &mut LockedItems::Fail).unwrap();
-        // Asked for directly, it is still an error.
-        let err = remove_tree(&gone).unwrap_err();
-        assert_eq!(err.kind(), io::ErrorKind::NotFound);
     }
 
     #[test]

@@ -66,6 +66,8 @@ them, shows them in the sidebar, keeps the list current and ejects them.
   also holds Network.
 - Only places to go to are shortened. Commands on the startup disk's row work
   on the link, so that deleting it can never mean the disk.
+- Delete Immediately leaves the drives in there alone and points to Eject
+  (spec 20).
 
 ---
 

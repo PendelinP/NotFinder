@@ -23,6 +23,7 @@ use super::fingerprint::{fingerprint, Fingerprint};
 use super::flush;
 use super::naming;
 use super::progress::{walk_size, CancelToken, Progress};
+use super::remove::remove_tree;
 use super::sys::{self, Identity, Snapshot};
 use super::trash::Trash;
 use crate::format::format_count;
@@ -323,7 +324,7 @@ fn publish(staging: &Path, dest: &Path, names: &[String]) -> io::Result<PathBuf>
 
 fn remove_staging(staging: &Path) {
     if sys::exists(staging) {
-        if let Err(e) = sys::remove_tree(staging) {
+        if let Err(e) = remove_tree(staging) {
             log::warn!("can't remove staging item {}: {e}", staging.display());
         }
     }

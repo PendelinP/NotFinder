@@ -11,7 +11,7 @@ use gpui::{App, AppContext, Context, WeakEntity};
 use nf_core::ops::archive::ExtractError;
 use nf_core::ops::create;
 use nf_core::ops::journal::{items, new_label};
-use nf_core::ops::{naming, sys, Record};
+use nf_core::ops::{naming, remove, sys, Record};
 use nf_i18n::{tf, tr};
 
 use super::overlays::Placement;
@@ -387,7 +387,7 @@ fn alias_beside(target: &Path) -> Result<PathBuf, String> {
         },
     );
     if published.is_err() {
-        let _ = sys::remove_tree(&staging);
+        let _ = remove::remove_tree(&staging);
     }
     published.map_err(|e| sys::reason(&e))
 }

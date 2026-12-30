@@ -16,6 +16,7 @@ use rayon::prelude::*;
 use super::flush;
 use super::naming;
 use super::progress::{tree_bytes, CancelToken, Progress};
+use super::remove::remove_tree;
 use super::sys::{self, Snapshot};
 
 /// Worker threads for copying the files of one folder in parallel
@@ -75,7 +76,7 @@ pub(crate) fn copy_item(src: &Path, dst: &Path, ctx: &CopyContext) -> io::Result
                     log::debug!("clone of {} failed ({e}); copying instead", src.display());
                 }
                 if sys::exists(dst) {
-                    sys::remove_tree(dst)?;
+                    remove_tree(dst)?;
                 }
             }
         }
@@ -190,7 +191,7 @@ pub(crate) fn sweep_stale_staging(dir: &Path) {
         let changed = SystemTime::UNIX_EPOCH + Duration::from_secs(meta.ctime().max(0) as u64);
         if now.duration_since(changed).unwrap_or_default() > STALE_STAGING_AGE {
             log::info!("removing stale staging item {}", child.path().display());
-            if let Err(e) = sys::remove_tree(&child.path()) {
+            if let Err(e) = remove_tree(&child.path()) {
                 log::warn!("can't remove {}: {e}", child.path().display());
             }
         }
@@ -336,7 +337,7 @@ mod tests {
             0o555
         );
         assert_eq!(fs::read_to_string(dst.join("f")).unwrap(), "x");
-        sys::remove_tree(&dst).unwrap();
+        remove_tree(&dst).unwrap();
         fs::set_permissions(&src, fs::Permissions::from_mode(0o755)).unwrap();
     }
 

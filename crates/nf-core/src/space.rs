@@ -2,8 +2,8 @@
 //! local (Devices) or a network share (Servers), and whether a path is the
 //! root of its volume.
 //!
-//! Every call touches the file system and can stall on a dead network share:
-//! call these off the UI thread.
+//! Calls touch the file system and can stall on a dead network share: call
+//! these off the UI thread, unless they say that they don't block.
 
 use std::ffi::{CStr, CString};
 use std::io;
@@ -52,10 +52,10 @@ pub fn space_info(path: &Path) -> io::Result<SpaceInfo> {
     })
 }
 
-/// Mount points directly under `/Volumes` with their `MNT_*` flags. Answers
-/// from what the system already knows (`MNT_NOWAIT`), so a drive or share
-/// that stopped answering doesn't hold it up.
-fn mounts_in_volumes() -> Vec<(PathBuf, u32)> {
+/// Every mount point with its `MNT_*` flags. Answers from what the system
+/// already knows (`MNT_NOWAIT`), so a drive or share that stopped answering
+/// doesn't hold it up.
+fn mounts() -> Vec<(PathBuf, u32)> {
     // SAFETY: a null buffer asks for the number of mounts only.
     let count = unsafe { libc::getfsstat(std::ptr::null_mut(), 0, libc::MNT_NOWAIT) };
     let Ok(count) = usize::try_from(count) else {
@@ -76,8 +76,24 @@ fn mounts_in_volumes() -> Vec<(PathBuf, u32)> {
             let path = PathBuf::from(std::ffi::OsStr::from_bytes(path.to_bytes()));
             (path, m.f_flags)
         })
-        .filter(|(path, _)| path.parent() == Some(Path::new("/Volumes")))
         .collect()
+}
+
+/// The [`mounts`] directly under `/Volumes`.
+fn mounts_in_volumes() -> Vec<(PathBuf, u32)> {
+    let mut mounts = mounts();
+    mounts.retain(|(path, _)| path.parent() == Some(Path::new("/Volumes")));
+    mounts
+}
+
+/// Takes the drives out of `paths`: disks, disk images and network shares,
+/// each at the folder it is mounted at. Returns them and the rest. Doesn't
+/// block, also not on a drive that stopped answering.
+pub fn split_off_drives(paths: Vec<PathBuf>) -> (Vec<PathBuf>, Vec<PathBuf>) {
+    let mounts = mounts();
+    paths
+        .into_iter()
+        .partition(|path| mounts.iter().any(|(mount, _)| mount == path))
 }
 
 /// The mount points of the local drives under `/Volumes` (external disks,

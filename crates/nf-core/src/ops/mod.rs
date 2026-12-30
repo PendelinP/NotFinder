@@ -21,6 +21,7 @@ pub mod naming;
 pub mod plan;
 pub mod progress;
 mod quarantine;
+pub mod remove;
 pub mod rename;
 pub mod sys;
 pub mod tagging;
