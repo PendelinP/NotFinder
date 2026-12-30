@@ -83,6 +83,21 @@ When an idea changes the UI, show it as mockups before building it. Issue #34
   `gh issue comment <number> --body-file reply.md --attach ./name.png` (one
   `--attach` per image). `gh` uploads them and replaces the paths.
 
+## A test for every bug we fix
+
+Every bug fix comes with tests that would have caught the bug, so that it
+doesn't come back.
+
+* **The test first, then the fix:** write the test, run it and see it fail
+  because of the bug. Then fix the bug until it passes. If the fix came first,
+  take it out for a moment to see that the test fails without it.
+* **Test what was reported:** the same steps and values as in the issue, plus
+  similar cases that the same cause could break.
+* **Bugs in the UI count too:** move the logic behind them into a function that
+  can be tested without a window.
+* **If a test isn't possible,** such as for real hardware or macOS itself, say
+  so in the pull request, and what you checked by hand instead.
+
 ## One worktree per branch
 
 Several branches are often in progress at once, so make changes in a git
