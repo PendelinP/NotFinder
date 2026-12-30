@@ -182,6 +182,9 @@ Help ([#44](https://github.com/PendelinP/NotFinder/issues/44)).
     only while the bookmark has its own name, brings the item's back with one
     click. So does an empty field, whose placeholder is the item's name, and
     typing exactly that name.
+  - Blanks at the start of a name stay, those at its end don't: people indent
+    bookmarks with them to show a hierarchy
+    ([#98](https://github.com/PendelinP/NotFinder/issues/98)).
   - The buttons always stand side by side: where they need more than 360 px, as
     in German, the dialog is wider.
   - The own name shows wherever the bookmark does: the row, the chip while it is
@@ -229,7 +232,8 @@ users):
 ```
 
 - **Entries:** a path, or an object with `path` and maybe `name`. Paths start
-  with `/`, or with `~` for the home folder. A blank name means none. Files from
+  with `/`, or with `~` for the home folder. A blank name means none; blanks of
+  any kind at the start of a name are shown, those at its end aren't. Files from
   before names (up to 0.1.26) are lists of paths and load as they are.
 - **Writing keeps what is there.** Only entries the user changes are written
   anew. All others keep their text (`~`, the order of their fields), and so do
