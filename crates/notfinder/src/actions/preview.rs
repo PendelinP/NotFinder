@@ -8,8 +8,8 @@ use crate::keymap::{Category, KeyAction};
 actions!(
     preview,
     [
-        /// Show / hide the inspector with the preview (flips the Preview
-        /// setting).
+        /// Show / hide the inspector with the preview, or Column view's
+        /// preview column (flips the setting of that view).
         TogglePreview,
         /// Show / hide the Information section below the preview.
         ToggleInformation,

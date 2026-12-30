@@ -107,6 +107,11 @@ pub const ENTRIES: &[Entry] = &[
     general(0, "Terminal history", "scrollback output commands"),
     // General › Inspector
     general(1, "Preview", "space quick look inspector panel"),
+    general(
+        1,
+        "Preview in Column view",
+        "last column photo image finder",
+    ),
     general(1, "Preview page controls", "pdf pages zoom"),
     general(
         1,
@@ -327,7 +332,12 @@ mod tests {
     #[test]
     fn finds_every_setting_of_a_section_by_its_name() {
         let inspector = titles("inspector");
-        for title in ["Preview", "Preview page controls", "Information"] {
+        for title in [
+            "Preview",
+            "Preview in Column view",
+            "Preview page controls",
+            "Information",
+        ] {
             assert!(inspector.contains(&title), "{title} missing");
         }
     }

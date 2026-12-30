@@ -254,7 +254,8 @@ preview/inspector spec; this feature covers placement and sizing.
   dragging) to resize: dragging left widens. Width is clamped to
   **260–1100 px**. Double-clicking the grip resets it to 380 px.
 - ⇧⌘P (rebindable) toggles the Preview feature on and off (spec 12, keyboard),
-  which always shows or hides the whole inspector.
+  which always shows or hides the whole inspector. In Column view it shows or
+  hides the preview column instead (spec 32 §9).
 
 ### Details & edge cases
 - The inspector follows the **active pane** only; with a split canvas, clicking
