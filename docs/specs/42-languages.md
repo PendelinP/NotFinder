@@ -48,7 +48,8 @@ search), [12-listing-views.md](12-listing-views.md) (dates and sizes),
   the title show the folder's **real name**, which is what paths and scripts
   use.
 * The **settings search** and the **palette's commands** are found by the words
-  of the language and by the English ones.
+  of the language and by the English ones. So are the names of keys in the
+  settings search ("umschalt", "shift").
 
 What stays English in every language:
 

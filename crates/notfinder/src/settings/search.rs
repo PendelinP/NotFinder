@@ -1,7 +1,8 @@
 //! Settings search (docs/specs/34-settings.md §3, "Search"): the field at the top
 //! of the rail finds settings by title, section or related words and lists
 //! them in place of the page; clicking a result opens its page at its
-//! section.
+//! section. The shortcuts that match follow in a card of their own
+//! (keybind_search.rs).
 //!
 //! The index below names every row of the General and Customization pages
 //! (and the Keybinds page). A test checks that each title still appears in
@@ -11,7 +12,7 @@ use gpui::{div, prelude::*, px, AnyElement, Context};
 use nf_i18n::tr;
 
 use super::widgets::{card, page_header};
-use super::{Page, SettingsView};
+use super::{keybind_search, Page, SettingsView};
 use crate::theme::ActiveTheme;
 
 /// One searchable setting: its page, the section index on that page (as in
@@ -262,11 +263,13 @@ fn location(entry: &Entry) -> String {
     }
 }
 
-/// The content blocks while a query is typed: a header and one card with
-/// the results (or a note that nothing matched).
+/// The content blocks while a query is typed: a header, one card with the
+/// settings and one with the shortcuts (or a note that nothing matched).
 pub fn render(view: &SettingsView, cx: &mut Context<SettingsView>) -> Vec<AnyElement> {
     let theme = cx.theme().clone();
     let hits = search(&view.query);
+    let shortcuts = keybind_search::render(view, cx);
+    let settings = !hits.is_empty() || shortcuts.is_none();
     let rows: Vec<AnyElement> = if hits.is_empty() {
         vec![div()
             .px(px(16.))
@@ -302,10 +305,12 @@ pub fn render(view: &SettingsView, cx: &mut Context<SettingsView>) -> Vec<AnyEle
             })
             .collect()
     };
-    vec![
-        page_header(tr("Search"), tr("Click a setting to go to it."), &theme).into_any_element(),
-        card(tr("Results"), None, rows, &theme).into_any_element(),
-    ]
+    let header = page_header(tr("Search"), tr("Click a setting to go to it."), &theme);
+    let results = settings.then(|| card(tr("Results"), None, rows, &theme).into_any_element());
+    std::iter::once(header.into_any_element())
+        .chain(results)
+        .chain(shortcuts)
+        .collect()
 }
 
 #[cfg(test)]

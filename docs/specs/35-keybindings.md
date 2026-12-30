@@ -50,6 +50,21 @@ menus in `app/menus.rs`.
   NotFinder addition [nice]: show shifted punctuation the way the user typed
   it (⇧⌘.) rather than ⌘>.
 
+### Typed keys
+
+The settings search (34 §3) finds a shortcut by its keys, because ⌘ is hard to
+type (`keymap/typed.rs`):
+
+* Modifiers in any order, as words or symbols: `cmd`/`command`,
+  `ctrl`/`control`, `alt`/`opt`/`option`, `shift`, `fn`, then the key. Between
+  them a space, "+", "-" or nothing after a symbol: "cmd shift n", "cmd+shift+n",
+  "⇧⌘N".
+* Keys without a character have names: `enter`/`return`, `esc`, `space`, `tab`,
+  `up`, `home`, `pgup`, `f5`, …. `delete` is ⌫ and ⌦, because keyboards
+  disagree. In another language its words work as well ("befehl umschalt n").
+* Shifted punctuation is found either way: "cmd shift ." and "cmd >".
+* A letter or digit alone is the start of a word, not a key.
+
 ---
 
 ## 2. Actions and default shortcuts [core]
@@ -291,7 +306,7 @@ swallow everything else (modal), so shortcuts never fire underneath them.
 
 ### Behaviour
 
-* Each row on the Keybinds page: label (primary) with the optional hint
+* Each row on the Keybinds page and in the settings search (34 §3): label (primary) with the optional hint
   (small, dim) and, when conflicting, a red note; on the right a **chip**
   (min 150 px, small text, surface background) showing the binding, or a dim
   **Unbound**.

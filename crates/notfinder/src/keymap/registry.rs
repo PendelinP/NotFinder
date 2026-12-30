@@ -72,16 +72,21 @@ pub enum Category {
 #[allow(dead_code)] // Settings › Keybinds shows the group titles
 impl Category {
     pub fn label(self) -> &'static str {
+        tr(self.name())
+    }
+
+    /// The label in English.
+    pub fn name(self) -> &'static str {
         match self {
-            Category::PaletteAndSearch => tr("Palette & search"),
-            Category::TabsAndPanes => tr("Tabs & panes"),
-            Category::Navigation => tr("Navigation"),
-            Category::SelectionAndClipboard => tr("Selection & clipboard"),
-            Category::FileOperations => tr("File operations"),
-            Category::View => tr("View"),
-            Category::Preview => tr("Preview"),
-            Category::Help => tr("Help"),
-            Category::PaletteEditing => tr("Palette text editing"),
+            Category::PaletteAndSearch => "Palette & search",
+            Category::TabsAndPanes => "Tabs & panes",
+            Category::Navigation => "Navigation",
+            Category::SelectionAndClipboard => "Selection & clipboard",
+            Category::FileOperations => "File operations",
+            Category::View => "View",
+            Category::Preview => "Preview",
+            Category::Help => "Help",
+            Category::PaletteEditing => "Palette text editing",
         }
     }
 }

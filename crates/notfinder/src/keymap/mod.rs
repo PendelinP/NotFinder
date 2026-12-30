@@ -13,6 +13,7 @@ pub mod fixed;
 pub mod keystroke;
 pub mod registry;
 pub mod store;
+pub mod typed;
 
 use std::collections::BTreeMap;
 use std::rc::Rc;

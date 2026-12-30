@@ -2284,6 +2284,84 @@ msgstr "Bild ↑"
 msgid "PgDn"
 msgstr "Bild ↓"
 
+# ---- notfinder/keymap/typed.rs: words for a key in the search, the English ones work too ----
+
+msgctxt "key"
+msgid "cmd command"
+msgstr "befehl befehlstaste"
+
+msgctxt "key"
+msgid "ctrl control"
+msgstr "strg steuerung"
+
+msgctxt "key"
+msgid "alt opt option"
+msgstr "wahl wahltaste optionstaste"
+
+msgctxt "key"
+msgid "shift"
+msgstr "umschalt umschalttaste"
+
+msgctxt "key"
+msgid "fn"
+msgstr "fn"
+
+msgctxt "key"
+msgid "enter return"
+msgstr "eingabe eingabetaste zeilenschalter"
+
+msgctxt "key"
+msgid "esc escape"
+msgstr "esc"
+
+msgctxt "key"
+msgid "backspace delete"
+msgstr "rückschritt rückschritttaste löschen"
+
+msgctxt "key"
+msgid "del delete"
+msgstr "entf entfernen"
+
+msgctxt "key"
+msgid "space spacebar"
+msgstr "leertaste"
+
+msgctxt "key"
+msgid "tab"
+msgstr "tab tabulator"
+
+msgctxt "key"
+msgid "up"
+msgstr "hoch oben"
+
+msgctxt "key"
+msgid "down"
+msgstr "runter unten"
+
+msgctxt "key"
+msgid "left"
+msgstr "links"
+
+msgctxt "key"
+msgid "right"
+msgstr "rechts"
+
+msgctxt "key"
+msgid "home"
+msgstr "pos1"
+
+msgctxt "key"
+msgid "end"
+msgstr "ende"
+
+msgctxt "key"
+msgid "pageup pgup"
+msgstr "bildauf"
+
+msgctxt "key"
+msgid "pagedown pgdn"
+msgstr "bildab"
+
 # ---- notfinder/keymap/registry.rs ----
 
 msgid "Palette & search"
