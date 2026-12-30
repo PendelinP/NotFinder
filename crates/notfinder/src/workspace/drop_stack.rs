@@ -10,6 +10,7 @@ use nf_core::drop_stack::delivery::{self, Planned, Report, Step};
 use nf_core::drop_stack::{folder_label, Which};
 use nf_core::ops::plan::Answer;
 use nf_core::ops::{sys, Mode};
+use nf_i18n::{tf, tr};
 
 use super::file_ops_transfer::folder_name;
 use super::overlays::Placement;
@@ -25,7 +26,7 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
         .on_action(cx.listener(|ws, _: &act::AddToDropStack, _, cx| {
             let targets = ws.targets(cx);
             if targets.is_empty() {
-                crate::notices::show(cx, "Select the files for the Drop Stack first");
+                crate::notices::show(cx, tr("Select the files for the Drop Stack first"));
             } else {
                 crate::drop_stack::add(targets, cx);
             }
@@ -35,6 +36,12 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
         }))
         .on_action(cx.listener(|ws, _: &act::CopyDropStackHere, window, cx| {
             ws.deliver_here(Mode::Copy, window, cx)
+        }))
+        .on_action(cx.listener(|ws, _: &act::MoveNextGroupHere, window, cx| {
+            ws.deliver_next(Mode::Move, window, cx)
+        }))
+        .on_action(cx.listener(|ws, _: &act::CopyNextGroupHere, window, cx| {
+            ws.deliver_next(Mode::Copy, window, cx)
         }))
         .on_action(|_: &act::ClearDropStack, _, cx| {
             store::update(cx, |stack| stack.clear());
@@ -67,13 +74,30 @@ impl Workspace {
     }
 
     fn deliver_here(&mut self, mode: Mode, window: &mut Window, cx: &mut Context<Self>) {
-        if store::stack_of(cx).is_empty() {
-            crate::notices::show(cx, "The Drop Stack is empty");
-            return;
-        }
-        match self.delivery_folder(cx) {
-            Some(dest) => self.deliver(&Which::All, dest, Some(mode), window, cx),
-            None => crate::notices::show(cx, "Open a folder to deliver the Drop Stack to"),
+        let which = (!store::stack_of(cx).is_empty()).then_some(Which::All);
+        self.deliver_to_folder(which, mode, window, cx);
+    }
+
+    /// Only the group whose turn it is; the next time the one after it.
+    fn deliver_next(&mut self, mode: Mode, window: &mut Window, cx: &mut Context<Self>) {
+        let which = store::next_group(cx).map(Which::Group);
+        self.deliver_to_folder(which, mode, window, cx);
+    }
+
+    /// Deliver `which` to the current folder. `None`: the stack is empty.
+    fn deliver_to_folder(
+        &mut self,
+        which: Option<Which>,
+        mode: Mode,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match (which, self.delivery_folder(cx)) {
+            (None, _) => crate::notices::show(cx, tr("The Drop Stack is empty")),
+            (Some(which), Some(dest)) => self.deliver(&which, dest, Some(mode), window, cx),
+            (Some(_), None) => {
+                crate::notices::show(cx, tr("Open a folder to deliver the Drop Stack to"))
+            }
         }
     }
 
@@ -169,35 +193,39 @@ impl Workspace {
             },
             move |report, cx| {
                 drop(flight);
-                ws.update(cx, |ws, cx| ws.finish_delivery(&report, cx)).ok();
+                report_delivery(&report, cx);
+                let placed = report.outcome.placed.into_iter();
+                let arrived: Vec<PathBuf> = placed.map(|p| p.dest).collect();
+                ws.update(cx, |ws, cx| {
+                    if !arrived.is_empty() {
+                        ws.select_in_panes(&arrived, cx);
+                    }
+                    ws.refresh_panes(cx);
+                })
+                .ok();
             },
         );
     }
+}
 
-    fn finish_delivery(&mut self, report: &Report, cx: &mut Context<Self>) {
-        let mut record = report.record();
-        record.from_stack = store::update(cx, |stack| stack.take(report.delivered()));
-        history::record(cx, record);
-        if let Some(sound) = sounds::for_transfer(&report.outcome) {
-            sounds::play(sound, cx);
-        }
-        let summary = report.summary(&nf_core::places::home_dir());
-        match summary.notice {
-            Some(text) if summary.is_error => crate::notices::show_error(cx, text),
-            Some(text) => crate::notices::show(cx, text),
-            None => {}
-        }
-        if let Some(text) = summary.flash {
-            let arrived: Vec<PathBuf> = report
-                .outcome
-                .placed
-                .iter()
-                .map(|p| p.dest.clone())
-                .collect();
-            self.select_in_panes(&arrived, cx);
-            crate::status_bar::flash(cx, text, crate::status_bar::FLASH_DURATION);
-        }
-        self.refresh_panes(cx);
+/// Take what arrived off the stack, keep the entry for undo and say what
+/// happened. Not a method: the window the delivery was started in may be
+/// closed by now.
+fn report_delivery(report: &Report, cx: &mut App) {
+    let mut record = report.record();
+    record.from_stack = store::update(cx, |stack| stack.take(report.delivered()));
+    history::record(cx, record);
+    if let Some(sound) = sounds::for_transfer(&report.outcome) {
+        sounds::play(sound, cx);
+    }
+    let summary = report.summary(&nf_core::places::home_dir());
+    match summary.notice {
+        Some(text) if summary.is_error => crate::notices::show_error(cx, text),
+        Some(text) => crate::notices::show(cx, text),
+        None => {}
+    }
+    if let Some(text) = summary.flash {
+        crate::status_bar::flash(cx, text, crate::status_bar::FLASH_DURATION);
     }
 }
 
@@ -227,7 +255,7 @@ fn job_label(going: &[Mode], folder: &str) -> String {
         [first, rest @ ..] if rest.iter().all(|mode| mode == first) => {
             messages::job_label(*first, n, folder)
         }
-        _ => format!("Delivering {} to {folder}", nf_core::ops::journal::items(n)),
+        _ => tf!("Delivering {} to {folder}", nf_core::ops::journal::items(n)),
     }
 }
 

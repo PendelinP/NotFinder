@@ -29,15 +29,17 @@ impl Question {
     fn title(&self) -> String {
         let (name, folder) = (&self.name, &self.folder);
         match self.rival_from {
-            None => format!("An item named “{name}” already exists in “{folder}”."),
-            Some(_) => format!("Another item named “{name}” is on its way to “{folder}”."),
+            None => tf!("An item named “{}” already exists in “{}”.", name, folder),
+            Some(_) => tf!("Another item named “{name}” is on its way to “{folder}”."),
         }
     }
 
     fn note(&self) -> String {
         match &self.rival_from {
-            None => "Replacing it moves the existing item to the Trash; Undo puts it back.".into(),
-            Some(from) => format!(
+            None => {
+                tr("Replacing it moves the existing item to the Trash; Undo puts it back.").into()
+            }
+            Some(from) => tf!(
                 "This one is from “{from}”. Replace delivers it instead, and the other one \
                  stays on the Drop Stack."
             ),

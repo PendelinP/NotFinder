@@ -20,7 +20,9 @@ Related: sidebar (13), drag and drop (15), transfers, conflicts and undo (20,
 ### Behaviour
 - **Files stay where they are** until they are delivered. The stack only
   remembers their paths.
-- There is **one stack** for all tabs and both panes.
+- There is **one stack** for all windows, tabs and panes. What one window adds
+  or delivers shows in the others at once, and a group can be dragged from one
+  window into another.
 - **Each selection that is added becomes a group.** Its files are sorted like
   a folder (natural order, by folder first), the groups by age, oldest first.
 - **A file is on the stack once.** Adding it again leaves it in the group it is
@@ -109,8 +111,13 @@ Related: sidebar (13), drag and drop (15), transfers, conflicts and undo (20,
 - **Everything:** **Move here**, **Copy here**, ⇧⌘V (`stack.move_here`), or the
   Edit menu, into the current folder of the active pane. These say what they do,
   so they do it on any drive.
+- **Group after group:** ⌃⌘V (`stack.move_next_here`) moves only the group whose
+  turn it is into the current folder: the first one from the top, so the one that
+  was added first. It leaves the stack, and the next ⌃⌘V takes the one after it,
+  to the same folder or another one. A group whose files are all missing or on
+  their way is passed over.
 - **One group or one file:** drag it onto a folder, a pane or ".." like a file of
-  the list (spec 15), or use its menu. A drag follows 00-decisions #2: the same
+  the list, or onto a folder in the sidebar (spec 15), or use its menu. A drag follows 00-decisions #2: the same
   drive moves, another one copies, ⌥ always copies, ⌘ always moves.
 - **What was delivered leaves the stack**, moved or copied. What was skipped,
   failed, is missing or wasn't reached before a cancel stays on it.
@@ -150,6 +157,8 @@ error notice when it wasn't the user's own choice.
 - Stop, Esc or a click beside the dialog cancels the delivery before anything
   has moved.
 - Files that are on their way are faded and aren't taken a second time.
+- Closing the window during a delivery doesn't stop it: what arrived leaves the
+  stack and can be undone from any other window.
 - **Into itself:** a folder can't be delivered into itself or a folder in it. It
   stays.
 - **The Trash:** a group or file dragged there from the stack goes to the Trash
@@ -205,13 +214,17 @@ Network shares that macOS has mounted are ordinary folders and work.
 | `stack.add` Add to Drop Stack | ⌘S |
 | `stack.move_here` Move Drop Stack here | ⇧⌘V |
 | `stack.copy_here` Copy Drop Stack here | unbound |
+| `stack.move_next_here` Move next Drop Stack group here | ⌃⌘V |
+| `stack.copy_next_here` Copy next Drop Stack group here | unbound |
 | `stack.clear` Clear Drop Stack | unbound |
 
-All can be changed in Settings › Keybinds. Neither default was taken in either
-preset.
+All can be changed in Settings › Keybinds. None of the defaults was taken in
+either preset.
 
 Like every file shortcut, they do nothing while a text field has the focus. ⇧⌘V is
 "paste without formatting" in many apps and must never move files there.
+
+In the menu bar: Edit › Add to Drop Stack, and Edit › Drop Stack with the others.
 
 ---
 
@@ -219,8 +232,9 @@ Like every file shortcut, they do nothing while a text field has the focus. ⇧�
 
 - Selecting several groups with ⌘-click or ⇧-click, and using the panel from the
   keyboard.
-- A compact view that only shows "9 Files" and the rest while the pointer is over
-  it (suggested in #34).
+- A compact view that only shows "9 items" and the rest while the pointer is over
+  it (suggested in #34). Mockups: E, the folded section opens the panel beside it;
+  D, a row of its own.
 
 ---
 
@@ -228,6 +242,7 @@ Like every file shortcut, they do nothing while a text field has the focus. ⇧�
 
 - Adding: groups, the same selection twice, an overlap, sorting.
 - Taking files off and putting them back, also into a group that is gone.
+- Whose turn it is: from the top, past groups that can't go.
 - Planning: same and other drive, forced modes, missing, into itself, the origin
   folder, a file and its folder.
 - Same names: in the folder, between two files, both at once; every answer.

@@ -59,6 +59,8 @@ pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful
         drop_stack::AddToDropStack => A::AddToDropStack,
         drop_stack::MoveDropStackHere => A::DeliverDropStack,
         drop_stack::CopyDropStackHere => A::DeliverDropStack,
+        drop_stack::MoveNextGroupHere => A::DeliverDropStack,
+        drop_stack::CopyNextGroupHere => A::DeliverDropStack,
     );
     element
         .capture_action(cx.listener(|ws, action: &FileCommand, window, cx| {

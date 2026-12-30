@@ -2,6 +2,8 @@
 
 use std::path::Path;
 
+use nf_i18n::tf;
+
 use super::Group;
 use crate::entry::display_name;
 
@@ -24,7 +26,7 @@ impl Group {
         let mut folders: Vec<_> = self.paths().filter_map(|p| p.parent()).collect();
         folders.sort();
         folders.dedup();
-        format!("{} folders", folders.len())
+        tf!("{} folders", folders.len())
     }
 }
 

@@ -168,6 +168,27 @@ msgstr "Objekt hierher verschieben"
 msgid "Copy Path"
 msgstr "Pfad kopieren"
 
+msgid "Add to Drop Stack"
+msgstr "Auf den Drop Stack legen"
+
+msgid "Drop Stack"
+msgstr "Drop Stack"
+
+msgid "Move Next Group Here"
+msgstr "Nächste Gruppe hierher verschieben"
+
+msgid "Copy Next Group Here"
+msgstr "Nächste Gruppe hierher kopieren"
+
+msgid "Move Everything Here"
+msgstr "Alles hierher verschieben"
+
+msgid "Copy Everything Here"
+msgstr "Alles hierher kopieren"
+
+msgid "Clear Drop Stack"
+msgstr "Drop Stack leeren"
+
 msgid "Select All"
 msgstr "Alles auswählen"
 
@@ -331,6 +352,20 @@ msgstr "Unsichtbare Dateien sind ausgeblendet"
 msgid "Path copied"
 msgstr "Pfad kopiert"
 
+# ---- notfinder/workspace/drop_stack.rs ----
+
+msgid "Select the files for the Drop Stack first"
+msgstr "Wähl zuerst die Dateien für den Drop Stack aus"
+
+msgid "The Drop Stack is empty"
+msgstr "Der Drop Stack ist leer"
+
+msgid "Open a folder to deliver the Drop Stack to"
+msgstr "Öffne den Ordner, in den die Dateien vom Drop Stack sollen"
+
+msgid "Delivering {} to {folder}"
+msgstr "{} in „{folder}“ ablegen"
+
 # ---- notfinder/workspace/file_ops.rs ----
 
 msgid "Renaming {}"
@@ -414,6 +449,9 @@ msgstr "Duplikate finden"
 
 msgid "Copy {n} Items"
 msgstr "{n} Objekte kopieren"
+
+msgid "Add {n} Items to Drop Stack"
+msgstr "{n} Objekte auf den Drop Stack legen"
 
 msgid "Copy Paths"
 msgstr "Pfade kopieren"
@@ -1874,6 +1912,20 @@ msgstr "Terminalleiste ein-/ausblenden"
 msgid "Focus terminal bar"
 msgstr "In die Terminalleiste wechseln"
 
+# ---- notfinder/actions/drop_stack.rs ----
+
+msgid "Move Drop Stack here"
+msgstr "Alles vom Drop Stack hierher verschieben"
+
+msgid "Copy Drop Stack here"
+msgstr "Alles vom Drop Stack hierher kopieren"
+
+msgid "Move next Drop Stack group here"
+msgstr "Nächste Gruppe vom Drop Stack hierher verschieben"
+
+msgid "Copy next Drop Stack group here"
+msgstr "Nächste Gruppe vom Drop Stack hierher kopieren"
+
 # ---- notfinder/actions/file_ops.rs ----
 
 msgid "Copy files"
@@ -2286,8 +2338,14 @@ msgstr "Für alle übernehmen ({remaining} Objekte)"
 msgid "An item named “{}” already exists in “{}”."
 msgstr "„{}“ gibt es in „{}“ schon."
 
+msgid "Another item named “{name}” is on its way to “{folder}”."
+msgstr "Ein anderes Objekt namens „{name}“ kommt schon nach „{folder}“."
+
 msgid "Replacing it moves the existing item to the Trash; Undo puts it back."
 msgstr "Beim Ersetzen kommt das vorhandene Objekt in den Papierkorb; „Rückgängig“ holt es zurück."
+
+msgid "This one is from “{from}”. Replace delivers it instead, and the other one stays on the Drop Stack."
+msgstr "Dieses hier ist aus „{from}“. „Ersetzen“ nimmt dieses, und das andere bleibt auf dem Drop Stack."
 
 msgid "Stop"
 msgstr "Stoppen"
@@ -2756,6 +2814,78 @@ msgstr "Ordner öffnen"
 
 msgid "Show in Enclosing Folder"
 msgstr "Im übergeordneten Ordner zeigen"
+
+# ---- notfinder/drop_stack/add.rs ----
+
+msgid "This can't go on the Drop Stack"
+msgstr "Das lässt sich nicht auf den Drop Stack legen"
+
+msgid "The Drop Stack only takes files that are on this Mac"
+msgstr "Der Drop Stack nimmt nur Dateien, die auf diesem Mac liegen"
+
+msgid "The Drop Stack only delivers to folders on this Mac"
+msgstr "Vom Drop Stack geht es nur in Ordner auf diesem Mac"
+
+msgid "Already on the Drop Stack"
+msgstr "Schon auf dem Drop Stack"
+
+msgid "{} are already on the Drop Stack"
+msgstr "{} sind schon auf dem Drop Stack"
+
+msgid "Added {} to the Drop Stack"
+msgstr "{} auf den Drop Stack gelegt"
+
+msgid "Added {} to the Drop Stack, 1 was already on it"
+msgstr "{} auf den Drop Stack gelegt, 1 war schon darauf"
+
+msgid "Added {} to the Drop Stack, {more} were already on it"
+msgstr "{} auf den Drop Stack gelegt, {more} waren schon darauf"
+
+# ---- notfinder/drop_stack/panel.rs ----
+
+msgid "Take everything off the Drop Stack. The files stay where they are."
+msgstr "Nimmt alles vom Drop Stack. Die Dateien bleiben, wo sie sind."
+
+msgid "Add {}"
+msgstr "{} hinzufügen"
+
+msgid "Drop files here"
+msgstr "Dateien hier ablegen"
+
+msgid "or press {key}"
+msgstr "oder {key} drücken"
+
+msgid "Open a folder to deliver to"
+msgstr "Öffne einen Zielordner"
+
+msgid "Move"
+msgstr "Verschieben"
+
+msgid "Move here"
+msgstr "Verschieben"
+
+msgid "Copy here"
+msgstr "Kopieren"
+
+# ---- notfinder/drop_stack/rows.rs ----
+
+msgid "“{drive}” isn't connected"
+msgstr "„{drive}“ ist nicht verbunden"
+
+msgid "Missing · was in {origin}"
+msgstr "Nicht mehr da · war in {origin}"
+
+msgid "{away} of {total} missing · {origin}"
+msgstr "{away} von {total} nicht mehr da · {origin}"
+
+msgid "Remove from Drop Stack"
+msgstr "Vom Drop Stack nehmen"
+
+msgid "{} from {place}"
+msgstr "{} aus {place}"
+
+msgid "Open “{}” in New Tab"
+msgstr "„{}“ in neuem Tab öffnen"
 
 # ---- notfinder/duplicates/header.rs ----
 
@@ -3832,6 +3962,105 @@ msgstr "Entwicklung"
 
 msgid "Other"
 msgstr "Sonstiges"
+
+# ---- nf-core/drop_stack/delivery.rs ----
+
+msgid "Delivery of {}"
+msgstr "Ablegen ({})"
+
+# ---- nf-core/drop_stack/labels.rs ----
+
+msgid "{} folders"
+msgstr "{} Ordner"
+
+# ---- nf-core/drop_stack/summary.rs ----
+
+msgid "Delivered {}"
+msgstr "{} abgelegt"
+
+msgid "Nothing was moved."
+msgstr "Nichts wurde verschoben."
+
+msgid "Nothing was copied."
+msgstr "Nichts wurde kopiert."
+
+msgid "Nothing was delivered."
+msgstr "Nichts wurde abgelegt."
+
+msgid "Moved {arrived} of {total} items."
+msgstr "{arrived} von {total} Objekten verschoben."
+
+msgid "Copied {arrived} of {total} items."
+msgstr "{arrived} von {total} Objekten kopiert."
+
+msgid "Delivered {arrived} of {total} items."
+msgstr "{arrived} von {total} Objekten abgelegt."
+
+msgid "It stayed on the Drop Stack."
+msgstr "Das Objekt bleibt auf dem Drop Stack."
+
+msgid "{} stayed on the Drop Stack."
+msgstr "{} bleiben auf dem Drop Stack."
+
+msgid "“{name}” isn't in “{folder}” any more, so it stayed on the Drop Stack."
+msgstr "„{name}“ ist nicht mehr in „{folder}“ und bleibt auf dem Drop Stack."
+
+msgid "“{name}” is on “{drive}”, which isn't connected, so it stayed on the Drop Stack."
+msgstr "„{name}“ ist auf „{drive}“ und bleibt auf dem Drop Stack: Das Laufwerk ist nicht verbunden."
+
+msgid "“{name}” was already there and stayed on the Drop Stack."
+msgstr "„{name}“ war schon da und bleibt auf dem Drop Stack."
+
+msgid "“{name}” can't go into itself, so it stayed on the Drop Stack."
+msgstr "„{name}“ lässt sich nicht in sich selbst ablegen und bleibt auf dem Drop Stack."
+
+msgid "“{name}” was skipped and stayed on the Drop Stack."
+msgstr "„{name}“ wurde übersprungen und bleibt auf dem Drop Stack."
+
+msgid "“{name}” stayed on the Drop Stack."
+msgstr "„{name}“ bleibt auf dem Drop Stack."
+
+msgid "{n} aren't in their folders any more, so they stayed on the Drop Stack."
+msgstr "{n} sind nicht mehr in ihren Ordnern und bleiben auf dem Drop Stack."
+
+msgid "{n} are on “{drive}”, which isn't connected, so they stayed on the Drop Stack."
+msgstr "{n} sind auf „{drive}“ und bleiben auf dem Drop Stack: Das Laufwerk ist nicht verbunden."
+
+msgid "{n} were already there and stayed on the Drop Stack."
+msgstr "{n} waren schon da und bleiben auf dem Drop Stack."
+
+msgid "{n} can't go into themselves, so they stayed on the Drop Stack."
+msgstr "{n} lassen sich nicht in sich selbst ablegen und bleiben auf dem Drop Stack."
+
+msgid "{n} were skipped and stayed on the Drop Stack."
+msgstr "{n} wurden übersprungen und bleiben auf dem Drop Stack."
+
+msgid "{n} stayed on the Drop Stack."
+msgstr "{n} bleiben auf dem Drop Stack."
+
+msgid "{n} missing"
+msgstr "{n} nicht mehr da"
+
+msgid "{n} on “{drive}” (not connected)"
+msgstr "{n} auf „{drive}“ (nicht verbunden)"
+
+msgid "{n} already there"
+msgstr "{n} schon da"
+
+msgid "{n} can't go into the folder"
+msgstr "{n} nicht in sich selbst ablegbar"
+
+msgid "{n} skipped"
+msgstr "{n} übersprungen"
+
+msgid "{n} not reached"
+msgstr "{n} nicht mehr an der Reihe"
+
+msgid "{n} failed"
+msgstr "{n} fehlgeschlagen"
+
+msgid "Still on the Drop Stack: {}."
+msgstr "Noch auf dem Drop Stack: {}."
 
 # ---- nf-core/entry.rs ----
 

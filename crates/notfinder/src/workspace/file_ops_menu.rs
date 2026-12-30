@@ -227,7 +227,11 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
         Command::Copy,
     ));
     let mut stack = MenuItem::new(
-        n_items(n, "Add to Drop Stack", "Add {n} Items to Drop Stack"),
+        n_items(
+            n,
+            tr("Add to Drop Stack"),
+            tr("Add {n} Items to Drop Stack"),
+        ),
         command(facts, Command::AddToDropStack),
     );
     if let Some(key) = &facts.drop_stack_key {

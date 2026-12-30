@@ -170,3 +170,20 @@ fn what_can_go_on_the_stack() {
     // A drive.
     assert_eq!(StackItem::at(Path::new("/dev")), None);
 }
+
+#[test]
+fn groups_take_turns_from_the_top() {
+    let mut stack = DropStack::default();
+    assert_eq!(stack.next_group(|_| true), None);
+    for path in ["/d/a", "/e/a", "/f/a"] {
+        stack.add(files(&[path]));
+    }
+    assert_eq!(stack.next_group(|_| true), Some(0));
+    // Delivered: the next one from the top.
+    stack.remove_group(0);
+    assert_eq!(stack.next_group(|_| true), Some(1));
+    // One whose files are gone, or on their way, doesn't hold up the rest.
+    let not_in_e = |path: &Path| !path.starts_with("/e");
+    assert_eq!(stack.next_group(not_in_e), Some(2));
+    assert_eq!(stack.next_group(|_| false), Some(1));
+}

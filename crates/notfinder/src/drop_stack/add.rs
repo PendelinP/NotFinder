@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use gpui::App;
 use nf_core::drop_stack::{Added, StackItem};
 use nf_core::ops::journal::items;
+use nf_i18n::{tf, tr};
 
 use super::store;
 use crate::remote::guard;
@@ -13,7 +14,7 @@ use crate::remote::guard;
 /// Add `paths` as a new group and say so in the status bar.
 pub fn add(paths: Vec<PathBuf>, cx: &mut App) {
     if paths.iter().any(|path| guard::is_remote_entry(path)) {
-        crate::notices::show(cx, REMOTE);
+        crate::notices::show(cx, tr(REMOTE));
         return;
     }
     let given = paths.len();
@@ -28,7 +29,7 @@ pub fn add(paths: Vec<PathBuf>, cx: &mut App) {
         cx.update(|cx| {
             if found.is_empty() {
                 if given > 0 {
-                    crate::notices::show(cx, "This can't go on the Drop Stack");
+                    crate::notices::show(cx, tr("This can't go on the Drop Stack"));
                 }
                 return;
             }
@@ -49,11 +50,11 @@ pub const NOT_TO_REMOTE: &str = "The Drop Stack only delivers to folders on this
 
 fn label(added: Added) -> String {
     match (added.added, added.already) {
-        (0, 1) => "Already on the Drop Stack".to_string(),
-        (0, n) => format!("{} are already on the Drop Stack", items(n)),
-        (n, 0) => format!("Added {} to the Drop Stack", items(n)),
-        (n, 1) => format!("Added {} to the Drop Stack, 1 was already on it", items(n)),
-        (n, more) => format!(
+        (0, 1) => tr("Already on the Drop Stack").to_string(),
+        (0, n) => tf!("{} are already on the Drop Stack", items(n)),
+        (n, 0) => tf!("Added {} to the Drop Stack", items(n)),
+        (n, 1) => tf!("Added {} to the Drop Stack, 1 was already on it", items(n)),
+        (n, more) => tf!(
             "Added {} to the Drop Stack, {more} were already on it",
             items(n)
         ),

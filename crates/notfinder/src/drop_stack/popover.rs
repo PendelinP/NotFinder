@@ -5,6 +5,8 @@ use gpui::{
     anchored, div, point, prelude::*, px, App, AppContext, Context, Corner, DismissEvent, Div,
     Entity, EventEmitter, FocusHandle, Focusable, FontWeight, KeyDownEvent, Stateful, Window,
 };
+use nf_core::ops::journal::items;
+use nf_i18n::tr;
 
 use super::panel::{Panel, Place};
 use super::store;
@@ -90,8 +92,8 @@ impl Panel {
             theme.text_muted
         };
         let tooltip = match count {
-            0 => "Drop Stack\nDrop files here".to_string(),
-            n => format!("Drop Stack\n{}", nf_core::ops::journal::items(n)),
+            0 => format!("{}\n{}", tr("Drop Stack"), tr("Drop files here")),
+            n => format!("{}\n{}", tr("Drop Stack"), items(n)),
         };
         let badge = (count > 0).then(|| {
             div()

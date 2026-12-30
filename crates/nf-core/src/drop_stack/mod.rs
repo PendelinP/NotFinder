@@ -151,6 +151,15 @@ impl DropStack {
         }
     }
 
+    /// Whose turn it is when the groups are delivered one by one: the first
+    /// from the top with a file that can go. When none has, the first, so
+    /// that its delivery says what is wrong.
+    pub fn next_group(&self, can_go: impl Fn(&Path) -> bool) -> Option<u64> {
+        let has_one = |group: &&Group| group.paths().any(|path| can_go(path));
+        let next = self.groups.iter().find(has_one).or(self.groups.first());
+        next.map(|group| group.id)
+    }
+
     fn known(&self) -> HashSet<PathBuf> {
         self.groups.iter().flat_map(Group::paths).cloned().collect()
     }

@@ -10,7 +10,9 @@ use gpui::{
 use nf_core::drop_stack::presence::Presence;
 use nf_core::drop_stack::{folder_label, Group, StackItem, Which};
 use nf_core::entry::display_name;
+use nf_core::ops::journal::items;
 use nf_core::ops::Mode;
+use nf_i18n::{tf, tr};
 
 use super::panel::{badge, destination, Panel, Place};
 use super::store;
@@ -43,9 +45,9 @@ fn away_text(group: &Group, home: &Path, cx: &App) -> Option<(usize, String)> {
 /// "“Backup” isn't connected". Pure.
 fn describe_away(first: &Presence, away: usize, total: usize, origin: &str) -> String {
     match first {
-        Presence::NotConnected(drive) if away == total => format!("“{drive}” isn't connected"),
-        _ if away == total => format!("Missing · was in {origin}"),
-        _ => format!("{away} of {total} missing · {origin}"),
+        Presence::NotConnected(drive) if away == total => tf!("“{drive}” isn't connected"),
+        _ if away == total => tf!("Missing · was in {origin}"),
+        _ => tf!("{away} of {total} missing · {origin}"),
     }
 }
 
@@ -93,7 +95,7 @@ impl Panel {
                         .py(px(2.))
                         .text_size(px(12.))
                         .text_color(cx.theme().text_dim)
-                        .child(format!("… and {more} more")),
+                        .child(tf!("…and {} more", more)),
                 )
             })
             .into_any_element()
@@ -225,7 +227,7 @@ impl Panel {
             .text_color(dim)
             .hover(move |s| s.text_color(text).bg(hover))
             .child("✕")
-            .tooltip(crate::ui::tooltip("Remove from Drop Stack"))
+            .tooltip(crate::ui::tooltip(tr("Remove from Drop Stack")))
             // Not a press on the row, which could start a drag.
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_click(move |_, window, cx| {
@@ -341,14 +343,11 @@ impl Panel {
 
 /// All its folders, and how many files, for the tooltip.
 fn tooltip_text(group: &Group, home: &Path) -> String {
-    let count = nf_core::ops::journal::items(group.items.len());
-    match group.folder() {
-        Some(folder) => format!(
-            "{count} from {}",
-            nf_core::places::abbreviate_home(folder, home)
-        ),
-        None => format!("{count} from {}", group.origin(home)),
-    }
+    let place = match group.folder() {
+        Some(folder) => nf_core::places::abbreviate_home(folder, home),
+        None => group.origin(home),
+    };
+    tf!("{} from {place}", items(group.items.len()))
 }
 
 /// The menu of a group or file: deliver it to the current folder, show
@@ -363,9 +362,9 @@ fn menu(
     let ready = !store::ready(cx, which).is_empty();
     let deliver = destination(window, cx).map(|dest| {
         let name = display_name(&dest);
-        let entry = |verb: &str, mode| {
+        let entry = |label: String, mode| {
             MenuItem::new(
-                format!("{verb} to “{name}”"),
+                label,
                 act::DeliverFromDropStack {
                     which: which.clone(),
                     dest: dest.clone(),
@@ -375,7 +374,10 @@ fn menu(
             .enabled(ready)
             .into()
         };
-        [entry("Move", Mode::Move), entry("Copy", Mode::Copy)]
+        [
+            entry(tf!("Move to “{name}”"), Mode::Move),
+            entry(tf!("Copy to “{name}”"), Mode::Copy),
+        ]
     });
     let mut entries: Vec<MenuEntry> = deliver.into_iter().flatten().collect();
     entries.push(MenuEntry::Separator);
@@ -384,7 +386,7 @@ fn menu(
         let reveal = there.and_then(|path| path.file_name());
         entries.push(
             MenuItem::new(
-                format!("Open “{}” in New Tab", folder_name(folder)),
+                tf!("Open “{}” in New Tab", folder_name(folder)),
                 crate::actions::tabs::OpenInNewTab {
                     path: folder.to_path_buf(),
                     reveal: reveal.map(|name| name.to_string_lossy().into_owned()),
@@ -395,7 +397,7 @@ fn menu(
         entries.push(MenuEntry::Separator);
     }
     entries.push(MenuEntry::item(
-        "Remove from Drop Stack",
+        tr("Remove from Drop Stack"),
         act::RemoveFromDropStack {
             which: which.clone(),
         },

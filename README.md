@@ -179,8 +179,8 @@ installer and the bloated `node_modules` stand out at a glance.
   Finder uses.
 * **Drop Stack** at the bottom of the sidebar: collect files from many folders
   (`⌘S`, or drag them there), open the destination, and move or copy everything
-  at once (`⇧⌘V`), or drag group after group to where it belongs. One `⌘Z` takes
-  back a whole delivery.
+  at once (`⇧⌘V`) or group after group (`⌃⌘V`), or drag each one to where it
+  belongs. One `⌘Z` takes back a whole delivery.
 * Pasting a copy into the same folder names it "name copy", the way it should.
 * **The sounds you know from Finder** when files go to the Trash, are deleted,
   or are done copying. One switch in Settings turns them off.

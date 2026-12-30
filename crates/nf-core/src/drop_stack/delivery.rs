@@ -11,6 +11,7 @@ use std::collections::{HashMap, HashSet};
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
+use nf_i18n::{tf, tr};
 use unicode_normalization::UnicodeNormalization;
 
 use super::presence::Presence;
@@ -276,10 +277,10 @@ impl Report {
             .iter()
             .any(|p| matches!(p.how, How::PartlyMoved { .. }));
         let label = match placed.len() {
-            _ if partial => "Partial move".to_string(),
+            _ if partial => tr("Partial move").to_string(),
             n if copied == n => copy_label(n),
             n if copied == 0 => move_label(n),
-            n => format!("Delivery of {}", items(n)),
+            n => tf!("Delivery of {}", items(n)),
         };
         Record::from_outcome(label, &self.outcome)
     }

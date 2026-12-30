@@ -8,13 +8,13 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use gpui::{
-    canvas, div, prelude::*, px, Action, App, Context, DispatchPhase, Div, DragMoveEvent,
-    ExternalPaths, FileDropEvent, FontWeight, MouseButton, Pixels, Point, ScrollHandle, Stateful,
-    Window,
+    div, prelude::*, px, Action, App, Context, Div, DragMoveEvent, ExternalPaths, FontWeight,
+    MouseButton, Pixels, Point, ScrollHandle, Stateful, Window,
 };
 use nf_core::drop_stack::Which;
 use nf_core::entry::display_name;
 use nf_core::ops::journal::items;
+use nf_i18n::{tf, tr};
 use nf_macos::drag::{set_drop_badge, DropBadge};
 
 use super::{add, store};
@@ -132,6 +132,7 @@ impl Panel {
         element: Stateful<Div>,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
+        let panel = cx.weak_entity();
         element
             .on_drag_move::<ExternalPaths>(cx.listener(|this, event, _, cx| {
                 this.drag_move(event, cx);
@@ -139,32 +140,17 @@ impl Panel {
             .on_drop::<ExternalPaths>(cx.listener(|this, paths, _, cx| {
                 this.drop_files(paths, cx);
             }))
-            .on_drop::<RemoteDrag>(|_, _, cx| crate::notices::show(cx, super::REMOTE))
-            .child(Self::leave_watcher(cx))
+            .on_drop::<RemoteDrag>(|_, _, cx| crate::notices::show(cx, tr(super::REMOTE)))
+            .child(crate::ui::on_files_left(move |cx| {
+                panel.update(cx, |this, cx| this.files_left(cx)).ok();
+            }))
     }
 
-    /// Takes the highlight down when a drag leaves the window, which GPUI
-    /// doesn't tell the elements.
-    fn leave_watcher(cx: &mut Context<Self>) -> impl IntoElement {
-        let panel = cx.weak_entity();
-        canvas(
-            |_, _, _| {},
-            move |_, _, window, _| {
-                window.on_mouse_event(move |event: &FileDropEvent, phase, _, cx| {
-                    if phase == DispatchPhase::Bubble && matches!(event, FileDropEvent::Exited) {
-                        panel
-                            .update(cx, |this, cx| {
-                                if this.over.take().is_some() {
-                                    cx.notify();
-                                }
-                            })
-                            .ok();
-                    }
-                });
-            },
-        )
-        .absolute()
-        .size_0()
+    /// The highlight goes when a drag leaves the window.
+    fn files_left(&mut self, cx: &mut Context<Self>) {
+        if self.over.take().is_some() {
+            cx.notify();
+        }
     }
 
     fn folded(&self, cx: &App) -> bool {
@@ -184,10 +170,10 @@ impl Panel {
                 .text_color(theme.text_muted)
                 .cursor_pointer()
                 .hover(move |s| s.text_color(hover))
-                .child("Clear")
-                .tooltip(crate::ui::tooltip(
+                .child(tr("Clear"))
+                .tooltip(crate::ui::tooltip(tr(
                     "Take everything off the Drop Stack. The files stay where they are.",
-                ))
+                )))
                 .on_click(move |_, window, cx| {
                     cx.stop_propagation();
                     Self::run(Box::new(act::ClearDropStack), place, window, cx);
@@ -228,7 +214,7 @@ impl Panel {
                 div()
                     .min_w_0()
                     .truncate()
-                    .child("Drop Stack".to_uppercase()),
+                    .child(tr("Drop Stack").to_uppercase()),
             )
             .when(counted, |d| d.child(badge(count, cx).ml(px(3.))))
             .child(div().flex_1())
@@ -241,9 +227,9 @@ impl Panel {
         let dropping = self.dropping(cx);
         let key = crate::keymap::display_binding("stack.add", cx);
         let lines = match (dropping, key) {
-            (Some(n), _) => vec![format!("Add {}", items(n))],
-            (None, Some(key)) => vec!["Drop files here".into(), format!("or press {key}")],
-            (None, None) => vec!["Drop files here".into()],
+            (Some(n), _) => vec![tf!("Add {}", items(n))],
+            (None, Some(key)) => vec![tr("Drop files here").into(), tf!("or press {key}")],
+            (None, None) => vec![tr("Drop files here").into()],
         };
         div()
             .mt(px(4.))
@@ -286,9 +272,7 @@ impl Panel {
         // About 6.2 px a character, and the margins.
         let room = self.width - 32. - 6.2 * counted.chars().count() as f32;
         let line = match (self.dropping(cx), &dest) {
-            (Some(n), _) => line
-                .text_color(theme.text)
-                .child(format!("Add {}", items(n))),
+            (Some(n), _) => line.text_color(theme.text).child(tf!("Add {}", items(n))),
             (None, Some(dest)) => line.child(div().flex_none().child(counted)).child(
                 div()
                     .min_w_0()
@@ -297,12 +281,12 @@ impl Panel {
                     .text_color(theme.text)
                     .child(fit_text(display_name(dest), room, 11.5, cx)),
             ),
-            (None, None) => line.child(div().truncate().child("Open a folder to deliver to")),
+            (None, None) => line.child(div().truncate().child(tr("Open a folder to deliver to"))),
         };
         let place = self.place;
         let (move_here, copy_here) = match self.is_narrow() {
-            true => ("Move", "Copy"),
-            false => ("Move here", "Copy here"),
+            true => (tr("Move"), tr("Copy")),
+            false => (tr("Move here"), tr("Copy here")),
         };
         let button =
             |id: &'static str, label: &'static str, primary, action: fn() -> Box<dyn Action>| {

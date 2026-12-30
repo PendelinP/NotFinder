@@ -3,6 +3,8 @@
 
 use std::path::Path;
 
+use nf_i18n::{tf, tr};
+
 use super::delivery::{Reason, Report};
 use super::folder_label;
 use crate::entry::display_name;
@@ -23,32 +25,56 @@ pub struct Summary {
 /// A reason and the files it kept, in the order the reasons came up.
 type Stayed<'a> = Vec<(&'a Reason, Vec<&'a Path>)>;
 
-const STAYED: &str = "stayed on the Drop Stack";
+/// What a delivery did with its files.
+#[derive(Clone, Copy)]
+enum Did {
+    Move,
+    Copy,
+    /// Some were moved, others copied.
+    Both,
+}
+
+impl Did {
+    /// "Moved 8 items".
+    fn all(self, n: usize) -> String {
+        match self {
+            Did::Move => tf!("Moved {}", items(n)),
+            Did::Copy => tf!("Copied {}", items(n)),
+            Did::Both => tf!("Delivered {}", items(n)),
+        }
+    }
+
+    /// "Moved 8 of 9 items.", or "Nothing was moved."
+    fn some(self, arrived: usize, total: usize) -> String {
+        match (self, arrived) {
+            (Did::Move, 0) => tr("Nothing was moved.").into(),
+            (Did::Copy, 0) => tr("Nothing was copied.").into(),
+            (Did::Both, 0) => tr("Nothing was delivered.").into(),
+            (Did::Move, _) => tf!("Moved {arrived} of {total} items."),
+            (Did::Copy, _) => tf!("Copied {arrived} of {total} items."),
+            (Did::Both, _) => tf!("Delivered {arrived} of {total} items."),
+        }
+    }
+}
 
 impl Report {
     pub fn summary(&self, home: &Path) -> Summary {
         let arrived = self.outcome.placed.len();
-        let total = arrived + self.stayed.len();
-        let verb = self.verb();
-        let flash = (arrived > 0).then(|| format!("{verb} {}", items(arrived)));
+        let did = self.did();
         let problems = &self.outcome.problems;
         let problem = problems
             .first()
             .map(|first| sentence(with_more(first.clone(), problems.len())));
         let mut text = Vec::new();
         if !self.stayed.is_empty() {
-            text.push(if arrived == 0 {
-                format!("Nothing was {}.", verb.to_lowercase())
-            } else {
-                format!("{verb} {arrived} of {}.", items(total))
-            });
+            text.push(did.some(arrived, arrived + self.stayed.len()));
             let stayed = self.by_reason();
             match stayed.as_slice() {
                 [(Reason::Failed, files)] => {
                     text.extend(problem);
                     text.push(match files.len() {
-                        1 => format!("It {STAYED}."),
-                        n => format!("{} {STAYED}.", items(n)),
+                        1 => tr("It stayed on the Drop Stack.").into(),
+                        n => tf!("{} stayed on the Drop Stack.", items(n)),
                     });
                 }
                 [(reason, files)] => {
@@ -70,25 +96,25 @@ impl Report {
             )
         };
         Summary {
-            flash,
+            flash: (arrived > 0).then(|| did.all(arrived)),
             notice: (!text.is_empty()).then(|| text.join(" ")),
             is_error: !problems.is_empty() || !self.stayed.iter().all(|(_, r)| own_choice(r)),
         }
     }
 
-    fn verb(&self) -> &'static str {
+    fn did(&self) -> Did {
         let placed = &self.outcome.placed;
         let copies = placed
             .iter()
             .filter(|p| matches!(p.how, How::Copied(_)))
             .count();
         match (placed.len(), self.mode) {
-            (0, Some(Mode::Copy)) => "Copied",
-            (0, Some(Mode::Move)) => "Moved",
-            (0, None) => "Delivered",
-            (n, _) if copies == n => "Copied",
-            _ if copies == 0 => "Moved",
-            _ => "Delivered",
+            (0, Some(Mode::Copy)) => Did::Copy,
+            (0, Some(Mode::Move)) => Did::Move,
+            (0, None) => Did::Both,
+            (n, _) if copies == n => Did::Copy,
+            _ if copies == 0 => Did::Move,
+            _ => Did::Both,
         }
     }
 
@@ -114,32 +140,40 @@ fn sentence(mut text: String) -> String {
 /// Why these files stayed, when all stayed for the same reason.
 fn one_reason(reason: &Reason, files: &[&Path], home: &Path) -> String {
     if let [file] = files {
-        let name = format!("“{}”", display_name(file));
+        let name = display_name(file);
         return match reason {
             Reason::Missing => {
                 let folder = file.parent().unwrap_or(Path::new("/"));
                 let folder = folder_label(folder, home);
-                format!("{name} isn't in “{folder}” any more, so it {STAYED}.")
+                tf!("“{name}” isn't in “{folder}” any more, so it stayed on the Drop Stack.")
             }
-            Reason::NotConnected(drive) => {
-                format!("{name} is on “{drive}”, which isn't connected, so it {STAYED}.")
+            Reason::NotConnected(drive) => tf!(
+                "“{name}” is on “{drive}”, which isn't connected, so it stayed on the Drop Stack."
+            ),
+            Reason::AlreadyThere => {
+                tf!("“{name}” was already there and stayed on the Drop Stack.")
             }
-            Reason::AlreadyThere => format!("{name} was already there and {STAYED}."),
-            Reason::IntoItself => format!("{name} can't go into itself, so it {STAYED}."),
-            Reason::Skipped => format!("{name} was skipped and {STAYED}."),
-            Reason::Cancelled | Reason::Failed => format!("{name} {STAYED}."),
+            Reason::IntoItself => {
+                tf!("“{name}” can't go into itself, so it stayed on the Drop Stack.")
+            }
+            Reason::Skipped => tf!("“{name}” was skipped and stayed on the Drop Stack."),
+            Reason::Cancelled | Reason::Failed => tf!("“{name}” stayed on the Drop Stack."),
         };
     }
     let n = items(files.len());
     match reason {
-        Reason::Missing => format!("{n} aren't in their folders any more, so they {STAYED}."),
-        Reason::NotConnected(drive) => {
-            format!("{n} are on “{drive}”, which isn't connected, so they {STAYED}.")
+        Reason::Missing => {
+            tf!("{n} aren't in their folders any more, so they stayed on the Drop Stack.")
         }
-        Reason::AlreadyThere => format!("{n} were already there and {STAYED}."),
-        Reason::IntoItself => format!("{n} can't go into themselves, so they {STAYED}."),
-        Reason::Skipped => format!("{n} were skipped and {STAYED}."),
-        Reason::Cancelled | Reason::Failed => format!("{n} {STAYED}."),
+        Reason::NotConnected(drive) => {
+            tf!("{n} are on “{drive}”, which isn't connected, so they stayed on the Drop Stack.")
+        }
+        Reason::AlreadyThere => tf!("{n} were already there and stayed on the Drop Stack."),
+        Reason::IntoItself => {
+            tf!("{n} can't go into themselves, so they stayed on the Drop Stack.")
+        }
+        Reason::Skipped => tf!("{n} were skipped and stayed on the Drop Stack."),
+        Reason::Cancelled | Reason::Failed => tf!("{n} stayed on the Drop Stack."),
     }
 }
 
@@ -151,17 +185,17 @@ fn several_reasons(stayed: &Stayed) -> String {
         .map(|(reason, files)| {
             let n = files.len();
             match reason {
-                Reason::Missing => format!("{n} missing"),
-                Reason::NotConnected(drive) => format!("{n} on “{drive}” (not connected)"),
-                Reason::AlreadyThere => format!("{n} already there"),
-                Reason::IntoItself => format!("{n} can't go into the folder"),
-                Reason::Skipped => format!("{n} skipped"),
-                Reason::Cancelled => format!("{n} not reached"),
-                Reason::Failed => format!("{n} failed"),
+                Reason::Missing => tf!("{n} missing"),
+                Reason::NotConnected(drive) => tf!("{n} on “{drive}” (not connected)"),
+                Reason::AlreadyThere => tf!("{n} already there"),
+                Reason::IntoItself => tf!("{n} can't go into the folder"),
+                Reason::Skipped => tf!("{n} skipped"),
+                Reason::Cancelled => tf!("{n} not reached"),
+                Reason::Failed => tf!("{n} failed"),
             }
         })
         .collect();
-    format!("Still on the Drop Stack: {}.", parts.join(", "))
+    tf!("Still on the Drop Stack: {}.", parts.join(", "))
 }
 
 #[cfg(test)]
@@ -291,5 +325,23 @@ mod tests {
             told(&noted),
             ("Left out 1 special file in “d”.".into(), true)
         );
+    }
+
+    #[test]
+    fn it_speaks_german() {
+        nf_i18n::with_language(nf_i18n::Language::GERMAN, || {
+            let one = report(8, &[("Pictures/Receipts/a.jpg", Reason::Missing)]);
+            assert_eq!(
+                told(&one).0,
+                "8 von 9 Objekten verschoben. „a.jpg“ ist nicht mehr in „Pictures › Receipts“ \
+                 und bleibt auf dem Drop Stack."
+            );
+            let skipped = report(0, &[("a", Reason::Skipped), ("b", Reason::Skipped)]);
+            assert_eq!(
+                told(&skipped).0,
+                "Nichts wurde verschoben. 2 Objekte wurden übersprungen und bleiben auf dem \
+                 Drop Stack."
+            );
+        });
     }
 }

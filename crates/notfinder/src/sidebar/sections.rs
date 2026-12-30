@@ -87,6 +87,9 @@ impl Sidebar {
         if pointer.x < view.left() || pointer.x > view.right() {
             return;
         }
+        if self.files_at.is_some() && pointer.y > view.bottom() {
+            return; // On the Drop Stack, below the sections.
+        }
         // Half the speed of the file list: there is less to scroll.
         let step = 0.5
             * autoscroll_step(

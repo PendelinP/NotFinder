@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
-use gpui::{App, Global, Task};
+use gpui::{App, AsyncApp, Global, Task};
 use nf_core::drop_stack::presence::Presence;
 use nf_core::drop_stack::{DropStack, Group, Which};
 
@@ -131,6 +131,11 @@ pub fn ready(cx: &App, which: &Which) -> Vec<PathBuf> {
     paths
 }
 
+/// The group whose turn it is when they are delivered one by one.
+pub fn next_group(cx: &App) -> Option<u64> {
+    stack_of(cx).next_group(|path| away(cx, path).is_none() && !is_on_the_way(cx, path))
+}
+
 /// Whether a running delivery takes `path` along.
 pub fn is_on_the_way(cx: &App, path: &Path) -> bool {
     cx.try_global::<Store>()
@@ -142,6 +147,7 @@ pub fn is_on_the_way(cx: &App, path: &Path) -> bool {
 pub struct Flight {
     pub paths: Vec<PathBuf>,
     on_the_way: Rc<RefCell<HashSet<PathBuf>>>,
+    cx: AsyncApp,
 }
 
 impl Drop for Flight {
@@ -150,6 +156,13 @@ impl Drop for Flight {
         for path in &self.paths {
             on_the_way.remove(path);
         }
+        // Every window shows the files as waiting again. Later, because the
+        // app is busy with whatever drops this.
+        let cx = self.cx.clone();
+        let executor = self.cx.foreground_executor();
+        executor
+            .spawn(async move { cx.update(|cx| cx.refresh_windows()).ok() })
+            .detach();
     }
 }
 
@@ -159,7 +172,11 @@ pub fn depart(cx: &mut App, mut paths: Vec<PathBuf>) -> Flight {
     let on_the_way = cx.global::<Store>().on_the_way.clone();
     paths.retain(|path| on_the_way.borrow_mut().insert(path.clone()));
     cx.refresh_windows();
-    Flight { paths, on_the_way }
+    Flight {
+        paths,
+        on_the_way,
+        cx: cx.to_async(),
+    }
 }
 
 /// The running drag out of the stack was dropped on the Trash.
