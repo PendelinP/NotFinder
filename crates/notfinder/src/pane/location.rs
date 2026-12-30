@@ -93,6 +93,22 @@ impl TabLocation {
         }
     }
 
+    /// This place as a tab goes there: [`canonical`](Self::canonical), and
+    /// without the detour over the startup disk's link in `/Volumes`
+    /// (spec 25 "Go to Computer").
+    pub fn resolved(self, cx: &gpui::App) -> Self {
+        let direct = |path: &Path| crate::sidebar::direct_path(path, cx).into_owned();
+        match self {
+            TabLocation::Local(path) => TabLocation::Local(direct(&path)).canonical(),
+            TabLocation::DiskUsage(place) => TabLocation::DiskUsage(UsagePlace {
+                root: direct(&place.root),
+                path: direct(&place.path),
+            }),
+            TabLocation::Duplicates(root) => TabLocation::Duplicates(direct(&root)),
+            other => other,
+        }
+    }
+
     /// The Trash, or a folder in it (spec 40 F33).
     pub fn is_in_trash(&self) -> bool {
         match self {

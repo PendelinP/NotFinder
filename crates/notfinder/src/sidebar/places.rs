@@ -8,6 +8,7 @@
 //! reads). Nothing here runs on the main thread; the old lists are shown
 //! until new ones are ready.
 
+use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -17,16 +18,33 @@ use nf_core::volumes::{Volume, DEFAULT_BOOT_NAME};
 
 const POLL: Duration = Duration::from_millis(1500);
 
-/// The startup disk's display name, learned from `/Volumes`.
-struct BootVolumeName(String);
+/// The startup disk, as learned from `/Volumes`.
+#[derive(Clone, PartialEq, Eq)]
+struct BootVolume {
+    /// Its display name.
+    name: String,
+    /// Its link in `/Volumes`, which leads to `/`.
+    link: Option<PathBuf>,
+}
 
-impl Global for BootVolumeName {}
+impl Global for BootVolume {}
 
 /// The startup disk's name ("Macintosh HD" until `/Volumes` was read).
 pub fn boot_volume_name(cx: &App) -> String {
-    cx.try_global::<BootVolumeName>()
-        .map(|g| g.0.clone())
+    cx.try_global::<BootVolume>()
+        .map(|boot| boot.name.clone())
         .unwrap_or_else(|| DEFAULT_BOOT_NAME.to_string())
+}
+
+/// `path` without the detour over the startup disk's link in `/Volumes`:
+/// "/Volumes/Macintosh HD" is `/` (spec 25 "Go to Computer"). For places to
+/// go to; a command on the link itself keeps the link's path, so that
+/// deleting it can never mean the disk.
+pub fn direct_path<'a>(path: &'a Path, cx: &App) -> Cow<'a, Path> {
+    let link = cx
+        .try_global::<BootVolume>()
+        .and_then(|boot| boot.link.as_deref());
+    nf_core::volumes::direct_path(path, link)
 }
 
 /// The label of a folder row: its name, the startup disk's name for `/`,
@@ -53,13 +71,18 @@ pub struct Places {
 struct Scan {
     devices: Vec<Volume>,
     shares: Vec<Volume>,
+    boot_link: Option<PathBuf>,
 }
 
 fn scan_volumes() -> Scan {
     let volumes = nf_core::volumes::list_volumes();
     let (devices, shares) =
         nf_core::volumes::split_by_locality(volumes, |v| nf_core::volumes::is_local_mount(&v.path));
-    Scan { devices, shares }
+    Scan {
+        devices,
+        shares,
+        boot_link: nf_core::volumes::boot_link(),
+    }
 }
 
 fn volume_names() -> Vec<String> {
@@ -129,8 +152,15 @@ impl Places {
 
     fn apply(&mut self, scan: Scan, cx: &mut Context<Self>) {
         if let Some(boot) = scan.devices.iter().find(|v| v.is_boot) {
-            if boot_volume_name(cx) != boot.name {
-                cx.set_global(BootVolumeName(boot.name.clone()));
+            let boot = BootVolume {
+                name: boot.name.clone(),
+                link: scan.boot_link,
+            };
+            let renamed = boot_volume_name(cx) != boot.name;
+            if cx.try_global::<BootVolume>() != Some(&boot) {
+                cx.set_global(boot);
+            }
+            if renamed {
                 cx.refresh_windows();
             }
         }

@@ -20,7 +20,7 @@ actions!(
         GoDownloads,
         GoDocuments,
         GoApplications,
-        /// The root of the startup disk ("Macintosh HD").
+        /// The Mac's drives, as in Finder: `/Volumes` (spec 25).
         GoComputer,
         /// The files opened lately (spec 40 F27).
         GoRecents,

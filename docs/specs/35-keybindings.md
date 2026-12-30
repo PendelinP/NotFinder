@@ -432,7 +432,7 @@ shortcuts and act on the focused main window's active pane.
 | | Recents | `nav.recents` | ⇧⌘F |
 | | Home | `nav.home` | ⇧⌘H |
 | | Applications | `nav.applications` | ⇧⌘A |
-| | Computer | go to `/` (shown as "Macintosh HD") | — |
+| | Computer | `nav.computer`: go to `/Volumes`, the Mac's drives (spec 25) | ⇧⌘C |
 | | Trash | `nav.trash` | — |
 
 ### Details & edge cases

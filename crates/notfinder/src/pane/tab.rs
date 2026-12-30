@@ -80,7 +80,7 @@ impl EventEmitter<TabEvent> for Tab {}
 
 impl Tab {
     pub fn new(location: TabLocation, cx: &mut Context<Self>) -> Self {
-        let location = location.canonical();
+        let location = location.resolved(cx);
         let content = content_for(&location, cx);
         let subscription = Self::subscribe(&content, cx);
         let tab = Tab {
@@ -337,7 +337,7 @@ impl Tab {
         reveal: Option<String>,
         cx: &mut Context<Self>,
     ) {
-        let location = location.canonical();
+        let location = location.resolved(cx);
         if location == self.location {
             if let (Some(name), Some(listing)) = (reveal, self.listing()) {
                 listing.update(cx, |l, cx| l.reveal(name, cx));
