@@ -286,8 +286,8 @@ Clicking outside the menu closes it.
 ### Shortcuts
 - ⌘[ back, ⌘] forward, ⌘↑ enclosing folder, ⌫ enclosing folder (fixed key),
   ⇧⌘H home, ⇧⌘D Desktop, ⌥⌘L Downloads, ⇧⌘O Documents, ⇧⌘A Applications,
-  ⇧⌘G go to folder (opens the path editor, spec 14). All except ⌫ are
-  rebindable. The Go menu also has Computer (the disk root).
+  ⇧⌘C Computer (the Mac's drives, spec 25), ⇧⌘G go to folder (opens the path
+  editor, spec 14). All except ⌫ are rebindable.
 
 ---
 

@@ -52,11 +52,10 @@ pub fn space_info(path: &Path) -> io::Result<SpaceInfo> {
     })
 }
 
-/// The mount points of the local drives under `/Volumes` (external disks,
-/// USB sticks, disk images) that can be written to and that Finder shows.
-/// Answers from what the system already knows (`MNT_NOWAIT`), so a drive
-/// or share that stopped answering doesn't hold it up.
-pub fn local_drives() -> Vec<PathBuf> {
+/// Mount points directly under `/Volumes` with their `MNT_*` flags. Answers
+/// from what the system already knows (`MNT_NOWAIT`), so a drive or share
+/// that stopped answering doesn't hold it up.
+fn mounts_in_volumes() -> Vec<(PathBuf, u32)> {
     // SAFETY: a null buffer asks for the number of mounts only.
     let count = unsafe { libc::getfsstat(std::ptr::null_mut(), 0, libc::MNT_NOWAIT) };
     let Ok(count) = usize::try_from(count) else {
@@ -69,16 +68,38 @@ pub fn local_drives() -> Vec<PathBuf> {
     // SAFETY: the buffer is `bytes` long.
     let filled = unsafe { libc::getfsstat(mounts.as_mut_ptr(), bytes, libc::MNT_NOWAIT) };
     mounts.truncate(usize::try_from(filled).unwrap_or(0));
-    let skip = (libc::MNT_RDONLY | libc::MNT_DONTBROWSE) as u32;
     mounts
         .iter()
-        .filter(|m| m.f_flags & libc::MNT_LOCAL as u32 != 0 && m.f_flags & skip == 0)
         .map(|m| {
             // SAFETY: getfsstat fills the array with a NUL-terminated string.
             let path = unsafe { CStr::from_ptr(m.f_mntonname.as_ptr()) };
-            PathBuf::from(std::ffi::OsStr::from_bytes(path.to_bytes()))
+            let path = PathBuf::from(std::ffi::OsStr::from_bytes(path.to_bytes()));
+            (path, m.f_flags)
         })
-        .filter(|path| path.parent() == Some(Path::new("/Volumes")))
+        .filter(|(path, _)| path.parent() == Some(Path::new("/Volumes")))
+        .collect()
+}
+
+/// The mount points of the local drives under `/Volumes` (external disks,
+/// USB sticks, disk images) that can be written to and that Finder shows.
+/// Doesn't block on a drive that stopped answering.
+pub fn local_drives() -> Vec<PathBuf> {
+    let skip = (libc::MNT_RDONLY | libc::MNT_DONTBROWSE) as u32;
+    mounts_in_volumes()
+        .into_iter()
+        .filter(|(_, flags)| flags & libc::MNT_LOCAL as u32 != 0 && flags & skip == 0)
+        .map(|(path, _)| path)
+        .collect()
+}
+
+/// The mount points under `/Volumes` that Finder doesn't show (`nobrowse`:
+/// the Recovery volume, installer images, simulator runtimes, ...).
+/// Doesn't block on a drive that stopped answering.
+pub fn hidden_volumes() -> Vec<PathBuf> {
+    mounts_in_volumes()
+        .into_iter()
+        .filter(|(_, flags)| flags & libc::MNT_DONTBROWSE as u32 != 0)
+        .map(|(path, _)| path)
         .collect()
 }
 
@@ -108,6 +129,7 @@ mod tests {
         for drive in local_drives() {
             assert_eq!(drive.parent(), Some(Path::new("/Volumes")));
             assert!(space_info(&drive).unwrap().is_local);
+            assert!(!hidden_volumes().contains(&drive));
         }
     }
 
