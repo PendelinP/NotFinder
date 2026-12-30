@@ -156,7 +156,7 @@ fn read_all(paths: &[PathBuf], names: &ColorNames, budget: Duration) -> Option<V
     paths
         .iter()
         .map(|path| {
-            if start.elapsed() > budget {
+            if start.elapsed() >= budget {
                 return None;
             }
             Some(tags::load(path).ok()?.tags(names))
