@@ -755,8 +755,8 @@ folder size is meaningless and would walk the whole disk.
 
 **Baseline.** The in-place filter (`/`) narrows the current folder with a query
 that may use operators (`ext:rs main`, `kind:image`, …), and the palette runs
-such a query over the whole home folder. A search used often had to be typed
-again each time.
+such a query over the whole home folder; Find Files (F32) has a whole form. A
+search used often had to be typed again each time.
 
 ### Behaviour
 
@@ -768,12 +768,17 @@ again each time.
   | The folder and its subfolders | a results tab (F19) |
   | The whole home folder | a results tab, the same as ⇧↩ in the palette |
 
+  or a whole **Find Files form** (F32), which opens in a Find Files tab and
+  searches at once.
 * **Save Search…** is offered
   * in the palette as **⌘S**, when ⇧↩ is (F19); it closes the palette. The
     choice starts at the whole home folder;
   * in a results tab as a button at the right end of the breadcrumb, until its
-    search is saved, and in the empty-area menu. A narrow pane (F19's toolbar
-    hides New Folder) has only the menu;
+    search is saved, and in the empty-area menu. Below 640 px the button is
+    called Save…; a narrow pane (F19's toolbar hides New Folder) has only the
+    menu;
+  * in a Find Files tab in the same places, once it has searched. For a form
+    that can't be searched the action says why instead;
   * in the empty-area menu of a local folder while its filter has a non-blank
     query. The choice starts at the folder alone, or at the folder and its
     subfolders in flat view (F22);
@@ -786,29 +791,56 @@ again each time.
   next to the whole home folder; not the folder alone for a palette query with
   fzf syntax (`^img`, `!draft`), which the filter doesn't know. A notice
   confirms; the current tab stays as it is.
+* For a Find Files form it asks for the name only: the form says where to
+  look. In a tab that shows a saved search, whose form was changed since, the
+  button is back and the dialog offers **Change “Name”** (chosen) or **Save as
+  another search**, which empties the name field. If the form was changed after
+  its last search, saving searches again, so that the hits fit the name.
+* **Editing.** Every results tab has **Edit…** beside Save Search…, and the
+  empty-area menu **Edit Search…** (`search.edit`, a rebindable action without
+  a default shortcut). The dialog has the query (*Search for*, focused, the
+  caret at the end) and the places (*Search in*); **Search** shows the new
+  search in the same tab, and Back returns to the one before. A search of the
+  home folder can be limited to the folder the tab showed last, or else to the
+  one of the nearest tab to its left, where the search was opened from.
+* **Edit Saved Search…** in the row's right-click menu, and in place of Edit
+  Search… once the search is saved, is the same dialog with the **Name** above;
+  Edit… opens it, too. **Save** changes the saved search in its place in the
+  list. The active tab follows if it shows that search; other tabs keep the old
+  one, which is then no longer saved. Tab switches between the two fields. An
+  empty name field shows what the sidebar will say. Nothing to search for: the
+  button is off. If another saved search already looks for the same, the two
+  become one.
+* A saved Find Files search is edited in its form: Edit Saved Search… opens it
+  in the active tab, and Save Search… keeps the changes. Its tabs have no
+  Edit….
 * The same query for the same place exists once. Saving it again keeps its
   place in the list and takes the new name, if one was typed.
 * A **Saved Searches** sidebar section appears once at least one search
   exists, after Recent Folders and before Cloud. Rows are listed in the order
   they were saved. Each shows its name, or else "query" in Folder, "query" in
   all of Folder, or "query" in Home (query in curly quotes, folder by display
-  name). The icon is a folder for a search of one folder and a magnifier for
-  the others. The tooltip has the name, what it stands for, and the folder's
+  name). A Find Files search without a name goes by its file name field, or
+  else its contained text, or else Find Files in “Folder”. The icon is a folder
+  for a search of one folder and a magnifier for the others. The tooltip has the name, what it stands for, and the folder's
   friendly path.
 * Clicking a row uses the active tab, like any sidebar navigation. For a
   search of one folder the caret is at the end of the filter. The row of a
   results tab is highlighted while the tab shows it; clicking it again runs the
   search again.
-* **Right-click** on a row: **Open in New Tab**, separator, **Rename Saved
-  Search…**, **Remove Saved Search**. The last two also replace Save Search…
-  in the empty-area menu once the search is saved. Removing needs no
+* **Right-click** on a row: **Open in New Tab**, separator, **Edit Saved
+  Search…**, **Rename Saved Search…**, **Remove Saved Search**. The last three
+  also replace Save Search… in the empty-area menu once the search is saved
+  (without Edit in a Find Files tab). Removing needs no
   confirmation; a notice names the search.
 * The **Rename dialog** has the shown name selected and says what the search
   finds. **Use Search Text**, there while the search has a name, gives the name
   up; so does an empty field.
 * A results tab of a search with a name is called by it: tab, title strip and
   window title show the name, the breadcrumb the name and, dimmed, what it
-  looks for. Renaming or removing changes them at once.
+  looks for (Find Files in “Folder” for a form). Renaming or removing changes
+  them at once. A Find Files tab keeps the name while its form is changed, like
+  an edited document, but its row in the sidebar is no longer highlighted.
 
 ### Details & edge cases
 
@@ -821,7 +853,10 @@ again each time.
   up to date and works on other drives. It skips what the index skips (hidden
   files, `node_modules`, `build`, … — doc 30 §1), and plain words match names
   as in the filter, not paths as in the palette.
-* Not offered for remote tabs, Settings, Recents, the Trash, or Find Files.
+* Not offered for remote tabs, Settings, Recents or the Trash.
+* A saved form keeps relative dates (`date:60d`) as typed, so it always counts
+  from today. Two forms are the same whatever blanks they have and however the
+  folder is written (`~/Work` or the full path).
 * Queries are stored exactly as typed and may contain any character
   (including tabs); blanks around them don't make another search.
 * With a phone or SFTP tab active, clicking a saved search turns the tab into
@@ -835,8 +870,12 @@ again each time.
   before names and scopes load unchanged. A search of the home folder has the
   home folder as `folder`, so older versions list it, too: they open the home
   folder with the filter, and drop names and scopes when they save.
-* Entries with an empty query are dropped on load; a broken file loads as an
-  empty list.
+* A Find Files search has its form in `find`, as typed, and an empty `query`:
+  versions that don't know `find` leave the entry out instead of searching for
+  something else (and drop it when they save). Fields missing in `find` are as
+  in a new form.
+* Entries with neither a query nor a form are dropped on load; a broken file
+  loads as an empty list.
 
 ### Tests worth writing
 
@@ -847,6 +886,9 @@ again each time.
 * The places offered for a query from the palette, the filter and a results
   tab.
 * The search a results tab shows is found again among the saved ones.
+* Changing one keeps its place; a twin goes and leaves its name.
+* A form comes back from the file; a tab opened from it searches once, and
+  stays that search while the form is changed.
 
 ---
 
@@ -1024,7 +1066,8 @@ everything a search finds, as a Commander-style search window does.
   folder path in natural order.
 * Where the breadcrumb normally is, the tab shows **Search results for
   "query"**, with "in all of Folder" for a search with subfolders (F14). At its
-  right end is **Save Search…** until the search is saved (F14).
+  right end are **Edit…**, which changes the query or the place, and **Save
+  Search…** until the search is saved (F14).
 * Status bar with nothing selected: **"Searching…"** while the search runs or
   waits for the first index, then **"N items found"**, or **"First 2,000 items
   found"** when it stopped at the cap. With a selection, the usual selection
@@ -1050,9 +1093,9 @@ everything a search finds, as a Commander-style search window does.
   index is built. Fuzzy name matches are capped at **2,000** hits. The results
   tab should use that same cap for operator and Spotlight results (the
   palette's own small display limit must not apply here).
-* `size:` and `date:` look at **every** candidate until the cap is reached (the
-  palette stops after 400, doc 30 §4.5). 80,000 files take about a tenth of a
-  second. The metadata operators, which open each file, stop after 20,000.
+* `size:` and `date:` look at **every** candidate until the cap is reached, as
+  the palette does (doc 30 §4.5). 80,000 files take about a tenth of a second.
+  The metadata operators, which open each file, stop after 20,000.
 * Size and dates are read when the list is built; hits that no longer exist
   (a stale index) are dropped.
 * The search runs in the background; a newer reload wins over an older one.
@@ -1866,8 +1909,8 @@ That is only in Get Info, one file at a time.
 * Items without the value never match: folders, other kinds, and files
   whose metadata isn't read yet. In the in-place filter a metadata
   operator reads every file of the folder, and the count says
-  "searching…" until it is done. The palette reads the values of the
-  candidates it stats (the top 400, as for `size:` and `date:`).
+  "searching…" until it is done. The palette reads the candidates one after
+  the other until there are enough hits (doc 30 §4.5).
 
 ### Tests worth writing
 
@@ -2010,6 +2053,15 @@ and a table of hits.
   `*` any run of characters, `?` one character; a pattern without either
   matches names containing it (`report` = `*report*`). A name matches if
   any pattern matches. Excluded folders are not searched.
+* **Operators** (spec 31 §3) work in File name, next to the patterns:
+  `invoice kind:pdf date:60d`, `*.pdf; report* size:>1mb`. They mean the same
+  as in the filter and the palette, and add to the form's other criteria. The
+  field's label turns to the accent colour once an operator is understood; what
+  isn't one (`re:invent`, `kind:spaceship`) is part of the pattern, blanks as
+  typed. A `;` next to an operator separates nothing. `content:` is looked for
+  like Contained text (both have to be there), `tag:` reads the items' own
+  tags, `!in:` leaves folders out without entering them. No index and no
+  Spotlight are needed, so it all works on any drive.
 * Contained text: files are read, case ignored; files over 100 MB and
   binary files (a NUL byte in the first 8 KB) are skipped. Folders never
   match a contained text or a size.
@@ -2058,6 +2110,7 @@ and a table of hits.
   data volume twice); firmlinks such as `/Users` are.
 * Going Back to the tab brings the form and its hits back; a search still
   running goes on.
+* **Save Search…** keeps the whole form in the sidebar (F14).
 
 ### Tests
 
@@ -2075,6 +2128,9 @@ and a table of hits.
 * The form: levels, both date spellings and the whole end day, sizes with
   units and decimal commas, folder errors, media ranges and their errors,
   the cloud switch (`find/form.rs`).
+* Operators next to patterns and `;` lists, text that only looks like one;
+  what they find in a tree: kinds, dates, links, tags, folders left out
+  (`nf_search::find`).
 
 ---
 

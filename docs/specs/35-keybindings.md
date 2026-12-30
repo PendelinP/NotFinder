@@ -67,6 +67,7 @@ Keybinds page groups rows under the category headings in this order.
 | `find.files` | Find Files… | ⌥⌘F | Opens a Find Files tab on the current folder (40 F32) |
 | `filter.open` | Filter current folder | / | Opens the in-place filter (31) |
 | `search.save` | Save Search… | — | Saves the tab's filter or search (40 F14) |
+| `search.edit` | Edit Search… | — | Changes what a results tab searches for, or where (40 F14) |
 
 ### Tabs & panes
 

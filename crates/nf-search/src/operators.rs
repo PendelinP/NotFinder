@@ -3,14 +3,16 @@
 //! spec 40 F30) over the home index or Spotlight hits.
 //!
 //! Cheap predicates first (no disk I/O), then the free-text name score,
-//! then a `stat` for size and date, bounded by [`Limits`]. Blocks: run it
-//! off the main thread.
+//! then a look at the files themselves for size, date and metadata, best
+//! candidates first until there are enough hits. Blocks: run it off the main
+//! thread, and end it early through its [`Audience`].
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use nf_core::media::MediaMeta;
+use nf_core::media::{MediaClass, MediaMeta};
 use nf_core::tags::Tag;
+use nf_core::Entry;
 use rayon::prelude::*;
 
 use crate::fold::fold;
@@ -18,38 +20,29 @@ use crate::index::Index;
 use crate::query::{Facts, QueryMatcher};
 use crate::tags::TaggedItem;
 
-/// How far a search goes. Candidates are looked at best first.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Limits {
-    /// Hits returned.
-    pub hits: usize,
-    /// Candidates stat'ed for `size:` / `date:`.
-    pub stats: usize,
-    /// Candidates whose metadata is read for the metadata operators, which
-    /// opens every file.
-    pub reads: usize,
-}
-
-impl Limits {
-    /// While typing in the palette.
-    pub const PALETTE: Limits = Limits {
-        hits: crate::PALETTE_LIMIT,
-        stats: 400,
-        reads: 400,
-    };
-
-    /// A results tab (spec 40 F19) looks at every candidate, so that a file
-    /// isn't missing because of its place in the alphabet.
-    pub const RESULTS_TAB: Limits = Limits {
-        hits: crate::RESULTS_TAB_LIMIT,
-        stats: usize::MAX,
-        reads: 20_000,
-    };
-}
+/// Files opened at most for the metadata operators.
+const MAX_READS: usize = 20_000;
 
 /// Candidates stat'ed at a time: enough to keep the threads busy, and a
 /// search with many hits stops early.
 const STAT_BATCH: usize = 4_096;
+
+/// The same for the metadata operators, which open every file.
+const READ_BATCH: usize = 256;
+
+/// Who waits for the hits. `()` just waits for the end.
+pub trait Audience: Sync {
+    /// Nobody waits any longer (another query was typed): the search ends.
+    fn is_gone(&self) -> bool {
+        false
+    }
+
+    /// The hits so far, best first, while the search still looks at files.
+    /// Later hits only come after these.
+    fn show(&self, _hits: Vec<OperatorHit>) {}
+}
+
+impl Audience for () {}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OperatorHit {
@@ -84,11 +77,31 @@ fn is_package(name: &str, is_dir: bool) -> bool {
             .is_some_and(|ext| nf_core::kind::is_package_extension(&ext))
 }
 
+#[derive(Clone)]
 struct Candidate {
     path: PathBuf,
     name: String,
     is_dir: bool,
     score: i64,
+}
+
+impl Candidate {
+    /// Whether the metadata operators can match: only some kinds of files
+    /// have such values.
+    fn may_have_media(&self) -> bool {
+        let mut entry = Entry::synthetic(&self.name, self.is_dir);
+        entry.is_package = is_package(&self.name, self.is_dir);
+        MediaClass::of(&entry).is_some()
+    }
+}
+
+fn into_hits(found: Vec<Candidate>) -> Vec<OperatorHit> {
+    let hit = |c: Candidate| OperatorHit {
+        path: c.path,
+        name: c.name,
+        is_dir: c.is_dir,
+    };
+    found.into_iter().map(hit).collect()
 }
 
 /// `size:`, `date:` and the metadata operators, asked of the file itself.
@@ -118,15 +131,18 @@ fn matches_meta(c: &Candidate, matcher: &QueryMatcher, read_media: &MediaReader)
 /// (`path`, name, is a folder, is a package); `None` when it has none.
 pub type MediaReader = dyn Fn(&Path, &str, bool, bool) -> Option<MediaMeta> + Sync;
 
-/// Run the search within `limits`. Candidates are stat'ed (and their
-/// metadata read with `read_media`) only when the query has `size:`, `date:`
-/// or a metadata operator (`needs_metadata`).
+/// Run the search for the best `limit` hits. Candidates are stat'ed (and
+/// their metadata read with `read_media`) only when the query has `size:`,
+/// `date:` or a metadata operator (`needs_metadata`). Every one is looked at
+/// until there are enough hits, so that a file isn't missing because of its
+/// place in the alphabet; `audience` sees the first hits meanwhile.
 pub fn operator_search(
     candidates: Candidates,
     matcher: &QueryMatcher,
     needs_metadata: bool,
-    limits: Limits,
+    limit: usize,
     read_media: &MediaReader,
+    audience: &dyn Audience,
 ) -> Vec<OperatorHit> {
     let mut found: Vec<Candidate> = match candidates {
         Candidates::Index(index, tagged) => {
@@ -209,31 +225,35 @@ pub fn operator_search(
     }
 
     if needs_metadata {
-        found.truncate(match matcher.needs_media() {
-            true => limits.reads,
-            false => limits.stats,
-        });
-        let mut matching = Vec::new();
-        while matching.len() < limits.hits && !found.is_empty() {
-            let rest = found.split_off(found.len().min(STAT_BATCH));
+        let size = if matcher.needs_media() {
+            found.retain(Candidate::may_have_media);
+            found.truncate(MAX_READS);
+            READ_BATCH
+        } else {
+            STAT_BATCH
+        };
+        let mut matching: Vec<Candidate> = Vec::new();
+        while matching.len() < limit && !found.is_empty() {
+            let rest = found.split_off(found.len().min(size));
             let batch = std::mem::replace(&mut found, rest);
+            let known = matching.len();
             matching.par_extend(
                 batch
                     .into_par_iter()
-                    .filter(|c| matches_meta(c, matcher, read_media)),
+                    .filter(|c| !audience.is_gone() && matches_meta(c, matcher, read_media)),
             );
+            if audience.is_gone() {
+                return Vec::new();
+            }
+            matching.truncate(limit);
+            if matching.len() > known && matching.len() < limit && !found.is_empty() {
+                audience.show(into_hits(matching.clone()));
+            }
         }
         found = matching;
     }
-    found.truncate(limits.hits);
-    found
-        .into_iter()
-        .map(|c| OperatorHit {
-            path: c.path,
-            name: c.name,
-            is_dir: c.is_dir,
-        })
-        .collect()
+    found.truncate(limit);
+    into_hits(found)
 }
 
 #[cfg(test)]
@@ -252,17 +272,10 @@ mod tests {
         None
     }
 
-    fn stats(stats: usize) -> Limits {
-        Limits {
-            stats,
-            ..Limits::PALETTE
-        }
-    }
-
     /// The search over an index without tags.
-    fn over_index(index: &Index, m: &QueryMatcher, meta: bool, stat: usize) -> Vec<OperatorHit> {
+    fn over_index(index: &Index, m: &QueryMatcher, meta: bool, limit: usize) -> Vec<OperatorHit> {
         let candidates = Candidates::Index(index, vec![]);
-        operator_search(candidates, m, meta, stats(stat), &no_media)
+        operator_search(candidates, m, meta, limit, &no_media, &())
     }
 
     fn names(hits: &[OperatorHit]) -> Vec<&str> {
@@ -316,45 +329,89 @@ mod tests {
         assert!(meta);
         let hits = over_index(&index, &m, meta, 400);
         assert_eq!(names(&hits), vec!["big.bin"]);
-        // Only the first `stat_limit` candidates are considered.
-        let hits = over_index(&index, &m, meta, 1);
-        assert_eq!(names(&hits), vec!["big.bin"]);
+        // One hit is enough, but it needn't be the first candidate.
         let (m, meta) = matcher("ext:bin size:<1k");
         let hits = over_index(&index, &m, meta, 1);
-        assert!(hits.is_empty());
+        assert_eq!(names(&hits), vec!["small.bin"]);
+    }
+
+    /// Keeps what it is shown, and goes after `patience` times.
+    struct Watcher {
+        shown: std::sync::Mutex<Vec<Vec<String>>>,
+        patience: usize,
+    }
+
+    impl Watcher {
+        fn new(patience: usize) -> Watcher {
+            Watcher {
+                shown: Default::default(),
+                patience,
+            }
+        }
+
+        fn shown(&self) -> Vec<Vec<String>> {
+            self.shown.lock().unwrap().clone()
+        }
+    }
+
+    impl Audience for Watcher {
+        fn is_gone(&self) -> bool {
+            self.shown.lock().unwrap().len() >= self.patience
+        }
+
+        fn show(&self, hits: Vec<OperatorHit>) {
+            self.shown.lock().unwrap().push(names_of(hits));
+        }
     }
 
     #[test]
-    fn a_results_tab_stats_every_candidate_until_it_is_full() {
+    fn every_candidate_is_looked_at_until_there_are_enough_hits() {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join("zebra.bin"), vec![0u8; 4096]).unwrap();
-        std::fs::write(dir.path().join("zoo.bin"), vec![0u8; 4096]).unwrap();
-        // More than a batch sorts before the only two big files.
+        for name in ["a0.bin", "zebra.bin", "zoo.bin"] {
+            std::fs::write(dir.path().join(name), vec![0u8; 4096]).unwrap();
+        }
+        // More than a batch sorts between the first and the other big files.
         let mut names: Vec<String> = (0..STAT_BATCH + 10).map(|i| format!("a{i}.bin")).collect();
         names.extend(["zebra.bin".into(), "zoo.bin".into()]);
         let entries: Vec<(&str, bool)> = names.iter().map(|n| (n.as_str(), false)).collect();
         let index = Index::from_entries(dir.path(), &entries);
         let (m, meta) = matcher("size:>1k");
-        let search = |limits| {
-            operator_search(
-                Candidates::Index(&index, vec![]),
-                &m,
-                meta,
-                limits,
-                &no_media,
-            )
+        let search = |limit, audience: &dyn Audience| {
+            let candidates = Candidates::Index(&index, vec![]);
+            names_of(operator_search(
+                candidates, &m, meta, limit, &no_media, audience,
+            ))
         };
-        assert_eq!(
-            names_of(search(Limits::RESULTS_TAB)),
-            ["zebra.bin", "zoo.bin"]
-        );
-        let one = Limits {
-            hits: 1,
-            ..Limits::RESULTS_TAB
+        let patient = Watcher::new(usize::MAX);
+        let all = ["a0.bin", "zebra.bin", "zoo.bin"];
+        assert_eq!(search(crate::PALETTE_LIMIT, &patient), all);
+        // The first batch's hit shows while the search goes on.
+        assert_eq!(patient.shown(), [["a0.bin"]]);
+        assert_eq!(search(2, &()), ["a0.bin", "zebra.bin"]);
+        // Nobody waits any longer: it doesn't go on.
+        assert!(search(crate::PALETTE_LIMIT, &Watcher::new(1)).is_empty());
+        assert!(search(crate::PALETTE_LIMIT, &Watcher::new(0)).is_empty());
+    }
+
+    #[test]
+    fn metadata_is_read_only_from_files_that_can_have_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let entries = [("a.txt", false), ("b", true), ("c.mp3", false)];
+        std::fs::write(dir.path().join("a.txt"), "x").unwrap();
+        std::fs::create_dir(dir.path().join("b")).unwrap();
+        std::fs::write(dir.path().join("c.mp3"), "x").unwrap();
+        let index = Index::from_entries(dir.path(), &entries);
+        let (m, meta) = matcher("duration:>1m");
+        let read = |_: &Path, name: &str, _: bool, _: bool| {
+            assert_eq!(name, "c.mp3");
+            Some(MediaMeta {
+                duration_ms: Some(90_000),
+                ..Default::default()
+            })
         };
-        assert_eq!(names_of(search(one)), ["zebra.bin"]);
-        // The palette gives up after the first ones.
-        assert!(search(Limits::PALETTE).is_empty());
+        let candidates = Candidates::Index(&index, vec![]);
+        let hits = operator_search(candidates, &m, meta, 40, &read, &());
+        assert_eq!(names(&hits), ["c.mp3"]);
     }
 
     fn names_of(hits: Vec<OperatorHit>) -> Vec<String> {
@@ -373,8 +430,9 @@ mod tests {
             Candidates::Spotlight(items),
             &m,
             meta,
-            Limits::PALETTE,
+            crate::PALETTE_LIMIT,
             &no_media,
+            &(),
         );
         assert_eq!(names(&hits), vec!["a.txt"]);
     }
@@ -402,8 +460,9 @@ mod tests {
                 Candidates::Spotlight(items()),
                 &m,
                 meta,
-                Limits::PALETTE,
+                crate::PALETTE_LIMIT,
                 &no_media,
+                &(),
             );
             hits.into_iter().map(|h| h.name).collect::<Vec<_>>()
         };
@@ -431,7 +490,7 @@ mod tests {
         ];
         let (m, meta) = matcher("!tag:done");
         let candidates = Candidates::Index(&index, items);
-        let hits = operator_search(candidates, &m, meta, Limits::PALETTE, &no_media);
+        let hits = operator_search(candidates, &m, meta, 40, &no_media, &());
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].path, Path::new("/Users/me/Docs/plan.txt"));
     }

@@ -4,11 +4,13 @@
 <title>Smart searches mockups</title>
 <!-- Issue #63: saved searches with a name, over whole folder trees, saved from ⌘F.
      Variant A (a small dialog) is the recommendation, step by step; B (a star, named in the
-     sidebar) and C (an editor with rules, as in Finder) are the alternatives. A9 and D are
-     ideas for later: editing a saved search, and Finder's own Smart Folders.
+     sidebar) and C (an editor with rules, as in Finder) are the alternatives. D is an idea for
+     later: Finder's own Smart Folders.
      E and F are about Find Files (⌥⌘F), which takes kind:, ext: and so on for a name today.
      E (its File name field understands them, as the filter does) is the recommendation, F
-     (the form gets a Kind of its own) the alternative. -->
+     (the form gets a Kind of its own) the alternative.
+     A9 and G are about changing a search: a saved one from the sidebar, and the one a results
+     tab shows, in the same dialog (the recommendation). H changes it in the path bar. -->
 <link rel="stylesheet" href="app.css">
 <style>
   .dim { color: var(--dim); }
@@ -264,6 +266,22 @@
   const FRESH = "invoice kind:pdf date:month";
   const SAVE = (state) => `<div class="${classes("button bar-button", state)}">Save Search…</div>`;
 
+  /** A results tab that finds nothing because of a typo. `edit`: the Edit button's state; `field`: the search as a field. */
+  const typo = (options, edit = "", field = "") => {
+    const query = "reportt kind:pdf date:60d";
+    return appWindow({
+      title: `Search: ${query}`,
+      side: side({ saved: saved(INVOICES, PHOTOS) }),
+      panes: results({
+        tabs: ["Projects", `Search: ${query}`], files: [],
+        crumb: field || `<b>Search results for ${q(query)}</b>`,
+        bar: field ? "" : `<div class="${classes("button bar-button", edit)}">Edit…</div>${SAVE()}`,
+      }),
+      status: "0 items found",
+      ...options,
+    });
+  };
+
   // The middle of the first saved search's row, in window coordinates.
   const ROW = 497;
   const rowMenu = (rename = "Rename Saved Search…") => contextMenu(96, ROW + 2, [
@@ -300,7 +318,7 @@
     }),
     "A7-context-menu": () => inInvoices({ over: rowMenu() }, { row: (l) => `<span class="label ${l === INVOICES ? "hovered" : ""}">${l}</span>`, saved: saved(INVOICES, PHOTOS) }),
     "A8-rename": () => inInvoices({ over: renameDialog(selected("Invoices"), { reset: button("Use Search Text", "reset") }) }, { saved: saved(INVOICES, PHOTOS) }),
-    "A9-later-edit": () => inInvoices({
+    "A9-edit": () => inInvoices({
       over: `
         <div class="backdrop"><div class="dialog">
           <b>Edit Saved Search</b>
@@ -311,6 +329,18 @@
           <div class="buttons">${button("Cancel")}${button("Save", "primary")}</div>
         </div></div>`,
     }, { saved: saved(INVOICES, PHOTOS) }),
+    "G1-edit-button": () => typo({ over: pointer(757, 88) }, "hovered"),
+    "G2-edit-dialog": () => typo({
+      over: `
+        <div class="backdrop"><div class="dialog">
+          <b>Edit Search</b>
+          <div class="legend">Search for</div>${typed("report kind:pdf date:60d")}
+          <div class="legend">Search in</div>
+          <div>${choices("Projects", "home")}</div>
+          <div class="buttons">${button("Cancel")}${button("Search", "primary")}</div>
+        </div></div>`,
+    }),
+    "H-edit-in-the-bar": () => typo({}, "", typed("report kind:pdf date:60d").replace('class="field"', 'class="field" style="height:22px;margin-right:6px"')),
     "B1-star": () => inProjects({
       side: side({ current: "Projects", saved: saved(PHOTOS) }),
       over: palette("invoice kind:pdf", invoices, { save: "", star: `<span class="star">☆</span>` }) + pointer(910, 116),
