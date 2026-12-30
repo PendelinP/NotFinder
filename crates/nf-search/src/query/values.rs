@@ -79,16 +79,41 @@ pub enum DateSetting {
     Both(NaiveDate, NaiveDate),
 }
 
+const WEEK: i64 = 7;
+const MONTH: i64 = 30;
+const YEAR: i64 = 365;
+
+/// How many days `7d`, `2w`, `3m` or `1y` are. A week, a month and a year
+/// are as long as the words `week`, `month` and `year` count them.
+fn parse_days(text: &str) -> Option<i64> {
+    let unit = text.chars().next_back()?;
+    let days = match unit {
+        'd' => 1,
+        'w' => WEEK,
+        'm' => MONTH,
+        'y' => YEAR,
+        _ => return None,
+    };
+    let number = &text[..text.len() - 1];
+    if !number.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    number.parse::<i64>().ok()?.checked_mul(days)
+}
+
 /// A `date:` value relative to `today`, or `None` if it doesn't parse.
 pub fn parse_date(value: &str, today: NaiveDate) -> Option<DateSetting> {
-    let days_ago = |n: i64| today - Duration::days(n);
+    let days_ago = |n: i64| today.checked_sub_signed(Duration::try_days(n)?);
     let lower = value.to_ascii_lowercase();
+    if let Some(days) = parse_days(&lower) {
+        return days_ago(days).map(DateSetting::Lower);
+    }
     let setting = match lower.as_str() {
         "today" => DateSetting::Lower(today),
-        "yesterday" => DateSetting::Both(days_ago(1), today),
-        "week" | "thisweek" | "7d" => DateSetting::Lower(days_ago(7)),
-        "month" | "thismonth" | "30d" => DateSetting::Lower(days_ago(30)),
-        "year" | "365d" => DateSetting::Lower(days_ago(365)),
+        "yesterday" => DateSetting::Both(days_ago(1)?, today),
+        "week" | "thisweek" => DateSetting::Lower(days_ago(WEEK)?),
+        "month" | "thismonth" => DateSetting::Lower(days_ago(MONTH)?),
+        "year" => DateSetting::Lower(days_ago(YEAR)?),
         _ => {
             if let Some(rest) = lower.strip_prefix(">=").or_else(|| lower.strip_prefix('>')) {
                 DateSetting::Lower(parse_day(rest)?)
@@ -165,5 +190,30 @@ mod tests {
         assert_eq!(parse_date(">1969-12-31", today), None);
         assert_eq!(parse_date(">2024-13-01", today), None);
         assert_eq!(parse_date("someday", today), None);
+    }
+
+    #[test]
+    fn dates_go_back_any_number_of_days_weeks_months_and_years() {
+        let today = NaiveDate::from_ymd_opt(2024, 6, 15).unwrap();
+        let back = |value: &str| match parse_date(value, today) {
+            Some(DateSetting::Lower(from)) => Some((today - from).num_days()),
+            _ => None,
+        };
+        assert_eq!(back("60d"), Some(60));
+        assert_eq!(back("80D"), Some(80));
+        assert_eq!(back("0d"), Some(0));
+        assert_eq!(back("2w"), Some(14));
+        assert_eq!(back("3m"), Some(90));
+        assert_eq!(back("10y"), Some(3_650));
+        // The words and their short forms are the same.
+        for (word, short) in [("week", "1w"), ("month", "30d"), ("year", "1y")] {
+            assert_eq!(parse_date(word, today), parse_date(short, today));
+        }
+        for value in ["d", "-5d", "+5d", "1.5d", "5 d", "5h", "60", "5é"] {
+            assert_eq!(parse_date(value, today), None, "{value}");
+        }
+        // Longer ago than there are dates.
+        assert_eq!(parse_date("99999999999d", today), None);
+        assert_eq!(parse_date("9223372036854775807y", today), None);
     }
 }

@@ -360,7 +360,7 @@ h3 { font-size: 19px; line-height: 1.3; letter-spacing: -0.018em; font-weight: 6
 .mock-title span { flex: 1; text-align: center; color: var(--m-muted); font-size: 12px; margin-right: 40px; }
 .mock-body { display: grid; grid-template-columns: 170px 1fr; min-height: 330px; }
 .mock-side { background: var(--m-side); border-right: 1px solid var(--m-border); padding: 10px 8px; display: flex; flex-direction: column; gap: 2px; }
-.mock-side p { font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--m-dim); margin: 8px 8px 4px; }
+.mock-side p { font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--m-muted); margin: 8px 8px 4px; }
 .mock-side span { padding: 5px 8px; border-radius: 6px; color: var(--m-text); }
 .mock-side span::before { content: ""; display: inline-block; width: 12px; height: 9px; margin-right: 8px; border-radius: 2px; background: var(--m-accent); opacity: 0.85; vertical-align: -1px; }
 .mock-side span.on { background: var(--m-selected); }

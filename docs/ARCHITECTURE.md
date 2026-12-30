@@ -38,7 +38,8 @@ crates/
   notfinder/               the app binary: GPUI views, actions, keymap, settings
   nf-core/                 files & folders: listing, entries, sorting, naming,
                            file operations + undo journal, sizes, disk usage scans
-                           and treemap layout, duplicate search, volumes, vfs trait
+                           and treemap layout, duplicate search, volumes, vfs trait,
+                           the Drop Stack's rules
   nf-search/               file index, fuzzy matching, query operators, frecency
   nf-theme/                theme model (plain RGBA), presets, persistence
   nf-macos/                safe wrappers for AppKit/Foundation/LaunchServices/
@@ -78,6 +79,7 @@ actions/                   every GPUI action, one file per area, each with its
   mod.rs  app.rs  tabs.rs    `key_actions()` list for the keymap registry
   navigation.rs  selection.rs  file_ops.rs  view.rs  listing.rs  preview.rs
   search.rs  sidebar.rs  chrome.rs  cloud.rs  help.rs  network.rs
+  drop_stack.rs
 keymap/                    KeyAction registry, presets, keymap.json overrides, fixed
   mod.rs  registry.rs        keys, keystroke normalize/display, conflict detection
   fixed.rs  keystroke.rs     (pure, tested), GPUI binding registration
@@ -112,6 +114,7 @@ workspace/                 root view of the main window
                              Workspace::show_menu (opens the shared menu widget)
   overlays.rs                overlay layer: Modal / Top (palette) / At(point)
   file_ops*.rs               file commands, copy/move/paste, context menus (spec 21)
+  drop_stack.rs              the Drop Stack's commands and deliveries (spec 43)
   session.rs                 what is saved of one window; restoring it
   session_store.rs           session.json: every main window
   windows.rs                 the open main windows, front to back
@@ -173,6 +176,11 @@ sidebar/                   one file per section behind the SidebarSection trait;
                              into order (reorder.rs), how folders and sections
                              open and close (motion.rs), files dragged over it
                              (file_drag.rs, tree/files.rs), eject, menus
+drop_stack/                the Drop Stack (spec 43); its rules are in
+  mod.rs  store.rs  add.rs   nf_core::drop_stack. The one stack and
+  panel.rs  rows.rs          drop_stack.json (store.rs), the panel below the
+  drag_out.rs  popover.rs    sidebar's sections, dragging out of it, the rail's
+                             button and popover
 settings/                  the Settings window or tab: General, Keybinds and
   mod.rs  general.rs  …      Customization pages; devtools.rs (NF_SETTINGS_*)
 cloud/                     cloud drives: badges, sync, the nf-cloud helper (spec 23)

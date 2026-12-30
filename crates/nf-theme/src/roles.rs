@@ -109,7 +109,7 @@ impl ThemeColors {
 
             sidebar: p.sidebar,
             sidebar_text: p.muted_text,
-            sidebar_heading: p.dim_text,
+            sidebar_heading: p.muted_text,
             sidebar_hover: p.hover,
             sidebar_current: p.surface,
             sidebar_current_text: p.text,
@@ -120,7 +120,7 @@ impl ThemeColors {
             tab_text_active: p.text,
             tab_hover: p.hover,
 
-            header_text: p.dim_text,
+            header_text: p.muted_text,
             header_text_active: p.text,
             row_hover: p.hover,
             row_selected: theme.effective_row_selected(),
@@ -134,6 +134,22 @@ impl ThemeColors {
             scrollbar_thumb: p.text.alpha(0.2),
             scrollbar_thumb_hover: p.text.alpha(0.33),
             scrollbar_thumb_active: p.text.alpha(0.4),
+        }
+    }
+
+    /// Paint the sidebar, and everything else in its colour, in `color`
+    /// (spec 33 §3). Highlights that would vanish on it get a shade of
+    /// their own; all other roles stay the theme's.
+    pub fn set_sidebar(&mut self, color: Rgba) {
+        self.sidebar = color;
+        self.tab_bar = color;
+        for highlight in [
+            &mut self.sidebar_hover,
+            &mut self.sidebar_current,
+            &mut self.tab_hover,
+            &mut self.tab_active,
+        ] {
+            *highlight = highlight.highlight_on(color, self.text);
         }
     }
 }
@@ -153,6 +169,91 @@ mod tests {
         assert_eq!(c.row_selected_text, None);
         assert_eq!(c.scrollbar_thumb.a, 51);
         assert_eq!(c.error, Rgba::hex(0xef4444));
+    }
+
+    /// The lowest contrast of the sidebar's headings and names and of List
+    /// view's column titles, each on its own background (#108).
+    fn heading_contrast(c: &ThemeColors) -> f64 {
+        [
+            c.sidebar_heading.contrast(c.sidebar),
+            c.sidebar_text.contrast(c.sidebar),
+            c.header_text.contrast(c.background),
+        ]
+        .into_iter()
+        .fold(f64::INFINITY, f64::min)
+    }
+
+    #[test]
+    fn headings_are_readable_in_the_default_themes() {
+        for name in [presets::DEFAULT_LIGHT, presets::DEFAULT_DARK] {
+            let contrast = heading_contrast(&presets::by_name(name).unwrap().colors());
+            assert!(contrast >= 4.5, "{name}: {contrast:.3}");
+        }
+    }
+
+    /// These palettes by others keep their muted text, which stays below
+    /// 4.5. Every other theme, and every new one, has to reach it.
+    #[test]
+    fn only_known_themes_have_faint_headings() {
+        let faint: Vec<String> = presets::builtin()
+            .into_iter()
+            .filter(|theme| heading_contrast(&theme.colors()) < 4.5)
+            .map(|theme| theme.name)
+            .collect();
+        let known = [
+            "Catppuccin Latte",
+            "One Dark",
+            "Solarized Dark",
+            "Everforest",
+            "Solarized Light",
+            "Rosé Pine Dawn",
+        ];
+        assert_eq!(faint, known);
+    }
+
+    #[test]
+    fn a_picked_sidebar_changes_only_the_areas_in_its_colour() {
+        let theme = presets::by_name("GitHub Light").unwrap();
+        let white = Rgba::hex(0xffffff);
+        let mut c = theme.colors();
+        c.set_sidebar(white);
+        // White is far enough from the highlights to keep them all.
+        let expected = ThemeColors {
+            sidebar: white,
+            tab_bar: white,
+            ..theme.colors()
+        };
+        assert_eq!(c, expected);
+    }
+
+    #[test]
+    fn highlights_show_on_every_sidebar_colour_to_pick() {
+        for theme in presets::builtin() {
+            let p = &theme.palette;
+            let own = [p.hover, p.surface, p.background];
+            for color in crate::swatches::swatches().into_iter().chain(own) {
+                let mut c = theme.colors();
+                c.set_sidebar(color);
+                // A colour as dark as the text hides the text as well.
+                if color.distance(c.text) < 80 {
+                    continue;
+                }
+                for highlight in [
+                    c.sidebar_hover,
+                    c.sidebar_current,
+                    c.tab_hover,
+                    c.tab_active,
+                ] {
+                    assert!(
+                        highlight.distance(color) >= crate::color::VISIBLE_STEP,
+                        "{} on {}: {}",
+                        highlight.to_hex(),
+                        color.to_hex(),
+                        theme.name
+                    );
+                }
+            }
+        }
     }
 
     #[test]

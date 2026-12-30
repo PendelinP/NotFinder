@@ -10,6 +10,7 @@ use nf_i18n::{tf, tr};
 use super::fingerprint::{fingerprint, Fingerprint};
 use super::sys::Identity;
 use super::transfer::{How, Outcome};
+use crate::drop_stack::Group;
 use crate::tags::Stored;
 
 /// Each stack keeps this many entries; older ones fall off.
@@ -58,6 +59,9 @@ pub enum Step {
 pub struct Record {
     pub label: String,
     pub steps: Vec<Step>,
+    /// What the operation took off the Drop Stack (spec 43): undo puts it
+    /// back there, redo takes it off again.
+    pub from_stack: Vec<Group>,
 }
 
 impl Record {
@@ -65,6 +69,7 @@ impl Record {
         Record {
             label: label.into(),
             steps: Vec::new(),
+            from_stack: Vec::new(),
         }
     }
 

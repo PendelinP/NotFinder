@@ -5,8 +5,9 @@
 use std::path::PathBuf;
 
 use gpui::App;
+use nf_core::drop_stack::{redone, undone, Group};
 use nf_core::ops::journal::Step;
-use nf_core::ops::undo::{message, reverse, Direction};
+use nf_core::ops::undo::{message, reverse, Direction, Reversal};
 use nf_core::ops::Record;
 use nf_i18n::{tf, tr};
 
@@ -26,6 +27,7 @@ pub fn record(cx: &mut App, record: Record) {
     crate::disk_usage::store::note_changed(&changed, cx);
     crate::duplicates::store::note_changed(&changed, cx);
     ops(cx).update(cx, |ops, _| ops.journal.record(record));
+    crate::drop_stack::store::check_presence(cx);
     // The search index refreshes sooner after file operations (spec 30 §1).
     crate::palette::index_service::note_file_operation(cx);
 }
@@ -57,9 +59,11 @@ pub fn step(direction: Direction, cx: &mut App, refresh: impl FnOnce(&mut App) +
         label,
         move |progress, cancel| {
             let reversal = reverse(&record, &SystemTrash, progress, cancel);
-            (record, reversal)
+            let on_stack = drop_stack_change(direction, &record, &reversal);
+            (record, reversal, on_stack)
         },
-        move |(record, reversal), cx| {
+        move |(record, reversal, (back, off)), cx| {
+            crate::drop_stack::store::follow_undo(cx, &back, &off);
             let touched: Vec<PathBuf> = record.steps.iter().flat_map(touched).collect();
             crate::disk_usage::store::note_changed(&touched, cx);
             crate::duplicates::store::note_changed(&touched, cx);
@@ -80,6 +84,22 @@ pub fn step(direction: Direction, cx: &mut App, refresh: impl FnOnce(&mut App) +
             refresh(cx);
         },
     );
+}
+
+/// What an undone delivery puts back on the Drop Stack, and what a redone
+/// one takes off it again (spec 43). Blocks.
+fn drop_stack_change(
+    direction: Direction,
+    record: &Record,
+    reversal: &Reversal,
+) -> (Vec<Group>, Vec<Group>) {
+    let complete = reversal.failures.is_empty()
+        && !reversal.cancelled
+        && reversal.changed + reversal.moved == 0;
+    match direction {
+        Direction::Undo => (undone(&record.from_stack), Vec::new()),
+        Direction::Redo => (Vec::new(), redone(&record.from_stack, complete)),
+    }
 }
 
 /// The paths a step changed.

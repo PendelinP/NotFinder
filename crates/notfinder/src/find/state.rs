@@ -3,7 +3,7 @@
 //! both back. When the tab is closed (the last handle goes), its search
 //! stops.
 
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use nf_core::entry::Entry;
@@ -13,7 +13,16 @@ use super::form::{Form, ItemKind};
 
 #[derive(Default)]
 struct Shared {
+    /// The form as its fields hold it now.
     form: Mutex<Option<Form>>,
+    /// The form of the last search. The tab is called after its folder, not
+    /// after the one being typed.
+    searched: Mutex<Option<Form>>,
+    /// The form of the saved search this tab shows (spec 40 F14). It stays
+    /// that search while the form is changed, like an edited document.
+    saved: Mutex<Option<Form>>,
+    /// Search as soon as the tab shows.
+    start: AtomicBool,
     job: Mutex<Option<Arc<FindJob>>>,
     loaded: Mutex<Loaded>,
     /// How many entries the list got last (Look for filters them).
@@ -46,8 +55,33 @@ pub struct FindHandle(Arc<Shared>);
 impl FindHandle {
     pub fn new(form: Form) -> FindHandle {
         let handle = FindHandle::default();
+        handle.set_searched(form.clone());
         handle.set_form(form);
         handle
+    }
+
+    /// A saved search, which starts once its tab shows.
+    pub fn of_saved(form: Form) -> FindHandle {
+        let handle = FindHandle::new(form.clone());
+        handle.set_saved(form);
+        handle.0.start.store(true, Ordering::Relaxed);
+        handle
+    }
+
+    /// Whether to search now; true once.
+    pub fn take_start(&self) -> bool {
+        self.0.start.swap(false, Ordering::Relaxed)
+    }
+
+    /// The form of the saved search this tab shows, as it was saved.
+    pub fn saved(&self) -> Option<Form> {
+        self.0.saved.lock().ok()?.clone()
+    }
+
+    pub fn set_saved(&self, form: Form) {
+        if let Ok(mut slot) = self.0.saved.lock() {
+            *slot = Some(form);
+        }
     }
 
     pub fn form(&self) -> Option<Form> {
@@ -63,15 +97,6 @@ impl FindHandle {
     /// Which hits the list shows: the form's Look for.
     fn kind(&self) -> ItemKind {
         self.form().map(|f| f.kind).unwrap_or_default()
-    }
-
-    /// Change which hits the list shows, without searching again.
-    pub fn set_kind(&self, kind: ItemKind) {
-        if let Ok(mut slot) = self.0.form.lock() {
-            if let Some(form) = slot.as_mut() {
-                form.kind = kind;
-            }
-        }
     }
 
     /// How many hits the list showed at its last read.
@@ -132,9 +157,30 @@ impl FindHandle {
         loaded.entries.clone()
     }
 
-    /// The searched folder, as typed in the form.
+    fn searched(&self) -> Option<Form> {
+        self.0.searched.lock().ok()?.clone()
+    }
+
+    pub fn set_searched(&self, form: Form) {
+        if let Ok(mut slot) = self.0.searched.lock() {
+            *slot = Some(form);
+        }
+    }
+
+    /// The searched folder, with `~` for the home folder.
     pub fn folder(&self) -> String {
-        self.form().map(|f| f.folder).unwrap_or_default()
+        let folder = self.searched().unwrap_or_default().folder_path();
+        nf_core::places::abbreviate_home(&folder, &nf_core::places::home_dir())
+    }
+
+    /// Whether the form was changed since the search the list shows. Look
+    /// for filters that list at once.
+    pub fn is_outdated(&self) -> bool {
+        let (Some(form), Some(searched)) = (self.form(), self.searched()) else {
+            return false;
+        };
+        let kind = form.kind;
+        self.job().is_some() && !form.is_same(&Form { kind, ..searched })
     }
 }
 
@@ -166,6 +212,36 @@ mod tests {
         assert!(!job.is_stopped(), "a clone still shows the search");
         drop(clone);
         assert!(job.is_stopped());
+    }
+
+    #[test]
+    fn a_saved_search_starts_once_and_stays_that_search() {
+        let handle = FindHandle::of_saved(Form::in_folder("/a".into()));
+        assert!(handle.take_start());
+        assert!(!handle.take_start());
+        // Typed, not searched yet: the tab keeps its name.
+        handle.set_form(Form::in_folder("/b".into()));
+        assert_eq!(handle.saved(), Some(Form::in_folder("/a".into())));
+        assert_eq!(handle.folder(), "/a");
+        let new = FindHandle::new(Form::in_folder("/a".into()));
+        assert!(!new.take_start() && new.saved().is_none());
+    }
+
+    #[test]
+    fn a_changed_form_makes_the_list_outdated() {
+        let handle = FindHandle::new(Form::in_folder("/a".into()));
+        let mut form = Form::in_folder("/a".into());
+        form.name = "report".into();
+        handle.set_form(form.clone());
+        // Nothing was searched yet.
+        assert!(!handle.is_outdated());
+        handle.set_job(Arc::new(FindJob::default()));
+        assert!(handle.is_outdated());
+        handle.set_searched(form.clone());
+        assert!(!handle.is_outdated());
+        form.kind = ItemKind::Files;
+        handle.set_form(form);
+        assert!(!handle.is_outdated());
     }
 
     #[test]

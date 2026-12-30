@@ -142,6 +142,9 @@ installer and the bloated `node_modules` stand out at a glance.
 * **Flat view:** every file in all subfolders in one sortable list.
 * Back and forward, also with the **side buttons of your mouse**, go up, and
   **two-finger swipes** on the trackpad.
+* **A path bar that remembers how deep you were.** The highlighted folder is the
+  one you're in. When you go up, the folders you came from stay in the path,
+  dimmed, and one click takes you back down, however many levels it was.
 * A resizable sidebar with Favorites (drag them into your own order, hide the
   ones you never use), Devices, cloud drives, bookmarks, recent folders, and
   **saved searches** with names of your own. Drag a section by its title to move it, say Bookmarks
@@ -156,7 +159,8 @@ installer and the bloated `node_modules` stand out at a glance.
   folder, with typo tolerance and path browsing.
 * `⇧↩` opens **all hits in a results tab** with sortable columns, and `⌘↩`
   jumps to the file's folder. `⌘S` **saves the search** in the sidebar, for one
-  folder, a folder with its subfolders, or your whole home folder.
+  folder, a folder with its subfolders, or your whole home folder, and
+  **Edit…** changes it later.
 * **Recents** (`⇧⌘F`, or at the top of Favorites): every file you opened
   lately, from any folder, grouped into Today, Yesterday, Previous 7 Days and
   so on, the same list Finder shows.
@@ -164,6 +168,10 @@ installer and the bloated `node_modules` stand out at a glance.
   `kind:image`, `ext:rs`, `size:>10mb`, `date:7d`, `tag:red`, and
   `content:todo`. The command palette knows them too and searches your whole
   home folder.
+* **Find Files** (`⌥⌘F`): a form that searches any folder or drive without
+  Spotlight, by name pattern, text, date, size, or photo dimensions. The
+  operators work there too, and `Save Search…` keeps the whole form in the
+  sidebar.
 * **Disk Usage** (at the top of Favorites): a map of rectangles sized by
   what each folder and file takes up, with a list of the largest files
   below it. Zoom in with a double-click, move the space hogs to the Trash
@@ -182,6 +190,10 @@ installer and the bloated `node_modules` stand out at a glance.
   folder or everywhere. A **Tags** column sorts by them and lets you edit them
   right there, for one file or the whole selection (`⌃T`). They're the same tags
   Finder uses.
+* **Drop Stack** at the bottom of the sidebar: collect files from many folders
+  (`⌘S`, or drag them there), open the destination, and move or copy everything
+  at once (`⇧⌘V`) or group after group (`⌃⌘V`), or drag each one to where it
+  belongs. One `⌘Z` takes back a whole delivery.
 * Pasting a copy into the same folder names it "name copy", the way it should.
 * **The sounds you know from Finder** when files go to the Trash, are deleted,
   or are done copying. One switch in Settings turns them off.
@@ -206,7 +218,8 @@ installer and the bloated `node_modules` stand out at a glance.
 
 **Make it yours**
 * 30 built-in themes (Catppuccin, Dracula, Nord, Gruvbox, Solarized, Tokyo
-  Night, Finder Light/Dark, …) with per-color customization.
+  Night, Finder Light/Dark, …) with per-color customization, including a
+  sidebar in the color you like.
 * **Matches macOS appearance:** one theme for light mode, one for dark.
 * **Alternate row colors** in List view, following your theme or in two
   colors you pick.
@@ -276,6 +289,7 @@ explains the layout.
 | Back / Forward | `⌘[` / `⌘]` | `⌫` or `⌥←` / `⌥→` |
 | Move to Trash | `⌘⌫` or `⌦` | `⌦` (fn+⌫) or `⌘⌫` |
 | Copy / Cut / Paste | `⌘C` / `⌘X` / `⌘V` | `⌘C` / `⌘X` / `⌘V` |
+| Add to Drop Stack / Move it here | `⌘S` / `⇧⌘V` | `⌘S` / `⇧⌘V` |
 | Undo / Redo | `⌘Z` / `⇧⌘Z` | `⌘Z` / `⇧⌘Z` |
 | Get Info | `⌘I` | `⌥Return` or `⌘I` |
 | Quick Look | `Space` or `⌘Y` | `⇧Space` or `⌘Y` |

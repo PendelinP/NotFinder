@@ -306,7 +306,7 @@ impl Facts<'_> {
 }
 
 /// A parsed query with resolved dates, ready to test items.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct QueryMatcher {
     /// Folded free text ("" for none).
     pub free_text: String,
@@ -338,6 +338,18 @@ impl QueryMatcher {
     /// tested.
     pub fn needs_media(&self) -> bool {
         self.media.is_active()
+    }
+
+    /// Whether items need their Finder tags (`Facts::tags`) to be tested.
+    pub fn needs_tags(&self) -> bool {
+        !self.tags.is_empty() || !self.excluded.tags.is_empty()
+    }
+
+    /// Whether `!in:` drops the folder at `path`, and so all that is in it.
+    pub fn excludes_folder(&self, path: &Path) -> bool {
+        let folders = &self.excluded.folders;
+        !folders.is_empty()
+            && FoldedPath::new(path).is_some_and(|path| folders.iter().any(|f| f.covers(&path)))
     }
 
     /// Cheap predicates (no disk I/O): `kind:`, `ext:`, `name:`, name
@@ -395,9 +407,20 @@ impl QueryMatcher {
                 .any(|scope| scope.covers(&path))
     }
 
-    /// `size:` and `date:` (needs metadata). Folders never match `size:`;
-    /// items with unknown values never match.
+    /// `size:`, `date:` and the metadata operators. Items with unknown
+    /// values never match.
     pub fn matches_meta(&self, facts: &Facts) -> bool {
+        self.matches_stat(facts) && self.matches_media(facts)
+    }
+
+    /// The metadata operators (`Facts::media`).
+    pub fn matches_media(&self, facts: &Facts) -> bool {
+        self.media.matches(facts.media)
+    }
+
+    /// `size:` and `date:`. Folders never match `size:`; items with unknown
+    /// values never match.
+    pub fn matches_stat(&self, facts: &Facts) -> bool {
         if let Some(range) = &self.size {
             if facts.is_folder() || !facts.size.is_some_and(|s| range.contains(s)) {
                 return false;
@@ -413,7 +436,7 @@ impl QueryMatcher {
                 return false;
             }
         }
-        self.media.matches(facts.media)
+        true
     }
 
     /// The free-text name score (spec 31 §2) of the item's name; `Some(0)`

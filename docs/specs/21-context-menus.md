@@ -92,6 +92,8 @@ Groups are separated by separators. Items in the Trash have a shorter menu
 
 **Group 3 – clipboard**
 - **Copy** / **Copy N Items** — files to the pasteboard (spec 20).
+- **Add to Drop Stack** / **Add N Items to Drop Stack** — collects the targets
+  for a later delivery (spec 43); hint shows the current shortcut (⌘S).
 - **Copy Path** / **Copy Paths** — newline-separated absolute paths as text.
 - **Paste 1 Item Into Folder** / **Paste N Items Into Folder** — single folder
   target and the pasteboard holds files; pastes into that folder (spec 20).
@@ -209,8 +211,12 @@ single disabled "No actions" row is shown.
 - **Favorites row** (including Recents and Disk Usage): **Open**, **Open in
   New Tab**, **Open in New Window**, separator, **Remove from Favorites** (spec 40 F25, F27, F28).
   The Trash row adds **Empty Trash…** (F33).
+- **Group or file on the Drop Stack** (spec 43): **Move to “<folder>”** and
+  **Copy to “<folder>”** (the active pane's folder; left out when it has none),
+  separator, **Open “<folder>” in New Tab** (where the files are, when they share
+  a folder), separator, **Remove from Drop Stack**.
 - **Saved search row** (spec 40 F14): **Open in New Tab**, separator,
-  **Rename Saved Search…**, **Remove Saved Search**.
+  **Edit Saved Search…**, **Rename Saved Search…**, **Remove Saved Search**.
 - Recent Folders and Cloud rows have no menu of their own.
 
 ---

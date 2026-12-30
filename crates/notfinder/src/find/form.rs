@@ -10,9 +10,12 @@ use nf_i18n::{tf, tr};
 use nf_search::find::{pattern_list, DateField, DateFilter, FindSpec};
 use nf_search::query::media::{parse_count, parse_millis};
 use nf_search::query::{IntRange, MediaQuery, SizeRange};
+use nf_search::ParsedQuery;
+use serde::{Deserialize, Serialize};
 
 /// The unit of the size fields.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum SizeUnit {
     Bytes,
     #[default]
@@ -43,7 +46,8 @@ impl SizeUnit {
 
 /// Which hits the list shows (Look for). The search finds both, so a
 /// switch filters the list at once, in either direction.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum ItemKind {
     #[default]
     Any,
@@ -64,9 +68,12 @@ impl ItemKind {
     }
 }
 
-/// What the form's fields hold.
-#[derive(Clone, Debug, PartialEq)]
+/// What the form's fields hold. A saved search keeps it as it is (spec 40
+/// F14), so a field that is missing in the file has the value of a new form.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Form {
+    /// Name patterns and operators ([`Form::name_and_operators`]).
     pub name: String,
     /// Which hits the list shows; not part of the search.
     pub kind: ItemKind,
@@ -94,6 +101,18 @@ pub struct Form {
     pub duration_max: String,
     pub pages_min: String,
     pub pages_max: String,
+}
+
+/// A new form without a folder.
+impl Default for Form {
+    fn default() -> Form {
+        Form::in_folder(String::new())
+    }
+}
+
+/// Today in `tz`, which relative dates count from.
+fn today<Tz: TimeZone>(tz: &Tz) -> NaiveDate {
+    chrono::Utc::now().with_timezone(tz).date_naive()
 }
 
 impl Form {
@@ -125,6 +144,75 @@ impl Form {
         }
     }
 
+    /// Whether both search for the same, whatever blanks were typed around
+    /// it and however the folder is written.
+    pub fn is_same(&self, other: &Form) -> bool {
+        self.tidy() == other.tidy()
+    }
+
+    fn tidy(&self) -> Form {
+        let trim = |text: &String| text.trim().to_string();
+        Form {
+            name: trim(&self.name),
+            kind: self.kind,
+            text: trim(&self.text),
+            folder: self.folder_path().display().to_string(),
+            subfolders: self.subfolders,
+            levels: trim(&self.levels),
+            exclude: trim(&self.exclude),
+            date_field: self.date_field,
+            date_from: trim(&self.date_from),
+            date_to: trim(&self.date_to),
+            size_min: trim(&self.size_min),
+            size_max: trim(&self.size_max),
+            size_unit: self.size_unit,
+            read_cloud: self.read_cloud,
+            width_min: trim(&self.width_min),
+            height_min: trim(&self.height_min),
+            width_max: trim(&self.width_max),
+            height_max: trim(&self.height_max),
+            duration_min: trim(&self.duration_min),
+            duration_max: trim(&self.duration_max),
+            pages_min: trim(&self.pages_min),
+            pages_max: trim(&self.pages_max),
+        }
+    }
+
+    /// The folder typed, with `~` for the home folder and without a `/` at
+    /// the end; it needn't exist.
+    pub fn folder_path(&self) -> PathBuf {
+        let path = expand(&self.folder, &nf_core::places::home_dir());
+        path.components().collect()
+    }
+
+    /// The File name field read as name patterns and operators, which the
+    /// filter and the palette understand, too (spec 31 §3). What isn't an
+    /// operator is part of the patterns; without any, the text stays as it
+    /// was typed. A `;` next to an operator separates nothing.
+    fn name_and_operators(&self, today: NaiveDate) -> (String, Option<ParsedQuery>) {
+        let mut patterns = Vec::new();
+        let mut operators = Vec::new();
+        for token in nf_search::query::syntax::tokens(&self.name) {
+            let bare = token.trim_matches(';');
+            if ParsedQuery::parse(bare, today).has_operator() {
+                operators.push(bare);
+            } else {
+                patterns.push(token);
+            }
+        }
+        if operators.is_empty() {
+            return (self.name.clone(), None);
+        }
+        let query = ParsedQuery::parse(&operators.join(" "), today);
+        (patterns.join(" "), Some(query))
+    }
+
+    /// Whether the File name field has an operator.
+    pub fn has_operator(&self) -> bool {
+        let today = chrono::Local::now().date_naive();
+        self.name_and_operators(today).1.is_some()
+    }
+
     /// Whether a criterion of the Date & Size page is set.
     pub fn has_date_or_size(&self) -> bool {
         self.date_field.is_some() || filled(&[&self.size_min, &self.size_max])
@@ -153,12 +241,15 @@ impl Form {
         tz: &Tz,
     ) -> Result<FindSpec, String> {
         let root = folder_path(&self.folder, home)?;
-        let text = self.text.trim();
+        let (names, query) = self.name_and_operators(today(tz));
+        let text = Some(self.text.trim().to_string()).filter(|text| !text.is_empty());
+        let content = query.as_ref().and_then(ParsedQuery::content_term);
         Ok(FindSpec {
             root,
-            names: pattern_list(&self.name),
+            names: pattern_list(&names),
             excludes: pattern_list(&self.exclude),
-            text: (!text.is_empty()).then(|| text.to_string()),
+            texts: text.into_iter().chain(content).collect(),
+            query: query.map(|query| query.matcher(tz)),
             depth: self.depth()?,
             date: self.date(tz)?,
             size: self.size()?,
@@ -245,13 +336,18 @@ impl Form {
     }
 }
 
-pub(super) fn folder_path(text: &str, home: &std::path::Path) -> Result<PathBuf, String> {
+/// A typed path with `~` for the home folder.
+fn expand(text: &str, home: &std::path::Path) -> PathBuf {
     let text = text.trim();
-    let path = match text.strip_prefix('~') {
+    match text.strip_prefix('~') {
         Some(rest) => home.join(rest.trim_start_matches('/')),
         None => PathBuf::from(text),
-    };
-    if text.is_empty() || !path.is_absolute() {
+    }
+}
+
+pub(super) fn folder_path(text: &str, home: &std::path::Path) -> Result<PathBuf, String> {
+    let path = expand(text, home);
+    if !path.is_absolute() {
         return Err(tr("Choose a folder to search in.").into());
     }
     if !path.is_dir() {
@@ -335,7 +431,7 @@ mod tests {
     #[test]
     fn a_new_form_finds_everything_below_the_folder() {
         let spec = spec(&form()).unwrap();
-        assert!(spec.names.is_empty() && spec.text.is_none());
+        assert!(spec.names.is_empty() && spec.texts.is_empty() && spec.query.is_none());
         assert_eq!(spec.depth, None);
         assert_eq!(spec.date, None);
         assert_eq!(spec.size, None);
@@ -495,6 +591,79 @@ mod tests {
         let spec = spec(&f).unwrap();
         assert_eq!(spec.names.len(), 2);
         assert_eq!(spec.excludes.len(), 1);
-        assert_eq!(spec.text.as_deref(), Some("invoice"));
+        assert_eq!(spec.texts, ["invoice"]);
+        assert_eq!(spec.query, None);
+        assert!(!f.has_operator());
+    }
+
+    #[test]
+    fn operators_next_to_the_patterns() {
+        let mut f = form();
+        let mut read = |name: &str| {
+            f.name = name.into();
+            let spec = spec(&f).unwrap();
+            assert_eq!(f.has_operator(), spec.query.is_some(), "{name}");
+            (spec.names, spec.query)
+        };
+        let query = |text: &str| Some(ParsedQuery::parse(text, today(&Utc)).matcher(&Utc));
+        assert_eq!(
+            read("invoice kind:pdf date:month"),
+            (pattern_list("invoice"), query("kind:pdf date:month"))
+        );
+        assert_eq!(
+            read("*.pdf; report* size:>1mb"),
+            (pattern_list("*.pdf;report*"), query("size:>1mb"))
+        );
+        // The list's separator may stand next to an operator.
+        assert_eq!(
+            read("kind:image; IMG*; date:60d"),
+            (pattern_list("IMG*"), query("kind:image date:60d"))
+        );
+        assert_eq!(read("KIND:pdf"), (vec![], query("kind:pdf")));
+        assert_eq!(
+            read(r#"my notes in:"Client A""#),
+            (pattern_list("my notes"), query(r#"in:"Client A""#))
+        );
+        // Not an operator: part of the name, blanks as typed.
+        for name in ["two  words", "re:invent", "kind:spaceship", "TODO:"] {
+            assert_eq!(read(name), (pattern_list(name), None));
+        }
+    }
+
+    #[test]
+    fn content_is_looked_for_like_the_contained_text() {
+        let mut f = form();
+        f.name = "ext:txt content:invoice".into();
+        assert_eq!(spec(&f).unwrap().texts, ["invoice"]);
+        f.text = "paid".into();
+        assert_eq!(spec(&f).unwrap().texts, ["paid", "invoice"]);
+    }
+
+    #[test]
+    fn a_form_comes_back_from_its_file() {
+        let mut f = Form::in_folder("~/Projects".into());
+        f.name = "invoice kind:pdf".into();
+        f.kind = ItemKind::Files;
+        f.date_field = Some(DateField::Opened);
+        f.size_unit = SizeUnit::Mb;
+        let json = serde_json::to_string(&f).unwrap();
+        assert_eq!(serde_json::from_str::<Form>(&json).unwrap(), f);
+        // What a file doesn't mention is as in a new form.
+        let short: Form = serde_json::from_str(r#"{"folder": "/a", "later": 1}"#).unwrap();
+        assert_eq!(short, Form::in_folder("/a".into()));
+    }
+
+    #[test]
+    fn forms_are_the_same_whatever_blanks_they_have() {
+        let home = nf_core::places::home_dir().display().to_string();
+        let f = Form::in_folder(format!("{home}/Projects"));
+        let mut other = Form::in_folder(" ~/Projects/ ".into());
+        other.name = "  ".into();
+        assert!(f.is_same(&other));
+        other.name = "x".into();
+        assert!(!f.is_same(&other));
+        other.name = String::new();
+        other.kind = ItemKind::Files;
+        assert!(!f.is_same(&other));
     }
 }

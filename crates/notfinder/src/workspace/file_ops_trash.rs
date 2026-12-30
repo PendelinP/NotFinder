@@ -112,6 +112,7 @@ impl Workspace {
             crate::notices::show(cx, messages::already_in_trash(paths.len()));
             return;
         }
+        crate::drop_stack::store::dropped_on_trash(cx);
         self.request_trash(paths, window, cx);
     }
 
@@ -181,6 +182,7 @@ impl Workspace {
                     .collect();
                 crate::disk_usage::store::note_removed(&trashed, cx);
                 crate::duplicates::store::note_removed(&trashed, cx);
+                record.from_stack = crate::drop_stack::store::take_trashed(cx, &trashed);
                 history::record(cx, record);
                 if !names.is_empty() {
                     sounds::play(Sound::Trashed, cx);

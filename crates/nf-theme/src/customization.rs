@@ -1,6 +1,6 @@
 //! Everything on Settings › Customization, as stored in `theme.json`:
-//! the theme colours, the List view's row colours, the menu style, the Dock
-//! icon, the icon pack and "Match macOS appearance".
+//! the theme colours, the picked sidebar colour, the List view's row colours,
+//! the menu style, the Dock icon, the icon pack and "Match macOS appearance".
 //!
 //! The file is one JSON object. The theme's keys (`name`, `palette`,
 //! `row_selected`, `row_selected_text`) sit at the top level so older files
@@ -17,11 +17,15 @@ use crate::app_icon::AppIcon;
 use crate::appearance::MatchAppearance;
 use crate::list_rows::RowColors;
 use crate::menu::MenuStyle;
+use crate::roles::ThemeColors;
+use crate::sidebar::SidebarColor;
 use crate::theme::Theme;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Customization {
     pub theme: Theme,
+    /// The sidebar's colour, on top of the theme (spec 33 §3).
+    pub sidebar_color: SidebarColor,
     /// The colours of alternate rows in List view (spec 40 F39).
     pub row_colors: RowColors,
     pub menu: MenuStyle,
@@ -35,6 +39,7 @@ pub struct Customization {
 struct Stored<'a> {
     #[serde(flatten)]
     theme: &'a Theme,
+    sidebar_color: &'a SidebarColor,
     row_colors: &'a RowColors,
     menu: &'a MenuStyle,
     app_icon: &'a AppIcon,
@@ -47,6 +52,15 @@ impl Customization {
     pub fn set_theme(&mut self, theme: Theme) {
         self.menu.follow(&theme);
         self.theme = theme;
+    }
+
+    /// The named UI roles: the theme's, with the picked sidebar colour.
+    pub fn colors(&self) -> ThemeColors {
+        let mut colors = self.theme.colors();
+        if let Some(color) = self.sidebar_color.picked(&self.theme) {
+            colors.set_sidebar(color);
+        }
+        colors
     }
 
     /// "Reset Customization to Default" (spec 33 §8).
@@ -90,6 +104,7 @@ impl Customization {
             .filter(|s| !s.is_empty())
             .map(PathBuf::from);
         let custom = Customization {
+            sidebar_color: SidebarColor::from_value(value.get("sidebar_color")),
             row_colors: RowColors::from_value(value.get("row_colors")),
             menu,
             app_icon: AppIcon::from_value(value.get("app_icon")),
@@ -103,6 +118,7 @@ impl Customization {
     pub fn to_json(&self) -> String {
         let stored = Stored {
             theme: &self.theme,
+            sidebar_color: &self.sidebar_color,
             row_colors: &self.row_colors,
             menu: &self.menu,
             app_icon: &self.app_icon,
@@ -123,6 +139,7 @@ mod tests {
     fn roundtrip() {
         let mut c = Customization::default();
         c.set_theme(presets::by_name("Finder Light").unwrap());
+        c.sidebar_color.light = Some(Rgba::hex(0xffffff));
         c.row_colors.light.alternate = Some(Rgba::hex(0xe0f0ff));
         c.menu.set_background(Rgba::hex(0x101010));
         c.menu.step_font_size(2);
@@ -136,6 +153,22 @@ mod tests {
     }
 
     #[test]
+    fn a_picked_sidebar_colour_survives_a_change_of_the_theme() {
+        let white = Rgba::hex(0xffffff);
+        let mut c = Customization::default();
+        c.sidebar_color.light = Some(white);
+
+        // The default theme is dark and keeps its own sidebar.
+        assert_eq!(c.colors(), c.theme.colors());
+        for name in ["GitHub Light", "Mint"] {
+            c.set_theme(presets::by_name(name).unwrap());
+            assert_eq!(c.colors().sidebar, white, "{name}");
+            // The preset itself stays as it is, and stays the selected one.
+            assert_eq!(presets::matching(&c.theme), Some(name));
+        }
+    }
+
+    #[test]
     fn old_theme_files_load() {
         let json = r##"{ "name": "Nord", "appearance": "dark", "palette": {
             "background": "#2e3440", "sidebar": "#242933", "surface": "#454e60",
@@ -145,6 +178,7 @@ mod tests {
         let (c, problem) = Customization::from_json(json);
         assert_eq!(problem, None);
         assert_eq!(c.theme.name, "Nord");
+        assert_eq!(c.sidebar_color, SidebarColor::default());
         assert_eq!(c.row_colors, RowColors::default());
         assert_eq!(c.menu, MenuStyle::for_theme(&c.theme));
         assert_eq!(c.app_icon, AppIcon::default());
@@ -184,10 +218,12 @@ mod tests {
     #[test]
     fn broken_parts_fall_back_independently() {
         let json = r##"{ "name": "X", "palette": { "background": "#000000" },
-            "menu": { "opacity": 50 }, "icon_pack": "/icons" }"##;
+            "sidebar_color": { "light": "#ffffff" }, "menu": { "opacity": 50 },
+            "icon_pack": "/icons" }"##;
         let (c, problem) = Customization::from_json(json);
         assert!(problem.is_some());
         assert_eq!(c.theme, Theme::default());
+        assert_eq!(c.sidebar_color.light, Some(Rgba::hex(0xffffff)));
         assert_eq!(c.menu.opacity, 50);
         assert_eq!(c.icon_pack, Some(PathBuf::from("/icons")));
 
@@ -200,6 +236,7 @@ mod tests {
     fn reset_restores_everything() {
         let mut c = Customization::default();
         c.set_theme(presets::by_name("Mint").unwrap());
+        c.sidebar_color.dark = Some(Rgba::hex(0x101010));
         c.row_colors.dark.plain = Some(Rgba::hex(0x101010));
         c.icon_pack = Some(PathBuf::from("/x"));
         c.reset();

@@ -81,6 +81,7 @@ use nf_i18n::tr;
 use crate::pane::TabLocation;
 pub use drag_drop::drop_into;
 pub use marquee::autoscroll_step;
+pub use name_fit::fit_name;
 pub use results::refuse_in_results;
 use selection::Selection;
 pub use view_mode::ViewMode;

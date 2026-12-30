@@ -6,10 +6,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use chrono::{Local, NaiveDate};
+use futures::channel::mpsc::UnboundedSender;
 use gpui::App;
 use nf_search::browse::{self, Browse};
 use nf_search::index::build::{build, BuildLimits};
-use nf_search::operators::{operator_search, Candidates, Limits};
+use nf_search::operators::{operator_search, Audience, Candidates, OperatorHit};
 use nf_search::tags::{self, TaggedItem};
 use nf_search::{
     spotlight, FrecencySnapshot, Index, ParsedQuery, PALETTE_LIMIT, RESULTS_TAB_LIMIT,
@@ -83,8 +84,9 @@ pub fn fuzzy_rows(query: &str, inputs: &Inputs) -> Vec<Row> {
 fn operator_hits(
     parsed: &ParsedQuery,
     inputs: &Inputs,
-    limits: Limits,
-) -> Vec<nf_search::operators::OperatorHit> {
+    limit: usize,
+    audience: &dyn Audience,
+) -> Vec<OperatorHit> {
     // Next to operators, fzf-style terms match names (spec 30 §4.5).
     let mut parsed = parsed.clone();
     parsed.take_name_syntax();
@@ -118,20 +120,39 @@ fn operator_hits(
         candidates,
         &matcher,
         parsed.needs_metadata(),
-        limits,
+        limit,
         &crate::listing::media::read_meta_of,
+        audience,
     )
 }
 
+/// The palette, which shows the first hits while a search still looks at
+/// files. It drops the receiver when another query is typed.
+struct Rows<'a>(&'a UnboundedSender<Vec<Row>>);
+
+impl Audience for Rows<'_> {
+    fn is_gone(&self) -> bool {
+        self.0.is_closed()
+    }
+
+    fn show(&self, hits: Vec<OperatorHit>) {
+        self.0.unbounded_send(rows_of(hits)).ok();
+    }
+}
+
+fn rows_of(hits: Vec<OperatorHit>) -> Vec<Row> {
+    let row = |hit: OperatorHit| {
+        let subtitle = friendly(&hit.path);
+        Row::item(hit.path, hit.name, subtitle, hit.is_dir)
+    };
+    hits.into_iter().map(row).collect()
+}
+
 /// Operator search rows (spec 30 §4.5): subtitle with `~`, no highlights.
-pub fn operator_rows(parsed: &ParsedQuery, inputs: &Inputs) -> Vec<Row> {
-    operator_hits(parsed, inputs, Limits::PALETTE)
-        .into_iter()
-        .map(|hit| {
-            let subtitle = friendly(&hit.path);
-            Row::item(hit.path, hit.name, subtitle, hit.is_dir)
-        })
-        .collect()
+/// Sends them to `rows`, each time all there are so far. Blocks.
+pub fn operator_rows(parsed: &ParsedQuery, inputs: &Inputs, rows: &UnboundedSender<Vec<Row>>) {
+    let hits = operator_hits(parsed, inputs, PALETTE_LIMIT, &Rows(rows));
+    rows.unbounded_send(rows_of(hits)).ok();
 }
 
 /// Path browsing rows (spec 30 §4.2). Blocks.
@@ -175,7 +196,7 @@ pub fn all_hits(query: &str, inputs: &Inputs) -> Vec<PathBuf> {
 }
 
 fn operator_paths(parsed: &ParsedQuery, inputs: &Inputs) -> Vec<PathBuf> {
-    operator_hits(parsed, inputs, Limits::RESULTS_TAB)
+    operator_hits(parsed, inputs, RESULTS_TAB_LIMIT, &())
         .into_iter()
         .map(|hit| hit.path)
         .collect()
@@ -226,6 +247,26 @@ mod tests {
         assert_eq!(rows[0].subtitle, "/Users/me/Docs/Report.pdf");
         assert_eq!(rows[0].title_highlights, vec![0..3]);
         assert_eq!(rows[0].subtitle_highlights, vec![10..14]);
+    }
+
+    #[test]
+    fn the_palette_finds_a_file_wherever_it_is_in_the_alphabet() {
+        let dir = crate::scripts::testdir::TestDir::new("palette-date");
+        std::fs::write(dir.path().join("zebra.txt"), "x").unwrap();
+        // None of these are on the disk any longer.
+        let mut names: Vec<String> = (0..1_000).map(|i| format!("a{i}.txt")).collect();
+        names.push("zebra.txt".into());
+        let entries: Vec<(&str, bool)> = names.iter().map(|n| (n.as_str(), false)).collect();
+        let inputs = inputs(Index::from_entries(dir.path(), &entries));
+        let parsed = ParsedQuery::parse("date:60d", inputs.today);
+        let (sender, mut receiver) = futures::channel::mpsc::unbounded();
+        operator_rows(&parsed, &inputs, &sender);
+        let rows = receiver.try_recv().unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].title, "zebra.txt");
+        // Nobody listens any longer.
+        drop(receiver);
+        assert!(Rows(&sender).is_gone());
     }
 
     #[test]

@@ -76,12 +76,15 @@ pub enum FileAction {
     RunScript,
     ImageTool,
     CloudAction,
+    AddToDropStack,
+    /// Move or copy the Drop Stack here (spec 43).
+    DeliverDropStack,
 }
 
 impl FileAction {
     /// Every command, for tests.
     #[cfg(test)]
-    pub const ALL: [FileAction; 30] = [
+    pub const ALL: [FileAction; 32] = [
         FileAction::Open,
         FileAction::Copy,
         FileAction::Cut,
@@ -112,6 +115,8 @@ impl FileAction {
         FileAction::RunScript,
         FileAction::ImageTool,
         FileAction::CloudAction,
+        FileAction::AddToDropStack,
+        FileAction::DeliverDropStack,
     ];
 
     /// The command's name in a refusal ("Duplicate isn't available …").
@@ -191,6 +196,8 @@ pub fn route(action: FileAction, phone: bool) -> Route {
         // The system panel only shows Mac files; the preview steps in.
         A::QuickLook => Route::Remote(RemoteOp::TogglePreview),
         A::Cut | A::MoveToOtherPane => Route::Refuse(tr(CUT_REFUSED).into()),
+        A::AddToDropStack => Route::Refuse(tr(crate::drop_stack::REMOTE).into()),
+        A::DeliverDropStack => Route::Refuse(tr(crate::drop_stack::NOT_TO_REMOTE).into()),
         other if phone => Route::Refuse(tf!(
             "{} isn\u{2019}t available for items on a phone.",
             other.label()

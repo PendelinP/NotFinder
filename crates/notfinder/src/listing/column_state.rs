@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use futures::StreamExt;
-use gpui::{Context, ScrollHandle, Task, UniformListScrollHandle};
+use gpui::{App, Context, ScrollHandle, Task, UniformListScrollHandle};
 use nf_core::{arrange, Arrangement, Entry, ListError};
 
 use super::column_resize::ColumnDrag;
@@ -298,7 +298,7 @@ impl Listing {
             .and_then(|s| s.focused().filter(|&f| s.is_selected(f)))
             .and_then(|ix| self.column_entry(col, ix))
             .filter(|e| e.is_navigable_dir())
-            .map(|e| e.path.clone());
+            .map(|e| crate::sidebar::direct_path(&e.path, cx).into_owned());
         match folder {
             Some(path) if self.location.local_path().is_some() => self.open_column(col, path, cx),
             _ => self.close_columns_after(col),
@@ -425,7 +425,7 @@ impl Listing {
                 let path = column.path.clone();
                 self.views.columns.remember(path, entries);
                 // A folder whose column was open may have gone.
-                self.check_column_after(index + 1);
+                self.check_column_after(index + 1, cx);
                 // A new folder or file waiting for its inline rename.
                 self.apply_pending_column_rename(cx);
             }
@@ -452,13 +452,14 @@ impl Listing {
 
     /// Close column `col + 1` and the ones after it if column `col` no
     /// longer lists the folder that opened it.
-    fn check_column_after(&mut self, col: usize) {
+    fn check_column_after(&mut self, col: usize, cx: &App) {
         let Some(next) = self.views.columns.list.get(col) else {
             return;
         };
-        let name = nf_core::entry::display_name(&next.path);
-        let present = (0..self.column_len(col))
-            .any(|ix| self.column_entry(col, ix).is_some_and(|e| e.name == name));
+        let present = (0..self.column_len(col)).any(|ix| {
+            self.column_entry(col, ix)
+                .is_some_and(|e| crate::sidebar::direct_path(&e.path, cx) == next.path)
+        });
         if !present {
             self.close_columns_after(col);
         }
@@ -490,7 +491,7 @@ impl Listing {
             }
         }
         self.views.columns.checked = Some(self.order.clone());
-        self.check_column_after(0);
+        self.check_column_after(0, cx);
     }
 
     /// Refresh (⌘R, or the first column changed): forget the cached

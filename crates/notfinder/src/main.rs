@@ -5,6 +5,7 @@ mod app;
 mod cloud;
 mod dialogs;
 mod disk_usage;
+mod drop_stack;
 mod duplicates;
 mod find;
 mod folder_views;

@@ -80,7 +80,7 @@ impl EventEmitter<TabEvent> for Tab {}
 
 impl Tab {
     pub fn new(location: TabLocation, cx: &mut Context<Self>) -> Self {
-        let location = location.canonical();
+        let location = location.resolved(cx);
         let content = content_for(&location, cx);
         let subscription = Self::subscribe(&content, cx);
         let tab = Tab {
@@ -337,10 +337,12 @@ impl Tab {
         reveal: Option<String>,
         cx: &mut Context<Self>,
     ) {
-        let location = location.canonical();
+        let location = location.resolved(cx);
         if location == self.location {
             if let (Some(name), Some(listing)) = (reveal, self.listing()) {
                 listing.update(cx, |l, cx| l.reveal(name, cx));
+            } else if let TabContent::Find { view, .. } = &self.content {
+                view.update(cx, |view, cx| view.start(cx));
             } else if matches!(location, TabLocation::SearchResults(_)) {
                 // A click on the saved search shown: nothing watches its
                 // folders, so look again.
@@ -424,6 +426,14 @@ impl Tab {
     /// Whether there is an enclosing folder to go up to.
     pub fn can_go_to_parent(&self) -> bool {
         self.location.parent().is_some()
+    }
+
+    /// The folders this tab showed, the last one first.
+    pub fn folders_before(&self) -> impl Iterator<Item = &std::path::Path> {
+        let visits = self.history.back_entries().iter().rev();
+        std::iter::once(&self.location)
+            .chain(visits.map(|visit| &visit.location))
+            .filter_map(TabLocation::local_path)
     }
 
     /// Enclosing folder, then select the folder you came from.

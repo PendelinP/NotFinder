@@ -140,6 +140,10 @@ fn location_page(view: &FindView, theme: &Colors, cx: &mut Context<FindView>) ->
         .on_click(cx.listener(|this, _, window, cx| this.choose_folder(window, cx)));
     let read_cloud = switch("find-read-cloud", view.read_cloud, theme)
         .on_click(cx.listener(|this, _, _, cx| this.toggle_read_cloud(cx)));
+    let name_color = match view.form(cx).has_operator() {
+        true => theme.accent,
+        false => theme.text_muted,
+    };
     let kind = |kind: ItemKind, label: &'static str, cx: &mut Context<FindView>| {
         segment(label, view.kind == kind, theme)
             .on_click(cx.listener(move |this, _, _, cx| this.set_kind(kind, cx)))
@@ -148,7 +152,10 @@ fn location_page(view: &FindView, theme: &Colors, cx: &mut Context<FindView>) ->
         .flex()
         .flex_col()
         .gap(px(6.))
-        .child(line(tr("File name"), theme).child(field(&f.name, None, theme)))
+        .child(
+            // Like the filter's label: accent once an operator is understood.
+            labelled(tr("File name"), name_color).child(field(&f.name, None, theme)),
+        )
         .child(
             line(tr("Look for"), theme)
                 .child(kind(ItemKind::Any, tr("Files and folders"), cx))
@@ -276,6 +283,10 @@ fn media_page(view: &FindView, theme: &Colors) -> AnyElement {
 
 /// A row with its label on the left.
 fn line(label: &'static str, theme: &Colors) -> Div {
+    labelled(label, theme.text_muted)
+}
+
+fn labelled(label: &'static str, color: gpui::Hsla) -> Div {
     div()
         .flex()
         .items_center()
@@ -285,7 +296,7 @@ fn line(label: &'static str, theme: &Colors) -> Div {
             div()
                 .flex_none()
                 .w(px(LABEL_W))
-                .text_color(theme.text_muted)
+                .text_color(color)
                 .child(label),
         )
 }

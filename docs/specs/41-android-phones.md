@@ -267,6 +267,7 @@ contract is the `nf_core::vfs::Vfs` trait (kind *Phone*), implemented by the
 | upload or New Folder / New File at the storage list | message: open one of the phone's storages first |
 | rename into another folder | message: phone items can only be renamed within their folder |
 | create, rename or delete a storage | refused (storages are fixed by the phone) |
+| adding phone (or SFTP) items to the Drop Stack, or delivering it there | notice: it only works with files and folders on this Mac (spec 43) |
 | ⌘V with nothing usable anywhere | notice: nothing to paste |
 
 The phone tab's context menu offers only what works there: **Open** /
