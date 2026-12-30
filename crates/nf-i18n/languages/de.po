@@ -1408,6 +1408,15 @@ msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau im Inspector. Das Kürzel {
 msgid "Clicking a file shows its preview in the inspector."
 msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau im Inspector."
 
+msgid "Clicking a file shows its preview as the last column. {key} toggles it in that view."
+msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau als letzte Spalte. Das Kürzel {key} blendet sie in dieser Darstellung ein und aus."
+
+msgid "Clicking a file shows its preview as the last column."
+msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau als letzte Spalte."
+
+msgid "Preview in Column view"
+msgstr "Vorschau in der Spaltendarstellung"
+
 msgid "Preview page controls"
 msgstr "Seiten in der Vorschau"
 
@@ -1703,6 +1712,9 @@ msgstr "ausgabe befehle historie"
 
 msgid "space quick look inspector panel"
 msgstr "leertaste quick look inspector bereich"
+
+msgid "last column photo image finder"
+msgstr "letzte spalte foto bild finder"
 
 msgid "pdf pages zoom"
 msgstr "pdf seiten zoom"
