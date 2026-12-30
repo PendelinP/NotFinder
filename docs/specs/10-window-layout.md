@@ -233,8 +233,8 @@ Buttons, left to right (each 24 × 22 px, rounded, dim icon, hover background,
 
 ## Inspector pane [important]
 
-The inspector is the optional right-hand panel that shows a preview and/or
-file information for the focused item. Its contents are defined in the
+The inspector is the optional right-hand panel that shows a preview of the
+focused item and, if wanted, its details. Its contents are defined in the
 preview/inspector spec; this feature covers placement and sizing.
 
 ### Behaviour
@@ -242,19 +242,19 @@ preview/inspector spec; this feature covers placement and sizing.
   height, sidebar background, 1 px hairline border on its left edge, 16 px
   inner padding.
 - Shown only when **all** of these hold:
-  - the Preview feature or the Information feature is enabled (both off by
-    default), and
+  - the Preview feature is enabled (off by default); the Information feature
+    only adds the details below the preview, and
   - the active pane's active tab has a focused item, and
   - the view does not already show the preview itself: in **Gallery** view the
     preview part is suppressed (only Information can show), and in **Column**
-    view with Preview on the inspector is hidden entirely because the preview
-    becomes the last column (spec 12).
+    view the inspector is hidden entirely because the preview becomes the last
+    column (spec 12).
 - Default width **380 px**. Drag the 6 px grip on its left edge (it overlaps
   the border, cursor shows resize-left-right, tinted accent on hover and while
   dragging) to resize: dragging left widens. Width is clamped to
   **260–1100 px**. Double-clicking the grip resets it to 380 px.
 - ⇧⌘P (rebindable) toggles the Preview feature on and off (spec 12, keyboard),
-  which shows or hides the inspector accordingly.
+  which always shows or hides the whole inspector.
 
 ### Details & edge cases
 - The inspector follows the **active pane** only; with a split canvas, clicking
