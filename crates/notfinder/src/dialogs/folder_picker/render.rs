@@ -121,7 +121,7 @@ impl FolderPicker {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let current = self.tree.selected.as_ref() == Some(&place.path);
-        let hover = theme.hover;
+        let hover = theme.sidebar_hover;
         let path = place.path.clone();
         let icon = crate::icons::path_icon(&place.path, cx);
         div()

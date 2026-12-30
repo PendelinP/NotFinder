@@ -285,7 +285,7 @@ pub fn eject_button(
     on_eject: impl Fn(&mut Window, &mut App) + 'static,
 ) -> AnyElement {
     let theme = cx.theme();
-    let (dim, hover_text, hover_bg) = (theme.text_dim, theme.text, theme.hover);
+    let (dim, hover_text, hover_bg) = (theme.text_dim, theme.text, theme.sidebar_hover);
     div()
         .id(ElementId::Name(id.into()))
         .flex_none()

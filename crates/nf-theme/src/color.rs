@@ -4,6 +4,13 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+/// Two colours whose channels all differ by less look the same next to each
+/// other.
+pub(crate) const VISIBLE_STEP: u8 = 6;
+/// How much of the text colour is in a highlight that would otherwise look
+/// like its background.
+const HIGHLIGHT: f32 = 0.08;
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Rgba {
     pub r: u8,
@@ -69,6 +76,17 @@ impl Rgba {
             .abs_diff(other.r)
             .max(self.g.abs_diff(other.g))
             .max(self.b.abs_diff(other.b))
+    }
+
+    /// `self` as the colour of a highlight on `background`: itself, unless
+    /// the two can't be told apart; then a shade of the `text` colour over
+    /// the background.
+    pub fn highlight_on(self, background: Rgba, text: Rgba) -> Rgba {
+        if background.distance(self) >= VISIBLE_STEP {
+            self
+        } else {
+            background.mix(text, HIGHLIGHT)
+        }
     }
 
     /// Relative luminance (0 = black, 1 = white), ignoring alpha. A rough

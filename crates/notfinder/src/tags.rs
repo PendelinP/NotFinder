@@ -149,14 +149,14 @@ pub fn gather(targets: &[PathBuf], in_use: &[Tag], max_own: usize) -> TagFacts {
     }
 }
 
-/// The tags of every file, or `None` if one can't be read or it takes
-/// longer than `budget`.
+/// The tags of every file, or `None` if one can't be read or the `budget` is
+/// used up. One of zero reads nothing.
 fn read_all(paths: &[PathBuf], names: &ColorNames, budget: Duration) -> Option<Vec<Vec<Tag>>> {
     let start = Instant::now();
     paths
         .iter()
         .map(|path| {
-            if start.elapsed() > budget {
+            if start.elapsed() >= budget {
                 return None;
             }
             Some(tags::load(path).ok()?.tags(names))
