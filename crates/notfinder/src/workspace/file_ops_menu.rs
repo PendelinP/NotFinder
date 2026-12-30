@@ -34,9 +34,11 @@ pub struct MenuFacts {
     /// The pane's folder; `None` in a search-results tab, where paste and
     /// new items are refused with a notice (spec 40 F19).
     pub folder: Option<PathBuf>,
-    /// The current Quick Look and Get Info keys, shown as hints.
+    /// The current Quick Look, Get Info and Add to Drop Stack keys, shown
+    /// as hints.
     pub quick_look_key: Option<String>,
     pub get_info_key: Option<String>,
+    pub drop_stack_key: Option<String>,
     /// Files on the pasteboard.
     pub pasteboard_files: usize,
     /// Apps for Open With (single target), already sorted.
@@ -224,6 +226,18 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
         facts,
         Command::Copy,
     ));
+    let mut stack = MenuItem::new(
+        n_items(
+            n,
+            tr("Add to Drop Stack"),
+            tr("Add {n} Items to Drop Stack"),
+        ),
+        command(facts, Command::AddToDropStack),
+    );
+    if let Some(key) = &facts.drop_stack_key {
+        stack = stack.hint(key.clone());
+    }
+    out.push(MenuEntry::Item(stack));
     out.push(item(
         n_items(n, tr("Copy Path"), tr("Copy Paths")),
         facts,
@@ -427,6 +441,7 @@ impl Workspace {
             folder,
             quick_look_key: crate::keymap::display_binding("preview.quicklook", cx),
             get_info_key: crate::keymap::display_binding("file.info", cx),
+            drop_stack_key: crate::keymap::display_binding("stack.add", cx),
             pasteboard_files: 0,
             open_with: Vec::new(),
             other_pane: self.other_pane_folder(cx),
@@ -537,6 +552,7 @@ pub(super) mod tests {
             folder: Some(PathBuf::from("/d")),
             quick_look_key: Some("⌘Y".into()),
             get_info_key: Some("⌘I".into()),
+            drop_stack_key: Some("⌘S".into()),
             pasteboard_files: 0,
             open_with: Vec::new(),
             other_pane: None,
@@ -590,6 +606,7 @@ pub(super) mod tests {
                 "Quick Look",
                 "—",
                 "Copy",
+                "Add to Drop Stack",
                 "Copy Path",
                 "—",
                 "Rename",
@@ -665,6 +682,7 @@ pub(super) mod tests {
             "Open 3 Items",
             "Quick Look 3 Items",
             "Copy 3 Items",
+            "Add 3 Items to Drop Stack",
             "Copy Paths",
             "Duplicate 3 Items",
             "Make 3 Symlinks in Other Pane",

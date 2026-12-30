@@ -61,6 +61,7 @@ Files dragged from NotFinder itself or from another app can be dropped on:
 | The **".." row** (List view) | the parent folder |
 | Anywhere else in a List or Icon view pane body (empty space, file rows, Kind/Date/Size cells) | the pane's current folder |
 | A **folder in the sidebar** (see "The sidebar" below) | that folder |
+| The **Drop Stack** in the sidebar (spec 43) | none: the files are added to the stack and stay where they are |
 
 - Dropping on a file row's name never targets the file; it falls through to
   the pane's folder.
@@ -173,6 +174,9 @@ here.)
   be copied always gets the +.
 - A drop whose items come from several volumes decides per item (same volume
   as the destination → move, else copy) unless a modifier forces one mode.
+- **From the Drop Stack:** a group or a file dragged out of it follows the same
+  targets, modifiers and badges. What arrives leaves the stack (spec 43). Over a
+  remote pane there is no +, because the stack isn't delivered there.
 
 ---
 
@@ -200,6 +204,8 @@ here.)
 - Highlights appear only while a file drag is in progress and disappear when it
   ends (drop, cancel, or leaving the window). They go right when the pointer
   leaves the window, not with the next thing that redraws it.
+- Over the Drop Stack: its section gets the accent tint and says "Add 3 items";
+  in the icon rail its button does.
 - File-drop highlights are never shown while a **tab** is being dragged.
 
 ---

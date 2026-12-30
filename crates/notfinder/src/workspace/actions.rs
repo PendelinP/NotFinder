@@ -29,6 +29,7 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
     let element = crate::preview::actions::register(element, cx);
     let element = crate::listing::view_actions::register(element, cx);
     let element = super::file_ops::register(element, cx);
+    let element = super::drop_stack::register(element, cx);
     let element = crate::search::register(element, cx);
     let element = crate::scripts::register(element, cx);
     let element = crate::image_tools::register(element, cx);

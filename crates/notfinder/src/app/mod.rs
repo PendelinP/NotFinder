@@ -44,6 +44,7 @@ pub fn run() {
         crate::palette::init(cx); // the file index starts building now
         crate::search::saved::init(cx);
         crate::tags::init(cx);
+        crate::drop_stack::init(cx);
         crate::workspace::windows::init(cx);
         crate::workspace::session_store::init(cx);
 
