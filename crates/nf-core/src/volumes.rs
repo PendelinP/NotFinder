@@ -1,5 +1,6 @@
 //! Mounted volumes: the boot volume plus everything in `/Volumes`.
 
+use std::borrow::Cow;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -44,11 +45,7 @@ pub fn list_volumes() -> Vec<Volume> {
             .filter_map(|e| e.ok())
             .map(|e| {
                 let path = e.path();
-                let is_link = e.file_type().map(|t| t.is_symlink()).unwrap_or(false);
-                let links_to_root = is_link
-                    && fs::canonicalize(&path)
-                        .map(|p| p == Path::new("/"))
-                        .unwrap_or(false);
+                let links_to_root = links_to_root(&e);
                 let no_browse = !links_to_root && is_no_browse(&path);
                 VolumesDirItem {
                     name: e.file_name().to_string_lossy().into_owned(),
@@ -63,6 +60,31 @@ pub fn list_volumes() -> Vec<Volume> {
         }
     };
     volumes_from_items(root, items)
+}
+
+/// The item is the startup disk's link in `/Volumes`.
+fn links_to_root(item: &fs::DirEntry) -> bool {
+    item.file_type().is_ok_and(|t| t.is_symlink())
+        && fs::canonicalize(item.path()).is_ok_and(|target| target == Path::new("/"))
+}
+
+/// The startup disk's link in `/Volumes` ("/Volumes/Macintosh HD"), which
+/// leads to `/`. Blocks on the file system: call it off the UI thread.
+pub fn boot_link() -> Option<PathBuf> {
+    fs::read_dir("/Volumes")
+        .ok()?
+        .filter_map(|e| e.ok())
+        .find(links_to_root)
+        .map(|e| e.path())
+}
+
+/// `path` without the detour over the startup disk's link `boot_link`:
+/// "/Volumes/Macintosh HD/Users" is "/Users". Decided from the paths alone.
+pub fn direct_path<'a>(path: &'a Path, boot_link: Option<&Path>) -> Cow<'a, Path> {
+    match boot_link.and_then(|link| path.strip_prefix(link).ok()) {
+        Some(rest) => Path::new("/").join(rest).into(),
+        None => path.into(),
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -212,6 +234,28 @@ mod tests {
     fn root_is_local_and_missing_is_not() {
         assert!(is_local_mount(Path::new("/")));
         assert!(!is_local_mount(Path::new("/Volumes/nf-does-not-exist")));
+    }
+
+    #[test]
+    fn the_startup_disks_link_is_no_detour() {
+        let link = Path::new("/Volumes/Macintosh HD");
+        let direct = |path: &str| direct_path(Path::new(path), Some(link)).into_owned();
+        assert_eq!(direct("/Volumes/Macintosh HD"), Path::new("/"));
+        assert_eq!(direct("/Volumes/Macintosh HD/Users"), Path::new("/Users"));
+        for other in ["/", "/Users", "/Volumes", "/Volumes/Macintosh HD 2/Users"] {
+            assert_eq!(direct(other), Path::new(other));
+        }
+        // Not known (yet): the path stays as it is.
+        assert_eq!(direct_path(link, None), link);
+    }
+
+    #[test]
+    fn the_boot_link_leads_to_the_root() {
+        // There is none on some Macs (CI runners).
+        if let Some(link) = boot_link() {
+            assert_eq!(link.parent(), Some(Path::new("/Volumes")));
+            assert_eq!(fs::canonicalize(link).unwrap(), Path::new("/"));
+        }
     }
 
     #[test]

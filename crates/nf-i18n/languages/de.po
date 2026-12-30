@@ -841,6 +841,15 @@ msgstr "Nach oben zu „{}“"
 msgid "Actions for this folder…"
 msgstr "Aktionen für diesen Ordner …"
 
+msgid "Change what this search looks for, and where"
+msgstr "Ändern, wonach und wo gesucht wird"
+
+msgid "Edit…"
+msgstr "Bearbeiten …"
+
+msgid "Save…"
+msgstr "Sichern …"
+
 msgid "Save Search…"
 msgstr "Suche sichern …"
 
@@ -1112,6 +1121,9 @@ msgstr "Hintergrund"
 msgid "The main window and the file list."
 msgstr "Das Hauptfenster und die Dateiliste."
 
+msgid "The sidebar, tabs, path bar and inspector. Light and dark themes each keep their own."
+msgstr "Seitenleiste, Tabs, Pfadleiste und Inspector. Helle und dunkle Themes merken sich jeweils ihre eigene Farbe."
+
 msgid "Text"
 msgstr "Text"
 
@@ -1124,8 +1136,8 @@ msgstr "Unter dem Mauszeiger"
 msgid "The highlight behind hovered rows and buttons."
 msgstr "Die Hervorhebung von Zeilen und Knöpfen unter dem Mauszeiger."
 
-msgid "Match macOS appearance is on: these edits are replaced the next time the appearance switches."
-msgstr "„Erscheinungsbild von macOS übernehmen“ ist eingeschaltet: Diese Änderungen werden ersetzt, sobald das Erscheinungsbild wechselt."
+msgid "Match macOS appearance is on: Background, Text and Mouseover are replaced the next time the appearance switches. Sidebar stays."
+msgstr "„Erscheinungsbild von macOS übernehmen“ ist eingeschaltet: „Hintergrund“, „Text“ und „Unter dem Mauszeiger“ werden ersetzt, sobald das Erscheinungsbild wechselt. „Seitenleiste“ bleibt."
 
 msgid "Colors"
 msgstr "Farben"
@@ -1812,6 +1824,9 @@ msgstr "dunkelmodus dunkel hell system folgen"
 msgid "color colour window file list"
 msgstr "farbe fenster dateiliste"
 
+msgid "color colour background white tabs path bar inspector folder tree"
+msgstr "farbe hintergrund weiß tabs pfadleiste inspector ordnerbaum"
+
 msgid "color colour letters"
 msgstr "farbe schrift buchstaben"
 
@@ -2069,6 +2084,9 @@ msgstr "Diesen Ordner filtern"
 
 msgid "Flat view on / off"
 msgstr "„Alles in einer Liste“ ein-/ausschalten"
+
+msgid "Edit Search…"
+msgstr "Suche bearbeiten …"
 
 msgid "Palette: cursor to start"
 msgstr "Palette: Cursor an den Anfang"
@@ -3157,8 +3175,8 @@ msgstr "Felder dürfen leer bleiben. Bildmaße: Bilder und Videos. Dauer: Audio 
 
 # ---- notfinder/find/view.rs ----
 
-msgid "*.pdf; report*  (empty: every name)"
-msgstr "*.pdf; bericht*  (leer: jeder Name)"
+msgid "*.pdf; report*  or  kind:image size:>1mb  (empty: every name)"
+msgstr "*.pdf; bericht*  oder  kind:image size:>1mb  (leer: jeder Name)"
 
 msgid "text inside the files"
 msgstr "Text in den Dateien"
@@ -3564,9 +3582,6 @@ msgstr "Diese Objekte werden endgültig vom Server gelöscht, Ordner mit allem, 
 
 # ---- notfinder/remote/servers.rs ----
 
-msgid "Edit…"
-msgstr "Bearbeiten …"
-
 msgid "Remove"
 msgstr "Entfernen"
 
@@ -3712,6 +3727,17 @@ msgstr "{m} Min."
 msgid "{h} h {m} min"
 msgstr "{h} Std. {m} Min."
 
+# ---- notfinder/search/edit_dialog.rs ----
+
+msgid "Edit Saved Search"
+msgstr "Gesicherte Suche bearbeiten"
+
+msgid "Edit Search"
+msgstr "Suche bearbeiten"
+
+msgid "Search for"
+msgstr "Suchen nach"
+
 # ---- notfinder/search/menu.rs ----
 
 msgid "Hide Files in Subfolders"
@@ -3720,11 +3746,25 @@ msgstr "Dateien aus Unterordnern ausblenden"
 msgid "Show Files in Subfolders"
 msgstr "Dateien aus Unterordnern anzeigen"
 
+msgid "Edit Saved Search…"
+msgstr "Gesicherte Suche bearbeiten …"
+
 msgid "Rename Saved Search…"
 msgstr "Gesicherte Suche umbenennen …"
 
 msgid "Remove Saved Search"
 msgstr "Gesicherte Suche entfernen"
+
+# ---- notfinder/search/places.rs ----
+
+msgid "Only “{folder}”"
+msgstr "Nur „{folder}“"
+
+msgid "“{folder}” and its subfolders"
+msgstr "„{folder}“ und Unterordner"
+
+msgid "The whole home folder"
+msgstr "Der ganze Benutzerordner"
 
 # ---- notfinder/search/rename_dialog.rs ----
 
@@ -3739,20 +3779,22 @@ msgstr "Gesicherte Suche umbenennen"
 
 # ---- notfinder/search/save_dialog.rs ----
 
-msgid "Only “{folder}”"
-msgstr "Nur „{folder}“"
-
-msgid "“{folder}” and its subfolders"
-msgstr "„{folder}“ und Unterordner"
-
-msgid "The whole home folder"
-msgstr "Der ganze Benutzerordner"
-
 msgid "Finds “{}”. Without a name, the sidebar shows the search itself."
 msgstr "Findet „{}“. Ohne Namen zeigt die Seitenleiste die Suche selbst."
 
 msgid "Save Search"
 msgstr "Suche sichern"
+
+# ---- notfinder/search/save_find_dialog.rs ----
+
+msgid "Change {}"
+msgstr "{} ändern"
+
+msgid "Save as another search"
+msgstr "Als weitere Suche sichern"
+
+msgid "Saves the whole form: {}. Without a name, the sidebar shows the search itself."
+msgstr "Sichert das ganze Formular: {}. Ohne Namen zeigt die Seitenleiste die Suche selbst."
 
 # ---- notfinder/search/saved.rs ----
 
@@ -3768,6 +3810,9 @@ msgstr "„{}“ im Benutzerordner"
 msgid "Saved {} in the sidebar"
 msgstr "In der Seitenleiste gesichert: {}"
 
+msgid "Changed the saved search {}"
+msgstr "Gesicherte Suche {} geändert"
+
 msgid "Removed the saved search {}"
 msgstr "Gesicherte Suche {} entfernt"
 
@@ -3775,6 +3820,9 @@ msgstr "Gesicherte Suche {} entfernt"
 
 msgid "There is no search to save here: filter a folder or press ⇧↩ in the palette"
 msgstr "Hier gibt es keine Suche zum Sichern: Filtere einen Ordner oder drück ⇧↩ in der Palette"
+
+msgid "There is no search to edit here"
+msgstr "Hier gibt es keine Suche zum Bearbeiten"
 
 msgid "The folder “{name}” is gone"
 msgstr "Den Ordner „{name}“ gibt es nicht mehr"

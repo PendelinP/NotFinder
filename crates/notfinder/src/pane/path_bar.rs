@@ -4,16 +4,16 @@
 //! menu.
 
 use gpui::{
-    div, prelude::*, px, Context, IntoElement, MouseButton, MouseDownEvent, ParentElement,
-    SharedString, Styled, Window,
+    div, prelude::*, px, Context, Div, IntoElement, MouseButton, MouseDownEvent, ParentElement,
+    SharedString, Stateful, Styled, Window,
 };
 use nf_i18n::{tf, tr};
 
 use super::location::TabLocation;
 use super::tab::{Tab, TabEvent};
-use crate::actions::search::SaveSearch;
+use crate::actions::search::{EditSearch, SaveSearch};
 use crate::dialogs::common;
-use crate::search::saved::{self, SavedSearch};
+use crate::search::saved;
 use crate::theme::ActiveTheme;
 use crate::ui::glyphs::Glyph;
 use crate::ui::{icon_button, tooltip};
@@ -84,36 +84,50 @@ pub(super) fn render(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> i
         .child(forward)
         .child(up)
         .child(middle)
-        .children(save_search_button(tab, cx))
+        .children(search_buttons(tab, cx))
         .when(
             tab.location().is_folder() || tab.location().is_results(),
             |d| d.child(super::toolbar::render(tab, window, cx)),
         )
 }
 
-/// "Save Search…" while a results tab shows a search that isn't saved
-/// (spec 40 F14), unless the pane is narrow: the empty-area menu has it, too.
-fn save_search_button(tab: &Tab, cx: &Context<Tab>) -> Option<impl IntoElement> {
-    let search = SavedSearch::of_results(tab.location())?;
-    let width = f32::from(tab.listing()?.read(cx).measured_width());
-    if saved::find(&search, cx).is_some() || super::toolbar::layout_for(width).hide_extras {
-        return None;
+/// "Edit…" in a results tab, and "Save Search…" until its search is saved
+/// (spec 40 F14), unless the pane is narrow: the empty-area menu has them,
+/// too. A Find Files tab has its form to edit the search.
+fn search_buttons(tab: &Tab, cx: &Context<Tab>) -> Vec<Stateful<Div>> {
+    let TabLocation::SearchResults(query) = tab.location() else {
+        return Vec::new();
+    };
+    let width = tab
+        .listing()
+        .map_or(0., |l| f32::from(l.read(cx).measured_width()));
+    let layout = super::toolbar::layout_for(width);
+    if layout.hide_extras {
+        return Vec::new();
     }
-    let button = common::button(
-        "save-search",
-        tr("Save Search…"),
-        common::ButtonKind::Normal,
-        true,
-        cx,
-    );
-    Some(
-        button
+    let button = |id: &'static str, label: &'static str, hint: &'static str| {
+        common::button(id, label, common::ButtonKind::Normal, true, cx)
             .h(px(22.))
             .px(px(9.))
             .text_size(px(12.))
-            .tooltip(tooltip(tr("Keep this search in the sidebar")))
-            .on_click(|_, window, cx| window.dispatch_action(Box::new(SaveSearch), cx)),
-    )
+            .tooltip(tooltip(hint))
+    };
+    let edit = query.find.is_none().then(|| {
+        let hint = tr("Change what this search looks for, and where");
+        button("edit-search", tr("Edit…"), hint)
+            .on_click(|_, window, cx| window.dispatch_action(Box::new(EditSearch), cx))
+    });
+    let save = saved::offers_saving(tab.location(), cx).then(|| {
+        let hint = tr("Keep this search in the sidebar");
+        // Little space: leave some for what was searched.
+        let label = match layout.fold_views {
+            true => tr("Save…"),
+            false => tr("Save Search…"),
+        };
+        button("save-search", label, hint)
+            .on_click(|_, window, cx| window.dispatch_action(Box::new(SaveSearch), cx))
+    });
+    edit.into_iter().chain(save).collect()
 }
 
 /// Segments from the disk root to the deepest folder visited along the
@@ -142,7 +156,7 @@ fn breadcrumb(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> impl Int
         Some((name, detail)) => (vec![(name, tab.location().clone())], Some(detail)),
         None => (segments, None),
     };
-    let hover = theme.hover;
+    let hover = theme.tab_hover;
     let is_local = tab.location().local_path().is_some();
     let children = segments
         .into_iter()
@@ -239,9 +253,14 @@ fn breadcrumb(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> impl Int
 
 /// A saved search with a name: the name, and what it looks for behind it.
 fn named_search(location: &TabLocation, cx: &gpui::App) -> Option<(SharedString, SharedString)> {
-    let search = saved::find(&SavedSearch::of_results(location)?, cx)?;
-    let detail = format!("· {}", search.summary());
-    Some((search.name?.into(), detail.into()))
+    let search = saved::shown_in(location, cx)?;
+    let detail = match (&search.find, location) {
+        (Some(_), TabLocation::SearchResults(query)) => {
+            tf!("Find Files in “{}”", query.find.as_ref()?.folder())
+        }
+        _ => search.summary(),
+    };
+    Some((search.name?.into(), format!("· {detail}").into()))
 }
 
 /// Index of the current folder's segment: the number of its ancestors.
@@ -312,7 +331,7 @@ impl Tab {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::search::saved::Scope;
+    use crate::search::saved::{SavedSearch, Scope};
 
     #[test]
     fn breadcrumb_segments() {

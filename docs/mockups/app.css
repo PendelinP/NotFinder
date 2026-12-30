@@ -56,7 +56,7 @@ svg { display: block; }
 .sidebar .collapse { height: 24px; padding: 2px 14px; text-align: right; color: var(--dim); font-size: 14px; }
 .section-header {
   display: flex; align-items: center; gap: 4px; padding: 14px 12px 4px;
-  font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .01em; color: #7d7d86;
+  font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .01em; color: var(--muted);
 }
 .sidebar .collapse + .section-header { padding-top: 2px; }
 .section-header .arrow { width: 10px; font-size: 9px; }
@@ -92,6 +92,8 @@ svg { display: block; }
 .pane { flex: 1; min-width: 0; display: flex; flex-direction: column; border-top: 2px solid transparent; }
 .pane.active { border-top-color: var(--accent); }
 .split-divider { width: 6px; background: var(--sidebar); border: solid var(--border); border-width: 0 1px; }
+/* The tabs and the path bar have the sidebar's color. */
+.tabs, .path-bar { background: var(--tab-bar, var(--sidebar)); }
 .tabs { flex: none; height: 30px; display: flex; align-items: center; gap: 4px; padding: 0 4px; color: var(--muted); }
 .tab {
   height: 24px; min-width: 128px; padding: 0 8px; border-radius: 6px;

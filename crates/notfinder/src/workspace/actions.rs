@@ -200,9 +200,9 @@ fn register_navigation(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
         .on_action(cx.listener(|ws, _: &nav::GoApplications, w, cx| {
             ws.go_to_place(StandardPlace::Applications, w, cx)
         }))
-        .on_action(
-            cx.listener(|ws, _: &nav::GoComputer, w, cx| ws.go_to(TabLocation::local("/"), w, cx)),
-        )
+        .on_action(cx.listener(|ws, _: &nav::GoComputer, w, cx| {
+            ws.go_to(TabLocation::local("/Volumes"), w, cx)
+        }))
         .on_action(
             cx.listener(|ws, _: &nav::GoRecents, w, cx| ws.go_to(TabLocation::Recents, w, cx)),
         )

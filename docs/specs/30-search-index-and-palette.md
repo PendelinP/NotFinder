@@ -237,8 +237,10 @@ Finally subtract (name length ÷ 8). Integer arithmetic.
 
 ### 4.5 Operator search details
 
-* Debounced 40 ms, stale results discarded, the list is cleared while the
-  search runs.
+* Debounced 40 ms, stale results discarded. The list is cleared when the
+  search starts; one that takes longer than 250 ms shows its first hits
+  meanwhile, and "searching…" at the right end of the input. Later hits are
+  added below, so the selection stays where it is. Another query ends it.
 * Candidate set:
   * with `content:`: Spotlight full-text search scoped to the home folder
     (first 4,000 hits; Spotlight's scope means hidden/Library files can appear
@@ -259,12 +261,11 @@ Finally subtract (name length ÷ 8). Integer arithmetic.
   for the items left.
 * Order: with free text, best score first, ties → shorter name; without free
   text, case-insensitive alphabetical by name.
-* Only the top **400** survivors are `stat`ed for `size:` and `date:`,
-  and read for the metadata operators (bounded metadata I/O); entries
-  failing those are dropped.
-  Known gap: matches beyond the first 400 cheap candidates are not considered,
-  so `size:` or `date:` alone finds next to nothing in a large home folder. The
-  results tab (⇧↩) looks at all of them (spec 40 F19).
+* Only for `size:` and `date:` the survivors are `stat`ed, and read for the
+  metadata operators; entries failing those are dropped. That goes in this
+  order, in batches, until there are enough hits, so that a file isn't missing
+  because many others come first. The metadata operators open each file whose
+  kind can have such values, and stop after 20,000 of them.
 * At most **40** results; title = name, subtitle = path with the home prefix
   shown as `~`; no match highlighting.
 * fzf syntax (section 5) works next to operators too: `'abc`, `^abc`,

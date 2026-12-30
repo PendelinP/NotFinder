@@ -87,14 +87,27 @@ pub fn list_dir(dir: &Path) -> Result<Vec<Entry>, ListError> {
         .collect();
 
     let kinds = KindInterner::default();
-    let entries = raw
+    let mut entries: Vec<Entry> = raw
         .into_par_iter()
         .filter_map(|(path, name)| {
             let meta = fs::symlink_metadata(&path).ok()?;
             Some(build_entry(path, name, &meta, &kinds))
         })
         .collect();
+    hide_volumes(dir, &mut entries);
     Ok(entries)
+}
+
+/// In `/Volumes`, the volumes Finder doesn't show count as hidden items
+/// (spec 25 "Go to Computer").
+fn hide_volumes(dir: &Path, entries: &mut [Entry]) {
+    if dir != Path::new("/Volumes") {
+        return;
+    }
+    let hidden = crate::space::hidden_volumes();
+    for entry in entries {
+        entry.is_hidden |= hidden.contains(&entry.path);
+    }
 }
 
 /// The cheap first pass (spec 12 "Reading a folder"): names and whether
@@ -104,7 +117,7 @@ pub fn list_dir(dir: &Path) -> Result<Vec<Entry>, ListError> {
 pub fn list_names(dir: &Path) -> Result<Vec<Entry>, ListError> {
     let read = fs::read_dir(dir).map_err(|e| ListError::from_io(&e))?;
     let kinds = KindInterner::default();
-    let entries = read
+    let mut entries: Vec<Entry> = read
         .filter_map(|res| res.ok())
         .take(MAX_ENTRIES)
         .map(|de| {
@@ -138,6 +151,7 @@ pub fn list_names(dir: &Path) -> Result<Vec<Entry>, ListError> {
             }
         })
         .collect();
+    hide_volumes(dir, &mut entries);
     Ok(entries)
 }
 
@@ -323,6 +337,19 @@ mod tests {
         assert_eq!(txt.size, Some(5));
         assert_eq!(&*txt.kind, "Text Document");
         assert!(txt.modified.is_some());
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn volumes_finder_hides_are_hidden_items() {
+        // Which ones there are depends on the Mac.
+        let volumes = Path::new("/Volumes");
+        let hidden = crate::space::hidden_volumes();
+        for entries in [list_dir(volumes).unwrap(), list_names(volumes).unwrap()] {
+            for entry in entries.iter().filter(|e| !e.name.starts_with('.')) {
+                assert_eq!(entry.is_hidden, hidden.contains(&entry.path), "{entry:?}");
+            }
+        }
     }
 
     #[cfg(unix)]

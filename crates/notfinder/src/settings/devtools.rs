@@ -12,7 +12,7 @@
 //!   separated by `;`, each logged: `page:<General|Keybinds|Customization>`,
 //!   `section:<n>`, `search:<query>` (type into the search field),
 //!   `record:<action id>` (click that shortcut chip),
-//!   `hex:<background|text|hover|row|alternate-row|menu-background|menu-text>`
+//!   `hex:<background|sidebar|text|hover|row|alternate-row|menu-background|menu-text>`
 //!   (click that field), `preset:<name>` (click a preset card), `key:<keystroke>` (a key
 //!   press in the Settings view's window, GPUI syntax), `open:` (⌘, outside
 //!   a main window), `reopen:` (close the Settings window and open it again,
@@ -48,6 +48,7 @@ enum Step {
 fn hex_target(name: &str) -> Option<HexTarget> {
     Some(match name {
         "background" => HexTarget::Background,
+        "sidebar" => HexTarget::Sidebar,
         "text" => HexTarget::Text,
         "hover" => HexTarget::Hover,
         "row" => HexTarget::Row,

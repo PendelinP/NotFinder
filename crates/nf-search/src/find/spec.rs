@@ -4,12 +4,14 @@ use std::path::PathBuf;
 use std::time::SystemTime;
 
 use nf_core::media::MediaMeta;
+use serde::{Deserialize, Serialize};
 
 use crate::fold::fold;
-use crate::query::{MediaMatcher, MediaQuery, NameGlob, SizeRange};
+use crate::query::{Facts, MediaMatcher, MediaQuery, NameGlob, QueryMatcher, SizeRange};
 
 /// Which date the date filter reads.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum DateField {
     #[default]
     Modified,
@@ -44,8 +46,8 @@ pub struct FindSpec {
     pub names: Vec<NameGlob>,
     /// Names to leave out; an excluded folder is not searched.
     pub excludes: Vec<NameGlob>,
-    /// Text the file must contain (case-insensitive).
-    pub text: Option<String>,
+    /// Texts the file must contain, all of them (case-insensitive).
+    pub texts: Vec<String>,
     /// How many levels of subfolders to search: `Some(0)` only the folder
     /// itself, `None` all.
     pub depth: Option<usize>,
@@ -54,6 +56,9 @@ pub struct FindSpec {
     /// Dimensions, duration and pages (`width`, `height`, `duration`,
     /// `pages`; its `taken` dates stay unset: Taken is a [`DateField`]).
     pub media: MediaQuery,
+    /// Operators typed next to the name patterns (`kind:`, `date:`, …, spec
+    /// 31 §3), on top of everything else. `content:` is one of the `texts`.
+    pub query: Option<QueryMatcher>,
     /// Read cloud-only files (placeholders whose contents are in the
     /// cloud) for the contained text, which downloads them. Off: they are
     /// counted ([`super::FindJob::cloud_skipped`]) and not hits.
@@ -77,6 +82,32 @@ impl FindSpec {
     /// pages) must be read to test it.
     pub fn needs_media(&self) -> bool {
         self.date.is_some_and(|d| d.field == DateField::Taken) || !self.media.is_empty()
+    }
+
+    /// Whether the operators typed keep the item, but for the metadata
+    /// operators ([`QueryMatcher::matches_media`]). `tags` are read only
+    /// when an operator asks for them.
+    pub fn query_accepts(
+        &self,
+        item: &Facts,
+        tags: impl FnOnce() -> Vec<nf_core::tags::Tag>,
+    ) -> bool {
+        let Some(query) = &self.query else {
+            return true;
+        };
+        if !query.matches_name(item) || !query.matches_stat(item) || !query.matches_folders(item) {
+            return false;
+        }
+        !query.needs_tags()
+            || query.matches_tags(&Facts {
+                tags: &tags(),
+                ..*item
+            })
+    }
+
+    /// Whether an operator needs a file's metadata.
+    pub fn query_needs_media(&self) -> bool {
+        self.query.as_ref().is_some_and(QueryMatcher::needs_media)
     }
 
     /// The metadata criteria, ready to test files.
@@ -111,7 +142,7 @@ impl FindSpec {
         if !self.names.is_empty() && !self.names.iter().any(|glob| glob.matches(&name)) {
             return false;
         }
-        if item.is_dir && (self.size.is_some() || self.text.is_some() || self.needs_media()) {
+        if item.is_dir && (self.size.is_some() || !self.texts.is_empty() || self.needs_media()) {
             return false;
         }
         if self.size.is_some_and(|range| !range.contains(item.size)) {
@@ -206,7 +237,7 @@ mod tests {
         assert!(!sized.accepts(&file("a", 25)));
         assert!(!sized.accepts(&folder));
         let text = FindSpec {
-            text: Some("x".into()),
+            texts: vec!["x".into()],
             ..Default::default()
         };
         assert!(!text.accepts(&folder));

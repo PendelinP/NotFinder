@@ -21,7 +21,7 @@ pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful
             }
         }))
         .on_action(|a: &act::AddBookmark, _, cx| {
-            let path = a.path.clone();
+            let path = super::direct_path(&a.path, cx).into_owned();
             store::update_bookmarks(cx, move |b| b.add(path.clone()));
         })
         .on_action(|a: &act::RemoveBookmark, _, cx| {

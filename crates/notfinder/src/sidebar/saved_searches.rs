@@ -64,8 +64,15 @@ fn tooltip(search: &SavedSearch) -> String {
     lines.join("\n")
 }
 
-fn row(ix: usize, search: SavedSearch) -> RowSpec {
-    let results = search.results();
+/// `shown`: what the active tab shows.
+fn row(ix: usize, search: SavedSearch, shown: Option<&TabLocation>) -> RowSpec {
+    // A Find Files tab is the same place only as itself. It is this search
+    // until its form is changed; then a click opens the saved form again.
+    let shown = shown.filter(|location| {
+        search.find.is_some()
+            && SavedSearch::of_results(location).is_some_and(|shown| shown.is_same(&search))
+    });
+    let results = shown.cloned().or_else(|| search.results());
     let action = match &results {
         Some(location) => RowAction::Navigate(location.clone()),
         None => {
@@ -99,7 +106,10 @@ impl Render for SavedSearchesSection {
         let rows = saved::all(cx)
             .into_iter()
             .enumerate()
-            .map(|(ix, search)| tree::rows(row(ix, search), &self.context, &emit, cx, |row| row))
+            .map(|(ix, search)| {
+                let spec = row(ix, search, self.context.current.as_ref());
+                tree::rows(spec, &self.context, &emit, cx, |row| row)
+            })
             .collect();
         self.context.column(self.id(), rows)
     }
@@ -129,11 +139,11 @@ mod tests {
 
     #[test]
     fn a_folders_filter_is_no_place_of_its_own() {
-        let folder = row(0, SavedSearch::new("ext:png", Scope::Folder, "/Work"));
+        let folder = row(0, SavedSearch::new("ext:png", Scope::Folder, "/Work"), None);
         assert!(folder.never_current && folder.generic_folder_icon);
         assert!(matches!(folder.action, RowAction::Run(_)));
         let search = SavedSearch::new("ext:png", Scope::Home, "");
-        let home = row(0, search.clone());
+        let home = row(0, search.clone(), None);
         assert!(!home.never_current && home.glyph_icon.is_some());
         assert_eq!(home.item.location, search.results().unwrap());
     }

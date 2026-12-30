@@ -216,7 +216,7 @@ single disabled "No actions" row is shown.
   separator, **Open “<folder>” in New Tab** (where the files are, when they share
   a folder), separator, **Remove from Drop Stack**.
 - **Saved search row** (spec 40 F14): **Open in New Tab**, separator,
-  **Rename Saved Search…**, **Remove Saved Search**.
+  **Edit Saved Search…**, **Rename Saved Search…**, **Remove Saved Search**.
 - Recent Folders and Cloud rows have no menu of their own.
 
 ---

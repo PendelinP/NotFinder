@@ -15,11 +15,6 @@ use crate::theme::Theme;
 /// How much of the text colour is in the shade: the step Finder uses, in
 /// light and in dark.
 const SHADE: f32 = 0.05;
-/// How much of it is in the hover colour of a row that is too close to the
-/// theme's own.
-const HOVER: f32 = 0.08;
-/// Two colours whose channels all differ by less look the same in a list.
-const VISIBLE_STEP: u8 = 6;
 
 /// The picked colours for one kind of theme; `None` follows the theme.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -103,31 +98,22 @@ impl RowShades {
                 background: plain,
                 // Without a colour of its own the row is an ordinary one.
                 hover: match picked.plain {
-                    Some(color) => hover_on(color, p.hover, p.text),
+                    Some(color) => p.hover.highlight_on(color, p.text),
                     None => p.hover,
                 },
             },
             alternate: RowShade {
                 background: alternate,
-                hover: hover_on(alternate, shaded_hover, p.text),
+                hover: shaded_hover.highlight_on(alternate, p.text),
             },
         }
-    }
-}
-
-/// The hover colour of a row: `hover`, unless it can't be told from the
-/// row's `background`.
-fn hover_on(background: Rgba, hover: Rgba, text: Rgba) -> Rgba {
-    if background.distance(hover) >= VISIBLE_STEP {
-        hover
-    } else {
-        background.mix(text, HOVER)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::color::VISIBLE_STEP;
     use crate::presets;
     use serde_json::json;
 

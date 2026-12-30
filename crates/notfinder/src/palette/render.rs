@@ -333,7 +333,16 @@ impl Render for Palette {
                     .min_w_0()
                     .text_size(px(15.))
                     .child(self.input.clone()),
-            );
+            )
+            .when(self.searching, |d| {
+                d.child(
+                    div()
+                        .flex_none()
+                        .text_size(px(11.))
+                        .text_color(theme.text_muted)
+                        .child(tr("searching…")),
+                )
+            });
         let results = self.render_results(&theme, cx);
         let has_results = results.is_some();
         let panel = div()

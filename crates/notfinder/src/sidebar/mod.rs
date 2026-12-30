@@ -74,6 +74,7 @@ pub use header::{empty_hint, HeaderAccessory};
 #[allow(unused_imports)] // the simple row for new sections (saved searches)
 pub use item::render_item;
 pub use item::{triangle, SidebarItem};
+pub use places::direct_path;
 pub use sections::section_order;
 
 use crate::pane::TabLocation;

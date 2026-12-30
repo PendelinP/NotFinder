@@ -233,7 +233,7 @@ fn button(
     selected: bool,
     theme: &Colors,
 ) -> Stateful<gpui::Div> {
-    let hover = theme.hover;
+    let hover = theme.tab_hover;
     let pressed = theme.pressed;
     let color = if selected {
         theme.text
@@ -249,7 +249,7 @@ fn button(
         .items_center()
         .justify_center()
         .rounded(px(5.))
-        .when(selected, |d| d.bg(theme.surface))
+        .when(selected, |d| d.bg(theme.tab_active))
         .when(enabled, |d| {
             d.cursor_pointer()
                 .hover(move |s| s.bg(hover))

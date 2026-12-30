@@ -4,8 +4,9 @@
 //! A theme is 11 core colors ([`Palette`], docs/specs/33-themes.md) plus
 //! the selected-row colours of F15/F16. The UI uses named roles
 //! ([`ThemeColors`]) derived from them in [`roles`]. Everything else on
-//! Settings › Customization (row colours, menu style, Dock icon, icon pack,
-//! matching the macOS appearance) is a [`Customization`], persisted by [`config`].
+//! Settings › Customization (sidebar and row colours, menu style, Dock icon,
+//! icon pack, matching the macOS appearance) is a [`Customization`], persisted
+//! by [`config`].
 
 pub mod app_icon;
 pub mod appearance;
@@ -17,6 +18,7 @@ pub mod menu;
 pub mod palette;
 pub mod presets;
 pub mod roles;
+pub mod sidebar;
 pub mod swatches;
 pub mod theme;
 
@@ -28,4 +30,5 @@ pub use list_rows::{RowColors, RowShade, RowShades};
 pub use menu::MenuStyle;
 pub use palette::Palette;
 pub use roles::ThemeColors;
+pub use sidebar::SidebarColor;
 pub use theme::{Appearance, Theme};

@@ -305,7 +305,8 @@ Sections and their behaviour are in `33-themes.md`:
 
 * **Theme** — "Pick a starting palette, then fine-tune the colors below."
   (preset grid)
-* **Colors** — Background, Text, Mouseover (hex + swatches)
+* **Colors** — Background, Sidebar (with Reset once a colour is picked), Text,
+  Mouseover (hex + swatches)
 * **List Rows** — Row color, Alternate row color (hex + swatches), Reset
   (spec 40 F39)
 * **Menu** — live preview, Menu color, Letter color, Opacity (0–100 %, step

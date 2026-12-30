@@ -164,7 +164,7 @@ impl MediaQuery {
 }
 
 /// Metadata operators ready to test items.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MediaMatcher {
     active: bool,
     taken_from: Option<SystemTime>,

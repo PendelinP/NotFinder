@@ -38,7 +38,7 @@ pub fn render_header(header: Header, cx: &App) -> Stateful<Div> {
     let collapsed = crate::prefs::prefs(cx).sidebar.is_collapsed(&header.key);
     let key = header.key.clone();
     let accessory = header.accessory.map(|(accessory, on_click)| {
-        let (hover_text, hover_bg) = (theme.text, theme.hover);
+        let (hover_text, hover_bg) = (theme.text, theme.sidebar_hover);
         div()
             .id(SharedString::from(format!(
                 "sidebar-header-accessory-{key}"
