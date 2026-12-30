@@ -63,6 +63,8 @@ actions!(
         /// Save the active tab's filter, or the search of a results tab, as
         /// a saved search (spec 40 F14).
         SaveSearch,
+        /// Change what the active tab searches for, or where (spec 40 F14).
+        EditSearch,
     ]
 );
 
@@ -78,6 +80,13 @@ pub struct OpenPaletteForFolder {
 #[derive(Clone, Debug, Default, PartialEq, Action)]
 #[action(namespace = search, no_json)]
 pub struct OpenSavedSearchInNewTab {
+    pub search: SavedSearch,
+}
+
+/// Change what a saved search looks for, where, or its name.
+#[derive(Clone, Debug, Default, PartialEq, Action)]
+#[action(namespace = search, no_json)]
+pub struct EditSavedSearch {
     pub search: SavedSearch,
 }
 
@@ -110,6 +119,7 @@ pub fn key_actions() -> Vec<KeyAction> {
         KeyAction::new::<OpenFilter>("filter.open", "Filter current folder", C).mac(&["/"]),
         KeyAction::new::<ToggleFlatView>("filter.flat", "Flat view on / off", C),
         KeyAction::new::<SaveSearch>("search.save", "Save Search…", C),
+        KeyAction::new::<EditSearch>("search.edit", "Edit Search…", C),
         KeyAction::new::<CursorStart>("palette.cursor_start", "Palette: cursor to start", E)
             .mac(&["cmd-left"]),
         KeyAction::new::<CursorEnd>("palette.cursor_end", "Palette: cursor to end", E)

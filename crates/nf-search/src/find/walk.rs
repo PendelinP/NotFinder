@@ -17,7 +17,7 @@ use rayon::prelude::*;
 use super::content::Needle;
 use super::spec::{Candidate, FindSpec};
 use crate::operators::MediaReader;
-use crate::query::MediaMatcher;
+use crate::query::{Facts, MediaMatcher};
 
 /// `UF_HIDDEN` (`chflags hidden`).
 const UF_HIDDEN: u32 = 0x8000;
@@ -84,7 +84,7 @@ impl FindJob {
 /// What every folder of one walk shares.
 struct Walk<'a> {
     spec: &'a FindSpec,
-    needle: Option<Needle>,
+    needles: Vec<Needle>,
     media: MediaMatcher,
     read_media: &'a MediaReader,
     job: &'a FindJob,
@@ -96,7 +96,7 @@ struct Walk<'a> {
 pub fn run(spec: &FindSpec, job: &FindJob, read_media: &MediaReader) {
     let walk = Walk {
         spec,
-        needle: spec.text.as_deref().map(Needle::new),
+        needles: spec.texts.iter().map(|text| Needle::new(text)).collect(),
         media: spec.media_matcher(),
         read_media,
         job,
@@ -130,8 +130,12 @@ impl Walk<'_> {
                 let path = entry.path();
                 self.test(&path, &name, &meta);
                 let deeper = self.spec.depth.is_none_or(|depth| level < depth);
-                (meta.is_dir() && deeper && enters(&path, &name, &meta, device))
-                    .then(|| (path, meta.st_dev()))
+                let query = self.spec.query.as_ref();
+                (meta.is_dir()
+                    && deeper
+                    && !query.is_some_and(|q| q.excludes_folder(&path))
+                    && enters(&path, &name, &meta, device))
+                .then(|| (path, meta.st_dev()))
             })
             .collect();
         subfolders
@@ -151,26 +155,70 @@ impl Walk<'_> {
             created: meta.created().ok(),
             opened: meta.accessed().ok().filter(|t| *t > SystemTime::UNIX_EPOCH),
         };
-        if !self.spec.accepts(&item) {
+        if !self.spec.accepts(&item) || !self.passes_query(path, name, meta) {
             return;
         }
-        if self.spec.needs_media() {
-            let media = (self.read_media)(path, name, is_dir, false);
-            if !self.spec.accepts_media(&self.media, media.as_ref()) {
+        if self.spec.needs_media() || self.spec.query_needs_media() {
+            let facts = facts(path, name, meta);
+            if is_dir && !facts.is_package {
+                return;
+            }
+            let media = (self.read_media)(path, name, is_dir, facts.is_package);
+            let facts = Facts {
+                media: media.as_ref(),
+                ..facts
+            };
+            let query = self.spec.query.as_ref();
+            if !self.spec.accepts_media(&self.media, media.as_ref())
+                || !query.is_none_or(|q| q.matches_media(&facts))
+            {
                 return;
             }
         }
-        if let Some(needle) = &self.needle {
+        if !self.needles.is_empty() {
             if skips_text(meta.st_flags(), self.spec.read_cloud) {
                 self.job.cloud_skipped.fetch_add(1, Ordering::Relaxed);
                 return;
             }
-            if !needle.in_file(path, meta.len()) {
+            let has = |needle: &Needle| needle.in_file(path, meta.len());
+            if !self.needles.iter().all(has) {
                 return;
             }
         }
         self.job.add(path.to_path_buf());
     }
+
+    /// The operators typed, but for the metadata ones. A symlink is what it
+    /// points to, as the lists show it.
+    fn passes_query(&self, path: &Path, name: &str, meta: &Metadata) -> bool {
+        if self.spec.query.is_none() {
+            return true;
+        }
+        let is_symlink = meta.is_symlink();
+        let original = is_symlink.then(|| std::fs::metadata(path).ok()).flatten();
+        let facts = facts(path, name, original.as_ref().unwrap_or(meta));
+        self.spec
+            .query_accepts(&facts, || nf_core::tags::shown(path, is_symlink).tags)
+    }
+}
+
+/// What the operators look at, but for the tags and the metadata.
+fn facts<'a>(path: &'a Path, name: &'a str, meta: &Metadata) -> Facts<'a> {
+    let is_dir = meta.is_dir();
+    Facts {
+        name,
+        is_dir,
+        is_package: is_dir && is_package(name),
+        size: (!is_dir).then_some(meta.len()),
+        modified: meta.modified().ok(),
+        media: None,
+        path: Some(path),
+        tags: &[],
+    }
+}
+
+fn is_package(name: &str) -> bool {
+    nf_core::entry::extension_of(name).is_some_and(|ext| nf_core::kind::is_package_extension(&ext))
 }
 
 /// Whether a file's contained text is left unsearched: a cloud-only file
@@ -184,9 +232,7 @@ fn skips_text(flags: u32, read_cloud: bool) -> bool {
 /// library: the package itself can be a hit) and not onto another volume
 /// mounted there. Firmlinks (`/Users` on the boot volume) are entered.
 fn enters(path: &Path, name: &str, meta: &Metadata, parent_device: u64) -> bool {
-    let package = nf_core::entry::extension_of(name)
-        .is_some_and(|ext| nf_core::kind::is_package_extension(&ext));
-    if package {
+    if is_package(name) {
         return false;
     }
     meta.st_dev() == parent_device
@@ -264,10 +310,66 @@ mod tests {
         let dir = tree();
         let spec = FindSpec {
             root: dir.path().to_path_buf(),
-            text: Some("needle".into()),
+            texts: vec!["needle".into()],
             ..Default::default()
         };
-        assert_eq!(found(spec), vec!["skip/d.txt", "sub/b.txt"]);
+        assert_eq!(found(spec.clone()), vec!["skip/d.txt", "sub/b.txt"]);
+        // Both the form's text and `content:` have to be there.
+        let both = FindSpec {
+            texts: vec!["needle".into(), "here".into()],
+            ..spec
+        };
+        assert_eq!(found(both), vec!["sub/b.txt"]);
+    }
+
+    /// The operators of `query` over the tree, with a folder, an app, a
+    /// link and a tagged file added.
+    fn found_by(dir: &tempfile::TempDir, query: &str) -> Vec<String> {
+        let today = chrono::Local::now().date_naive();
+        let parsed = crate::ParsedQuery::parse(query, today);
+        assert!(parsed.has_operator() && parsed.free_text.is_empty());
+        found(FindSpec {
+            root: dir.path().to_path_buf(),
+            query: Some(parsed.matcher(&chrono::Local)),
+            ..Default::default()
+        })
+    }
+
+    #[test]
+    fn operators_mean_what_they_do_in_the_filter() {
+        let dir = tree();
+        let root = dir.path();
+        std::fs::create_dir(root.join("Tool.app")).unwrap();
+        std::fs::write(root.join("sub/photo.png"), vec![0u8; 5_000]).unwrap();
+        std::os::unix::fs::symlink(root.join("sub"), root.join("link")).unwrap();
+        let old = SystemTime::now() - std::time::Duration::from_secs(70 * 86_400);
+        let file = std::fs::File::options()
+            .append(true)
+            .open(root.join("a.txt"))
+            .unwrap();
+        file.set_modified(old).unwrap();
+        let found = |query| found_by(&dir, query);
+        assert_eq!(found("kind:image"), ["sub/photo.png"]);
+        assert_eq!(found("ext:txt size:>1k"), [""; 0]);
+        assert_eq!(found("size:>1k"), ["sub/photo.png"]);
+        // An app is no folder, and a link to a folder is one.
+        assert_eq!(found("kind:folder"), ["link", "skip", "sub", "sub/deep"]);
+        assert_eq!(found("kind:app"), ["Tool.app"]);
+        assert_eq!(found("name:?.txt in:sub"), ["sub/b.txt", "sub/deep/c.txt"]);
+        assert_eq!(found("ext:txt !in:sub"), ["a.txt", "skip/d.txt"]);
+        assert_eq!(found("ext:txt !in:sub date:60d"), ["skip/d.txt"]);
+        assert_eq!(found("ext:txt !in:sub date:80d"), ["a.txt", "skip/d.txt"]);
+    }
+
+    #[test]
+    fn tags_are_read_from_the_items() {
+        let dir = tree();
+        let tags = nf_core::tags::Stored::from_tags(&[nf_core::tags::Tag::new("Client A", 0)]);
+        if nf_core::tags::save(&dir.path().join("sub/b.txt"), &tags).is_err() {
+            return;
+        }
+        assert_eq!(found_by(&dir, "tag:client*"), ["sub/b.txt"]);
+        assert_eq!(found_by(&dir, "ext:txt !tag:*").len(), 3);
     }
 
     #[test]
@@ -378,6 +480,27 @@ mod tests {
         assert_eq!(job.hits(), vec![dir.path().join("sub/b.txt")]);
         // a, b, c and d: only the four .txt files were read.
         assert_eq!(read.load(Ordering::Relaxed), 4);
+    }
+
+    #[test]
+    fn metadata_operators_read_files_that_pass_the_rest() {
+        let dir = tree();
+        let parsed = crate::ParsedQuery::parse("pages:>2 ext:txt", chrono::NaiveDate::MIN);
+        let spec = FindSpec {
+            root: dir.path().to_path_buf(),
+            query: Some(parsed.matcher(&chrono::Local)),
+            ..Default::default()
+        };
+        let pages = |path: &Path, _: &str, is_dir: bool, _: bool| {
+            assert!(!is_dir);
+            Some(MediaMeta {
+                pages: Some(if path.ends_with("b.txt") { 3 } else { 1 }),
+                ..Default::default()
+            })
+        };
+        let job = FindJob::default();
+        run(&spec, &job, &pages);
+        assert_eq!(job.hits(), vec![dir.path().join("sub/b.txt")]);
     }
 
     #[test]

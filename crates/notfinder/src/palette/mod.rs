@@ -26,6 +26,8 @@ pub mod visits;
 use std::path::PathBuf;
 use std::time::Duration;
 
+use futures::channel::mpsc::unbounded;
+use futures::StreamExt;
 use gpui::{
     App, AppContext, Context, DismissEvent, Entity, EventEmitter, FocusHandle, Focusable,
     ScrollHandle, Subscription, Task, WeakEntity, Window,
@@ -40,6 +42,8 @@ use rows::Row;
 
 /// Debounce for file searches (spec 30 §4.4).
 const DEBOUNCE: Duration = Duration::from_millis(40);
+/// How long an operator search runs before the palette says so.
+const SAY_SEARCHING: Duration = Duration::from_millis(250);
 /// How long path browsing may block a keystroke before going async.
 const BROWSE_WAIT: Duration = Duration::from_millis(15);
 
@@ -61,7 +65,8 @@ pub struct Palette {
     rows: Vec<Row>,
     selected: usize,
     scroll: ScrollHandle,
-    /// A search for the current query is running.
+    /// The search for the current query takes a moment, and the palette
+    /// says so.
     searching: bool,
     generation: u64,
     task: Option<Task<()>>,
@@ -173,7 +178,6 @@ impl Palette {
     fn set_rows(&mut self, rows: Vec<Row>, cx: &mut Context<Self>) {
         self.rows = rows;
         self.selected = 0;
-        self.searching = false;
         self.actions_open = false;
         self.scroll.scroll_to_item(0);
         log::debug!("{}", self.debug_state());
@@ -185,6 +189,7 @@ impl Palette {
         self.generation += 1;
         let generation = self.generation;
         self.query = text;
+        self.searching = false;
         self.task = None;
         let query = self.query.trim().to_string();
 
@@ -226,33 +231,21 @@ impl Palette {
 
         let inputs = engine::Inputs::capture(cx);
         let parsed = ParsedQuery::parse(&query, inputs.today);
-        let operators = parsed.has_operator();
-        let commands = if operators {
-            Vec::new()
-        } else {
-            commands::matching(&query)
-        };
-        if operators {
-            // The list is cleared while an operator search runs.
-            self.rows.clear();
-        } else {
-            // Commands show at once, above the (previous) file results.
-            let files: Vec<Row> = self.rows.drain(..).filter(|r| r.path.is_some()).collect();
-            self.rows = commands.iter().cloned().chain(files).collect();
+        if parsed.has_operator() {
+            return self.run_operators(parsed, inputs, cx);
         }
-        self.searching = true;
+        // Commands show at once, above the (previous) file results.
+        let commands = commands::matching(&query);
+        let files: Vec<Row> = self.rows.drain(..).filter(|r| r.path.is_some()).collect();
+        self.rows = commands.iter().cloned().chain(files).collect();
         self.selected = 0;
         cx.notify();
 
         self.task = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(DEBOUNCE).await;
-            let search = cx.background_executor().spawn(async move {
-                if operators {
-                    engine::operator_rows(&parsed, &inputs)
-                } else {
-                    engine::fuzzy_rows(&query, &inputs)
-                }
-            });
+            let search = cx
+                .background_executor()
+                .spawn(async move { engine::fuzzy_rows(&query, &inputs) });
             let files = search.await;
             this.update(cx, |this, cx| {
                 if this.generation == generation {
@@ -262,6 +255,67 @@ impl Palette {
             })
             .ok();
         }));
+    }
+
+    /// Search with operators (spec 30 §4.5). `size:` and `date:` look at the
+    /// files, which can take a moment: the first hits show meanwhile.
+    fn run_operators(
+        &mut self,
+        parsed: ParsedQuery,
+        inputs: engine::Inputs,
+        cx: &mut Context<Self>,
+    ) {
+        // The list is cleared while the search runs.
+        self.rows.clear();
+        self.selected = 0;
+        cx.notify();
+        // Another query drops the task, which ends its search.
+        self.task = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(DEBOUNCE).await;
+            let (sender, mut found) = unbounded();
+            let _search = cx
+                .background_executor()
+                .spawn(async move { engine::operator_rows(&parsed, &inputs, &sender) });
+            let say = cx.spawn({
+                let this = this.clone();
+                async move |cx| {
+                    cx.background_executor().timer(SAY_SEARCHING).await;
+                    this.update(cx, |this, cx| {
+                        this.searching = true;
+                        cx.notify();
+                    })
+                    .ok();
+                }
+            });
+            let mut first = true;
+            while let Some(rows) = found.next().await {
+                let shown = this.update(cx, |this, cx| {
+                    if std::mem::take(&mut first) {
+                        this.set_rows(rows, cx);
+                    } else {
+                        this.add_rows(rows, cx);
+                    }
+                });
+                if shown.is_err() {
+                    return;
+                }
+            }
+            drop(say);
+            this.update(cx, |this, cx| {
+                this.searching = false;
+                cx.notify();
+            })
+            .ok();
+        }));
+    }
+
+    /// More hits of the running search: `rows` starts with those there are,
+    /// so the selection stays where it is.
+    fn add_rows(&mut self, rows: Vec<Row>, cx: &mut Context<Self>) {
+        self.rows = rows;
+        self.selected = self.selected.min(self.rows.len().saturating_sub(1));
+        log::debug!("{}", self.debug_state());
+        cx.notify();
     }
 
     fn selected_row(&self) -> Option<&Row> {

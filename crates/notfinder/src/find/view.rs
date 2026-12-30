@@ -92,8 +92,10 @@ impl FindView {
                     .with_translated_placeholder(placeholder)
             });
             subscriptions.push(cx.subscribe(&input, |this, _, event: &TextInputEvent, cx| {
-                if matches!(event, TextInputEvent::Submit) {
-                    this.start(cx);
+                match event {
+                    TextInputEvent::Submit => this.start(cx),
+                    TextInputEvent::Changed => this.changed(cx),
+                    TextInputEvent::Cancel => {}
                 }
             }));
             input
@@ -101,7 +103,7 @@ impl FindView {
         let fields = Fields {
             name: input(
                 &form.name,
-                || tr("*.pdf; report*  (empty: every name)").into(),
+                || tr("*.pdf; report*  or  kind:image size:>1mb  (empty: every name)").into(),
                 cx,
             ),
             text: input(&form.text, || tr("text inside the files").into(), cx),
@@ -144,11 +146,19 @@ impl FindView {
             poll: None,
             _subscriptions: subscriptions,
         };
-        // Back to a tab whose search still runs: follow it again.
-        if view.job().is_some_and(|job| !job.is_done()) {
+        if view.handle.take_start() {
+            view.start(cx);
+        } else if view.job().is_some_and(|job| !job.is_done()) {
+            // Back to a tab whose search still runs: follow it again.
             view.follow(cx);
         }
         view
+    }
+
+    /// The form changed: the tab knows it, to bring it back and to save it.
+    fn changed(&mut self, cx: &mut Context<Self>) {
+        self.handle.set_form(self.form(cx));
+        cx.notify();
     }
 
     pub(super) fn job(&self) -> Option<Arc<FindJob>> {
@@ -190,8 +200,9 @@ impl FindView {
     }
 
     /// Search with the form as it is (a running search is replaced).
-    pub(super) fn start(&mut self, cx: &mut Context<Self>) {
+    pub fn start(&mut self, cx: &mut Context<Self>) {
         let form = self.form(cx);
+        self.handle.set_searched(form.clone());
         self.handle.set_form(form.clone());
         let mut spec = match form.to_spec(&nf_core::places::home_dir(), &Local) {
             Ok(spec) => spec,
@@ -320,32 +331,31 @@ impl FindView {
             return;
         }
         self.kind = kind;
-        self.handle.set_kind(kind);
+        self.changed(cx);
         self.listing.update(cx, |l, cx| {
             l.clear_selection_for_ops(cx);
             l.reload(cx)
         });
-        cx.notify();
     }
 
     pub(super) fn toggle_subfolders(&mut self, cx: &mut Context<Self>) {
         self.subfolders = !self.subfolders;
-        cx.notify();
+        self.changed(cx);
     }
 
     pub(super) fn toggle_read_cloud(&mut self, cx: &mut Context<Self>) {
         self.read_cloud = !self.read_cloud;
-        cx.notify();
+        self.changed(cx);
     }
 
     pub(super) fn set_date_field(&mut self, field: Option<DateField>, cx: &mut Context<Self>) {
         self.date_field = field;
-        cx.notify();
+        self.changed(cx);
     }
 
     pub(super) fn set_size_unit(&mut self, unit: SizeUnit, cx: &mut Context<Self>) {
         self.size_unit = unit;
-        cx.notify();
+        self.changed(cx);
     }
 }
 

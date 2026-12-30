@@ -1,8 +1,9 @@
 //! Pieces shared by the modal dialogs: the card and its buttons.
 
-use gpui::{div, prelude::*, px, App, Div, ElementId, FontWeight, SharedString, Stateful};
+use gpui::{div, prelude::*, px, App, Div, ElementId, Entity, FontWeight, SharedString, Stateful};
 
 use crate::theme::{ActiveTheme, Colors};
+use crate::ui::TextInput;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ButtonKind {
@@ -84,6 +85,68 @@ pub fn note(text: impl Into<SharedString>, cx: &App) -> Div {
         .child(text.into())
 }
 
+/// The frame of a text field; the one being typed in has the accent colour.
+pub fn text_field(input: &Entity<TextInput>, focused: bool, cx: &App) -> Div {
+    let theme = cx.theme();
+    div()
+        .flex()
+        .items_center()
+        .px(px(8.))
+        .rounded(px(6.))
+        .bg(theme.background)
+        .border_1()
+        .border_color(match focused {
+            true => theme.accent,
+            false => theme.border_strong,
+        })
+        .child(input.clone())
+}
+
+/// One of several choices below each other, of which one is taken; add
+/// `.on_click(…)`.
+pub fn choice(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    chosen: bool,
+    cx: &App,
+) -> Stateful<Div> {
+    let theme = cx.theme();
+    let circle = div().flex_none().size(px(14.)).rounded_full();
+    let circle = if chosen {
+        circle
+            .border_4()
+            .border_color(theme.accent)
+            .bg(theme.on_accent)
+    } else {
+        circle.border_1().border_color(theme.text_dim)
+    };
+    div()
+        .id(id)
+        .h(px(24.))
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(8.))
+        .cursor_pointer()
+        .text_color(if chosen { theme.text } else { theme.text_muted })
+        .child(circle)
+        .child(div().min_w_0().truncate().child(label.into()))
+}
+
+/// The choice an arrow key moves to from `current`; it stops at both ends.
+/// `None` for other keys.
+pub fn moved<T: Copy + PartialEq>(key: &str, choices: &[T], current: T) -> Option<T> {
+    let at = choices.iter().position(|c| *c == current).unwrap_or(0);
+    let to = match key {
+        "up" => at.saturating_sub(1),
+        "down" => at + 1,
+        _ => return None,
+    };
+    choices
+        .get(to.min(choices.len().saturating_sub(1)))
+        .copied()
+}
+
 /// The circle to choose a tag's colour with (0 is none), `diameter` wide
 /// without the ring of the selected one; add `.on_click(…)`.
 pub fn tag_swatch(color: u8, selected: bool, diameter: f32, theme: &Colors) -> Stateful<Div> {
@@ -109,4 +172,20 @@ pub fn tag_swatch(color: u8, selected: bool, diameter: f32, theme: &Colors) -> S
 /// A right-aligned row of buttons.
 pub fn button_row() -> Div {
     div().pt(px(6.)).flex().flex_row().justify_end().gap(px(8.))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn arrows_stop_at_the_first_and_last_choice() {
+        let all = [1, 2, 3];
+        assert_eq!(moved("down", &all, 1), Some(2));
+        assert_eq!(moved("up", &all, 1), Some(1));
+        assert_eq!(moved("down", &all, 3), Some(3));
+        assert_eq!(moved("up", &all, 3), Some(2));
+        assert_eq!(moved("down", &[3], 3), Some(3));
+        assert_eq!(moved("left", &all, 1), None);
+    }
 }

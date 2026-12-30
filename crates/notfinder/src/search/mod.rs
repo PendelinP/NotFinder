@@ -3,13 +3,17 @@
 //! `workspace/actions.rs` calls [`register`].
 //!
 //! Files: `saved.rs` (saved searches and `saved_searches.json`),
-//! `saved_actions.rs` (their commands), `save_dialog.rs` and
-//! `rename_dialog.rs`, `menu.rs` (background-menu entries for the
-//! context-menu widget).
+//! `saved_actions.rs` (their commands), `save_dialog.rs`,
+//! `save_find_dialog.rs` (for Find Files), `edit_dialog.rs` and
+//! `rename_dialog.rs`, `places.rs` (where to search, in the dialogs),
+//! `menu.rs` (background-menu entries for the context-menu widget).
 
+mod edit_dialog;
 pub mod menu;
+mod places;
 mod rename_dialog;
 mod save_dialog;
+mod save_find_dialog;
 pub mod saved;
 pub mod saved_actions;
 

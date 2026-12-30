@@ -58,7 +58,6 @@ impl<T> History<T> {
     }
 
     /// Entries behind the current place, oldest first.
-    #[allow(dead_code)] // history menus (long-press on back) use this
     pub fn back_entries(&self) -> &[T] {
         &self.back
     }
