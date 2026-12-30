@@ -125,7 +125,10 @@ pub fn run_op(
         RemoteOp::TogglePreview if nf_macos::quicklook::is_visible() => {
             nf_macos::quicklook::close();
         }
-        RemoteOp::TogglePreview => crate::preview::actions::toggle_preview(cx),
+        RemoteOp::TogglePreview => {
+            let view = listing.read(cx).view_mode();
+            crate::preview::actions::toggle_preview(view, cx);
+        }
     }
 }
 
