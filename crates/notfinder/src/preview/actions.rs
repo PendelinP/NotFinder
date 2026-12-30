@@ -10,7 +10,8 @@ use crate::workspace::Workspace;
 /// Pixels ⌥↑ / ⌥↓ scroll the preview.
 const SCROLL_STEP: f32 = 120.0;
 
-/// Show or hide the preview: flips the Preview setting.
+/// Show or hide the preview, and the inspector with it: flips the Preview
+/// setting.
 pub fn toggle_preview(cx: &mut App) {
     crate::prefs::update(cx, |p| p.inspector.preview = !p.inspector.preview);
 }
@@ -19,7 +20,7 @@ pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful
     element
         .on_action(cx.listener(|_, _: &TogglePreview, _, cx| toggle_preview(cx)))
         .on_action(cx.listener(|_, _: &ToggleInformation, _, cx| {
-            crate::prefs::update(cx, |p| p.inspector.information = !p.inspector.information);
+            crate::prefs::update(cx, |p| p.inspector.toggle_information());
         }))
         .on_action(cx.listener(|ws, _: &QuickLook, window, cx| {
             if let Some(listing) = ws.active_listing(cx) {

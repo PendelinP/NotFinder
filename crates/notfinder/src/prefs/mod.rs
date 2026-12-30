@@ -65,6 +65,7 @@ impl Prefs {
     pub fn load() -> Self {
         let mut prefs: Prefs =
             crate::paths::read_json(&crate::paths::prefs_file()).unwrap_or_default();
+        prefs.inspector.migrate();
         prefs.clamp();
         prefs
     }
