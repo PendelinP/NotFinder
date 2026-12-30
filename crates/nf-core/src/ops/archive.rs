@@ -10,6 +10,7 @@ use std::process::{Command, Stdio};
 
 use nf_i18n::{tf, tr};
 
+use super::remove::remove_tree;
 use super::zip_scan::{self, Encryption};
 use super::{naming, quarantine, sys};
 
@@ -165,12 +166,12 @@ fn publish(
             Ok(()) => return Ok(to),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(e) => {
-                let _ = sys::remove_tree(staging);
+                let _ = remove_tree(staging);
                 return Err(sys::reason(&e));
             }
         }
     }
-    let _ = sys::remove_tree(staging);
+    let _ = remove_tree(staging);
     Err(tr("no free name").into())
 }
 
@@ -227,7 +228,7 @@ pub fn extract(archive: &Path, password: Option<&str>) -> Result<PathBuf, Extrac
     std::fs::create_dir(&staging).map_err(|e| sys::reason(&e))?;
     let result = extract_into(archive, kind, &staging, password);
     if let Err(e) = result {
-        let _ = sys::remove_tree(&staging);
+        let _ = remove_tree(&staging);
         return Err(e);
     }
     Ok(publish(&staging, dir, naming::whole_candidates(stem))?)

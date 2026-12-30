@@ -2708,6 +2708,12 @@ msgstr "{} ist schon im Papierkorb"
 msgid "{} are already in the Trash"
 msgstr "{} sind schon im Papierkorb"
 
+msgid "“{}” is a drive, so it can't be deleted. Eject it instead."
+msgstr "„{}“ ist ein Laufwerk und lässt sich nicht löschen. Wirf es stattdessen aus."
+
+msgid "{} are drives, so they can't be deleted. Eject them instead."
+msgstr "{} sind Laufwerke und lassen sich nicht löschen. Wirf sie stattdessen aus."
+
 msgid "{}{size} will be deleted. This can't be undone."
 msgstr "Endgültig gelöscht wird: {}{size}. Das kann nicht rückgängig gemacht werden."
 
@@ -4606,6 +4612,11 @@ msgstr "Anlegen ({})"
 
 msgid "{stem} copy{ext}"
 msgstr "{stem} Kopie{ext}"
+
+# ---- nf-core/ops/remove.rs ----
+
+msgid "“{name}” is a drive; eject it first"
+msgstr "„{name}“ ist ein Laufwerk. Wirf es zuerst aus"
 
 # ---- nf-core/ops/rename.rs ----
 

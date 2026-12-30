@@ -576,6 +576,16 @@ trash (fixed).
 - Deletes files, and folders recursively, permanently. Not undoable.
 - Failures are counted and reported ("Couldn't delete N items"). The pane
   refreshes afterwards.
+- **Drives** (disks, disk images and network shares, at the folder they are
+  mounted at) can't be deleted (issue #117). Instead of the question, a
+  notice says "“name” is a drive, so it can't be deleted. Eject it instead."
+  Other selected items are still asked about. What is on a drive can be
+  deleted like anything else.
+- A drive mounted somewhere inside a deleted folder keeps its files, too: the
+  rest of the folder goes, the folders that lead to the drive stay, and the
+  failure names it ("“name” is a drive; eject it first"). The code that
+  deletes checks this itself, so it also holds for Empty Trash and for a
+  drive that was mounted while the question was open.
 - **Locked items** (the `uchg` flag), also inside selected folders, are not
   deleted by the first pass: everything else goes, and the locked items
   and the folders holding them stay. Then a second question asks "“name”

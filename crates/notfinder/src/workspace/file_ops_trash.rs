@@ -207,13 +207,18 @@ impl Workspace {
         );
     }
 
-    /// Delete Immediately: always asks.
+    /// Delete Immediately: always asks. Drives can't be deleted, only what
+    /// is on them; a notice says so.
     pub(super) fn confirm_delete(
         &mut self,
         targets: Vec<PathBuf>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let (drives, targets) = nf_core::space::split_off_drives(targets);
+        if !drives.is_empty() {
+            crate::notices::show(cx, messages::drives_stay(&drives));
+        }
         if targets.is_empty() {
             return;
         }
