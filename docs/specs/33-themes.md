@@ -26,7 +26,7 @@ bridge in `theme.rs`; Dock icon call in `nf-macos`.
 | Role | Paints |
 |---|---|
 | **Background** | Main window background, the slim title strip behind the traffic lights, file list background, status bar, text/Markdown/CSV preview panels, editable value fields in Settings, the shortcut-reference filter field |
-| **Sidebar** | Sidebar, Settings navigation rail, inspector panel, Column-view preview column |
+| **Sidebar** | Sidebar, tab strip and path bar, Settings navigation rail, inspector panel, Column-view preview column, Gallery-view strip, terminal bar, places in the folder picker |
 | **Surface** | Elevated surfaces: pop-up menus (default menu colour follows it), command palette (with the user's palette opacity), dialogs (Get Info, shortcut reference, confirmations), filter box (~95 %) and filter pill (~90 %), Settings cards (faint ~20 % tint), secondary buttons, stepper buttons, hex fields, the "off" track of toggle switches, the active Settings rail tab, CSV header row |
 | **Hover** | Background behind hovered rows, buttons and menu items ("Mouseover"); also the resting fill of some secondary buttons (Reset, Remove) and key chips |
 | **Selected** | Selected rows (list, icons, columns, palette, menu keyboard highlight), pressed buttons, the highlighted ⌘K action |
@@ -155,15 +155,39 @@ palettes, 15–22 bold single-hue darks, 23–28 light themes.
 ### Behaviour
 
 * Settings › Customization › **Colors** ("Core interface colors…") offers
-  three editable roles, each as a block: title + one-line description on the
+  four editable colours, each as a block: title + one-line description on the
   left, a **hex field** on the right, and a **swatch grid** below.
   * **Background** — main window and file list.
+  * **Sidebar** — the sidebar and everything else in its colour (§1).
   * **Text** — primary text.
   * **Mouseover** — the hover highlight (the Hover role).
-* Editing one role changes **only that role**; the other roles (e.g. Sidebar,
-  Surface) are not re-derived.
-* Every change applies live and is persisted immediately; the theme then no
-  longer equals any preset (no card highlighted).
+* Editing one role changes **only that role**; the other roles (e.g. Surface)
+  are not re-derived.
+* Every change applies live and is persisted immediately; after one of
+  Background, Text or Mouseover the theme no longer equals any preset (no card
+  highlighted).
+
+### Sidebar colour
+
+Asked for in [#107](https://github.com/PendelinP/NotFinder/issues/107): a white
+sidebar next to the white file list, as in Windows Explorer.
+
+* The picked colour lies **on top of the theme**, like the row colours of
+  spec 40 F39: the theme and its highlighted card stay as they are, and
+  choosing another preset keeps the colour.
+* **Light and dark themes each keep their own.** A pick counts for all themes
+  as light or dark as the current one (spec 40 F16), so "Match macOS
+  appearance" never puts a white sidebar behind light text, and the colour is
+  back when the appearance is. While that switch is on, a note in the card says
+  that the other three colours are replaced and this one stays.
+* **Reset**, next to the hex field, goes back to the theme's colour, for light
+  or dark themes only. It is there only while a colour is picked.
+* Highlights on the sidebar's colour (current and hovered items, the active
+  tab, the selected view button) keep the theme's colours. One that can't be
+  told from the picked colour becomes 8 % of the text colour over it.
+* Text does not adapt to the picked colour, just as with Background.
+* `theme.json`: `sidebar_color` with `light` and `dark`; `null`, a missing or
+  an unreadable one follows the theme.
 
 ### Swatch grid
 
@@ -318,11 +342,11 @@ palettes, 15–22 bold single-hue darks, 23–28 light themes.
 ## 8. Reset and import/export
 
 * **Reset Customization to Default** [core] (bottom of the page; hover turns
-  it red): theme → NotFinder Dark; menu style → defaults (follows theme, 100 %
-  opacity, 14 px); app icon → Default; icon pack → none; Match macOS
-  appearance → on with its default presets (spec 40 F24), so on a Mac in
-  light mode the light preset applies at once. Takes effect immediately; no
-  confirmation.
+  it red): theme → NotFinder Dark; sidebar and row colours → the theme's; menu
+  style → defaults (follows theme, 100 % opacity, 14 px); app icon → Default;
+  icon pack → none; Match macOS appearance → on with its default presets (spec
+  40 F24), so on a Mac in light mode the light preset applies at once. Takes
+  effect immediately; no confirmation.
 * **Import/export** [nice, NotFinder addition]: there is no theme
   import/export UI. Optional later: "Export Theme…" writes the 11 colours
   (plus menu style) to a JSON file; "Import Theme…" reads one and applies it,

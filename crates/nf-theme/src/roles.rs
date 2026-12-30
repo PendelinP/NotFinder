@@ -136,6 +136,22 @@ impl ThemeColors {
             scrollbar_thumb_active: p.text.alpha(0.4),
         }
     }
+
+    /// Paint the sidebar, and everything else in its colour, in `color`
+    /// (spec 33 §3). Highlights that would vanish on it get a shade of
+    /// their own; all other roles stay the theme's.
+    pub fn set_sidebar(&mut self, color: Rgba) {
+        self.sidebar = color;
+        self.tab_bar = color;
+        for highlight in [
+            &mut self.sidebar_hover,
+            &mut self.sidebar_current,
+            &mut self.tab_hover,
+            &mut self.tab_active,
+        ] {
+            *highlight = highlight.highlight_on(color, self.text);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -193,6 +209,51 @@ mod tests {
             "Rosé Pine Dawn",
         ];
         assert_eq!(faint, known);
+    }
+
+    #[test]
+    fn a_picked_sidebar_changes_only_the_areas_in_its_colour() {
+        let theme = presets::by_name("GitHub Light").unwrap();
+        let white = Rgba::hex(0xffffff);
+        let mut c = theme.colors();
+        c.set_sidebar(white);
+        // White is far enough from the highlights to keep them all.
+        let expected = ThemeColors {
+            sidebar: white,
+            tab_bar: white,
+            ..theme.colors()
+        };
+        assert_eq!(c, expected);
+    }
+
+    #[test]
+    fn highlights_show_on_every_sidebar_colour_to_pick() {
+        for theme in presets::builtin() {
+            let p = &theme.palette;
+            let own = [p.hover, p.surface, p.background];
+            for color in crate::swatches::swatches().into_iter().chain(own) {
+                let mut c = theme.colors();
+                c.set_sidebar(color);
+                // A colour as dark as the text hides the text as well.
+                if color.distance(c.text) < 80 {
+                    continue;
+                }
+                for highlight in [
+                    c.sidebar_hover,
+                    c.sidebar_current,
+                    c.tab_hover,
+                    c.tab_active,
+                ] {
+                    assert!(
+                        highlight.distance(color) >= crate::color::VISIBLE_STEP,
+                        "{} on {}: {}",
+                        highlight.to_hex(),
+                        color.to_hex(),
+                        theme.name
+                    );
+                }
+            }
+        }
     }
 
     #[test]

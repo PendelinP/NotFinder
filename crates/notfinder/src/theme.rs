@@ -4,8 +4,8 @@
 //! add it to `nf_theme::roles::ThemeColors` and to the list in [`colors!`].
 //!
 //! The global also holds the rest of Settings › Customization
-//! ([`nf_theme::Customization`]): the List view's row colours
-//! ([`row_shades`]), pop-up menu style ([`menu_style`]), the Dock icon
+//! ([`nf_theme::Customization`]): the picked sidebar colour (part of
+//! [`Colors`]), the List view's row colours ([`row_shades`]), pop-up menu style ([`menu_style`]), the Dock icon
 //! (`theme/dock_icon.rs`), the icon pack and "Match macOS appearance"
 //! (`theme/appearance.rs`). Change the theme with [`set_theme`] and the rest
 //! with [`update`]; both apply live and persist `theme.json`.
@@ -106,7 +106,7 @@ impl Global for ThemeGlobal {}
 
 impl ThemeGlobal {
     fn new(custom: Customization) -> Self {
-        let colors = Colors::from_roles(&custom.theme.colors());
+        let colors = Colors::from_roles(&custom.colors());
         ThemeGlobal {
             theme: custom.theme.clone(),
             colors,

@@ -1322,8 +1322,9 @@ dark mode did not change NotFinder.
   appearance.
 * If an assigned preset no longer exists (renamed or removed), nothing is
   switched for that mode.
-* Custom colour edits are overwritten the next time the appearance switches;
-  the colour editor may say so while the switch is on.
+* Custom edits of the theme's colours are overwritten the next time the
+  appearance switches; the colour editor says so while the switch is on. The
+  picked sidebar colour (spec 33 §3) and row colours (F39) stay.
 * The applied preset also becomes the persisted current theme, as when picked
   by hand.
 

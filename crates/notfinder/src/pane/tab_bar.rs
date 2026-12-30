@@ -105,8 +105,8 @@ pub(super) fn render(
             }))
     });
 
-    let plus_hover = theme.hover;
-    let strip_drop = theme.hover;
+    let plus_hover = theme.tab_hover;
+    let strip_drop = theme.tab_hover;
     // The tab strip and the path bar under it read as one header band: the
     // same background and no line between them (only under the path bar).
     let band_continues = pane

@@ -142,7 +142,7 @@ fn breadcrumb(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> impl Int
         Some((name, detail)) => (vec![(name, tab.location().clone())], Some(detail)),
         None => (segments, None),
     };
-    let hover = theme.hover;
+    let hover = theme.tab_hover;
     let is_local = tab.location().local_path().is_some();
     let children = segments
         .into_iter()

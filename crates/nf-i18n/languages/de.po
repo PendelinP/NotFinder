@@ -1074,6 +1074,9 @@ msgstr "Hintergrund"
 msgid "The main window and the file list."
 msgstr "Das Hauptfenster und die Dateiliste."
 
+msgid "The sidebar, tabs, path bar and inspector. Light and dark themes each keep their own."
+msgstr "Seitenleiste, Tabs, Pfadleiste und Inspector. Helle und dunkle Themes merken sich jeweils ihre eigene Farbe."
+
 msgid "Text"
 msgstr "Text"
 
@@ -1086,8 +1089,8 @@ msgstr "Unter dem Mauszeiger"
 msgid "The highlight behind hovered rows and buttons."
 msgstr "Die Hervorhebung von Zeilen und Knöpfen unter dem Mauszeiger."
 
-msgid "Match macOS appearance is on: these edits are replaced the next time the appearance switches."
-msgstr "„Erscheinungsbild von macOS übernehmen“ ist eingeschaltet: Diese Änderungen werden ersetzt, sobald das Erscheinungsbild wechselt."
+msgid "Match macOS appearance is on: Background, Text and Mouseover are replaced the next time the appearance switches. Sidebar stays."
+msgstr "„Erscheinungsbild von macOS übernehmen“ ist eingeschaltet: „Hintergrund“, „Text“ und „Unter dem Mauszeiger“ werden ersetzt, sobald das Erscheinungsbild wechselt. „Seitenleiste“ bleibt."
 
 msgid "Colors"
 msgstr "Farben"
@@ -1773,6 +1776,9 @@ msgstr "dunkelmodus dunkel hell system folgen"
 
 msgid "color colour window file list"
 msgstr "farbe fenster dateiliste"
+
+msgid "color colour background white tabs path bar inspector folder tree"
+msgstr "farbe hintergrund weiß tabs pfadleiste inspector ordnerbaum"
 
 msgid "color colour letters"
 msgstr "farbe schrift buchstaben"
