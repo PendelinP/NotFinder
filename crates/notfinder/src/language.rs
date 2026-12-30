@@ -76,6 +76,7 @@ pub(crate) mod tests {
         let actions = crate::actions::registry();
         assert_listed(actions.iter().map(|action| action.label));
         assert_listed(actions.iter().filter_map(|action| action.hint));
+        assert_listed(actions.iter().map(|action| action.category.name()));
         let fixed = crate::keymap::conflicts::FIXED_BROWSER_KEYS;
         assert_listed(fixed.iter().map(|(_, text)| *text));
     }

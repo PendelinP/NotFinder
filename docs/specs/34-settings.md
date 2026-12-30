@@ -100,9 +100,27 @@ ARCHITECTURE "Shared state"). Every control applies **immediately and live**
 * Clicking a result clears the field, opens its page and scrolls its
   section's card to the top, as the section links do. Esc in the field
   clears it.
+* **Shortcuts** that match follow in a card of their own, **Keybinds**, with
+  the rows of the Keybinds page (35 §5) and, dimmed below the label, where
+  they live ("Keybinds › View"). Commands without a shortcut are found, too.
+  * A command matches when every typed word occurs in its label or its
+    category, or when its **keys** are typed (35 §1): "cmd shift n" finds
+    New folder. A whole shortcut finds only what has exactly these keys,
+    modifiers alone find every shortcut with them. The keys in a row's hint
+    ("Also ⌫") count. Matches in the label come first, then the canonical
+    order.
+  * A click on the shortcut records a new one right there; conflicts show as
+    on the page. Afterwards the search field has the keyboard again, so Esc
+    clears the search and doesn't close the window. The changed row stays
+    until the query changes, even if it no longer matches.
+  * Without a matching setting the Keybinds card stands alone; "No settings
+    match." appears when there is neither.
+* The results start at the top whenever the query changes.
 * Every row of the General and Customization pages and the Keybinds page
   can be found. The index lives in `settings/search.rs`; a test fails when
-  one of its titles no longer appears in the settings code.
+  one of its titles no longer appears in the settings code. The shortcuts
+  come from the registry of actions (`settings/keybind_search.rs`), so a new
+  one needs no entry.
 * The "Show <Name> in Favorites" switches are listed by the folder's
   standard name ("Show Home in Favorites" for the home folder); a test
   checks that every default Favorite has one.

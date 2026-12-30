@@ -11,6 +11,7 @@ use super::capture::{self, Capture, RecordOutcome};
 use super::widgets::{self, card};
 use super::SettingsView;
 use crate::keymap::conflicts::ConflictWith;
+use crate::keymap::store::KeymapFile;
 use crate::keymap::{self, keystroke, Category, KeyAction, KeymapGlobal, Preset};
 use crate::theme::ActiveTheme;
 
@@ -36,8 +37,14 @@ pub fn on_record_key(
     match capture::record_outcome(keystroke) {
         RecordOutcome::Ignore => return,
         RecordOutcome::Cancel => {}
-        RecordOutcome::Clear => keymap::set_override(id, None, cx),
-        RecordOutcome::Record(key) => keymap::set_override(id, Some(key), cx),
+        RecordOutcome::Clear => {
+            keymap::set_override(id, None, cx);
+            view.recorded = Some(id);
+        }
+        RecordOutcome::Record(key) => {
+            keymap::set_override(id, Some(key), cx);
+            view.recorded = Some(id);
+        }
     }
     view.capture = None;
     cx.notify();
@@ -78,8 +85,57 @@ fn preset_switch(current: Preset, cx: &mut Context<SettingsView>) -> AnyElement 
     .into_any_element()
 }
 
+/// What the rows of the shortcuts show, on the page and in the search
+/// results (keybind_search.rs).
+pub(super) struct Shortcuts {
+    pub registry: Vec<KeyAction>,
+    pub file: KeymapFile,
+    conflicts: BTreeMap<String, Vec<ConflictWith>>,
+    /// The action whose shortcut is being recorded.
+    recording: Option<&'static str>,
+}
+
+impl Shortcuts {
+    pub fn new(view: &SettingsView, cx: &Context<SettingsView>) -> Self {
+        let global = cx.global::<KeymapGlobal>();
+        Shortcuts {
+            registry: global.registry.clone(),
+            file: global.file.clone(),
+            conflicts: keymap::current_conflicts(cx),
+            recording: match &view.capture {
+                Some(Capture::Record { id }) => Some(*id),
+                _ => None,
+            },
+        }
+    }
+
+    /// The row of `action`. `place`: where it is found, in the results.
+    pub fn row(
+        &self,
+        action: &KeyAction,
+        place: Option<String>,
+        cx: &mut Context<SettingsView>,
+    ) -> AnyElement {
+        action_row(
+            action,
+            place,
+            &keymap::effective(action, &self.file),
+            keymap::hint(action, &self.registry, &self.file),
+            self.conflicts.get(action.id),
+            self.recording == Some(action.id),
+            cx,
+        )
+    }
+}
+
+/// How to change a shortcut.
+pub(super) fn instructions() -> &'static str {
+    tr("Click a shortcut, then press the keys. ⌫ clears it, Esc cancels.")
+}
+
 fn action_row(
     action: &KeyAction,
+    place: Option<String>,
     keys: &[String],
     hint: Option<String>,
     conflicts: Option<&Vec<ConflictWith>>,
@@ -148,6 +204,12 @@ fn action_row(
                         .text_color(theme.text)
                         .child(nf_i18n::tr(action.label)),
                 )
+                .children(place.map(|place| {
+                    div()
+                        .text_size(px(12.))
+                        .text_color(theme.text_muted)
+                        .child(place)
+                }))
                 .children(hint.map(|hint| {
                     div()
                         .text_size(px(11.))
@@ -171,33 +233,21 @@ pub fn render(
     cx: &mut Context<SettingsView>,
 ) -> Vec<AnyElement> {
     let theme = cx.theme().clone();
-    let recording = match &view.capture {
-        Some(Capture::Record { id }) => Some(*id),
-        _ => None,
-    };
-    let (registry, file) = {
-        let global = cx.global::<KeymapGlobal>();
-        (global.registry.clone(), global.file.clone())
-    };
-    let conflicts: BTreeMap<String, Vec<ConflictWith>> = keymap::current_conflicts(cx);
-    let conflicting = conflicts
+    let shortcuts = Shortcuts::new(view, cx);
+    let conflicting = shortcuts
+        .conflicts
         .keys()
-        .filter(|id| Some(id.as_str()) != recording)
+        .filter(|id| Some(id.as_str()) != shortcuts.recording)
         .count();
 
     let mut blocks = vec![
-        widgets::page_header(
-            tr("Keybinds"),
-            tr("Click a shortcut, then press the keys. ⌫ clears it, Esc cancels."),
-            &theme,
-        )
-        .into_any_element(),
+        widgets::page_header(tr("Keybinds"), instructions(), &theme).into_any_element(),
         div()
             .rounded(px(10.))
             .border_1()
             .border_color(theme.border)
             .bg(theme.surface.opacity(0.2))
-            .child(preset_switch(file.preset, cx))
+            .child(preset_switch(shortcuts.file.preset, cx))
             .into_any_element(),
     ];
     if conflicting > 0 {
@@ -230,24 +280,15 @@ pub fn render(
         );
     }
     for category in CATEGORIES {
-        let actions: Vec<&KeyAction> = registry.iter().filter(|a| a.category == category).collect();
-        if actions.is_empty() {
+        let rows: Vec<AnyElement> = shortcuts
+            .registry
+            .iter()
+            .filter(|action| action.category == category)
+            .map(|action| shortcuts.row(action, None, cx))
+            .collect();
+        if rows.is_empty() {
             continue;
         }
-        let rows = actions
-            .into_iter()
-            .map(|action| {
-                let keys = keymap::effective(action, &file);
-                action_row(
-                    action,
-                    &keys,
-                    keymap::hint(action, &registry, &file),
-                    conflicts.get(action.id),
-                    recording == Some(action.id),
-                    cx,
-                )
-            })
-            .collect();
         blocks.push(card(category.label(), None, rows, &theme).into_any_element());
     }
     blocks.push(

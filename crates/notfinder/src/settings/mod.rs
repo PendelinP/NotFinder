@@ -7,7 +7,8 @@
 //! `language.rs` (rows of General), `widgets.rs` (cards,
 //! rows, switches), `capture.rs` (hex entry and shortcut recording),
 //! `shortcuts.rs` (the F1 shortcut reference overlay), `search.rs` (the
-//! search field's index and results).
+//! search field's index and results), `keybind_search.rs` (the shortcuts in
+//! those results).
 //!
 //! Every control applies immediately and persists at once.
 
@@ -16,6 +17,7 @@ mod customization;
 mod devtools;
 mod folder_views;
 mod general;
+mod keybind_search;
 mod keybinds;
 mod language;
 mod modal;
@@ -132,6 +134,9 @@ pub struct SettingsView {
     /// it isn't empty the content shows the results (search.rs).
     search: Entity<TextInput>,
     query: String,
+    /// The shortcut last changed in the results. It stays there although it
+    /// may no longer match, until the query changes.
+    recorded: Option<&'static str>,
     _search_events: Subscription,
     _interceptor: Subscription,
     /// A dialog over the Settings window (modal.rs).
@@ -157,8 +162,8 @@ impl SettingsView {
             cx.new(|cx| TextInput::new(cx).with_translated_placeholder(|| tr("Search settings")));
         let search_events = cx.subscribe(&search, |this, input, event, cx| match event {
             TextInputEvent::Changed => {
-                this.query = input.read(cx).text().to_string();
-                cx.notify();
+                let query = input.read(cx).text().to_string();
+                this.set_query(query, cx);
             }
             TextInputEvent::Cancel => this.clear_search(cx),
             TextInputEvent::Submit => {}
@@ -174,6 +179,7 @@ impl SettingsView {
             blur: None,
             search,
             query: String::new(),
+            recorded: None,
             _search_events: search_events,
             _interceptor: interceptor,
             modal: None,
@@ -211,6 +217,11 @@ impl SettingsView {
         if self.capture.is_some() {
             cx.stop_propagation();
             self.on_capture_key(&event.keystroke, cx);
+            if self.capture.is_none() && self.searching() {
+                // Back to the search field: the next Esc clears the search
+                // instead of closing the window.
+                window.focus(&self.search.focus_handle(cx));
+            }
             return;
         }
         let editing_text = event.context_stack.iter().any(|c| c.contains("TextInput"));
@@ -257,8 +268,24 @@ impl SettingsView {
         cx.notify();
     }
 
+    /// The content shows search results instead of the page.
+    fn searching(&self) -> bool {
+        !self.query.trim().is_empty()
+    }
+
+    /// Show the results for `query` from the top.
+    fn set_query(&mut self, query: String, cx: &mut Context<Self>) {
+        if self.query == query {
+            return;
+        }
+        self.query = query;
+        self.recorded = None;
+        self.scroll.set_offset(gpui::point(px(0.), px(0.)));
+        cx.notify();
+    }
+
     fn clear_search(&mut self, cx: &mut Context<Self>) {
-        self.query.clear();
+        self.set_query(String::new(), cx);
         self.search.update(cx, |input, cx| input.set_text("", cx));
         cx.notify();
     }
@@ -440,7 +467,7 @@ impl Render for SettingsView {
         }
         let theme = cx.theme().clone();
         let blocks: Vec<AnyElement> = match self.page {
-            _ if !self.query.trim().is_empty() => search::render(self, cx),
+            _ if self.searching() => search::render(self, cx),
             Page::General => general::render(self, window, cx),
             Page::Keybinds => keybinds::render(self, window, cx),
             Page::Customization => customization::render(self, window, cx),

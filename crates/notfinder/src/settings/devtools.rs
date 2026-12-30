@@ -142,8 +142,7 @@ fn run_step(step: &Step, cx: &mut App) -> bool {
             view.update(cx, |v, cx| {
                 v.search
                     .update(cx, |input, cx| input.set_text(query.clone(), cx));
-                v.query = query.clone();
-                cx.notify();
+                v.set_query(query.clone(), cx);
             });
             true
         }),
