@@ -102,7 +102,7 @@ impl FolderPicker {
                     .pt(px(6.))
                     .pb(px(2.))
                     .text_size(px(11.))
-                    .text_color(theme.text_dim)
+                    .text_color(theme.sidebar_heading)
                     .child(heading.to_uppercase()),
             );
             for place in places {

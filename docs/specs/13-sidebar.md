@@ -57,7 +57,7 @@ Baseline order, top to bottom:
    sidebar is expanded, and the active tab is local
 
 - **Section header** (expanded sidebar): a disclosure triangle (▾ open, ▸
-  collapsed) in a 10 px slot, then the title in small (12 px) upper-case dim
+  collapsed) in a 10 px slot, then the title in small (11 px) upper-case muted
   text; 12 px horizontal padding, 16 px above, 4 px below; text turns primary
   on hover. Clicking the header collapses or expands the section's items;
   dragging it moves the section (spec 40 F40).
