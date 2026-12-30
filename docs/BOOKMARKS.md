@@ -19,6 +19,8 @@ write yourself, with an editor or a script:
 * **An entry** is a path, or a path with a `name` of its own for the sidebar.
   Any text works, also with a `/`. Without a name, or with an empty one, the
   bookmark is called like its folder or file.
+* **Spaces at the start of a name** stay, so you can indent bookmarks with them.
+  Spaces at its end are left out.
 * **Paths** start with `/` or `~/`. `~` is your home folder, so the same file
   fits Macs with different user names.
 * **The order** in the file is the order in the sidebar.
@@ -41,3 +43,4 @@ write yourself, with an editor or a script:
 * Names, and paths with `~`, need a NotFinder newer than 0.1.29. Older versions
   show no bookmarks if the file has a name in it, and drop entries with `~`.
   Keep a copy if you go back to one.
+* Versions up to 0.1.32 show names without the spaces at their start.

@@ -42,10 +42,11 @@ impl Focusable for RenameBookmarkDialog {
 }
 
 /// The bookmark's own name after `typed` was entered: none if that is what
-/// the item is called anyway.
+/// the item is called anyway. Blanks at the start count, they indent the
+/// bookmark.
 fn own_name(typed: &str, real_name: &str) -> Option<String> {
-    let typed = typed.trim();
-    (!typed.is_empty() && typed != real_name).then(|| typed.to_string())
+    let typed = typed.trim_end();
+    (!typed.is_empty() && typed != real_name.trim_end()).then(|| typed.to_string())
 }
 
 impl RenameBookmarkDialog {
@@ -173,11 +174,14 @@ mod tests {
     #[test]
     fn what_was_typed_as_a_name() {
         let name = |typed| own_name(typed, "Website");
-        assert_eq!(name(" Clients/Website "), Some("Clients/Website".into()));
+        assert_eq!(name("Clients/Website "), Some("Clients/Website".into()));
+        assert_eq!(name("  Website "), Some("  Website".into()));
         assert_eq!(name("website"), Some("website".into()));
         // The folder's own name, however it is asked for.
         assert_eq!(name("Website"), None);
         assert_eq!(name(""), None);
         assert_eq!(name("  "), None);
+        assert_eq!(name("Website "), None);
+        assert_eq!(own_name(" Website ", " Website "), None);
     }
 }
