@@ -3,7 +3,8 @@
 //!
 //! * Nothing is ever overwritten: copies are staged under a hidden name and
 //!   published with an exclusive rename; moves are exclusive renames.
-//! * Replace sends the existing item to the Trash first.
+//! * Replace sends the existing item to the Trash first. On a drive without
+//!   a Trash it is refused: the item stays, and the others are transferred.
 //! * Across volumes a move is a flushed copy, then the deletion of exactly
 //!   those sources that are still as they were read.
 //!
@@ -21,6 +22,7 @@ use nf_i18n::{quoted, tf, tr, tr_in};
 use super::copy::{copy_item, sweep_stale_staging, CopyContext};
 use super::fingerprint::{fingerprint, Fingerprint};
 use super::flush;
+use super::journal::items;
 use super::naming;
 use super::progress::{walk_size, CancelToken, Progress};
 use super::remove::remove_tree;
@@ -102,6 +104,9 @@ pub struct Outcome {
     /// The sources that a problem kept from arriving.
     pub failed: Vec<PathBuf>,
     pub cancelled: bool,
+    /// Names whose existing item wasn't replaced, because its drive has no
+    /// Trash. [`run`] turns them into one of the `problems`.
+    kept: Vec<String>,
 }
 
 impl Outcome {
@@ -161,15 +166,48 @@ pub fn run(req: &Request, trash: &dyn Trash, progress: &Progress, cancel: &Cance
                 out.cancelled = true;
                 break;
             }
-            let before = (out.placed.len(), out.problems.len());
+            let before = (out.placed.len(), out.problems.len() + out.kept.len());
             transfer_item(req, item, &dest_canon, trash, progress, cancel, &mut out);
-            if out.placed.len() == before.0 && out.problems.len() > before.1 {
+            let problems = out.problems.len() + out.kept.len();
+            if out.placed.len() == before.0 && problems > before.1 {
                 out.failed.push(item.source.clone());
             }
         }
         finished.store(true, Ordering::Relaxed);
     });
+    explain_kept(&mut out, req);
     out
+}
+
+/// One message for everything that stayed because the drive has no Trash,
+/// before the other problems.
+fn explain_kept(out: &mut Outcome, req: &Request) {
+    let kept = std::mem::take(&mut out.kept);
+    if kept.is_empty() {
+        return;
+    }
+    let drive = match crate::volumes::drive_name(&req.dest) {
+        Some(name) => quoted(&name),
+        None => tr("the drive").to_string(),
+    };
+    let mut text = match kept.as_slice() {
+        [name] => tf!(
+            "{} wasn't replaced: {drive} has no Trash, so the version there would be gone for good.",
+            quoted(name)
+        ),
+        _ => tf!(
+            "{} weren't replaced: {drive} has no Trash, so the versions there would be gone for good.",
+            items(kept.len())
+        ),
+    };
+    if !out.placed.is_empty() && out.problems.is_empty() && !out.cancelled {
+        text.push(' ');
+        text.push_str(match req.mode {
+            Mode::Copy => tr("Everything else was copied."),
+            Mode::Move => tr("Everything else was moved."),
+        });
+    }
+    out.problems.insert(0, text);
 }
 
 fn transfer_item(
@@ -237,6 +275,10 @@ fn transfer_item(
                     original: target.clone(),
                     in_trash,
                 }),
+                Err(e) if e.kind() == io::ErrorKind::Unsupported => {
+                    out.kept.push(name);
+                    return;
+                }
                 Err(e) => {
                     out.problems.push(tf!(
                         "Couldn't move the existing {} to the Trash ({}), so it was left in place",
