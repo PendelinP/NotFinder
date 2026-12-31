@@ -17,7 +17,7 @@ use unicode_normalization::UnicodeNormalization;
 
 pub use colors::{set_finder_colors, set_known_colors, GRAY};
 pub use names::{color_of, set_names_source, ColorNames};
-pub use store::{load, save, shown, Shown, Stored};
+pub use store::{load, read, save, shown, Shown, Stored};
 
 /// Finder's colours are numbered 1 to 7; 0 is no colour.
 pub const COLORS: usize = 7;

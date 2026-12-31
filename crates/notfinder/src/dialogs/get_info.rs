@@ -13,7 +13,8 @@ use gpui::{
     Focusable, FontWeight, IntoElement, KeyDownEvent, Render, SharedString, Task, Window,
 };
 use nf_core::dir_size::{dir_size, DirSize};
-use nf_core::info::{owner_label, ItemInfo};
+use nf_core::info::{owner_label, ItemInfo, Row};
+use nf_core::tags::Tag;
 use nf_core::Entry;
 use nf_i18n::tr;
 
@@ -23,6 +24,8 @@ use crate::ui::text_input as input;
 use crate::workspace::overlays::Placement;
 use crate::workspace::Workspace;
 
+const WIDTH: f32 = 420.0;
+const PADDING: f32 = 20.0;
 /// Entries a folder walk may visit before giving up.
 const WALK_CAP: usize = 10_000_000;
 
@@ -94,6 +97,8 @@ pub struct GetInfo {
     entry: Entry,
     info: Option<ItemInfo>,
     owner: Option<String>,
+    /// Only to look at: the tag picker would take the card's place.
+    tags: Option<Vec<Tag>>,
     /// `None` while the folder walk runs; `Some(None)` when it gave up.
     folder_total: Option<Option<(u64, usize)>>,
     cancel: Arc<AtomicBool>,
@@ -124,14 +129,15 @@ impl GetInfo {
             async move {
                 let info = crate::preview::info::gather(&path);
                 let owner = info.exists.then(|| owner_label(info.uid, info.gid));
-                (info, owner)
+                (info, owner, nf_core::tags::read(&path))
             }
         });
         let mut tasks = vec![cx.spawn(async move |this, cx| {
-            let (info, owner) = details.await;
+            let (info, owner, tags) = details.await;
             this.update(cx, |this, cx| {
                 this.info = Some(info);
                 this.owner = Some(owner.unwrap_or_else(|| "--".into()));
+                this.tags = Some(tags);
                 cx.notify();
             })
             .ok();
@@ -159,6 +165,7 @@ impl GetInfo {
             entry,
             info: None,
             owner: None,
+            tags: None,
             folder_total: None,
             cancel,
             _tasks: tasks,
@@ -191,11 +198,15 @@ impl GetInfo {
         cx.stop_propagation();
     }
 
-    fn rows(&self) -> Vec<(&'static str, String)> {
+    fn rows(&self) -> Vec<Row> {
         match &self.info {
-            Some(info) => info.get_info_rows(self.folder_total, self.owner.as_deref()),
+            Some(info) => info.get_info_rows(
+                self.folder_total,
+                self.owner.as_deref(),
+                self.tags.as_deref(),
+            ),
             None => vec![
-                (tr("Kind"), self.entry.kind.to_string()),
+                (tr("Kind"), self.entry.kind.as_ref().into()),
                 (tr("Size"), "…".into()),
             ],
         }
@@ -247,8 +258,8 @@ impl Render for GetInfo {
             .on_action(cx.listener(|_, _: &input::Cancel, _, cx| cx.emit(DismissEvent)))
             .on_action(cx.listener(|_, _: &input::Submit, _, cx| cx.emit(DismissEvent)))
             .on_key_down(cx.listener(Self::on_key_down))
-            .w(px(420.))
-            .p(px(20.))
+            .w(px(WIDTH))
+            .p(px(PADDING))
             .flex()
             .flex_col()
             .gap(px(14.))
@@ -280,7 +291,12 @@ impl Render for GetInfo {
                             .child(name),
                     ),
             )
-            .child(crate::preview::info::rows(&rows, 84., &theme))
+            .child(crate::preview::info_rows::rows(
+                &rows,
+                WIDTH - 2.0 * (PADDING + 1.0),
+                &theme,
+                cx,
+            ))
             .child(
                 div()
                     .flex()

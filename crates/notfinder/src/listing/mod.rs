@@ -84,6 +84,7 @@ pub use marquee::autoscroll_step;
 pub use name_fit::fit_name;
 pub use results::refuse_in_results;
 use selection::Selection;
+pub use tag_edit::TagEdit;
 pub use view_mode::ViewMode;
 pub use views::fit_text;
 
@@ -234,11 +235,15 @@ impl Listing {
     /// Whether an item here has a gray tag, which may be another colour's
     /// in iCloud Drive (spec 40 F38).
     fn shows_gray_tag(&self) -> bool {
-        let deeper = self.views.columns.list.iter().flat_map(|c| c.entries());
-        self.entries
-            .iter()
-            .chain(deeper)
+        self.entries_in_every_column()
             .any(|e| e.tags.iter().any(|t| t.color == nf_core::tags::GRAY))
+    }
+
+    /// The listing's entries and, in Column view, those of the columns after
+    /// the first.
+    fn entries_in_every_column(&self) -> impl Iterator<Item = &Entry> {
+        let deeper = self.views.columns.list.iter().flat_map(|c| c.entries());
+        self.entries.iter().chain(deeper)
     }
 
     pub fn location(&self) -> &TabLocation {

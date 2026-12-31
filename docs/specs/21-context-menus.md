@@ -44,7 +44,7 @@ the referenced specs; this file defines *which* entries appear, *when*, in what
   the window; it opens to the left instead when there isn't room on the right.
   Opening or closing a flyout must never move the root panel (otherwise the
   pointer can lose its row near the window bottom and the menu oscillates).
-- **Row kinds**: normal entries; entries with a right-aligned dim hint (only
+- **Row kinds**: normal entries; entries with a right-aligned fainter hint (spec 33 §4; only
   for *fixed* keys such as ↩ for Rename, the Quick Look key, ⌫ for Trash, never
   for rebindable shortcuts); entries with a leading colour dot (tags); entries
   with a leading ✓ (already a member of a group); destructive entries drawn
@@ -230,7 +230,7 @@ Right-click on a tab chip:
   tabs too (same server and folder)
 - separator
 - **Close Tab** — closing a pane's last tab removes that pane (the split
-  collapses); the last tab of the only pane can't be closed
+  collapses); the last tab of the only pane closes the window (spec 11)
 - **Close Other Tabs** (only when the pane has more than one tab)
 
 ---

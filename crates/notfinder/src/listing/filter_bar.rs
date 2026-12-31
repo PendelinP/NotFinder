@@ -1,7 +1,7 @@
 //! The filter box and the "Filter" pill in the pane's bottom-right corner
 //! (spec 31 §1 "UI", spec 14 "Filter pill and filter box placement").
 
-use gpui::{div, prelude::*, px, AnyElement, Context, MouseButton, Window};
+use gpui::{div, prelude::*, px, AnyElement, App, Context, MouseButton, Window};
 use nf_core::format::format_count;
 use nf_i18n::tr;
 
@@ -11,6 +11,18 @@ use crate::theme::ActiveTheme;
 
 /// Distance from the pane's bottom-right corner.
 const INSET: f32 = 16.;
+/// The box's height; the pill is a little lower.
+const HEIGHT: f32 = 32.;
+
+/// How much of the pane's bottom the box or the pill covers.
+pub(super) fn covered(this: &Listing, cx: &App) -> f32 {
+    let shown = this.filter.open || crate::prefs::prefs(cx).explorer.filter_button;
+    if shown {
+        INSET + HEIGHT
+    } else {
+        0.0
+    }
+}
 
 /// The box while the filter is open, else the pill (when enabled).
 pub(super) fn render(

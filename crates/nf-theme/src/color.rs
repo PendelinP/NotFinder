@@ -89,6 +89,18 @@ impl Rgba {
         }
     }
 
+    /// `self`, moved towards `target` in small steps until its [contrast]
+    /// to each of `others` is at least `least`; `target` itself if nothing
+    /// before it is enough.
+    ///
+    /// [contrast]: Rgba::contrast
+    pub fn toward(self, target: Rgba, others: &[Rgba], least: f64) -> Rgba {
+        (0..100)
+            .map(|step| self.mix(target, step as f32 / 100.0))
+            .find(|c| others.iter().all(|other| c.contrast(*other) >= least))
+            .unwrap_or(target)
+    }
+
     /// Relative luminance (0 = black, 1 = white), ignoring alpha. A rough
     /// value from the raw channels, not the one WCAG contrast is based on.
     pub fn luminance(self) -> f32 {
@@ -99,8 +111,7 @@ impl Rgba {
     /// The WCAG contrast ratio to `other` (1–21), ignoring alpha. Normal
     /// text should have at least 4.5 to its background.
     /// <https://www.w3.org/TR/WCAG22/#dfn-contrast-ratio>
-    #[cfg(test)]
-    pub(crate) fn contrast(self, other: Rgba) -> f64 {
+    pub fn contrast(self, other: Rgba) -> f64 {
         let luminance = |c: Rgba| {
             let linear = |v: u8| {
                 let v = f64::from(v) / 255.0;
@@ -329,5 +340,17 @@ mod tests {
         // The two greys on either side of 4.5 on white.
         assert!(Rgba::hex(0x767676).contrast(white) > 4.5);
         assert!(white.contrast(Rgba::hex(0x777777)) < 4.5);
+    }
+
+    #[test]
+    fn toward_moves_as_little_as_it_takes() {
+        let (black, white) = (Rgba::hex(0x000000), Rgba::hex(0xffffff));
+        let grey = Rgba::hex(0x999999);
+        // Enough already.
+        assert_eq!(grey.toward(black, &[white], 2.0), grey);
+        let darker = grey.toward(black, &[white], 4.5);
+        assert!((4.5..4.7).contains(&darker.contrast(white)), "{darker:?}");
+        // Out of reach.
+        assert_eq!(grey.toward(white, &[white], 4.5), white);
     }
 }

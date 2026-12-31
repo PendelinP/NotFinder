@@ -41,9 +41,10 @@ DMG must contain `NotFinder.app` at its top level.
 **Behaviour**
 - The topmost card of the toast column in the main window's bottom-right
   corner (spec 14 "Toasts"), in three states:
-  - **Available**: up-arrow glyph, "NotFinder <tag> is available (you have
-    v<current>).", **Later** and **Update** buttons and a ✕. Later hides the
-    toast until the next launch (the automatic check runs once per launch).
+  - **Available**: up-arrow glyph, "NotFinder <tag> is available." and, on
+    a line of its own, "You have v<current>.", **Later** and **Update**
+    buttons and a ✕. Later hides the toast until the next launch (the
+    automatic check runs once per launch).
     ✕ hides the toast and remembers the tag as dismissed.
   - **Downloading**: down-arrow glyph, "Downloading NotFinder <tag>… the app
     will relaunch itself." No buttons.

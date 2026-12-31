@@ -63,9 +63,9 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 - **Forward tail:** NotFinder remembers the deepest folder reached along the
   current path. After moving up to an ancestor (via the breadcrumb, ⌘↑, "..",
   back), the breadcrumb keeps showing the deeper segments after the current
-  folder in **dim** text; they stay clickable to jump back down. Segments up to
-  and including the current folder are in primary text. Navigating anywhere
-  that is not an ancestor of the deepest folder resets the tail.
+  folder in **dim** text, on purpose fainter than anything else to read; they
+  stay clickable to jump back down. Segments up to and including the current
+  folder are in primary text. Navigating anywhere that is not an ancestor of the deepest folder resets the tail.
 - **Click** a segment other than the current folder: navigates the pane there
   (history entry).
 - **Click the current folder's segment** (local tabs): opens the command
@@ -115,7 +115,7 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 ### Behaviour
 - A **24 px** bar across the full window width, under the panes and sidebar
   (above the terminal bar when that is on). App background, hairline border on
-  top, 12 px horizontal padding, 12 px gaps, small (12 px) dim text.
+  top, 12 px horizontal padding, 12 px gaps, small (12 px) muted text.
 - **Left:** "F1 · Shortcuts" — clickable (primary colour on hover), opens the
   keyboard shortcut reference.
 - **Right:**
@@ -295,7 +295,7 @@ current by then.
   - a **✕** on the right that requests cancellation,
   - a 4 px progress bar (accent fill on a border-coloured track, fully
     rounded) for bytes done / total,
-  - a dim detail line: "<done> of <total>" in the size format of spec 12, or
+  - a muted detail line: "<done> of <total>" in the size format of spec 12, or
     "Preparing…" while the total is still being counted.
 - The panel repaints about every 150 ms while any job runs.
 - When a job finishes, all panes re-list, the operation goes on the undo stack,
@@ -320,6 +320,8 @@ current by then.
     otherwise), the query field with caret/selection (placeholder lists the
     operators), and on the right the number of matches (or "searching…" while
     a content search runs).
+- In Column view, the Information section of the preview column ends above it,
+  so that it covers none of the rows (32 §9).
 - Behaviour of the filter itself is in the filter spec and in spec 12
   (type-to-filter).
 

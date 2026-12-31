@@ -173,7 +173,7 @@ impl Workspace {
         });
     }
 
-    /// Close Window (⇧⌘W), as the red button does.
+    /// Close Window (⇧⌘W, or ⌘W on the last tab), as the red button does.
     pub(super) fn close_window(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.remember_closing(window, cx);
         window.remove_window();

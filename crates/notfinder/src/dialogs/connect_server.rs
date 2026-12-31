@@ -563,7 +563,7 @@ impl ConnectServerDialog {
                     .mt(px(4.))
                     .text_size(px(11.))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(theme.text_dim)
+                    .text_color(theme.text_muted)
                     .child(tr("RECENT")),
             )
             .child(
@@ -584,7 +584,7 @@ impl ConnectServerDialog {
             let control = if disabled {
                 div()
                     .flex_1()
-                    .text_color(theme.text_dim)
+                    .text_color(theme.text_muted)
                     .text_size(px(12.))
                     .child(tr("Uses your ~/.ssh configuration"))
                     .into_any_element()
@@ -636,7 +636,7 @@ fn field_box(input: Entity<TextInput>, cx: &App) -> gpui::Div {
 fn caption(text: &'static str, cx: &App) -> impl IntoElement {
     div()
         .text_size(px(11.))
-        .text_color(cx.theme().text_dim)
+        .text_color(cx.theme().text_muted)
         .child(text)
 }
 

@@ -317,7 +317,7 @@ impl Render for BatchRenameDialog {
             .when(self.rows.len() > PREVIEW_ROWS, |d| {
                 d.child(
                     div()
-                        .text_color(theme.text_dim)
+                        .text_color(theme.text_muted)
                         .child(tf!("…and {} more", self.rows.len() - PREVIEW_ROWS)),
                 )
             });

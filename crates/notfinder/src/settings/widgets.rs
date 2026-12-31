@@ -78,7 +78,7 @@ pub fn card(
                     div()
                         .min_w_0()
                         .text_size(px(12.))
-                        .text_color(theme.text_dim)
+                        .text_color(theme.text_muted)
                         .child(s)
                 })),
         )
@@ -137,8 +137,9 @@ pub fn row_with_note(
         .child(div().flex_none().max_w_full().child(control))
 }
 
-/// The 38 × 20 pill switch with a white 16 px knob.
+/// The 38 × 20 pill switch with a 16 px knob.
 pub fn switch(id: impl Into<ElementId>, on: bool, theme: &Colors) -> Stateful<Div> {
+    let knob = if on { theme.on_accent } else { gpui::white() };
     div()
         .id(id)
         .w(px(38.))
@@ -157,7 +158,7 @@ pub fn switch(id: impl Into<ElementId>, on: bool, theme: &Colors) -> Stateful<Di
             theme.border_strong
         })
         .cursor_pointer()
-        .child(div().size(px(16.)).rounded_full().bg(gpui::white()))
+        .child(div().size(px(16.)).rounded_full().bg(knob))
 }
 
 /// A 24 × 24 stepper button ("−" / "+").
@@ -371,10 +372,10 @@ pub fn swatch_grid(
     )
 }
 
-/// Dim helper text.
+/// Helper text.
 pub fn note(text: impl Into<SharedString>, theme: &Colors) -> Div {
     div()
         .text_size(px(12.))
-        .text_color(theme.text_dim)
+        .text_color(theme.text_muted)
         .child(text.into())
 }

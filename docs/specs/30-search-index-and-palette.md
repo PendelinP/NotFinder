@@ -139,7 +139,8 @@ Terms used below:
   the window, height hugging its content.
 * Backdrop: black at ~20 % opacity over the whole window.
 * Panel: theme **surface** colour at the user's palette opacity (Settings ›
-  General › Command Palette, 20–100 %, default 92 %), rounded corners, 1 px
+  General › Command Palette, 20–100 %, default 92 %; opaque with "Increase contrast", spec 33 §9),
+  rounded corners, 1 px
   **strong border**, large shadow.
 * **Input line** (top): an accent-coloured `›` prompt glyph, then the query.
   Empty query shows a dim placeholder along the lines of "Type a path, or a
@@ -558,7 +559,7 @@ Fixed keys:
 
 ## 12. Footer [core]
 
-* Left to right, small dim text, each hint a key cap (dim text on a faint
+* Left to right, small muted text, each hint a key cap (muted text on a faint
   chip) followed by a label:
   * **↩** + what Enter will do: "Open folder", "Open file", "Run" (commands),
     or "Open" (no selection).

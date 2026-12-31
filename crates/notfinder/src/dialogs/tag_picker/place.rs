@@ -20,6 +20,24 @@ pub struct Place {
     pub above: bool,
 }
 
+impl Place {
+    /// Out of the way of a cell that was at `before` and is at `now`: one at
+    /// the bottom of the window grows upwards when a tag needs another line.
+    /// The panel above it gets shorter from below. Its field and the rows of
+    /// its list stay where they are, so the next click hits what it aims at.
+    pub fn clear_of(self, before: Bounds<Pixels>, now: Bounds<Pixels>) -> Place {
+        let up = f32::from(before.top() - now.top());
+        if !self.above || up <= 0.0 {
+            return self;
+        }
+        let shortest = self.list_height.min(MIN_LIST);
+        Place {
+            list_height: (self.list_height - up).max(shortest),
+            ..self
+        }
+    }
+}
+
 /// Below `cell`, or above it when the panel fits only there or better.
 /// `size` is the panel's width, and its height without the list.
 ///
@@ -103,6 +121,26 @@ mod tests {
         assert_eq!(at(400., 280., 300., 300.), placed(400., 307., 205., false));
         // 185 below, 209 above.
         assert_eq!(at(400., 300., 300., 300.), placed(400., 8., 209., true));
+    }
+
+    #[test]
+    fn makes_room_for_a_cell_that_grows_upwards() {
+        let cell =
+            |y: f32, height: f32| Bounds::new(point(px(400.), px(y)), size(px(140.), px(height)));
+        let one_line = cell(500., 20.);
+        let above = at(400., 500., 200., 200.);
+        // Another line of tags: the top of the panel stays.
+        let moved = above.clear_of(one_line, cell(480., 40.));
+        assert_eq!(moved, placed(400., 217., 180., true));
+        // A tag less, and nothing changed.
+        assert_eq!(above.clear_of(one_line, cell(520., 0.)), above);
+        assert_eq!(above.clear_of(one_line, one_line), above);
+        // There is always some of the list left.
+        let far = above.clear_of(one_line, cell(100., 420.));
+        assert_eq!(far, placed(400., 217., MIN_LIST, true));
+        // Below the cell, the panel stays.
+        let below = at(400., 100., 200., 200.);
+        assert_eq!(below.clear_of(cell(100., 24.), cell(80., 44.)), below);
     }
 
     #[test]

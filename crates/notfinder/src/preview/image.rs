@@ -76,7 +76,7 @@ pub fn render(picture: &Picture) -> AnyElement {
         .into_any_element()
 }
 
-/// The item's 96 px icon with a dim "No preview" note.
+/// The item's 96 px icon with the note "No preview".
 pub fn no_preview(icon: Option<Arc<RenderImage>>, theme: &Colors) -> AnyElement {
     div()
         .size_full()
@@ -89,7 +89,7 @@ pub fn no_preview(icon: Option<Arc<RenderImage>>, theme: &Colors) -> AnyElement 
         .child(
             div()
                 .text_size(px(12.))
-                .text_color(theme.text_dim)
+                .text_color(theme.text_muted)
                 .child(tr("No preview")),
         )
         .into_any_element()

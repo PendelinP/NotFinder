@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Tags in the inspector mockups</title>
+<!-- Issue #66: Finder tags in the inspector's Information section and in Get Info (specs 29, 32, 40 F38).
+     Variant A was chosen: the last row, also without tags, with all tags; its button opens the tag picker of
+     the Tags column for the item shown. Get Info gets the row only for reading. The alternatives:
+     B (one line after Size, only for reading), C (a section of its own with chips). -->
+<link rel="stylesheet" href="app.css">
+<style>
+  /* The list beside the inspector */
+  .pane { --columns: minmax(0, 1fr) 108px 160px 82px; }
+
+  /* The inspector (crates/notfinder/src/inspector.rs, preview/info.rs) */
+  .inspector {
+    flex: none; width: 380px; min-height: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    background: var(--sidebar); border-left: 1px solid var(--border);
+  }
+  .inspector.slim { width: 260px; }
+  .item-header { flex: none; display: flex; align-items: center; gap: 10px; }
+  .item-header img { width: 36px; height: 36px; }
+  .item-header div { min-width: 0; }
+  .item-header b, .item-header small { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-header small { font-weight: 400; font-size: 11px; color: var(--dim); }
+  .section-title { margin-bottom: 8px; font-size: 10px; line-height: 16px; font-weight: 600; color: var(--muted); }
+  .section-title:not(:first-child) { margin-top: 12px; }
+  .info { flex: none; }
+  .info-rows { display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 19px; }
+  .info-row { display: flex; gap: 8px; }
+  .info-row > span { flex: none; width: 84px; color: var(--dim); }
+  .info-row > div { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* The preview: a PDF */
+  .preview {
+    position: relative; flex: 1; min-height: 160px; overflow: hidden; padding: 10px; border-radius: 6px; background: #f0f0f40f;
+  }
+  .page { aspect-ratio: 210 / 297; margin-bottom: 10px; background: #fff; color: #333; box-shadow: 0 1px 4px #0006; }
+  .page svg { width: 100%; height: 100%; }
+  .page-pill {
+    position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 12px; padding: 4px 12px;
+    border-radius: 13px; background: #000000b3; color: #fff; font-size: 11.5px; white-space: nowrap;
+  }
+
+  /* The tags of a row */
+  .info-row > .tags { position: relative; overflow: visible; display: flex; flex-wrap: wrap; column-gap: 12px; }
+  .tags.editable { padding-right: 26px; }
+  .tags.one-line { flex-wrap: nowrap; }
+  .tag-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .tag-name span { overflow: hidden; text-overflow: ellipsis; }
+  .tag-dot.hollow { border-color: var(--muted); }
+  .tags .more-tags { padding: 0 6px; border-radius: 9px; background: var(--surface); color: var(--muted); font-size: 11px; line-height: 17px; align-self: center; }
+  .edit-button {
+    position: absolute; right: 0; top: 0; width: 20px; height: 18px;
+    display: flex; align-items: center; justify-content: center; border-radius: 4px;
+    background: var(--surface); box-shadow: 0 0 0 1px var(--strong-border); color: var(--muted);
+  }
+  .edit-button.hovered { background: #40404e; color: var(--text); }
+  .tooltip {
+    position: absolute; z-index: 40; padding: 3px 8px; border-radius: 5px; font-size: 12px; line-height: 18px; white-space: nowrap;
+    background: var(--surface); border: 1px solid var(--strong-border); box-shadow: 0 6px 16px #0008;
+  }
+
+  /* The tag picker, as built for the Tags column (dialogs/tag_picker) */
+  .picker {
+    position: absolute; z-index: 30; left: 0; bottom: calc(100% + 3px); width: 256px; overflow: hidden; font-size: 13px; line-height: 18px;
+    background: var(--surface); border: 1px solid var(--strong-border); border-radius: 8px; box-shadow: 0 12px 34px #0009;
+  }
+  .picker .field {
+    display: flex; align-items: center; gap: 1px; height: 26px; margin: 8px 8px 5px; padding: 0 8px;
+    background: var(--bg); border: 1px solid var(--accent); border-radius: 5px; color: var(--dim);
+  }
+  .caret { flex: none; width: 1.5px; height: 14px; background: var(--text); }
+  .picker .tag { height: 25px; margin: 0 5px; padding: 0 9px 0 6px; display: flex; align-items: center; border-radius: 5px; }
+  .picker .tag-label { display: flex; align-items: center; gap: 7px; font-weight: 400; }
+  .picker .tag-label .mark { margin: 0; }
+  .picker .tag.hovered { background: #7aa2f759; }
+  .picker hr { margin: 4px 10px; border: 0; border-top: 1px solid var(--strong-border); }
+  .picker .fade { height: 13px; margin-bottom: -13px; position: relative; background: linear-gradient(#2f2f3a00, var(--surface)); }
+  .picker .foot {
+    display: flex; gap: 10px; margin-top: 5px; padding: 0 11px; line-height: 26px;
+    border-top: 1px solid var(--strong-border); font-size: 11.5px; color: var(--muted);
+  }
+  .picker .foot span:first-child { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+
+  /* C: chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    height: 20px; padding: 0 9px; border-radius: 10px; font-size: 12px; line-height: 20px; white-space: nowrap;
+    background: color-mix(in srgb, var(--c) 34%, transparent);
+  }
+  .chip.add { background: var(--surface); color: var(--muted); box-shadow: inset 0 0 0 1px var(--strong-border); }
+
+  /* Get Info (dialogs/get_info.rs) */
+  .backdrop { position: absolute; inset: 0; z-index: 25; display: flex; align-items: center; justify-content: center; background: #0006; }
+  .card {
+    width: 420px; padding: 20px; display: flex; flex-direction: column; gap: 14px; border-radius: 12px;
+    background: var(--surface); border: 1px solid var(--strong-border); box-shadow: 0 12px 34px #0009;
+  }
+  .card header { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; }
+  .card header img { width: 48px; height: 48px; }
+  .card footer { display: flex; justify-content: flex-end; gap: 8px; }
+  .card .button { flex: none; padding: 0 12px; font-size: 13px; background: none; }
+  .card .button.primary { background: var(--accent); border-color: var(--accent); color: #16161a; }
+</style>
+<body>
+<script src="build/glyphs.js"></script>
+<script src="app.js"></script>
+<script>
+  // The tags: the user's own, then Finder's color tags.
+  const tag = (name, color) => ({ name, color });
+  const active = tag("Active", "blue"), approved = tag("Approved", "green"), inspiration = tag("Inspiration", "purple");
+  const later = tag("Later"), review = tag("To review", "orange"), unpaid = tag("Unpaid", "yellow"), urgent = tag("Urgent", "red");
+  const permit = tag("Waiting for the permit", "purple");
+  const COLORS = Object.keys(TAG_COLORS).map((c) => tag(c[0].toUpperCase() + c.slice(1), c));
+
+  // The folder. The files shown in the inspector also have a `created` date, `opened` and `pages`.
+  const clients = [
+    file("Alder & Co", "folder", "Dec 18, 2026 4:20 PM", "48.2 MB", [active]),
+    file("Birch Studio", "folder", "Dec 22, 2026 9:41 AM", "212.0 MB", [active, urgent]),
+    file("Photos", "folder", "Dec 12, 2026 7:30 PM", "880.8 MB", [inspiration]),
+    file("Brand Guidelines.pdf", "pdf", "Nov 30, 2026 11:05 AM", "6.4 MB", [approved]),
+    { ...file("Floor Plan v3.pdf", "pdf", "Dec 21, 2026 5:32 PM", "2.9 MB", [active, permit, later, review, urgent]),
+      created: "Dec 9, 2026 10:14 AM", opened: "Dec 27, 2026 6:02 PM", pages: 2 },
+    file("Invoice 0423.pdf", "pdf", "Nov 27, 2026 3:15 PM", "101.7 KB", [unpaid, urgent]),
+    { ...file("Invoice 0424.pdf", "pdf", "Dec 1, 2026 8:44 AM", "122.9 KB"),
+      created: "Dec 1, 2026 8:41 AM", opened: "Dec 19, 2026 11:20 AM", pages: 1 },
+    file("Invoice 0425.pdf", "pdf", "Dec 19, 2026 10:12 AM", "98.3 KB", [unpaid]),
+    file("Kickoff Notes.md", "md", "Nov 26, 2026 2:03 PM", "4.1 KB"),
+    file("Moodboard.png", "png", "Nov 28, 2026 12:10 PM", "8.8 MB", [inspiration]),
+    { ...file("Offer Birch.pdf", "pdf", "Dec 22, 2026 9:15 AM", "1.2 MB", [active, review, urgent]),
+      created: "Dec 20, 2026 3:48 PM", opened: "Dec 28, 2026 8:30 AM", pages: 4 },
+    file("Press Kit.zip", "zip", "Dec 3, 2026 10:12 AM", "43.0 MB", [approved]),
+    file("Showreel.mov", "mov", "Dec 17, 2026 7:31 PM", "251.7 MB", [review]),
+    file("Travel Costs.csv", "csv", "Dec 15, 2026 7:58 AM", "2.3 KB", [unpaid]),
+  ];
+
+  // The pages in the preview, 210 x 297.
+  const line = (x, y, width, color = "#c9c9cf") => `<rect x="${x}" y="${y}" width="${width}" height="2.6" rx="1.3" fill="${color}"/>`;
+  const words = (x, y, size, text, rest = "") => `<text x="${x}" y="${y}" font-size="${size}" fill="#2b2b33" ${rest}>${text}</text>`;
+  const paragraph = (y, widths) => each(widths, (w, i) => line(20, y + 6.5 * i, w));
+  const PAGES = {
+    "Floor Plan v3.pdf": `
+      ${words(20, 30, 11, "Floor Plan v3", 'font-weight="600"')}${words(20, 39, 6, "Ground floor, 1:100")}
+      <g fill="none" stroke="#2b2b33" stroke-width="2.4" stroke-linecap="square">
+        <path d="M20 54h170v128H128M112 182H20V54"/><path d="M92 54v44M92 114v22H20M92 136v46M132 54v52h22M170 106h20"/>
+      </g>
+      <g fill="none" stroke="#7d8fb8" stroke-width=".8">
+        <path d="M92 98a16 16 0 0 1 16 16H92M154 106a16 16 0 0 1 16 16v-16M112 182a16 16 0 0 1 16-16v16"/>
+        <rect x="28" y="62" width="34" height="24" rx="2"/><rect x="142" y="60" width="40" height="14" rx="2"/>
+        <circle cx="136" cy="144" r="13"/><rect x="28" y="146" width="16" height="28" rx="2"/>
+      </g>
+      ${words(40, 110, 6, "Office")}${words(102, 84, 6, "Hall")}${words(150, 92, 6, "Kitchen")}${words(152, 164, 6, "Meeting")}${words(54, 164, 6, "Storage")}
+      ${paragraph(202, [150, 164, 138, 92])}`,
+    "Offer Birch.pdf": `
+      <rect x="20" y="20" width="16" height="16" rx="4" fill="#4d7c5a"/>${words(42, 31.5, 9, "Birch Studio", 'font-weight="600"')}
+      ${words(20, 66, 14, "Offer", 'font-weight="600"')}${words(20, 77, 6.5, "Website and brand refresh")}
+      ${paragraph(92, [168, 160, 170, 121])}
+      <g stroke="#d9d9de" stroke-width=".8"><path d="M20 134h170M20 150h170M20 166h170M20 182h170"/></g>
+      ${each([["Concept and design", "4,200"], ["Development", "6,800"], ["Photos", "1,150"]], ([what, price], i) =>
+        words(20, 144.5 + 16 * i, 6.5, what) + words(190, 144.5 + 16 * i, 6.5, price, 'text-anchor="end"'))}
+      ${words(190, 194, 7.5, "12,150", 'text-anchor="end" font-weight="600"')}
+      ${paragraph(212, [164, 170, 149])}`,
+    "Invoice 0424.pdf": `
+      ${words(20, 32, 14, "Invoice 0424", 'font-weight="600"')}${words(20, 43, 6.5, "December 1, 2026")}
+      ${paragraph(60, [62, 74, 48])}
+      <g stroke="#d9d9de" stroke-width=".8"><path d="M20 98h170M20 114h170M20 130h170"/></g>
+      ${each([["Workshop, 2 days", "1,900"], ["Travel costs", "210"]], ([what, price], i) =>
+        words(20, 108.5 + 16 * i, 6.5, what) + words(190, 108.5 + 16 * i, 6.5, price, 'text-anchor="end"'))}
+      ${words(190, 142, 7.5, "2,110", 'text-anchor="end" font-weight="600"')}
+      ${paragraph(164, [158, 166, 97])}`,
+  };
+
+  // The inspector.
+  const row = (label, value) => `<div class="info-row"><span>${label}</span>${value.startsWith("<") ? value : `<div>${value}</div>`}</div>`;
+  const inspector = (f, info, { slim } = {}) => `
+    <div class="${classes("inspector", slim && "slim")}">
+      <div class="item-header">${icon(f.kind)}<div><b>${f.name}</b><small>${KINDS[f.kind]} · ${f.size} · ${f.date}</small></div></div>
+      <div class="preview">
+        ${each([PAGES[f.name], ""], (p) => `<div class="page"><svg viewBox="0 0 210 297">${p}</svg></div>`)}
+        <div class="page-pill"><span>1 / ${f.pages}</span><span>−</span><span>100%</span><span>+</span><span>Fit</span></div>
+      </div>
+      <div class="info"><div class="section-title">INFORMATION</div>${info}</div>
+    </div>`;
+  const infoRows = (rows) => `<div class="info-rows">${rows.join("")}</div>`;
+  const kindAndSize = (f) => [row("Kind", KINDS[f.kind]), row("Size", f.size)];
+  const dates = (f) => [row("Created", f.created), row("Modified", f.date), row("Last opened", f.opened)];
+
+  // The tags of a row.
+  const tagName = (t) => `<span class="tag-name">${tagDot(t.color)}<span>${t.name}</span></span>`;
+  const editButton = (hovered) => `<span class="${classes("edit-button", hovered && "hovered")}">${glyph("chevron-down", 12)}</span>`;
+  /** A: all tags. `button`: "shown" or "hovered"; `extra`: HTML placed at the row. */
+  const tagsRow = (f, { button, extra = "" } = {}) => row("Tags", `
+    <div class="tags editable">${each(f.tags, tagName) || "--"}${button ? editButton(button === "hovered") : ""}${extra}</div>`.trim());
+
+  // The tag picker. Rows: "-" or [tag, mark, hovered].
+  const pickerRow = (r) => (r === "-" ? "<hr>" : `<div class="${classes("tag", r[2] && "hovered")}">${tagLabel(r[0], r[1])}</div>`);
+  const picker = (target, rows) => `
+    <div class="picker">
+      <div class="field"><span class="caret"></span>Find or create a tag</div>
+      ${each(rows, pickerRow)}<div class="fade"></div>
+      <div class="foot"><span>${target}</span><span>↩ Done</span><span>Esc Cancel</span></div>
+    </div>`;
+
+  // The window around it. `info`: gets the file and returns what is below INFORMATION.
+  const inClients = (name, info, { tags, slim, over } = {}) => {
+    const files = clients.map((f) => (f.name === name && tags ? { ...f, tags } : f));
+    const shown = files.find((f) => f.name === name);
+    return appWindow({
+      title: "/Users/anna/Documents/Clients",
+      side: sidebar({ bookmarks: ["Clients", "Projects"], current: "Clients" }),
+      panes: pane({ tabs: ["Clients", "Downloads"], path: ["anna", "Documents", "Clients"], files, selected: [name] })
+        + inspector(shown, info(shown), { slim }),
+      status: `1 file selected (${shown.size}) of 14`,
+      over,
+    });
+  };
+  const withTagsLast = (options) => (f) => infoRows([...kindAndSize(f), ...dates(f), tagsRow(f, options)]);
+
+  const getInfo = (name, bytes) => {
+    const f = clients.find((c) => c.name === name);
+    return `
+      <div class="backdrop"><div class="card">
+        <header>${icon(f.kind)}${f.name}</header>
+        ${infoRows([
+          row("Kind", KINDS[f.kind]), row("Size", `${f.size} (${bytes} bytes)`), row("Where", "/Users/anna/Documents/Clients"), ...dates(f),
+          row("Owner", "anna (staff)"), row("Permissions", "-rw-r--r-- (644)"), row("Tags", `<div class="tags">${each(f.tags, tagName)}</div>`),
+        ])}
+        <footer>${button("Copy Path")}${button("Reveal in Finder")}${button("Done", "primary")}</footer>
+      </div></div>`;
+  };
+
+  show({
+    "A1-all-tags": () => inClients("Floor Plan v3.pdf", withTagsLast()),
+    "A2-button": () => inClients("Offer Birch.pdf", withTagsLast({
+      button: "hovered",
+      extra: `<div class="tooltip" style="right:14px;bottom:26px">Edit tags</div>${pointer(247, 9)}`,
+    })),
+    "A3-picker": () => inClients("Offer Birch.pdf", withTagsLast({
+      button: "hovered",
+      extra: picker("Offer Birch.pdf", [
+        [active, "✓"], [review, "✓"], [urgent, "✓"], "-",
+        [approved, "✓", true], [inspiration], [later], [unpaid], [permit], "-", ...COLORS.slice(0, 3).map((t) => [t]),
+      ]) + `<div style="position:absolute;z-index:40;left:0;bottom:calc(100% + 3px)">${pointer(118, -238)}</div>`,
+    }), { tags: [active, review, urgent, approved] }),
+    "A4-no-tags": () => inClients("Invoice 0424.pdf", withTagsLast({ button: "hovered", extra: pointer(247, 9) })),
+    "A5-get-info": () => inClients("Floor Plan v3.pdf", withTagsLast(), { over: getInfo("Floor Plan v3.pdf", "2,903,114") }),
+    "A6-narrow": () => inClients("Floor Plan v3.pdf", withTagsLast(), { slim: true }),
+    "B-one-line": () => inClients("Floor Plan v3.pdf", (f) => infoRows([
+      ...kindAndSize(f),
+      row("Tags", `
+        <div class="tags one-line">${each(f.tags.slice(0, 2), tagName)}<span class="more-tags">+${f.tags.length - 2}</span>
+          <div class="tooltip" style="right:0;top:25px">${f.tags.map((t) => t.name).join(", ")}</div>${pointer(228, 8)}
+        </div>`.trim()),
+      ...dates(f),
+    ])),
+    "C-section": () => inClients("Floor Plan v3.pdf", (f) => infoRows([...kindAndSize(f), ...dates(f)]) + `
+      <div class="section-title">TAGS</div>
+      <div class="chips">
+        ${each(f.tags, (t) => `<span class="chip" style="--c:${TAG_COLORS[t.color] || "#8a8a92"}">${t.name}</span>`)}<span class="chip add">+</span>
+      </div>`),
+  });
+</script>
+</body>
+</html>

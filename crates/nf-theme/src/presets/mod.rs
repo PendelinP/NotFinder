@@ -124,37 +124,45 @@ pub fn default_theme() -> Theme {
     signature::PRESETS[0].theme()
 }
 
-/// The muted text of four light presets before it got darker (#108).
-const FAINT_MUTED_TEXT: [(&str, Rgba); 4] = [
+/// Muted text that NotFinder's own presets had in older versions, before it
+/// got stronger (#108).
+const FAINT_MUTED_TEXT: [(&str, Rgba); 9] = [
+    ("NotFinder Dark", Rgba::hex(0x8a8a92)),
     ("Finder Light", Rgba::hex(0x6e6e73)),
+    ("Finder Light", Rgba::hex(0x6d6d72)),
     ("Mint", Rgba::hex(0x4e7e61)),
+    ("Mint", Rgba::hex(0x3e7152)),
     ("Sky", Rgba::hex(0x566b87)),
+    ("Sky", Rgba::hex(0x465d7b)),
     ("Lavender", Rgba::hex(0x786b8c)),
+    ("Lavender", Rgba::hex(0x6c5d81)),
 ];
 
-/// A light preset saved with text colours it had in an older version gets
-/// its current ones (spec 33 §2): the generated ones while muted and dim
-/// text were still the text scaled by 1.30 and 1.60, and those in
-/// [`FAINT_MUTED_TEXT`]. Any other theme is left alone.
-pub fn upgrade_light_text(theme: &mut Theme) {
-    for def in light::PRESETS {
+/// A preset saved with text colours it had in an older version gets its
+/// current ones (spec 33 §2): those in [`FAINT_MUTED_TEXT`], and in the
+/// generated light presets the ones from when muted and dim text were still
+/// the text scaled by 1.30 and 1.60. Any other theme is left alone.
+pub fn upgrade_text(theme: &mut Theme) {
+    let faint = FAINT_MUTED_TEXT.iter().filter_map(|&(name, muted_text)| {
+        let current = by_name(name)?.palette;
+        let old = Palette {
+            muted_text,
+            ..current
+        };
+        Some((old, current))
+    });
+    let generated = light::PRESETS.iter().filter(|d| d.row_selected.is_none());
+    let scaled = generated.map(|def| {
         let current = def.theme().palette;
-        let scaled = def.row_selected.is_none().then(|| Palette {
+        let old = Palette {
             muted_text: current.text.scale(130),
             dim_text: current.text.scale(160),
             ..current
-        });
-        let faint = FAINT_MUTED_TEXT
-            .iter()
-            .find(|(name, _)| *name == def.name)
-            .map(|&(_, muted_text)| Palette {
-                muted_text,
-                ..current
-            });
-        if scaled == Some(theme.palette) || faint == Some(theme.palette) {
-            theme.palette = current;
-            return;
-        }
+        };
+        (old, current)
+    });
+    if let Some((_, current)) = faint.chain(scaled).find(|(old, _)| *old == theme.palette) {
+        theme.palette = current;
     }
 }
 
@@ -232,7 +240,7 @@ mod tests {
             } else {
                 // NotFinder's own light presets have a stronger muted text.
                 let own = ["Mint", "Sky", "Lavender"].contains(&def.name);
-                (text.lighten(if own { 18 } else { 25 }), text.lighten(45))
+                (text.lighten(if own { 15 } else { 25 }), text.lighten(45))
             };
             let expected = [
                 bg.scale(k[0]),
@@ -276,36 +284,42 @@ mod tests {
     }
 
     #[test]
-    fn saved_light_presets_get_their_new_text_colours() {
+    fn saved_presets_get_their_new_text_colours() {
         let current = by_name("GitHub Light").unwrap();
         let mut saved = current.clone();
         saved.palette.muted_text = Rgba::hex(0x2e353d);
         saved.palette.dim_text = Rgba::hex(0x39414b);
-        upgrade_light_text(&mut saved);
+        upgrade_text(&mut saved);
         assert_eq!(saved, current);
 
-        // Four of them had a fainter muted text before #108.
+        // NotFinder's own had a fainter muted text before #108, four of
+        // them another one in 0.1.33.
         for (name, muted) in [
+            ("NotFinder Dark", 0x8a8a92),
             ("Finder Light", 0x6e6e73),
+            ("Finder Light", 0x6d6d72),
             ("Mint", 0x4e7e61),
+            ("Mint", 0x3e7152),
             ("Sky", 0x566b87),
+            ("Sky", 0x465d7b),
             ("Lavender", 0x786b8c),
+            ("Lavender", 0x6c5d81),
         ] {
             let current = by_name(name).unwrap();
             let mut saved = current.clone();
             saved.palette.muted_text = Rgba::hex(muted);
             assert_ne!(saved, current, "{name}");
-            upgrade_light_text(&mut saved);
+            upgrade_text(&mut saved);
             assert_eq!(saved, current, "{name}");
         }
 
         // A theme the user edited keeps its colours.
         let mut custom = current.clone();
         custom.palette.muted_text = Rgba::hex(0x2e353d);
-        upgrade_light_text(&mut custom);
+        upgrade_text(&mut custom);
         assert_eq!(custom.palette.muted_text, Rgba::hex(0x2e353d));
         let mut dark = by_name("Nord").unwrap();
-        upgrade_light_text(&mut dark);
+        upgrade_text(&mut dark);
         assert_eq!(dark, by_name("Nord").unwrap());
     }
 

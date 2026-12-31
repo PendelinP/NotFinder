@@ -20,7 +20,7 @@
      border, text, muted text, dim text, accent. Kind h = hand-tuned
      selection, g = Explorer-blue selection, f = Finder blue with white text. */
   const THEMES = [
-    ["NotFinder Dark", "h", "1e1e22 17171a 2f2f3a 2a2a30 33334a 303036 3a3a44 f0f0f4 8a8a92 6b6b73 7aa2f7"],
+    ["NotFinder Dark", "h", "1e1e22 17171a 2f2f3a 2a2a30 33334a 303036 3a3a44 f0f0f4 9d9da5 6b6b73 7aa2f7"],
     ["Catppuccin Mocha", "h", "1e1e2e 181825 313244 2a2b3c 45475a 313244 45475a cdd6f4 a6adc8 6c7086 89b4fa"],
     ["Catppuccin Macchiato", "h", "24273a 1e2030 363a4f 2e3148 494d64 363a4f 494d64 cad3f5 a5adcb 6e738d 8aadf4"],
     ["Catppuccin Frappé", "h", "303446 292c3c 414559 3a3e52 51576d 414559 51576d c6d0f5 a5adce 737994 8caaee"],
@@ -43,13 +43,13 @@
     ["Rose", "g", "241620 1c1119 362130 2e1c29 44293c 321e2c 482c40 f8dcee ad9aa6 7c6e77 f472b6"],
     ["Teal", "g", "0e201e 0b1918 15302d 122927 1a3c39 132c2a 1c403c d6f5f0 95aba8 6b7a78 2dd4bf"],
     ["Sunset", "g", "241712 1c120e 36221b 2e1d17 442b22 322019 482e24 fae5d8 afa097 7d726c fb7185"],
-    ["Finder Light", "f:0064e1", "ffffff f0f0f0 e6e6e6 e8e8e8 dcdcdc e5e5e5 d1d1d1 1d1d1f 6d6d72 98989d 1f8ff0"],
+    ["Finder Light", "f:0064e1", "ffffff f0f0f0 e6e6e6 e8e8e8 dcdcdc e5e5e5 d1d1d1 1d1d1f 66666b 98989d 1f8ff0"],
     ["Solarized Light", "g", "fdf6e3 f0e9d7 e3ddcc ebe4d3 d4cebe ded8c7 cac4b5 586e75 819297 a3afb3 268bd2"],
     ["GitHub Light", "g", "ffffff f2f2f2 e5e5e5 ededed d6d6d6 e0e0e0 cccccc 24292f 5a5e63 86898c 0969da"],
     ["Rosé Pine Dawn", "g", "faf4ed ede7e1 e1dbd5 e8e2dc d2ccc7 dcd6d0 c8c3bd 575279 817d9a a29fb5 d7827e"],
-    ["Mint", "g", "f0faf4 e4ede7 d8e1db dfe8e2 c9d2cc d3dcd6 c0c8c3 14532d 3e7152 7da08b 16a34a"],
-    ["Sky", "g", "eff6ff e3e9f2 d7dde5 dee4ed c8ced6 d2d8e0 bfc4cc 1e3a5f 465d7b 8392a7 2563eb"],
-    ["Lavender", "g", "f6f2fe e9e5f1 ddd9e4 e4e1ec cecbd5 d8d4df c4c1cb 4c3a66 6c5d81 9c92aa 8b5cf6"],
+    ["Mint", "g", "f0faf4 e4ede7 d8e1db dfe8e2 c9d2cc d3dcd6 c0c8c3 14532d 376c4c 7da08b 16a34a"],
+    ["Sky", "g", "eff6ff e3e9f2 d7dde5 dee4ed c8ced6 d2d8e0 bfc4cc 1e3a5f 3f5777 8392a7 2563eb"],
+    ["Lavender", "g", "f6f2fe e9e5f1 ddd9e4 e4e1ec cecbd5 d8d4df c4c1cb 4c3a66 66577c 9c92aa 8b5cf6"],
   ];
   const VARS = ["bg", "side", "surface", "hover", "selected", "border", "strong", "text", "muted", "dim", "accent"];
 

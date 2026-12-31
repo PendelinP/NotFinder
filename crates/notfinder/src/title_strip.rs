@@ -1,7 +1,7 @@
 //! The 34 px strip at the top of the window behind the traffic lights
 //! (spec 10 "Custom titlebar strip", spec 40 F20).
 //!
-//! It shows the active tab's full path, centred and dim, shortened from
+//! It shows the active tab's full path, centred and muted, shortened from
 //! the start (`…/src/app`) when it doesn't fit. Clicking the path copies
 //! the whole path and shows a "Copied" badge for 1.5 s. Double-clicking
 //! anywhere performs the system's title-bar action (zoom or minimise).
@@ -113,7 +113,7 @@ pub fn render(location: &TabLocation, window: &mut Window, cx: &App) -> impl Int
     let shown = full.as_ref().map(|full| {
         let available = f32::from(window.viewport_size().width) - 2.0 * SIDE_PADDING - BADGE_ROOM;
         let font = window.text_style().font();
-        let color = theme.text_dim;
+        let color = theme.text_muted;
         let text_system = window.text_system().clone();
         let fits = |text: &str| {
             let run = TextRun {
@@ -130,13 +130,13 @@ pub fn render(location: &TabLocation, window: &mut Window, cx: &App) -> impl Int
         SharedString::from(shorten(full, fits))
     });
     let path = full.zip(shown).map(|(full, shown)| {
-        let bright = theme.text_muted;
+        let bright = theme.text;
         div()
             .id("title-path")
             .min_w_0()
             .truncate()
             .cursor_pointer()
-            .text_color(theme.text_dim)
+            .text_color(theme.text_muted)
             .hover(move |s| s.text_color(bright))
             .tooltip(crate::ui::tooltip(tr("Click to copy path")))
             .child(shown)

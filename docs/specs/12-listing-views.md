@@ -286,7 +286,7 @@ Folder → "Directory". Files by extension (case-insensitive):
   is kept.
 - When sorting by Kind descending, the section order is reversed.
 - Each section starts with a 24 px header row: the section name in primary
-  text, then "N item(s)" in dim text, small font, on a faint band (border
+  text, then "N item(s)" in muted text, small font, on a faint band (border
   colour at about 33 % opacity). Sections after the first are preceded by one
   empty 24 px spacer row.
 - Header and spacer rows can't be selected, are skipped by the marquee, and
@@ -433,7 +433,7 @@ Apps & Installers and `.pages`/`.numbers`/`.key` documents in Office.)
     settles (so holding an arrow key doesn't render every item) and cached.
   - Until it is ready, or if Quick Look can't produce one, the item's 128 px
     file-type icon is shown.
-  - With nothing focused, dim text "Select an item".
+  - With nothing focused, muted text "Select an item".
 - **Filmstrip** along the bottom: 108 px tall, sidebar background, hairline
   border on top, scrolls horizontally. Each item is 80 px wide: a 44 px icon
   (with the cloud badge, see Icons) above the name in small muted text,
@@ -849,7 +849,7 @@ keyboard:
   or shows the previous rows).
 
 ### Recommended additions [nice]
-- A centred dim hint in the pane body: "Folder is empty" for an empty readable
+- A centred muted hint in the pane body: "Folder is empty" for an empty readable
   folder; "Can't read this folder" (with the reason, e.g. permission denied)
   when listing fails.
 - If the current folder disappears, navigate the tab to its nearest existing

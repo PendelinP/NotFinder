@@ -128,7 +128,7 @@ ARCHITECTURE "Shared state"). Every control applies **immediately and live**
 ### Card
 
 * Full width, rounded, 1 px border, faint surface tint (~20 %). Header:
-  semibold title + optional dim subtitle (below the title when it doesn't
+  semibold title + optional muted subtitle (below the title when it doesn't
   fit next to it, wrapped if needed); hairline; then rows separated by
   hairlines, each padded 16 × 12 px.
 * Nothing sticks out of a card, down to the smallest window (600 px wide)
@@ -198,7 +198,7 @@ Header: "General" — how the explorer behaves and what the side panels show.
 | **Preview** | toggle | off | Clicking/focusing a file shows the inspector with its preview (32). Also toggled by ⇧⌘P and ⇧Space in the file list; the description names the current shortcut, and none when there is none |
 | **Preview in Column view** | toggle | on | Clicking/focusing a file in Column view shows its preview as the last column (32 §9). Also toggled by the same shortcut while the active tab is in Column view; the description names it likewise |
 | **Preview page controls** | toggle | on | PDFs show every page in a continuous, zoomable scroll (local) or with ‹ › page arrows (remote); off: first page as a thumbnail |
-| **Information** | toggle | off | Shows the focused item's details (kind, size, dates, dimensions, colour space, signature) below the preview; nothing on its own |
+| **Information** | toggle | off | Shows the focused item's details (kind, size, dates, dimensions, colour space, signature, tags) below the preview; nothing on its own |
 
 ### 4.3 Command Palette — "The ⌘P search and actions."
 
@@ -244,7 +244,7 @@ Header: "General" — how the explorer behaves and what the side panels show.
   (muted), and a **Remove** button (hover turns it red). Remove deletes the
   saved server immediately; if the server used password authentication, its
   password is also deleted from the Keychain.
-* No saved servers: a dim hint explaining that servers are added from the
+* No saved servers: a muted hint explaining that servers are added from the
   sidebar's "Connect to Server…" by entering `sftp://user@host` or an SSH
   alias.
 
