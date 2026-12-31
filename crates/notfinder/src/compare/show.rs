@@ -49,6 +49,7 @@ impl Comparison {
             self.arrange_rows(&layout, cx);
             return;
         }
+        self.subfolders.news = false;
         let inside = self.subfolders.found.clone();
         let with_subfolders = self.with_subfolders;
         let items = master.entries.len() + copy.entries.len() + inside.len();
@@ -58,8 +59,8 @@ impl Comparison {
         };
         if items <= SYNC_LIMIT {
             let layout = lay_out();
+            self.layout = Some(layout.clone());
             self.arrange_rows(&layout, cx);
-            self.layout = Some(layout);
             return;
         }
         let generation = self.arrange_generation;
@@ -68,8 +69,8 @@ impl Comparison {
             let layout = task.await;
             this.update(cx, |this, cx| {
                 if this.arrange_generation == generation && !this.paused {
+                    this.layout = Some(layout.clone());
                     this.arrange_rows(&layout, cx);
-                    this.layout = Some(layout);
                 }
             })
             .ok();
@@ -137,7 +138,7 @@ impl Comparison {
                 filters_need_media,
                 subfolders: self.with_subfolders,
                 settled: side.job.is_none(),
-                settled_inside: self.subfolders.is_settled(),
+                settled_inside: self.subfolders.is_settled() && !self.subfolders.news,
             };
             let sort = self.sort;
             side.listing
@@ -148,6 +149,10 @@ impl Comparison {
             .arranging
             .take()
             .map_or(self.arrange_cost, |s| s.elapsed());
+        if self.subfolders.job.is_none() {
+            // Something was found meanwhile. A job shows it itself.
+            self.show_news(cx);
+        }
         self.tell_error(cx);
         cx.notify();
     }

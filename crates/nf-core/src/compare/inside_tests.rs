@@ -1,7 +1,6 @@
 //! Tests for `inside.rs`.
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
 
 use super::*;
@@ -10,6 +9,16 @@ use crate::listing::ListError;
 use crate::sort::{SortKey, SortSpec};
 
 const ROOTS: [&str; 2] = ["/Mac", "/Backup"];
+
+/// Keep what was read of one folder.
+fn put(inside: &mut Inside, side: usize, folder: &Path, other: &Path, read: &Side) {
+    inside.put_all([Found {
+        side,
+        folder: folder.into(),
+        other: other.into(),
+        read: Arc::new(read.clone()),
+    }]);
+}
 
 /// Two compared folders with everything in them.
 struct Trees {
@@ -63,7 +72,7 @@ fn trees(left: &[(&str, u64, u64)], right: &[(&str, u64, u64)]) -> Trees {
                 continue;
             }
             let other = PathBuf::from(ROOTS[1 - side]).join(path);
-            inside.put(side, folder.into(), other.into(), Arc::new(read));
+            put(&mut inside, side, &folder, &other, &read);
         }
         top
     });
@@ -335,9 +344,7 @@ fn folders_whose_names_are_spelled_differently() {
             PathBuf::from(ROOTS[1 - side]).join(other),
         ];
         let read = trees.inside.get(side, &folder).unwrap().clone();
-        trees
-            .inside
-            .put(side, folder.into(), other.as_path().into(), read);
+        put(&mut trees.inside, side, &folder, &other, &read);
     }
     assert_eq!(
         rows(&trees.lay_out(true)),
@@ -359,7 +366,7 @@ fn what_is_gone_is_forgotten() {
     let mut videos = Side::clone(trees.side_mut(0, "Videos"));
     let put = |inside: &mut Inside, read: &Side| {
         let (folder, other) = (Path::new("/Mac/Videos"), Path::new("/Backup/Videos"));
-        inside.put(0, folder.into(), other.into(), Arc::new(read.clone()));
+        put(inside, 0, folder, other, read);
     };
     put(&mut trees.inside, &videos);
     assert!(trees.inside.get(0, raw).is_some(), "nothing changed");
@@ -438,7 +445,7 @@ fn a_changed_folder_is_stale_until_it_is_read_again() {
 
     let mut read_again = trees.inside.clone();
     let read = read_again.get(1, path).unwrap().clone();
-    read_again.put(1, path.into(), Path::new("/Mac/Maps").into(), read);
+    put(&mut read_again, 1, path, Path::new("/Mac/Maps"), &read);
     assert!(read_again.fresh(1, path).is_some());
     assert!(!read_again.forget_stale());
 
@@ -456,8 +463,7 @@ fn a_change_is_found_however_the_folder_is_spelled() {
     let reported = "/Backup/Gr\u{fc}n/videos";
     let mut inside = Inside::default();
     for folder in [Path::new(stored), Path::new(stored).parent().unwrap()] {
-        let read = Arc::new(Side::complete(Vec::new()));
-        inside.put(1, folder.into(), folder.into(), read);
+        put(&mut inside, 1, folder, folder, &Side::complete(Vec::new()));
     }
     assert!(inside.knows(1, Path::new(reported)));
     assert!(!inside.knows(0, Path::new(reported)));
@@ -469,33 +475,55 @@ fn a_change_is_found_however_the_folder_is_spelled() {
 
     // Two folders on a drive that tells them apart.
     for folder in ["/Backup/a", "/Backup/A"] {
-        let read = Arc::new(Side::complete(Vec::new()));
-        inside.put(1, Path::new(folder).into(), Path::new(folder).into(), read);
+        let folder = Path::new(folder);
+        put(&mut inside, 1, folder, folder, &Side::complete(Vec::new()));
     }
     inside.mark(1, [Path::new("/Backup/a")]);
     assert_eq!(stale(&inside, 1), [Path::new("/Backup/a")]);
 }
 
-/// A drive with many folders goes away: that happens on the main thread.
+/// "Raw" was deleted on a server after "Videos" was read: only the folder it
+/// was in can tell.
+#[test]
+fn a_folder_that_could_not_be_opened_is_looked_for_again() {
+    let mut trees = trip();
+    *trees.side_mut(0, "Videos/Raw") = Side::failed(ListError::NotFound);
+    trees.inside.mark_unread();
+    let expected = ["/Mac/Videos", "/Mac/Videos/Raw"].map(Path::new);
+    assert_eq!(stale(&trees.inside, 0), expected);
+}
+
+/// A drive with many folders goes away, or many folders lose one: that
+/// happens on the main thread, and took seconds one by one.
 #[test]
 fn many_folders_are_forgotten_at_once() {
+    let folder = |path: &Path, inside: &[&str]| {
+        let entries = inside.iter().map(|name| Entry {
+            path: path.join(name),
+            ..Entry::synthetic(name, true)
+        });
+        Side::complete(entries.collect())
+    };
+    let days: Vec<String> = (0..2_000).map(|n| format!("Day {n}")).collect();
+    let days: Vec<&str> = days.iter().map(String::as_str).collect();
+    let (root, sub) = (Path::new("/Mac"), ["a", "b", "c", "d"]);
+    let top = folder(root, &days);
+    let read = |path: &Path, names: &[&str]| Found {
+        side: 0,
+        folder: path.into(),
+        other: path.into(),
+        read: Arc::new(folder(path, names)),
+    };
     let mut inside = Inside::default();
-    let entries = (0..2_000).map(|n| {
-        let mut entry = Entry::synthetic(&format!("Day {n}"), true);
-        entry.path = Path::new("/Mac").join(&entry.name);
-        entry
-    });
-    let top = Side::complete(entries.collect());
     for day in top.entries.iter() {
-        for folder in ["", "a", "b", "c", "d"] {
-            let path: Arc<Path> = day.path.join(folder).into();
-            let read = Arc::new(Side::complete(Vec::new()));
-            inside.put(0, path.clone(), path, read);
-        }
+        inside.put_all([read(&day.path, &sub)]);
+        inside.put_all(sub.map(|name| read(&day.path.join(name), &[])));
     }
     let started = std::time::Instant::now();
-    inside.follow(0, &top, &Side::complete(Vec::new()));
-    assert!(inside.is_empty());
-    // It took seconds when each folder was looked for on its own.
-    assert!(started.elapsed() < Duration::from_millis(700));
+    inside.put_all(top.entries.iter().map(|day| read(&day.path, &sub[1..])));
+    assert_eq!(inside.sides[0].folders.len(), 2_000 * 4);
+    assert_eq!(inside.sides[0].spelled.len(), 2_000 * 4);
+    assert!(inside.follow(0, &top, &Side::complete(Vec::new())));
+    assert!(inside.is_empty() && inside.sides[0].spelled.is_empty());
+    assert!(started.elapsed() < Duration::from_millis(1_500));
 }

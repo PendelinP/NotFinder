@@ -210,7 +210,7 @@ mod tests {
     use super::*;
     use std::time::{Duration, SystemTime};
 
-    use nf_core::compare::{lay_out, Inside, LeftOut};
+    use nf_core::compare::{lay_out, Found, Inside, LeftOut};
     use nf_core::{Entry, ListError};
 
     fn entry(name: &str, size: u64, day: u64) -> Entry {
@@ -443,12 +443,12 @@ mod tests {
         let paths = ["/Mac", "/Backup"].map(|root| std::path::Path::new(root).join(folder));
         for (ix, side) in sides.into_iter().enumerate() {
             let [path, other] = [&paths[ix], &paths[1 - ix]];
-            inside.put(
-                ix,
-                path.as_path().into(),
-                other.as_path().into(),
-                Arc::new(side),
-            );
+            inside.put_all([Found {
+                side: ix,
+                folder: path.as_path().into(),
+                other: other.as_path().into(),
+                read: Arc::new(side),
+            }]);
         }
     }
 

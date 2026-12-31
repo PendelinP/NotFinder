@@ -47,8 +47,12 @@ impl Trip {
         for folder in folders {
             let paths = [0, 1].map(|side| self.root(side).join(folder));
             for side in 0..2 {
-                let [path, other] = [side, 1 - side].map(|side| Arc::from(paths[side].as_path()));
-                known.put(side, path, other, self.read(side, folder));
+                known.put_all([Found {
+                    side,
+                    folder: paths[side].as_path().into(),
+                    other: paths[1 - side].as_path().into(),
+                    read: self.read(side, folder),
+                }]);
             }
         }
         known
@@ -146,9 +150,8 @@ fn only_what_changed_is_read_again() {
     fs::create_dir(trip.root(0).join("Videos/Raw/New")).unwrap();
     fs::create_dir(raw.join("New")).unwrap();
     known.mark(1, [raw.as_path()]);
-    let changed = (1, "Videos/Raw".to_string());
     // The new folder isn't known on the left yet.
-    assert_eq!(trip.look(&known, true), [changed.clone()]);
+    assert_eq!(trip.look(&known, true), [(1, "Videos/Raw".into())]);
     known.mark(0, [trip.root(0).join("Videos/Raw").as_path()]);
     let mut expected = both(&["Videos/Raw", "Videos/Raw/New"]);
     assert_eq!(sorted(trip.look(&known, true)), sorted(expected.clone()));
@@ -229,7 +232,12 @@ fn a_folder_with_another_counterpart_is_read_again() {
         let folder = trip.root(side).join("Maps");
         let read = Arc::new(Side::read(&folder, &Reading::default()));
         let other = trip.root(1 - side).join("maps");
-        known.put(side, folder.into(), other.into(), read);
+        known.put_all([Found {
+            side,
+            folder: folder.into(),
+            other: other.into(),
+            read,
+        }]);
     }
     let found = trip.look(&known, true);
     assert_eq!(sorted(found), both(&["Maps"]));

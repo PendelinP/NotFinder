@@ -13,7 +13,7 @@ use nf_core::compare::{look_inside, Found, Inside, Looking, Reading, Side, Unfin
 use nf_core::ops::sys::Identity;
 use nf_core::watch::{TreeChange, TreeWatch};
 
-use super::reading::SHOW_AFTER;
+use super::reading::{LOOK, SHOW_AFTER};
 use super::Comparison;
 
 /// The time between two steps, at least.
@@ -38,6 +38,8 @@ pub(super) struct Subfolders {
     due: bool,
     /// The user stopped it: only what changes is read.
     pub stopped: bool,
+    /// The rows on screen don't show all of `found` yet.
+    pub news: bool,
     watches: Vec<Task<()>>,
 }
 
@@ -52,8 +54,6 @@ pub(super) struct Job {
     /// The progress seen last, and since when.
     pub seen: [(usize, usize); 2],
     pub seen_at: Instant,
-    /// Something was found that isn't shown yet.
-    news: bool,
     shown_at: Instant,
 }
 
@@ -185,13 +185,14 @@ impl Subfolders {
 
     /// The compared folder of `side` was read once more.
     pub fn follow(&mut self, side: usize, before: &Side, now: &Side) {
-        self.found_mut().follow(side, before, now);
+        self.news |= self.found_mut().follow(side, before, now);
     }
 
-    /// One of the compared folders can't be read: neither can what is in it.
-    fn give_up(&mut self) {
+    /// Other folders are compared now, or one of them can't be read: nothing
+    /// that was found counts any more.
+    fn start_over(&mut self) {
         self.interrupt();
-        self.mark_all();
+        (self.found, self.news) = (Arc::default(), true);
     }
 
     /// Take over what the job has found until now.
@@ -203,12 +204,13 @@ impl Subfolders {
         if found.is_empty() {
             return;
         }
-        let known = Arc::make_mut(&mut self.found);
-        for folder in found.drain(..) {
-            let side = folder.side ^ usize::from(job.swapped);
-            known.put(side, folder.folder, folder.other, folder.read);
-        }
-        job.news = true;
+        let swapped = usize::from(job.swapped);
+        let found = found.drain(..).map(|folder| Found {
+            side: folder.side ^ swapped,
+            ..folder
+        });
+        Arc::make_mut(&mut self.found).put_all(found);
+        self.news = true;
     }
 
     /// Note what changed: it is stale now. Call it without a job, which could
@@ -219,11 +221,19 @@ impl Subfolders {
                 continue;
             }
             let found = self.found_mut();
-            found.forget(side, change.replaced.iter().map(PathBuf::as_path));
+            let news = found.forget(side, change.replaced.iter().map(PathBuf::as_path));
             found.mark(side, change.folders.iter().map(PathBuf::as_path));
             if change.everything {
                 found.mark_all(side);
             }
+            self.news |= news;
+        }
+    }
+
+    /// Nobody reads again what is stale: then it doesn't count any more.
+    fn forget_stale(&mut self) {
+        if self.found.has_stale() {
+            self.news |= self.found_mut().forget_stale();
         }
     }
 
@@ -235,22 +245,18 @@ impl Subfolders {
         !self.stopped || self.found.has_stale()
     }
 
-    /// The job is through. Returns whether the rows are other ones now.
-    fn finish(&mut self) -> bool {
-        self.take_found();
-        let news = self.job.take().is_some_and(|job| job.news);
-        // It is gone, or there was too much.
-        self.found.has_stale() && self.found_mut().forget_stale() || news
+    /// The job is through. What is still stale is gone, or there was too much.
+    fn finish(&mut self) {
+        self.interrupt();
+        self.forget_stale();
     }
 
-    /// Stop looking. What is up to date stays, and nothing else: nobody reads
-    /// it again. Returns whether the rows are other ones now.
-    fn stop(&mut self) -> bool {
-        let had_job = self.job.is_some();
+    /// Stop looking. What is up to date stays.
+    fn stop(&mut self) {
         self.interrupt();
         self.take_changed();
+        self.forget_stale();
         (self.stopped, self.due) = (true, false);
-        self.found.has_stale() && self.found_mut().forget_stale() || had_job
     }
 
     /// Whether a change concerns anything that was compared.
@@ -285,7 +291,12 @@ impl Comparison {
             return;
         };
         let known = &mut self.subfolders;
-        if left.unfinished.is_some() || right.unfinished.is_some() || !known.prepare() {
+        let go_on = known.prepare();
+        if left.unfinished.is_some() || right.unfinished.is_some() {
+            known.forget_stale();
+            return;
+        }
+        if !go_on {
             return;
         }
         self.last_job += 1;
@@ -318,7 +329,6 @@ impl Comparison {
             },
             seen: Default::default(),
             seen_at: now,
-            news: false,
             shown_at: now,
         });
         cx.spawn(async move |this, cx| {
@@ -336,16 +346,28 @@ impl Comparison {
     }
 
     fn finish_look(&mut self, cx: &mut Context<Self>) {
-        let news = self.subfolders.finish();
+        self.subfolders.finish();
         let known = &self.subfolders.found;
         log::debug!("looked into folders: {} items known", known.len());
-        if news || self.shown.is_none() {
-            self.lay_out_again(cx);
+        if self.shown.is_none() {
+            self.subfolders.news = true;
         }
         if self.subfolders.due {
             self.look_inside(false, cx);
         }
+        self.show_news(cx);
         cx.notify();
+    }
+
+    /// Bring the rows up to date, unless that is going on: starting again and
+    /// again, it would never be through. `show` calls this once more.
+    pub(super) fn show_news(&mut self, cx: &mut Context<Self>) {
+        if self.subfolders.news && self.arranging.is_none() {
+            if let Some(job) = &mut self.subfolders.job {
+                job.shown_at = Instant::now();
+            }
+            self.lay_out_again(cx);
+        }
     }
 
     /// Called a few times a second while folders are read: note the
@@ -362,26 +384,21 @@ impl Comparison {
         if seen != job.seen {
             (job.seen, job.seen_at) = (seen, now);
         }
-        if self.arranging.is_some() {
-            // Starting again and again, it would never be through.
-            return;
-        }
         let is_time = match self.shown {
             // Folders that are quickly looked into appear with their result.
             None => job.started.elapsed() >= SHOW_AFTER,
-            Some(_) => job.news && now - job.shown_at >= STEP.max(self.arrange_cost * 4),
+            Some(_) => now - job.shown_at >= STEP.max(self.arrange_cost * 4),
         };
         if is_time {
-            (job.news, job.shown_at) = (false, now);
-            self.lay_out_again(cx);
+            self.subfolders.news |= self.shown.is_none();
+            self.show_news(cx);
         }
     }
 
     /// Stop looking. What was found stays.
     pub(super) fn stop_looking(&mut self, cx: &mut Context<Self>) {
-        if self.subfolders.stop() {
-            self.lay_out_again(cx);
-        }
+        self.subfolders.stop();
+        self.show_news(cx);
     }
 
     /// Go on where Stop ended it.
@@ -399,12 +416,10 @@ impl Comparison {
         };
         let of = [left.folder, right.folder];
         let known = &mut self.subfolders;
-        if known.of != of {
-            (known.of, known.found) = (of, Arc::default());
-        }
         let failed = |side: &Side| matches!(side.unfinished, Some(Unfinished::Failed(_)));
-        if failed(left) || failed(right) {
-            known.give_up();
+        if known.of != of || failed(left) || failed(right) {
+            known.start_over();
+            known.of = of;
         }
     }
 
@@ -413,22 +428,39 @@ impl Comparison {
         let watches = self.sides.iter().map(|side| {
             let folder = side.folder.clone();
             let (tx, mut rx) = futures::channel::mpsc::unbounded::<TreeChange>();
-            let create = cx.background_executor().spawn({
+            let create = {
                 let folder = folder.clone();
-                async move {
+                move || {
+                    let (folder, tx) = (folder.clone(), tx.clone());
                     TreeWatch::new(&folder, move |change| {
                         let _ = tx.unbounded_send(change);
                     })
                 }
-            });
+            };
             cx.spawn(async move |this, cx| {
-                let _watch = match create.await {
-                    Ok(watch) => watch,
-                    Err(e) => {
-                        log::debug!("can't watch the subfolders of {}: {e}", folder.display());
+                let mut missed = TreeChange::default();
+                let _watch = loop {
+                    let create = create.clone();
+                    match cx
+                        .background_executor()
+                        .spawn(async move { create() })
+                        .await
+                    {
+                        Ok(watch) => break watch,
+                        Err(e) => log::debug!("can't watch {}: {e}", folder.display()),
+                    }
+                    // Its drive isn't there, but it can come back.
+                    missed.everything = true;
+                    cx.background_executor().timer(LOOK).await;
+                };
+                if missed.everything {
+                    let missed = missed.clone();
+                    let told =
+                        this.update(cx, |this, cx| this.on_change_below(&folder, missed, cx));
+                    if told.is_err() {
                         return;
                     }
-                };
+                }
                 while let Some(mut change) = rx.next().await {
                     let Ok(cost) = this.read_with(cx, |this, _| this.arrange_cost) else {
                         break;
@@ -437,13 +469,8 @@ impl Comparison {
                     while let Ok(next) = rx.try_recv() {
                         change.add(next);
                     }
-                    let told = this.update(cx, |this, cx| {
-                        // Swap Sides may have moved it.
-                        let side = this.sides.iter().position(|side| side.folder == folder);
-                        if let Some(side) = side {
-                            this.on_change_inside(side, change, cx);
-                        }
-                    });
+                    let told =
+                        this.update(cx, |this, cx| this.on_change_below(&folder, change, cx));
                     if told.is_err() {
                         break;
                     }
@@ -453,7 +480,11 @@ impl Comparison {
         self.subfolders.watches = watches.collect();
     }
 
-    fn on_change_inside(&mut self, side: usize, change: TreeChange, cx: &mut Context<Self>) {
+    fn on_change_below(&mut self, folder: &Path, change: TreeChange, cx: &mut Context<Self>) {
+        // Swap Sides may have moved it.
+        let Some(side) = self.sides.iter().position(|side| side.folder == folder) else {
+            return;
+        };
         let known = &mut self.subfolders;
         if self.paused || !known.concerns(side, &change) {
             return;
@@ -465,6 +496,14 @@ impl Comparison {
             return;
         }
         self.look_inside(false, cx);
+        self.show_what_is_gone(cx);
+    }
+
+    /// A job shows what it finds, but there may be none.
+    fn show_what_is_gone(&mut self, cx: &mut Context<Self>) {
+        if self.subfolders.job.is_none() && self.shown.is_some() {
+            self.show_news(cx);
+        }
     }
 
     /// NotFinder changed something itself: that doesn't wait until everything
@@ -485,6 +524,7 @@ impl Comparison {
             let told = self.progress().is_some();
             self.subfolders.interrupt();
             self.look_inside(told, cx);
+            self.show_what_is_gone(cx);
         }
     }
 }
@@ -501,8 +541,12 @@ mod tests {
             let paths = ["/Mac", "/Backup"].map(|root| Path::new(root).join(folder));
             for side in 0..2 {
                 let [path, other] = [&paths[side], &paths[1 - side]];
-                let read = Arc::new(Side::complete(Vec::new()));
-                inside.put(side, path.as_path().into(), other.as_path().into(), read);
+                inside.put_all([Found {
+                    side,
+                    folder: path.as_path().into(),
+                    other: other.as_path().into(),
+                    read: Arc::new(Side::complete(Vec::new())),
+                }]);
             }
         }
         inside
@@ -536,7 +580,6 @@ mod tests {
             started: now,
             seen: Default::default(),
             seen_at: now,
-            news: false,
             shown_at: now,
         });
         subfolders
@@ -572,16 +615,19 @@ mod tests {
         assert_eq!(known_at_all(&subfolders, 0), 3, "it is shown until then");
         assert!(subfolders.prepare());
         let mut subfolders = reading(subfolders, &["Maps"]);
-        assert!(subfolders.stop());
+        subfolders.stop();
+        assert!(subfolders.news);
         assert_eq!(fresh(&subfolders), [true, false, false]);
         assert_eq!(known_at_all(&subfolders, 0), 1);
         assert_eq!(known_at_all(&subfolders, 1), 0);
         // Also when it wasn't looking yet, but reading the compared folders.
         let mut subfolders = self::subfolders();
         subfolders.read_again();
-        assert!(subfolders.stop());
-        assert!(subfolders.found.is_empty());
-        assert!(!subfolders.stop(), "nothing is left to change");
+        subfolders.stop();
+        assert!(subfolders.news && subfolders.found.is_empty());
+        subfolders.news = false;
+        subfolders.stop();
+        assert!(!subfolders.news, "nothing is left to change");
     }
 
     /// The user copies something, and renames something else while the copies
@@ -595,6 +641,8 @@ mod tests {
         let mut subfolders = reading(subfolders, &["Maps"]);
         subfolders.changed[0].add(change(&["/Mac/Videos/Raw"]));
         subfolders.interrupt();
+        // The next job may find nothing new: this has to be shown anyway.
+        assert!(subfolders.news);
         assert!(subfolders.prepare());
         assert_eq!(fresh(&subfolders), [true, false, false]);
     }
@@ -604,8 +652,8 @@ mod tests {
     fn what_changes_during_a_job_is_read_once_more() {
         let mut subfolders = reading(subfolders(), &["Maps"]);
         subfolders.changed[0].add(change(&["/Mac/Maps"]));
-        assert!(subfolders.finish());
-        assert!(subfolders.prepare());
+        subfolders.finish();
+        assert!(subfolders.news && subfolders.prepare());
         assert_eq!(fresh(&subfolders), [false, true, true]);
     }
 
@@ -618,16 +666,20 @@ mod tests {
         assert!(subfolders.prepare());
         // Too much changed to say what: nobody reads all of it again.
         subfolders.changed[0].everything = true;
-        assert!(subfolders.stop());
+        subfolders.stop();
         assert_eq!(known_at_all(&subfolders, 0), 0);
         assert_eq!(known_at_all(&subfolders, 1), 3);
     }
 
+    /// After Stop nobody reads the new one, but the rows must not go on with
+    /// the old one.
     #[test]
     fn a_replaced_folder_is_forgotten_with_what_was_in_it() {
         let mut subfolders = subfolders();
+        subfolders.stopped = true;
         subfolders.changed[1].replaced = set(&["/Backup/Videos", "/Backup/a.txt"]);
-        subfolders.prepare();
+        assert!(!subfolders.prepare());
+        assert!(subfolders.news);
         assert_eq!(known_at_all(&subfolders, 1), 1);
         assert_eq!(known_at_all(&subfolders, 0), 3);
     }

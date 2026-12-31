@@ -2,13 +2,14 @@
 //! the result of each folder, or one list with the items of all subfolders.
 
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::names::folded;
 use super::pairs::{match_items, Comparison, Options, Pair, Summary};
 use super::side::Side;
 use super::status::Status;
+use super::walk::Found;
 use crate::entry::Entry;
 
 /// What was read of the folders that are on both sides, at any depth. The
@@ -75,47 +76,58 @@ impl Inside {
         folders.map(|folder| folder.read.entries.len()).sum()
     }
 
-    /// Keep what was read of `folder`, which belongs to `other`.
-    pub fn put(&mut self, side: usize, folder: Arc<Path>, other: Arc<Path>, read: Arc<Side>) {
-        if let Some(before) = self.get(side, &folder).cloned() {
-            self.follow(side, &before, &read);
+    /// Keep what was read of these folders. What is known about subfolders
+    /// that aren't in them any more is forgotten.
+    pub fn put_all(&mut self, folders: impl IntoIterator<Item = Found>) {
+        let mut gone = [Vec::new(), Vec::new()];
+        for folder in folders {
+            let Found {
+                side,
+                folder,
+                other,
+                read,
+            } = folder;
+            let known = &mut self.sides[side];
+            let entry = Folder {
+                read: read.clone(),
+                other,
+                stale: false,
+            };
+            match known.folders.insert(folder.clone(), entry) {
+                Some(before) => gone[side].extend(gone_folders(&before.read, &read)),
+                None => {
+                    let spelling = folded(&folder.to_string_lossy());
+                    known
+                        .spelled
+                        .entry(spelling.into())
+                        .or_default()
+                        .push(folder);
+                }
+            }
         }
-        let known = &mut self.sides[side];
-        let entry = Folder {
-            read,
-            other,
-            stale: false,
-        };
-        if known.folders.insert(folder.clone(), entry).is_none() {
-            let spelling = folded(&folder.to_string_lossy());
-            known
-                .spelled
-                .entry(spelling.into())
-                .or_default()
-                .push(folder);
+        for (side, gone) in gone.iter().enumerate() {
+            self.forget(side, gone.iter().map(PathBuf::as_path));
         }
     }
 
-    /// A folder was read once more. What is known about its subfolders that
-    /// aren't there any more is forgotten: one that comes back can be
-    /// another one.
-    pub fn follow(&mut self, side: usize, before: &Side, now: &Side) {
-        let there: HashSet<&Path> = subfolders(now).collect();
-        self.forget(
-            side,
-            subfolders(before).filter(|path| !there.contains(path)),
-        );
+    /// The compared folder of `side` was read once more. A subfolder that
+    /// isn't there any more is forgotten: one that comes back can be another
+    /// one. Returns whether anything was.
+    pub fn follow(&mut self, side: usize, before: &Side, now: &Side) -> bool {
+        let gone = gone_folders(before, now);
+        self.forget(side, gone.iter().map(PathBuf::as_path))
     }
 
     /// Other folders are at these paths now: forget what was read of them
-    /// and everything below them.
-    pub fn forget<'a>(&mut self, side: usize, folders: impl IntoIterator<Item = &'a Path>) {
+    /// and everything below them. Returns whether there was anything.
+    pub fn forget<'a>(&mut self, side: usize, folders: impl IntoIterator<Item = &'a Path>) -> bool {
         let known = &mut self.sides[side];
         let folders = folders.into_iter();
         let gone: HashSet<Arc<Path>> = folders.flat_map(|path| known.spellings(path)).collect();
         if !gone.is_empty() {
             known.retain(|path, _| !path.ancestors().any(|above| gone.contains(above)));
         }
+        !gone.is_empty()
     }
 
     /// These folders changed: they have to be read again. Those that nobody
@@ -138,10 +150,18 @@ impl Inside {
         }
     }
 
-    /// Read the folders again that have something that couldn't be read.
+    /// Read the folders again that have something that couldn't be read. One
+    /// that couldn't be opened at all may be gone: the folder it is in knows.
     pub fn mark_unread(&mut self) {
-        for folder in self.sides.iter_mut().flat_map(|s| s.folders.values_mut()) {
-            folder.stale |= folder.read.has_unread();
+        for side in 0..2 {
+            let mut above = Vec::new();
+            for (path, folder) in &mut self.sides[side].folders {
+                folder.stale |= folder.read.has_unread();
+                if folder.read.unfinished.is_some() {
+                    above.extend(path.parent().map(Path::to_path_buf));
+                }
+            }
+            self.mark(side, above.iter().map(PathBuf::as_path));
         }
     }
 
@@ -188,9 +208,15 @@ impl Known {
     }
 }
 
-fn subfolders(side: &Side) -> impl Iterator<Item = &Path> {
-    let entries = side.entries.iter().filter(|entry| can_enter(entry));
-    entries.map(|entry| entry.path.as_path())
+/// The folders that were in `before` and aren't there `now`.
+fn gone_folders(before: &Side, now: &Side) -> Vec<PathBuf> {
+    fn folders(side: &Side) -> impl Iterator<Item = &Path> {
+        let entries = side.entries.iter().filter(|entry| can_enter(entry));
+        entries.map(|entry| entry.path.as_path())
+    }
+    let there: HashSet<&Path> = folders(now).collect();
+    let gone = folders(before).filter(|path| !there.contains(path));
+    gone.map(Path::to_path_buf).collect()
 }
 
 /// Links aren't followed: they can lead in circles, or out of the folder.

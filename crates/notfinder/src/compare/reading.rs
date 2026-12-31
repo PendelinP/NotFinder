@@ -16,7 +16,7 @@ pub(super) const SHOW_AFTER: Duration = Duration::from_millis(300);
 const STALLED_AFTER: Duration = Duration::from_secs(3);
 const TICK: Duration = Duration::from_millis(150);
 /// How often to look whether the folders are still there.
-const LOOK: Duration = Duration::from_millis(1500);
+pub(super) const LOOK: Duration = Duration::from_millis(1500);
 
 /// A folder being read.
 pub(super) struct Job {
