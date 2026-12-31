@@ -33,7 +33,7 @@ pub fn list_subfolders(dir: &Path) -> io::Result<Vec<Subfolder>> {
         } else {
             file_type.is_dir()
         };
-        if !is_dir || is_package_name(&name) {
+        if !is_dir || crate::package::is_package_dir(&path, &name) {
             continue;
         }
         let flagged_hidden =
@@ -46,10 +46,6 @@ pub fn list_subfolders(dir: &Path) -> io::Result<Vec<Subfolder>> {
     }
     sort_subfolders(&mut out);
     Ok(out)
-}
-
-fn is_package_name(name: &str) -> bool {
-    crate::entry::extension_of(name).is_some_and(|ext| crate::kind::is_package_extension(&ext))
 }
 
 pub fn sort_subfolders(list: &mut [Subfolder]) {
@@ -123,6 +119,17 @@ mod tests {
             reveal_chain(Path::new("/Users/meow"), home),
             vec![PathBuf::from("/"), PathBuf::from("/Users")]
         );
+    }
+
+    #[test]
+    fn a_package_only_macos_knows_is_no_subfolder() {
+        crate::package::probe_for_tests();
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join("Poster.newdoc")).unwrap();
+        std::fs::create_dir(dir.path().join("release.v2")).unwrap();
+        let list = list_subfolders(dir.path()).unwrap();
+        let names: Vec<_> = list.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names, vec!["release.v2"]);
     }
 
     #[test]

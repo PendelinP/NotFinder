@@ -130,7 +130,9 @@ Rules applied in order to the focused path:
 
 1. Metadata unreadable → **No preview** placeholder.
 2. Folder:
-   * an application bundle (`.app`) → its QuickLook thumbnail (as an image);
+   * an app or another package (spec 40 F23), such as a Pixelmator Pro
+     document → its QuickLook thumbnail (as an image), and rule 10 if there
+     is none: what's inside a package is never listed;
    * any other folder → **folder listing**, or only its icon while "Preview
      folders" is off (4.6).
 3. Name ends with a supported **archive** suffix → **archive listing** (4.7).
@@ -268,8 +270,8 @@ Used for local PDFs when Settings › Inspector › "Preview page controls" is o
   case-insensitive name order. Each row 22 px: 16 px icon + name. If more
   exist: "…and N more".
 * With Settings › Inspector › **"Preview folders"** off: only the folder's
-  96 px icon, centred, without a note. The folder isn't read then. The same
-  goes for an app without a thumbnail. The header and Information don't change.
+  96 px icon, centred, without a note. The folder isn't read then. The header
+  and Information don't change.
 
 ### 4.7 Archive listing [important]
 

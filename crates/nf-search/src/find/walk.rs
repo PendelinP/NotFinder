@@ -12,6 +12,7 @@ use std::sync::Mutex;
 use std::time::SystemTime;
 
 use nf_core::cloud::SF_DATALESS;
+use nf_core::package::is_package_dir;
 use rayon::prelude::*;
 
 use super::content::Needle;
@@ -208,17 +209,13 @@ fn facts<'a>(path: &'a Path, name: &'a str, meta: &Metadata) -> Facts<'a> {
     Facts {
         name,
         is_dir,
-        is_package: is_dir && is_package(name),
+        is_package: is_dir && is_package_dir(path, name),
         size: (!is_dir).then_some(meta.len()),
         modified: meta.modified().ok(),
         media: None,
         path: Some(path),
         tags: &[],
     }
-}
-
-fn is_package(name: &str) -> bool {
-    nf_core::entry::extension_of(name).is_some_and(|ext| nf_core::kind::is_package_extension(&ext))
 }
 
 /// Whether a file's contained text is left unsearched: a cloud-only file
@@ -232,7 +229,7 @@ fn skips_text(flags: u32, read_cloud: bool) -> bool {
 /// library: the package itself can be a hit) and not onto another volume
 /// mounted there. Firmlinks (`/Users` on the boot volume) are entered.
 fn enters(path: &Path, name: &str, meta: &Metadata, parent_device: u64) -> bool {
-    if is_package(name) {
+    if meta.is_dir() && is_package_dir(path, name) {
         return false;
     }
     meta.st_dev() == parent_device
@@ -274,6 +271,27 @@ mod tests {
             .collect();
         names.sort();
         names
+    }
+
+    #[test]
+    fn doesnt_look_into_a_package_only_macos_knows() {
+        nf_core::package::set_probe(|path| {
+            nf_core::entry::extension_of(&nf_core::entry::display_name(path))
+                .is_some_and(|ext| ext == "newdoc" || nf_core::kind::is_package_extension(&ext))
+        });
+        let dir = tempfile::tempdir().unwrap();
+        for folder in ["Poster.newdoc", "release.v2"] {
+            std::fs::create_dir(dir.path().join(folder)).unwrap();
+            std::fs::write(dir.path().join(folder).join("layer.png"), "x").unwrap();
+        }
+        let names = found(FindSpec {
+            root: dir.path().to_path_buf(),
+            ..FindSpec::default()
+        });
+        assert_eq!(
+            names,
+            vec!["Poster.newdoc", "release.v2", "release.v2/layer.png"]
+        );
     }
 
     #[test]

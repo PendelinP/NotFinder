@@ -45,6 +45,7 @@ const PACKAGE_EXTENSIONS: &[&str] = &[
     "vmwarevm",
     "pvm",
     "utm",
+    "pxd",
 ];
 
 /// True if a folder with this extension is a package.
@@ -139,6 +140,7 @@ mod tests {
         assert!(is_package_extension("app"));
         assert!(is_package_extension("APP"));
         assert!(is_package_extension("dSYM"));
+        assert!(is_package_extension("pxd"));
         assert!(!is_package_extension("txt"));
     }
 

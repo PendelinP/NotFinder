@@ -11,8 +11,8 @@ use std::path::{Path, PathBuf};
 
 use rayon::prelude::*;
 
-use crate::entry::{extension_of, Entry};
-use crate::kind::is_package_extension;
+use crate::entry::Entry;
+use crate::package::is_package_dir;
 
 /// At most this many files are listed.
 pub const FLAT_CAP: usize = 20_000;
@@ -62,8 +62,7 @@ pub fn list_flat(root: &Path, show_hidden: bool, cap: usize) -> FlatListing {
                 format!("{rel}/{name}")
             };
             let file_type = meta.file_type();
-            let is_package = file_type.is_dir()
-                && extension_of(&name).is_some_and(|ext| is_package_extension(&ext));
+            let is_package = file_type.is_dir() && is_package_dir(&entry.path(), &name);
             if file_type.is_dir() && !is_package {
                 subfolders.push((entry.path(), child_rel));
                 continue;
@@ -132,6 +131,19 @@ mod tests {
             assert!(entry.path.exists());
             assert_eq!(entry.path, root.join(&entry.name));
         }
+    }
+
+    #[test]
+    fn packages_only_macos_knows_are_files() {
+        crate::package::probe_for_tests();
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        touch(root, "Designs/Poster.newdoc/data/layer.png");
+        touch(root, "release.v2/notes.txt");
+        assert_eq!(
+            names(&list_flat(root, false, FLAT_CAP)),
+            vec!["Designs/Poster.newdoc", "release.v2/notes.txt"]
+        );
     }
 
     #[test]
