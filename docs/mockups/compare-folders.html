@@ -2,8 +2,10 @@
 <html lang="en">
 <meta charset="utf-8">
 <title>Compare Folders mockups</title>
-<!-- Issue #52. Nothing is chosen yet. A (the result between the panes) is the recommendation, B marks
-     both lists as in the first mockups, C is a table in a tab of its own. The left pane is the master. -->
+<!-- Issue #52. A was chosen (the results between the panes) and is built: docs/specs/44-compare-folders.md.
+     Built: A1 to A10. Not built: L1 to L3, which show the second part (subfolders, by contents).
+     Not chosen: B marks both lists, C is a table in a tab of its own.
+     The words are those asked for in the issue. They describe the copy; the left pane is the master. -->
 <link rel="stylesheet" href="app.css">
 <style>
   /* Checked against all 30 themes (text at least 4.5:1) and for color blindness. The marks also
@@ -41,7 +43,7 @@
   .comparing .columns > :first-child { padding-left: 38px; }
   .row.gap > div {
     grid-column: 1 / -1; height: 18px; margin: 0 8px; padding: 0 10px; border-radius: 4px; text-align: left;
-    font-size: 12px; line-height: 18px; color: var(--dim);
+    font-size: 12px; line-height: 18px; color: var(--muted);
     background: repeating-linear-gradient(135deg, var(--hover) 0 5px, transparent 5px 10px);
   }
   .dates-ignored .row > :nth-child(2), .dates-ignored .columns > :nth-child(2) { opacity: .38; }
@@ -52,6 +54,10 @@
     flex: none; height: 32px; padding: 0 8px 0 12px; display: flex; align-items: center; gap: 8px;
     border-bottom: 1px solid var(--border); background: var(--sidebar); white-space: nowrap;
   }
+  .strip.tall { height: 66px; padding-right: 12px; flex-direction: column; align-items: stretch; justify-content: center; gap: 6px; }
+  .strip.tall > div { display: flex; align-items: center; gap: 8px; }
+  .strip.tall .button { margin: 0; }
+  .left-out { min-width: 0; font-size: 11.5px; line-height: 14px; color: var(--muted); white-space: normal; }
   .role {
     padding: 0 7px; border-radius: 4px; font-size: 11px; line-height: 18px; font-weight: 700; letter-spacing: .04em;
     background: var(--accent); color: var(--bg);
@@ -69,16 +75,14 @@
     flex: none; width: 160px; display: flex; flex-direction: column; background: var(--sidebar);
     border: solid var(--border); border-width: 0 1px;
   }
-  .middle .open-work { height: 64px; padding: 9px 10px 0; font-size: 12px; line-height: 17px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .middle .open-work { height: 63px; padding: 9px 10px 0; font-size: 12px; line-height: 17px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .open-work div { display: flex; justify-content: space-between; color: var(--text); font-weight: 600; }
   .open-work .button { height: 20px; padding: 0 8px; flex: none; justify-content: center; font-weight: 400; }
-  .open-work i { display: block; height: 5px; margin-top: 5px; border-radius: 3px; background: var(--surface); overflow: hidden; }
-  .open-work i::after { content: ""; display: block; height: 100%; width: var(--done); background: var(--accent); border-radius: 3px; }
   .middle .direction {
-    height: 32px; display: flex; align-items: center; justify-content: center; color: var(--accent);
+    height: 66px; display: flex; align-items: center; justify-content: center; color: var(--accent);
     border-bottom: 1px solid var(--border); box-shadow: 0 -1px var(--border);
   }
-  .middle .direction svg { width: 104px; height: 14px; }
+  .middle .direction svg { width: 120px; height: 20px; }
   .middle .swap { height: 28px; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border); }
   .middle .swap span { display: flex; align-items: center; gap: 5px; padding: 0 8px; line-height: 20px; border-radius: 5px; }
   .middle .swap.hovered span { background: var(--surface); color: var(--text); }
@@ -153,35 +157,29 @@
 <script src="build/glyphs.js"></script>
 <script src="app.js"></script>
 <script>
-  // Not in the app yet.
-  const stroke = (box, path, width = 1.4) =>
-    `<svg viewBox="0 0 ${box}" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
-  GLYPHS.compare = stroke("16 16", '<rect x="1.4" y="2.5" width="5.8" height="11" rx="1.4"/><rect x="8.8" y="2.5" width="5.8" height="11" rx="1.4"/><path d="M3.1 8h2.4M10.5 8h2.4M11.7 6.8v2.4"/>');
+  // The app's own symbols.
   const SYMBOLS = {
-    same: stroke("12 12", '<path d="M2 6.4l2.8 2.8L10 3.4"/>', 2),
-    differs: stroke("12 12", '<path d="M2 4.4h8M2 7.8h8M8 1.8L4 10.4"/>', 1.8),
-    missing: stroke("12 12", '<circle cx="6" cy="6" r="4.8"/><path d="M3.8 6h4.4"/>', 1.6),
-    extra: stroke("12 12", '<circle cx="6" cy="6" r="4.8"/><path d="M3.8 6h4.4M6 3.8v4.4"/>', 1.6),
-    unknown: stroke("12 12", '<path d="M3.8 4.2a2.2 2.2 0 1 1 3.2 2c-.7.4-1 .8-1 1.5M6 10v.1"/>', 1.7),
-    unchecked: stroke("12 12", '<path d="M2.2 6h.1M6 6h.1M9.8 6h.1"/>', 2.2),
-    waiting: stroke("12 12", '<path d="M6 1.4a4.6 4.6 0 1 1-4.6 4.6"/>', 1.7),
+    same: GLYPHS["mark-same"], differs: GLYPHS["mark-differs"], missing: GLYPHS["mark-missing"],
+    extra: GLYPHS["mark-extra"], unknown: GLYPHS["mark-unknown"], unchecked: GLYPHS["mark-unchecked"],
+    // Not in the app yet: a folder or file being compared.
+    waiting: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 2a6 6 0 1 1-6 6"/></svg>',
   };
-  const arrow = (left) => stroke("104 14", left ? '<path d="M103 7H2M8 1.5L2 7l6 5.5"/>' : '<path d="M1 7h101M96 1.5l6 5.5-6 5.5"/>', 2);
-  const swapIcon = stroke("14 12", '<path d="M1 3.6h11M9.6 1.2L12 3.6 9.6 6M13 8.4H2M4.4 6L2 8.4l2.4 2.4"/>', 1.3);
+  const arrow = '<svg viewBox="0 0 120 20" fill="currentColor"><path d="M1 7.5h101V0l17 10-17 10v-7.5H1z"/></svg>';
 
-  // The results: words from the master's point of view, symbol, look.
+  // The results: word, symbol, look. The ≠ of "≠ Size" is the symbol.
   const RESULTS = {
-    same: ["same", "same", "same"],
-    outdated: ["copy out of date", "differs", "differs"],
-    newer: ["copy is newer", "differs", "differs"],
-    size: ["size differs", "differs", "differs"],
-    date: ["date differs", "differs", "differs"],
-    contents: ["contents differ", "differs", "differs"],
-    missing: ["missing from copy", "missing", "one-side"],
-    extra: ["only in copy", "extra", "one-side"],
-    unknown: ["unknown", "unknown", "open"],
-    checking: ["checking…", "waiting", "open"],
-    unchecked: ["not checked", "unchecked", "open"],
+    same: ["Same", "same", "same"],
+    identical: ["Identical", "same", "same"],
+    outdated: ["Older", "differs", "differs"],
+    newer: ["Newer", "differs", "differs"],
+    size: ["Size", "differs", "differs"],
+    date: ["Date", "differs", "differs"],
+    contents: ["Differs", "differs", "differs"],
+    missing: ["Missing", "missing", "one-side"],
+    extra: ["Extra", "extra", "one-side"],
+    unknown: ["Unknown", "unknown", "open"],
+    checking: ["Comparing…", "waiting", "open"],
+    unchecked: ["Not checked", "unchecked", "open"],
   };
   const pill = (result) => {
     const [words, symbol, look] = RESULTS[result];
@@ -190,8 +188,8 @@
 
   // The rows: [name, kind, result, master's date and size, copy's date and size]. No date: a gap.
   const at = (date, size) => ({ date, size });
-  const maps = ["Maps", "folder", "same", at("Sep 1, 2026 6:30 PM", "18.4 MB"), at("Sep 1, 2026 6:30 PM", "18.4 MB")];
-  const videos = ["Videos", "folder", "contents", at("Sep 14, 2026 8:40 PM", "2.1 GB"), at("Sep 14, 2026 9:12 PM", "1.4 GB")];
+  const maps = ["Maps", "folder", "unchecked", at("Sep 1, 2026 6:30 PM", "18.4 MB"), at("Sep 1, 2026 6:30 PM", "18.4 MB")];
+  const videos = ["Videos", "folder", "unchecked", at("Sep 14, 2026 8:40 PM", "2.1 GB"), at("Sep 14, 2026 9:12 PM", "1.4 GB")];
   const boardingPass = ["boarding-pass.pdf", "pdf", "extra", null, at("Sep 1, 2026 7:15 AM", "212 KB")];
   const budget = ["budget.csv", "csv", "outdated", at("Dec 21, 2026 6:02 PM", "2.4 KB"), at("Dec 14, 2026 9:30 AM", "2.1 KB")];
   const hotel = ["hotel-booking.pdf", "pdf", "same", at("Aug 28, 2026 1:20 PM", "348 KB"), at("Aug 28, 2026 1:20 PM", "348 KB")];
@@ -226,6 +224,9 @@
   const role = (copy) => `<span class="${classes("role", copy && "copy")}">${copy ? "COPY" : "MASTER"}</span>`;
   const strip = (copy, place, folder, extra = "") =>
     `<div class="strip">${role(copy)}<span class="place">${folder} <span>on ${place}</span></span>${extra}</div>`;
+  /** Variant A's: `below` is the button and what it leaves out. */
+  const tallStrip = (copy, place, folder, below = "") =>
+    `<div class="strip tall"><div>${role(copy)}<span class="place">${folder} <span>on ${place}</span></span></div>${below && `<div>${below}</div>`}</div>`;
   const total = (look, symbol, text) => `<span class="total ${look}">${SYMBOLS[symbol]}${text}</span>`;
   const checkbox = (label, on) => `<span class="${classes("check", on && "on")}"><i>${on ? SYMBOLS.same : ""}</i>${label}</span>`;
 
@@ -233,20 +234,23 @@
     const count = (look) => rows.filter((r) => look.includes(r[2])).length;
     const entries = [
       ["same", "same", count(["same"]), "same"],
+      ["same", "same", count(["identical"]), "identical"],
       ["differs", "differs", count(["outdated", "newer", "size", "date", "contents"]), "different"],
       ["one-side", "missing", count(["missing"]), "missing"],
-      ["one-side", "extra", count(["extra"]), "only in copy"],
+      ["one-side", "extra", count(["extra"]), "extra"],
+      ["open", "unchecked", count(["unchecked"]), "folders not checked"],
       ["open", "unknown", count(["unknown"]), "unknown"],
     ];
     return `<span class="totals">${each(entries.filter((e) => e[2]), ([look, symbol, n, label]) => total(look, symbol, `${n} ${label}`))}</span>`;
   }
-  /** `by`: the menu button's text. `highlighted`: the mode was chosen for this place. */
-  const compareBar = (rows, { by = "Date & Size", highlighted, onlyDifferences, subfolders } = {}) => `
+  /** `later`: with the switches of the second part. `by`: the menu button's text. `highlighted`: the mode was
+      chosen for this place. */
+  const compareBar = (rows, { later, by = "Date & Size", highlighted, onlyDifferences, subfolders } = {}) => `
     <div class="compare-bar">
-      <b>Compare by</b><span class="${classes("button", highlighted && "highlighted")}">${by}${glyph("chevron-down", 9)}</span>
+      ${later ? `<b>Compare by</b><span class="${classes("button", highlighted && "highlighted")}">${by}${glyph("chevron-down", 9)}</span>` : ""}
       ${highlighted ? '<span class="note">Dates ignored <i>ⓘ</i></span>' : ""}
       ${totalsOf(rows)}<span class="spacer"></span>
-      ${checkbox("Only Differences", onlyDifferences)}${checkbox("Subfolders", subfolders)}
+      ${checkbox("Only Differences", onlyDifferences)}${later ? checkbox("Subfolders", subfolders) : ""}
       <span style="color:var(--muted)">✕</span>
     </div>`;
 
@@ -254,36 +258,45 @@
   const DRIVE = { place: "Backup", path: ["Backup", "Photos", "Trip 2026"], full: "/Volumes/Backup/Photos/Trip 2026" };
   const SHARE = { place: "Home NAS", path: ["Home NAS", "Trip 2026"], network: true };
   const MINI = { place: "Mac mini", path: ["Mac mini", "Trip 2026"], network: true };
-  const SERVER = { place: "backup.example.com", path: ["backup.example.com", "Trip 2026"], network: true, sftp: true };
   const side = (copy = DRIVE) => sidebar({ drives: ["Backup"], servers: copy.network ? [copy.place] : [], bookmarks: ["Trip 2026", "Projects"] });
-  /** Counts what nf_core::compare::Comparison::new_and_newer picks. */
+  // What nf_core::compare::Comparison::to_copy picks, and what it leaves out.
+  const toCopy = (rows) => rows.filter((r) => ["missing", "outdated", "size"].includes(r[2]));
   const selectButton = (rows, hovered) =>
-    button(`Select ${rows.filter((r) => ["missing", "outdated"].includes(r[2])).length} New & Newer`, "primary", hovered && "hovered");
+    button(toCopy(rows).length ? `Select ${toCopy(rows).length} to Copy` : "Nothing to Copy", "primary", hovered && "hovered");
+  const leftOut = (rows) => {
+    const count = (look) => rows.filter((r) => r[2] === look).length;
+    const reasons = [
+      [count("newer"), "newer in the copy"], [count("date"), "with another date"],
+      [count("unchecked"), count("unchecked") === 1 ? "folder on both sides" : "folders on both sides"], [count("unknown"), "not compared"],
+    ];
+    const text = reasons.filter(([n]) => n).map(([n, why]) => `${n} ${why}`).join(", ");
+    return text && `<span class="left-out">Left out: ${text}</span>`;
+  };
   /** What is still open, above the results: the work going on, or how to go on with it. */
-  const working = (text, done) => `<div>Comparing…${button("Stop")}</div><i style="--done:${done}%"></i>${text}`;
+  const working = (text) => `<div>Comparing…${button("Stop")}</div>${text}`;
 
-  /** Variant A. `open`: working() or the like. `turned`: the arrow points to the left. */
+  /** Variant A. `open`: working() or the like. `waiting`: nothing was compared yet. */
   function between(rows, {
-    master = MAC, copy = DRIVE, selected, bar, open = "", datesIgnored, swapHovered, turned, selectHovered, gap, over = "", status, toast: message,
+    master = MAC, copy = DRIVE, selected, bar, open = "", datesIgnored, swapHovered, selectHovered, waiting, gap, over = "", status, toast: message,
   } = {}) {
     const one = (place, ix, isCopy) => pane({
-      narrow: true, active: isCopy === Boolean(turned), tabs: ["Trip 2026"], path: place.path, files: [], filter: false,
+      narrow: true, active: !isCopy, tabs: ["Trip 2026"], path: place.path, files: [], filter: false,
       toolbar: toolbar({ small: true, server: place.sftp }),
-      strip: strip(isCopy, place.place, "Trip 2026", isCopy || open ? "" : selectButton(rows, selectHovered)),
-      rows: sideRows(rows, ix, { selected: ix === 3 ? selected : [], gap }),
+      strip: tallStrip(isCopy, place.place, "Trip 2026", isCopy || waiting ? "" : selectButton(rows, selectHovered) + leftOut(rows)),
+      rows: sideRows(waiting ? rows.filter((r) => r[ix]) : rows, ix, { selected: ix === 3 ? selected : [], gap }),
     });
     const middle = `
       <div class="middle">
         <div class="open-work">${open}</div>
-        <div class="direction">${arrow(turned)}</div>
-        <div class="${classes("swap", swapHovered && "hovered")}"><span>${swapIcon.replace("<svg", '<svg width="14" height="12"')}Swap Sides</span></div>
-        <div class="result"></div>${each(rows, (r) => `<div class="result">${pill(r[2])}</div>`)}
+        <div class="direction">${arrow}</div>
+        <div class="${classes("swap", swapHovered && "hovered")}"><span>${glyph("swap", 13)}Swap Sides</span></div>
+        <div class="result"></div>${each(waiting ? [] : rows, (r) => `<div class="result">${pill(r[2])}</div>`)}
       </div>`;
     const html = appWindow({
-      title: (turned ? copy : master).full, side: side(copy), over, toast: message,
-      status: status ?? `${rows.filter((r) => r[turned ? 4 : 3]).length} items`,
-      panes: turned ? one(copy, 4, true) + middle + one(master, 3, false) : one(master, 3, false) + middle + one(copy, 4, true),
-      below: compareBar(rows, bar),
+      title: master.full, side: side(copy), over, toast: message,
+      status: status ?? `${rows.filter((r) => r[3]).length} items`,
+      panes: one(master, 3, false) + middle + one(copy, 4, true),
+      below: compareBar(waiting ? [] : rows, bar),
     });
     return html.replace('class="panes"', `class="${classes("panes", "comparing", datesIgnored && "dates-ignored")}"`);
   }
@@ -324,76 +337,69 @@
     "A1-start-from-menu": () => withMenuBar(
       appWindow({ title: MAC.full, side: side(), panes: split(plainPane(MAC, 3, true), plainPane(DRIVE, 4)), status: "10 items" }),
       contextMenu(142, 27, [
-        ["as List", "⌘1"], ["as Icons", "⌘2"], ["as Columns", "⌘3"], ["as Gallery", "⌘4"], "-",
-        ["Sort By", "›"], "-",
+        ["as Icons", "⌘1"], ["as List", "⌘2"], ["as Columns", "⌘3"], ["as Gallery", "⌘4"], "-",
+        ["Sort By", "›"], ["Remember/Forget This Folder's View"], "-",
         ["Compare Folders", "", "hovered"], "-",
         ["Search…", "⌘F"], ["Command Palette", "⌘P"], ["Filter Current Folder", "/"], "-",
         ["Show/Hide Hidden Files", "⇧⌘."], ["Hide/Show Sidebar"], ["Show/Hide Preview"], ["Show/Hide Information"], ["Show/Hide Terminal Bar"], "-",
         ["Refresh", "⌘R"],
-      ]) + pointer(290, 190)),
-    "A2-comparing": () => between([having(maps, "same"), having(videos, "checking"), ...trip.slice(2)], {
-      copy: SHARE, open: working("Videos · 212 files", 55),
-    }),
+      ]) + pointer(290, 212)),
+    "A2-comparing": () => between(trip, { copy: SHARE, waiting: true, open: working("7 items") }),
     "A3-result": () => between(trip),
     "A4-select-and-copy": () => between(trip, {
-      selected: ["budget.csv", "IMG_3283.jpg", "IMG_3284.jpg"], selectHovered: true,
-      status: "3 files selected (8.4 MB) of 10",
-      over: contextMenu(330, 262, [
-        ["Open 3 Items"], ["Quick Look 3 Items", "⇧Space"], "-",
-        ["Copy 3 Items"], ["Copy Paths"], "-",
-        ["Duplicate 3 Items"], ["Make 3 Symlinks in Other Pane"], ["Compress 3 Items"], ["Share…"], ["Rename 3 Items…"],
+      selected: toCopy(trip).map((r) => r[0]), selectHovered: true,
+      status: "4 files selected (9.6 MB) of 10",
+      over: contextMenu(330, 236, [
+        ["Open 4 Items"], ["Quick Look 4 Items", "⌘Y"], "-",
+        ["Copy 4 Items"], ["Add 4 Items to Drop Stack", "⌘S"], ["Copy Paths"], "-",
+        ["Duplicate 4 Items"], ["Make 4 Symlinks in Other Pane"], ["Compress 4 Items"], ["Share…"], ["Rename 4 Items…"],
         ["Copy to Other Pane", "", "hovered"], ["Move to Other Pane"], "-",
         ["Tags", "›"], "-",
-        ["Move 3 Items to Trash", "⌦", "destructive"], "-",
+        ["Move 4 Items to Trash", "⌦", "destructive"], "-",
         ["New Folder"], ["New File"],
       ]) + pointer(480, 526),
     }),
-    "A5-replace-without-trash": () => between(trip, {
-      copy: SHARE, selected: ["budget.csv", "IMG_3283.jpg", "IMG_3284.jpg"], status: "3 files selected (8.4 MB) of 10",
-      over: `
-        <div class="backdrop"><div class="dialog">
-          <b>An item named “budget.csv” already exists in “Trip 2026”.</b>
-          <p>“Home NAS” has no Trash. Replacing deletes the existing item for good; Undo can’t bring it back.</p>
-          <div class="buttons">${button("Stop")}${button("Skip")}${button("Keep Both", "primary")}${button("Replace", "destructive")}</div>
-        </div></div>`,
-    }),
+    // Nothing is replaced on a drive without a Trash; everything else is copied.
+    "A5-drive-without-trash": () => between(
+      trip.map((r) => (r[2] === "missing" ? having(r, "same", { copy: r[3] }) : r)), {
+        copy: SHARE, selected: toCopy(trip).map((r) => r[0]), status: "4 files selected (9.6 MB) of 10",
+        toast: toast("2 items weren’t replaced: “Home NAS” has no Trash, so the versions there would be gone for good. Everything else was copied.", { error: true }).replace('class="toast error"', 'class="toast error" style="bottom:54px"'),
+      }),
     "A6-only-differences": () => between(trip.filter((r) => r[2] !== "same"), {
       status: "10 items",
       bar: { onlyDifferences: true },
-    }).replace(/<span class="totals">/, `$&${total("same", "same", "3 same (hidden)")}`),
-    "A7-subfolders": () => between([
-      ...trip.slice(2),
-      ["Maps/old-town.pdf", "pdf", "same", at("Sep 1, 2026 6:30 PM", "18.4 MB"), at("Sep 1, 2026 6:30 PM", "18.4 MB")],
-      ["Videos/ferry.mov", "mov", "missing", at("Sep 14, 2026 8:12 PM", "690 MB"), null],
-      ["Videos/harbor.mov", "mov", "same", at("Sep 14, 2026 8:26 PM", "820 MB"), at("Sep 14, 2026 8:26 PM", "820 MB")],
-      ["Videos/sunset.mov", "mov", "outdated", at("Sep 14, 2026 8:40 PM", "598 MB"), at("Sep 14, 2026 8:31 PM", "580 MB")],
-    ].sort((a, b) => a[0].localeCompare(b[0], "en", { sensitivity: "base", numeric: true })), { bar: { subfolders: true } }),
-    "A8-connection-lost": () => between([
-      maps, having(videos, "unknown"), boardingPass, budget, hotel, img1,
-      ...[img2, img3, img4, packing, route].map((r) => having(r, "unknown", { copy: null })),
-    ], {
-      copy: MINI, open: `<div style="margin-bottom:5px">6 not compared</div>${button("Try Again", "primary")}`,
-      gap: (r) => (r[2] === "unknown" ? "? &nbsp;couldn’t be read" : ""),
-      toast: toast("The connection to “Mac mini” was lost. 6 items couldn’t be compared. That doesn’t mean they are missing.", { error: true }).replace('class="toast error"', 'class="toast error" style="bottom:54px"'),
+    }).replace(/<span class="totals">/, `$&${total("same", "same", "2 same (hidden)")}`),
+    "A7-connection-lost": () => between(trip.filter((r) => r[3]).map((r) => having(r, "unknown", { copy: null })), {
+      copy: MINI, open: `<div style="margin-bottom:4px">10 not compared</div>${button("Try Again")}`,
+      gap: () => "? &nbsp;Couldn’t be read",
+      toast: toast("“Trip 2026” on “Mac mini” can’t be reached. Is the drive still connected? 10 items couldn’t be compared. That doesn’t mean that they are missing.", { error: true }).replace('class="toast error"', 'class="toast error" style="bottom:54px"'),
     }),
-    "A9-swapped": () => between(swapped, {
-      master: DRIVE, copy: MAC, swapHovered: true, over: pointer(720, 146),
+    "A8-swapped": () => between(swapped, {
+      master: DRIVE, copy: MAC, swapHovered: true, over: pointer(720, 180),
     }),
-    "A10-compare-by": () => between(trip, {
-      over: contextMenu(312, 612, [
-        [menuCheck("Date & Size", true)], [menuCheck("Contents"), "reads every file", "hovered"],
-      ]) + pointer(400, 656),
+    // Without a split: the two folders open side by side.
+    "A9-compare-2-folders": () => appWindow({
+      title: "/Users/anna/Pictures", side: side(), status: "2 folders selected of 4",
+      panes: pane({
+        active: true, tabs: ["Pictures"], path: ["anna", "Pictures"], filter: false,
+        files: [
+          file("Trip 2025", "folder", "Oct 4, 2025 5:12 PM", "3.6 GB"), file("Trip 2026", "folder", "Dec 21, 2026 6:02 PM", "2.1 GB"),
+          file("Trip 2026 Backup", "folder", "Dec 14, 2026 9:30 AM", "1.4 GB"), file("Wallpapers", "folder", "Mar 2, 2026 11:45 AM", "86.4 MB"),
+        ],
+        selected: ["Trip 2026", "Trip 2026 Backup"],
+      }),
+      over: contextMenu(400, 196, [
+        ["Open 2 Items"], ["Quick Look 2 Items", "⌘Y"], "-",
+        ["Compare 2 Folders", "", "hovered"], "-",
+        ["Copy 2 Items"], ["Add 2 Items to Drop Stack", "⌘S"], ["Copy Paths"], "-",
+        ["Duplicate 2 Items"], ["Make 2 Symlinks"], ["Compress 2 Items"], ["Share…"], ["Rename 2 Items…"], "-",
+        ["Tags", "›"], "-",
+        ["Move 2 Items to Trash", "⌦", "destructive"], "-",
+        ["New Folder"], ["New File"],
+      ]) + pointer(520, 280),
     }),
-    "A11-contents-on-a-server": () => between([
-      ...[maps, videos].map((r) => having(r, "unchecked", { copy: at(r[4].date, "--") })), boardingPass, having(budget, "size"), hotel, having(img1, "checking"),
-      having(img2, "same"), img3, img4, having(packing, "size"), route,
-    ], {
-      copy: SERVER, datesIgnored: true, open: working("4.1 of 8.3 MB", 49),
-      bar: { by: "Contents", highlighted: true },
-      over: `<div class="tooltip" style="left:330px;top:598px">Copying to a server or a network drive often gives a file a new date. So dates don’t count here: files are the same when their contents are.</div>${pointer(505, 701)}`,
-    }),
-    "A12-light-theme": () => `<div class="light" style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)">${between(trip, { selected: ["budget.csv", "IMG_3283.jpg", "IMG_3284.jpg"] })}</div>`,
-    "A13-colors": () => `
+    "A10-light-theme": () => `<div class="light" style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)">${between(trip, { selected: toCopy(trip).map((r) => r[0]) })}</div>`,
+    "A11-colors": () => `
       <svg width="0" height="0" style="position:absolute">${each(VISION.slice(1), ([name, m]) => `<filter id="${name.split(" ")[0]}"><feColorMatrix type="matrix" values="${m}"/></filter>`)}</svg>
       <div class="colors">
         <h1>The marks with color blindness</h1>
@@ -409,8 +415,29 @@
           })}
         </div>
       </div>`,
-    // The alternative to swapping the panes: they stay, the arrow turns.
-    "A9-alternative-arrow-turns": () => between(swapped, { master: DRIVE, copy: MAC, turned: true, swapHovered: true, over: pointer(720, 146) }),
+
+    // Later, not built: the second part of the issue.
+    "L1-subfolders": () => between([
+      ...trip.slice(2),
+      ["Maps/old-town.pdf", "pdf", "same", at("Sep 1, 2026 6:30 PM", "18.4 MB"), at("Sep 1, 2026 6:30 PM", "18.4 MB")],
+      ["Videos/ferry.mov", "mov", "missing", at("Sep 14, 2026 8:12 PM", "690 MB"), null],
+      ["Videos/harbor.mov", "mov", "same", at("Sep 14, 2026 8:26 PM", "820 MB"), at("Sep 14, 2026 8:26 PM", "820 MB")],
+      ["Videos/sunset.mov", "mov", "outdated", at("Sep 14, 2026 8:40 PM", "598 MB"), at("Sep 14, 2026 8:31 PM", "580 MB")],
+    ].sort((a, b) => a[0].localeCompare(b[0], "en", { sensitivity: "base", numeric: true })), { bar: { later: true, subfolders: true } }),
+    "L2-compare-by": () => between(trip, {
+      bar: { later: true },
+      over: contextMenu(312, 612, [
+        [menuCheck("Date & Size", true)], [menuCheck("Contents"), "reads every file", "hovered"],
+      ]) + pointer(400, 656),
+    }),
+    "L3-by-contents": () => between([
+      ...[maps, videos].map((r) => having(r, "unchecked", { copy: at(r[4].date, "--") })), having(budget, "size"), having(hotel, "identical"),
+      having(img1, "checking"), having(img2, "identical"), img3, img4, having(packing, "size"), route,
+    ], {
+      copy: SHARE, datesIgnored: true, open: working("4.1 of 8.3 MB"),
+      bar: { later: true, by: "Contents", highlighted: true },
+      over: `<div class="tooltip" style="left:330px;top:598px">Copying to a network drive often gives a file a new date. So dates don’t count here: files are identical when their contents are.</div>${pointer(505, 701)}`,
+    }),
 
     // B: marks beside the names, in both lists
     "B-beside-the-names": () => {
@@ -418,7 +445,7 @@
       const one = (place, ix, isCopy) => pane({
         narrow: true, active: !isCopy, tabs: ["Trip 2026"], path: place.path, files: [], filter: false, toolbar: toolbar(),
         strip: strip(isCopy, place.place, "Trip 2026", isCopy ? "" : button("⇄ Swap") + selectButton(trip).replace('class="', 'style="margin-left:0" class="')),
-        rows: sideRows(trip, ix, { beside, gap: (r) => `<b>${isCopy ? "missing from copy" : "not in master"}</b>` }),
+        rows: sideRows(trip, ix, { beside, gap: () => `<b>${isCopy ? "Missing" : "Extra"}</b>` }),
       });
       return appWindow({
         title: MAC.full, side: side(), panes: split(one(MAC, 3), one(DRIVE, 4, true)), status: "10 items", below: compareBar(trip),
@@ -429,7 +456,7 @@
       title: `${MAC.full} → ${DRIVE.full}`, side: side(), status: "11 items", below: compareBar(trip),
       panes: pane({
         tabs: ["Pictures", "Trip 2026 → Backup"], tab: 1, path: ["this Mac", "Trip 2026"], files: [], filter: false, toolbar: tool("search") + tool("sort"),
-        strip: `<div class="strip">${role()}<span class="place">Trip 2026 <span>on this Mac</span></span><span style="color:var(--accent);width:60px;overflow:hidden;display:flex;justify-content:flex-end">${arrow().replace("<svg", '<svg width="104" height="14" style="flex:none"')}</span>${role(true)}<span class="place">Trip 2026 <span>on Backup</span></span>${button("⇄ Swap")}${selectButton(trip).replace('class="', 'style="margin-left:0" class="')}</div>`,
+        strip: `<div class="strip">${role()}<span class="place">Trip 2026 <span>on this Mac</span></span><span style="color:var(--accent);width:60px;overflow:hidden;display:flex;justify-content:flex-end">${arrow.replace("<svg", '<svg width="60" height="10" style="flex:none"')}</span>${role(true)}<span class="place">Trip 2026 <span>on Backup</span></span>${button("⇄ Swap")}${selectButton(trip).replace('class="', 'style="margin-left:0" class="')}</div>`,
         rows: each(trip, (r) => `<div class="row"><div class="name">${icon(r[1])}${nameHtml(r[0])}</div><div>${pill(r[2])}</div>
           ${each([r[3], r[4]], (s) => `<div>${s ? s.date : "—"}</div><div>${s ? s.size : ""}</div>`)}</div>`),
       }).replace("<span>Name</span><span>Kind</span><span>Date Modified</span><span>Size</span>", "<span>Name</span><span>Result</span><span>Master: Modified</span><span>Size</span><span>Copy: Modified</span><span>Size</span>"),
