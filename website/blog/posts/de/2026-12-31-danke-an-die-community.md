@@ -50,17 +50,15 @@ Als mein Nein kam, lief es bei Thermoptic schon. Die Portierung heißt [NotFinde
 
 ## Wer noch wartet
 
-[Zum Start dieses Blogs](/de/blog/warum-ich-einen-finder-ersatz-baue/) habe ich geschrieben, dass jede Idee eine Antwort bekommt. Eine Antwort ist noch keine Funktion, und am 28. Dezember waren sechs Issues noch offen. Drei davon stecken inzwischen in NotFinder:
+[Zum Start dieses Blogs](/de/blog/warum-ich-einen-finder-ersatz-baue/) habe ich geschrieben, dass jede Idee eine Antwort bekommt. Eine Antwort ist noch keine Funktion, und am 28. Dezember waren sechs Issues noch offen. Fünf davon stecken inzwischen in NotFinder:
 
 - [Mehrere Fenster](https://github.com/PendelinP/NotFinder/issues/65) (jimratliff), seit Version 0.1.32.
 - [Eine eigene Ansicht pro Ordner](https://github.com/PendelinP/NotFinder/issues/59), die NotFinder sich merkt (Olli0073), ebenfalls seit 0.1.32.
-- [Ein Drop Stack](https://github.com/PendelinP/NotFinder/issues/34), der Dateien aus mehreren Ordnern sammelt (blip33), seit 0.1.33. Eine kompaktere Ansicht dafür, auch eine Idee von blip33, kommt noch.
+- [Gesicherte Suchen](https://github.com/PendelinP/NotFinder/issues/63) (caltorix). Seit 0.1.30 haben sie Namen und durchsuchen ganze Ordnerbäume, und seit 0.1.33 versteht **Dateien suchen** auch `kind:` und `date:`.
+- [Ein Drop Stack](https://github.com/PendelinP/NotFinder/issues/34), der Dateien aus mehreren Ordnern sammelt (blip33), seit 0.1.33. Die kompaktere Ansicht dafür, auch eine Idee von blip33, kam mit 0.1.34.
+- [Zwei Ordner vergleichen](https://github.com/PendelinP/NotFinder/issues/52), seit 0.1.34. Die Entwürfe brauchten zwei Runden, weil das Feedback von 5hzfh6fnkn-maker besser war als mein erster Versuch. Der Vergleich nach Inhalt kommt noch.
 
-Die anderen drei warten noch:
-
-- [Zwei Ordner vergleichen](https://github.com/PendelinP/NotFinder/issues/52). Die Entwürfe sind in der zweiten Runde, weil das Feedback von 5hzfh6fnkn-maker besser war als mein erster Versuch.
-- [Datumsangaben im Format deines Macs](https://github.com/PendelinP/NotFinder/issues/71). 0such hat angeboten, den Code zu schicken.
-- [Gesicherte Suchen](https://github.com/PendelinP/NotFinder/issues/63) (caltorix). Seit 0.1.30 haben sie Namen und durchsuchen ganze Ordnerbäume, aber **Dateien suchen** versteht `kind:` und `date:` noch nicht.
+Einer wartet noch: [Datumsangaben im Format deines Macs](https://github.com/PendelinP/NotFinder/issues/71). 0such hat angeboten, den Code zu schicken.
 
 Termine kann ich keine versprechen. Und bei erolsavas muss ich mich entschuldigen: Ich hatte versprochen, mich zu melden, sobald es die gestreiften Zeilen gibt. Es gab sie noch am selben Abend, gemeldet habe ich mich vier Tage später. Inzwischen gibt es dafür eine schriftliche Regel: Nach jedem Release hören alle von mir, deren Wunsch darin steckt.
 

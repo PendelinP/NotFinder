@@ -49,17 +49,15 @@ By the time I said it, Thermoptic had it running. The port is called [NotFinderC
 
 ## Who is still waiting
 
-When I [started this blog](/blog/why-im-building-a-finder-replacement/), I wrote that every idea gets an answer. An answer isn't a feature yet, and on December 28, six issues were still open. Three of them have made it into NotFinder since:
+When I [started this blog](/blog/why-im-building-a-finder-replacement/), I wrote that every idea gets an answer. An answer isn't a feature yet, and on December 28, six issues were still open. Five of them have made it into NotFinder since:
 
 - [Several windows](https://github.com/PendelinP/NotFinder/issues/65) (jimratliff), in version 0.1.32.
 - [A view for each folder](https://github.com/PendelinP/NotFinder/issues/59) that NotFinder remembers (Olli0073), in 0.1.32 as well.
-- [A Drop Stack](https://github.com/PendelinP/NotFinder/issues/34) to collect files from several folders (blip33), in 0.1.33. A more compact view of it, also blip33's idea, is still to come.
+- [Saved searches](https://github.com/PendelinP/NotFinder/issues/63) (caltorix). They have names and cover whole folder trees since 0.1.30, and since 0.1.33 Find Files understands `kind:` and `date:`, too.
+- [A Drop Stack](https://github.com/PendelinP/NotFinder/issues/34) to collect files from several folders (blip33), in 0.1.33. The more compact view of it, also blip33's idea, followed in 0.1.34.
+- [Comparing two folders](https://github.com/PendelinP/NotFinder/issues/52), in 0.1.34. It took two rounds of mockups, because 5hzfh6fnkn-maker's feedback was better than my first draft. Comparing by contents is still to come.
 
-The other three are still waiting:
-
-- [Comparing two folders](https://github.com/PendelinP/NotFinder/issues/52). The mockups are in their second round, because 5hzfh6fnkn-maker's feedback was better than my first draft.
-- [Dates in your Mac's own format](https://github.com/PendelinP/NotFinder/issues/71). 0such has offered to send the code.
-- [Saved searches](https://github.com/PendelinP/NotFinder/issues/63) (caltorix). They have names and cover whole folder trees since 0.1.30, but Find Files doesn't understand `kind:` and `date:` yet.
+One is still waiting: [dates in your Mac's own format](https://github.com/PendelinP/NotFinder/issues/71). 0such has offered to send the code.
 
 I can't promise dates. I also owe erolsavas an apology: I had promised to write as soon as the striped rows were out. They came out that same evening, and I wrote four days later. There's a written rule now: after every release, everyone whose request is in it hears from me.
 
