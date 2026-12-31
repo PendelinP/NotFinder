@@ -15,7 +15,7 @@ use nf_i18n::tf;
 
 use super::overlays::Placement;
 use super::Workspace;
-use crate::actions::file_ops::{self as fa, Command, DropFiles, FileCommand, TrashFiles};
+use crate::actions::file_ops::{self as fa, Command, DropFiles, FileCommand, TagPlace, TrashFiles};
 use crate::dialogs::batch_rename::BatchRenameDialog;
 use crate::ops::{history, messages, run_job};
 use crate::pane::TabLocation;
@@ -70,7 +70,7 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
             let targets = ws.targets(cx);
             let focused = ws.focused_target(cx).filter(|path| targets.contains(path));
             if let Some(at) = focused.or_else(|| targets.first().cloned()) {
-                ws.edit_tags(targets, at, window, cx)
+                ws.edit_tags(targets, TagPlace::Item(at), window, cx)
             }
         }))
         .on_action(cx.listener(|ws, _: &fa::MoveToTrash, window, cx| {
@@ -300,6 +300,7 @@ impl Workspace {
                 listing.update(cx, |l, cx| l.reload(cx));
             }
         }
+        self.inspector.update(cx, |i, cx| i.read_tags_again(cx));
     }
 
     /// Select `placed` in every pane whose folder holds them (F09).
@@ -539,7 +540,7 @@ impl Workspace {
             Command::AddToDropStack => crate::drop_stack::add(targets, cx),
             Command::Tag(change) => self.change_tags(targets, change, cx),
             Command::NewTag => self.show_new_tag(targets, window, cx),
-            Command::EditTags { at } => self.edit_tags(targets, at, window, cx),
+            Command::EditTags(place) => self.edit_tags(targets, place, window, cx),
             Command::MoveToTrash => self.request_trash(targets, window, cx),
             Command::DeleteImmediately => self.confirm_delete(targets, window, cx),
             Command::NewFolder | Command::NewFile => {

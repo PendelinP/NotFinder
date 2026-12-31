@@ -16,7 +16,7 @@ pub struct FileOpsState {
     /// Display index of the row whose context menu is open.
     pub(super) menu_target: Option<usize>,
     /// The tag picker is open for items of this listing.
-    pub(super) tag_edit: Option<super::tag_edit::TagEdit>,
+    pub(super) tag_edit: Option<super::tag_edit::OpenPicker>,
     /// Names to select once they are listed.
     pending_select: Option<Vec<String>>,
     /// A new item to rename once it is listed.

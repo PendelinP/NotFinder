@@ -140,7 +140,7 @@ fn render_column(
                 .items_center()
                 .justify_center()
                 .text_size(px(12.))
-                .text_color(theme.text_dim)
+                .text_color(theme.text_muted)
                 .child(text)
         }))
         .children(scroll_indicator(&scroll, theme));

@@ -323,7 +323,7 @@ fn inspector_card(cx: &App) -> AnyElement {
         toggle_row(
             "settings-inspector-information",
             tr("Information"),
-            tr("Shows the item's details below the preview (kind, size, dates, dimensions, signature)."),
+            tr("Shows the item's details below the preview (kind, size, dates, dimensions, signature, tags)."),
             p.information,
             |p, v| p.inspector.information = v,
             cx,
@@ -352,7 +352,7 @@ fn palette_card(cx: &App) -> AnyElement {
     let preview = div()
         .px(px(16.))
         .py(px(12.))
-        .child(palette_preview(p.opacity as u32, cx))
+        .child(palette_preview(p.opacity, cx))
         .into_any_element();
     let rows = vec![
         toggle_row(
@@ -376,7 +376,7 @@ fn palette_card(cx: &App) -> AnyElement {
 }
 
 /// A mock explorer with a miniature palette over it (spec 34 §4.3).
-fn palette_preview(opacity: u32, cx: &App) -> impl IntoElement {
+fn palette_preview(opacity: u8, cx: &App) -> impl IntoElement {
     let theme = cx.theme();
     let bar = |w: f32, color| div().w(px(w)).h(px(6.)).rounded(px(3.)).bg(color);
     let chip = |color| div().size(px(10.)).rounded(px(3.)).bg(color);
@@ -432,7 +432,9 @@ fn palette_preview(opacity: u32, cx: &App) -> impl IntoElement {
                 .left(px(60.))
                 .right(px(60.))
                 .rounded(px(8.))
-                .bg(theme.surface.opacity(opacity as f32 / 100.))
+                .bg(theme
+                    .surface
+                    .opacity(crate::theme::panel_opacity(opacity, cx)))
                 .border_1()
                 .border_color(theme.border_strong)
                 .shadow_lg()
@@ -472,7 +474,7 @@ fn palette_preview(opacity: u32, cx: &App) -> impl IntoElement {
                         .flex_row()
                         .gap(px(12.))
                         .text_size(px(9.))
-                        .text_color(theme.text_dim)
+                        .text_color(theme.text_muted)
                         .child(tr("↩ Open"))
                         .child(tr("esc Close")),
                 ),

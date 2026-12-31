@@ -48,7 +48,7 @@ All content building runs off the main thread.
   moving left widens. Clamped to **260–1,100 px**. Double-clicking the grip
   resets to 380 px.
 * **Header**: the item's 36 px icon, then its name (semibold, truncated) and,
-  below it, a dim line "Kind · Size · Modified" (size omitted for folders).
+  below it, a muted line "Kind · Size · Modified" (size omitted for folders).
   The name of the root folder is shown as "Macintosh HD".
 * **Information section**: a small uppercase muted section title
   "INFORMATION", then label/value rows (section 6).
@@ -107,6 +107,14 @@ All content building runs off the main thread.
   While loading, the section shows "Loading…". The header's
   kind · size · modified line comes from the listing's own entry data, so it
   is filled even when the Information section is off.
+* **Tags are not in that cache**, because a change of tags changes neither the
+  size nor the modification time. The Tags row takes them from the listing's own
+  entry data as well, which follows changes made in NotFinder, in Finder and in
+  other apps (40 F38). So the row is there at once, and changing the tags
+  neither reads the other rows again nor builds the preview anew. Disk Usage and
+  Duplicates list items without their tags: there the inspector reads those of
+  the focused item itself, in the background, and again when something changes
+  in its folder.
 * The preview never blocks the main thread; QuickLook calls time out after
   **8 s** (treated as "no preview").
 
@@ -193,7 +201,7 @@ Used for local PDFs when Settings › Inspector › "Preview page controls" is o
   (lossy) yields more than 32 replacement characters within the first 8,192
   characters; else it is text.
 * Display: a virtualised list of lines (17 px rows, small monospace font
-  — Menlo), **line numbers** in a right-aligned dim gutter sized to the line
+  — Menlo), **line numbers** in a right-aligned muted gutter sized to the line
   count, no wrapping (long lines clip), tabs expanded to 4 spaces, trailing
   CR/LF stripped. Panel background = theme background, 1 px border, rounded.
   At most **20,000** lines are shown.
@@ -208,7 +216,7 @@ Used for local PDFs when Settings › Inspector › "Preview page controls" is o
   * only for files ≤ **256 KiB** and ≤ **4,000** lines; bigger files show
     plain text in the theme's text colour;
   * a line that fails to highlight is shown plain.
-* If more than 1 MiB exists, a dim footnote under the panel reads
+* If more than 1 MiB exists, a muted footnote under the panel reads
   "Showing the first 1 MB".
 
 ### 4.4 Markdown [important]
@@ -249,7 +257,7 @@ Used for local PDFs when Settings › Inspector › "Preview page controls" is o
 
 ### 4.6 Folder listing [core]
 
-* Header line (dim): "N items" (with "1 item" singular), or **Empty
+* Header line (muted): "N items" (with "1 item" singular), or **Empty
   folder**.
 * Up to **300** entries, hidden (dot) entries skipped, **folders first**, then
   case-insensitive name order. Each row 22 px: 16 px icon + name. If more
@@ -290,7 +298,7 @@ Used for local PDFs when Settings › Inspector › "Preview page controls" is o
   menu, any dialog, sidebar menu, shortcut reference, server dialog, …),
   because a native view always draws above GPUI content. Otherwise it is
   paused and hidden.
-* **Details** under the player (label column 84 px, dim; values truncated),
+* **Details** under the player (label column 84 px, muted; values truncated),
   read from Spotlight metadata (`mdls`), each row omitted when unknown:
   Title, Artist, Album, Duration (`m:ss`, or `h:mm:ss` from one hour, rounded
   to whole seconds), Dimensions (`W × H`), Codecs (comma-separated), Bit rate
@@ -298,7 +306,7 @@ Used for local PDFs when Settings › Inspector › "Preview page controls" is o
 
 ### 4.9 No preview [core]
 
-* The item's 96 px icon centred with a dim note "No preview".
+* The item's 96 px icon centred with a muted note "No preview".
 
 ---
 
@@ -333,8 +341,15 @@ Used for local PDFs when Settings › Inspector › "Preview page controls" is o
 | Dimensions | images only: `W × H`, read from the image header (no full decode) |
 | Color | images only: Grayscale, Grayscale + Alpha, RGB, RGB + Alpha, or Other |
 | Signature | apps and files with a code signature: the first signing authority (e.g. "Developer ID Application: …"), "Signed" if no authority line, "Not signed" for unsigned `.app` bundles; omitted for other unsigned items and folders |
+| Tags | always the last row: all Finder tags in the order they were added, each with its coloured dot (outlined for a tag without a colour); `--` without any |
 
-* Rows: label left (dim, fixed), value right (primary, truncated), small text.
+* Tags wrap onto further lines; a tag is never split, and a name wider than the
+  row is cut at the end. The row is there without tags as well, so that it can
+  be used to add one.
+* Pointing at the Tags row shows a **▾ button** at its right end that opens the
+  tag picker (40 F38). It stays visible while the picker is open. There is no
+  button in the Trash.
+* Rows: label left (muted, fixed), value right (primary, truncated), small text.
 * The code-signature check uses the system `codesign` tool and only runs on
   apps and non-folder items, off the main thread.
 
@@ -377,10 +392,10 @@ section 6).
   first item of the selection (sorted) or the focused item.
 * Modal card 420 px wide, centred over a black ~40 % backdrop; surface
   background, strong border, shadow. Header: 48 px icon + name.
-* Rows (label column 84 px, dim):
+* Rows (label column 84 px, muted):
   Kind; Size; Where (parent folder path); Created; Modified; Last opened;
   Dimensions, Color, Signed (when applicable, as in section 6); Owner;
-  Permissions.
+  Permissions; Tags (as in section 6, but only shown: no button).
   * Size, file: `2.4 MB (2,401,337 bytes)` (byte count with thousands
     separators).
   * Size, folder: `1.2 GB on disk · 3,456 items` — computed in the background
@@ -429,6 +444,8 @@ section 6).
   16 px padding, and contains the same header + preview + Information stack.
   Folders get no preview column (the next folder column shows their
   contents). The side inspector is never shown in Column view.
+  While the section shows, the stack ends above the Filter pill or the filter
+  box (14), which would otherwise cover the ▾ button of the Tags row.
 * **Gallery view** shows its own large preview of the focused item (built via
   QuickLook thumbnails, generated even when the Preview setting is off, with
   a 120 ms debounce so only the item the selection settles on is built). The

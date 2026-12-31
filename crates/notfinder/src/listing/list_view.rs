@@ -476,7 +476,7 @@ pub(super) fn name_cell_with(
         .child(content)
 }
 
-/// A Group by Kind header: the section name, then "N items" in dim small
+/// A Group by Kind header: the section name, then "N items" in muted small
 /// text, on a faint band.
 fn render_section_header(
     run: Option<nf_core::group::SectionRun>,
@@ -492,7 +492,7 @@ fn render_section_header(
     row_frame(fitted)
         .h(row_h)
         .gap(px(8.))
-        .bg(theme.border.opacity(0.33))
+        .bg(theme.border.opacity(nf_theme::contrast::GROUP_BAND))
         .child(
             div()
                 .text_size(px(text_size))
@@ -503,7 +503,7 @@ fn render_section_header(
         .child(
             div()
                 .text_size(px(11.))
-                .text_color(theme.text_dim)
+                .text_color(theme.text_muted)
                 .child(count),
         )
         .into_any_element()

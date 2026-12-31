@@ -117,7 +117,7 @@ pub const ENTRIES: &[Entry] = &[
     general(
         1,
         "Information",
-        "details kind size dates dimensions signature",
+        "details kind size dates dimensions signature tags",
     ),
     // General › Command Palette
     general(2, "Search window opacity", "palette transparency"),

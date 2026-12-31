@@ -119,6 +119,11 @@ impl DeepColumn {
             .position(|&i| self.entries[i as usize].name == name)
     }
 
+    /// Show what the tag picker changed until the column is read again.
+    pub fn apply_tag_edit(&mut self, edit: &super::TagEdit) {
+        edit.apply_to(&mut self.entries);
+    }
+
     /// Select the pending name if the column lists it now.
     fn apply_pending_select(&mut self) {
         let Some(name) = self.pending_select.take() else {

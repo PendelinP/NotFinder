@@ -186,7 +186,7 @@ impl Listing {
         let Some(entry) = self.focused_entry().cloned() else {
             return div()
                 .text_size(px(13.))
-                .text_color(theme.text_dim)
+                .text_color(theme.text_muted)
                 .child(tr("Select an item"))
                 .into_any_element();
         };
@@ -400,7 +400,7 @@ pub(super) fn render(
         .when(empty, |d| {
             d.child(
                 div()
-                    .text_color(theme.text_dim)
+                    .text_color(theme.text_muted)
                     .font_weight(FontWeight::NORMAL)
                     .child(this.empty_hint(cx)),
             )

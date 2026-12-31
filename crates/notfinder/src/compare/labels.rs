@@ -191,7 +191,7 @@ fn left_out_count(why: LeftOut, n: usize) -> String {
         (LeftOut::OnlyDateDiffers, _) => tf!("{n} with only another date"),
         (LeftOut::FolderOnBothSides, true) => tr("1 folder on both sides").to_string(),
         (LeftOut::FolderOnBothSides, _) => tf!("{n} folders on both sides"),
-        (LeftOut::FolderAndFile, _) => tf!("{n} folder against file"),
+        (LeftOut::FolderAndFile, _) => tf!("{n} both folder and file"),
         (LeftOut::NotCompared, _) => tf!("{n} not compared"),
         (LeftOut::NotShown, _) => tf!("{n} not in the list"),
     }

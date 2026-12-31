@@ -9,6 +9,24 @@ use super::Workspace;
 use crate::pane::split::{self, SplitAnimation, TabDrag};
 use crate::pane::{Pane, TabLocation};
 
+/// What goes away when a tab is closed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Closes {
+    Tab,
+    Pane,
+    Window,
+}
+
+/// What closing one of a pane's `tabs` closes, with `panes` in the canvas
+/// (spec 11 "Close tab").
+fn closes(tabs: usize, panes: usize) -> Closes {
+    match (tabs, panes) {
+        (2.., _) => Closes::Tab,
+        (_, 2..) => Closes::Pane,
+        _ => Closes::Window,
+    }
+}
+
 impl Workspace {
     pub(super) fn pane_index(&self, id: EntityId) -> Option<usize> {
         self.panes.iter().position(|p| p.entity_id() == id)
@@ -70,7 +88,7 @@ impl Workspace {
 
     /// Close the tab at `tab` in pane `pane_ix` (⌘W, the chip's ×, the tab
     /// menu). A pane's last tab closes the pane when the canvas is split;
-    /// the window's very last tab never closes.
+    /// the window's very last tab closes the window.
     pub fn close_tab_at(
         &mut self,
         pane_ix: usize,
@@ -81,13 +99,21 @@ impl Workspace {
         let Some(pane) = self.panes.get(pane_ix).cloned() else {
             return;
         };
-        if pane.read(cx).tab_count() > 1 {
-            pane.update(cx, |pane, cx| pane.close_tab(tab, window, cx));
-        } else if self.is_split() {
-            pane.update(cx, |pane, cx| {
-                pane.take_tab(tab, window, cx);
-            });
-            self.remove_pane(pane_ix, window, cx);
+        let tabs = pane.read(cx).tab_count();
+        if tab >= tabs {
+            return;
+        }
+        match closes(tabs, self.panes.len()) {
+            Closes::Tab => {
+                pane.update(cx, |pane, cx| pane.close_tab(tab, window, cx));
+            }
+            Closes::Pane => {
+                pane.update(cx, |pane, cx| {
+                    pane.take_tab(tab, window, cx);
+                });
+                self.remove_pane(pane_ix, window, cx);
+            }
+            Closes::Window => self.close_window(window, cx),
         }
     }
 
@@ -221,5 +247,23 @@ impl Workspace {
             }
         }
         self.active_pane().read(cx).focus_active(window, cx);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// #99: ⌘W did nothing in a window with a single tab.
+    #[test]
+    fn the_last_tab_closes_the_window() {
+        assert_eq!(closes(1, 1), Closes::Window);
+    }
+
+    #[test]
+    fn other_tabs_or_a_split_keep_the_window() {
+        assert_eq!(closes(2, 1), Closes::Tab);
+        assert_eq!(closes(5, 2), Closes::Tab);
+        assert_eq!(closes(1, 2), Closes::Pane);
     }
 }

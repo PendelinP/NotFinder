@@ -1138,7 +1138,7 @@ was empty (app background colour only).
 
 ### Behaviour
 
-* The strip shows the **active tab's folder as a full path**, centred, in dim
+* The strip shows the **active tab's folder as a full path**, centred, in muted
   text, clear of the traffic lights (about 80 px of padding on each side).
   * Local folder: the absolute path (no `~` abbreviation).
   * SFTP folder: `sftp://user@host:port/path` (`user@` only when a user is
@@ -2672,6 +2672,31 @@ file after file took the context menu each time.
   inside the window.
 * Not in the Trash (⌃T says so), and not on servers and phones.
 
+### In the inspector and Get Info
+
+Asked for in [#66](https://github.com/PendelinP/NotFinder/issues/66): seeing an
+item's tags without the Tags column, and changing them right there.
+
+* **Tags is the last row** of the inspector's Information section, also in the
+  preview column of Column view, and of Get Info (specs 29 and 32 §6). It names
+  all tags with their colours, not only three, over several lines if needed.
+  **Without tags the row is there too**, with `--`.
+* **In the inspector the row can be changed:** pointing at it shows the same
+  ▾ button as in the Tags column, and a click opens the same tag picker at the
+  row, above it when there is no room below. Every tick shows in the row right
+  away. When the row gets another line, the picker makes room for it at its
+  lower end; its list stays under the pointer.
+* **The button is for the item the inspector shows, and only for that one**, also
+  when several are selected: the inspector shows only one. ⌃T and the Tags
+  column change the whole selection.
+* **Get Info only shows them**, because the app has one overlay at a time.
+* The row follows every change like the dots do: the picker, ⌃T, the menu, the
+  Tags column, undo and redo, Finder and other apps.
+* The same applies to Disk Usage and Duplicates, whose lists have no tags. There
+  the picker offers the tags on the item, the user's own and the colour tags.
+* The row is there for items in the Trash as well, but without the button. Not on
+  servers and phones, which have no Information section.
+
 ### Names
 
 * Names are the same tag regardless of case and of how accents are stored, as
@@ -2745,8 +2770,13 @@ file after file took the context menu each time.
 * ✓ and the action behind it, Remove All Tags (`workspace/file_ops_tags.rs`);
   a known name in the dialog (`dialogs/new_tag.rs`).
 * The picker's rows, ticks and the change they make
-  (`dialogs/tag_picker/model.rs`), its place (`dialogs/tag_picker/place.rs`);
-  several tags in one undo step (`ops/tagging.rs`).
+  (`dialogs/tag_picker/model.rs`), its place, also at a cell that grows
+  (`dialogs/tag_picker/place.rs`); several tags in one undo step
+  (`ops/tagging.rs`).
+* The row in both presentations, with and without tags (`nf-core/src/info`);
+  a change of tags is no other item, no button in the Trash
+  (`preview/info.rs`); ticks show on the edited items only
+  (`listing/tag_edit.rs`).
 
 ---
 

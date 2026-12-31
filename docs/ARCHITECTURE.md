@@ -284,7 +284,11 @@ Environment variables (grep the code for `env::var("NF_` to find them):
   items of a menu and which of them are greyed. `open:<path>` hands over a
   folder or file as `open` and drops on the Dock icon do, `dock-click` clicks
   that icon, `dock-menu` logs its right-click menu and
-  `dock-menu:New Window` chooses an item of it.
+  `dock-menu:New Window` chooses an item of it. `contrast:on` and
+  `contrast:off` turn "Increase contrast" of macOS on and off for this app
+  only.
+* `NF_INCREASE_CONTRAST=1` (or `0`) starts as if "Increase contrast" were on
+  (or off) in macOS, without changing the setting of your Mac.
 * `NF_PASTEBOARD=<name>` copies, cuts and pastes with another pasteboard, so
   tests leave your clipboard alone.
 * `NF_SETTINGS_PAGE=<page>[:<section>]` opens Settings on that page at
@@ -364,6 +368,11 @@ processes may be running; never capture or kill those.
 * GPUI's own source and examples are your API reference:
   `~/.cargo/registry/src/index.crates.io-*/gpui-0.2.2/` (see `examples/` and
   `src/elements/`). Don't guess APIs; read them.
+* GPUI 0.2.2 can freeze the app when a window comes to the front while
+  another app is active ([zed#51035](https://github.com/zed-industries/zed/pull/51035)).
+  `nf_macos::key_window` prevents it for GPUI's window classes; remove it
+  once we use a GPUI with that fix. To see the freeze without it, launch with
+  `NF_DEV_ON_TOP=1 NF_SETTINGS_PAGE=general`.
 * The app is a universal binary (arm64 + x86_64), minimum macOS 12. Bundle id
   `io.github.pendelinp.notfinder`. The GitHub repository is
   `PendelinP/NotFinder`. The updater reads releases from there.

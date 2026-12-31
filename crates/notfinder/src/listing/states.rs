@@ -140,7 +140,7 @@ fn button(
         .rounded(px(6.))
         .text_size(px(13.))
         .cursor_pointer()
-        .when(primary, |d| d.bg(theme.accent).text_color(gpui::white()))
+        .when(primary, |d| d.bg(theme.accent).text_color(theme.on_accent))
         .when(!primary, |d| {
             d.border_1()
                 .border_color(theme.border_strong)
@@ -150,7 +150,7 @@ fn button(
         .child(label)
 }
 
-/// A dim hint centered over the list ("Folder is empty", "Loading…").
+/// A hint centered over the list ("Folder is empty", "Loading…").
 pub(super) fn hint(text: &'static str, theme: &Colors) -> AnyElement {
     div()
         .absolute()
@@ -159,7 +159,7 @@ pub(super) fn hint(text: &'static str, theme: &Colors) -> AnyElement {
         .items_center()
         .justify_center()
         .text_size(px(13.))
-        .text_color(theme.text_dim)
+        .text_color(theme.text_muted)
         .child(text)
         .into_any_element()
 }

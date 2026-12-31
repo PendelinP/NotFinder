@@ -52,10 +52,10 @@ fn hint(key: &'static str, label: impl Into<SharedString>, theme: &Colors) -> im
                 .px(px(4.))
                 .rounded(px(3.))
                 .bg(theme.hover)
-                .text_color(theme.text_dim)
+                .text_color(theme.text_muted)
                 .child(key),
         )
-        .child(div().text_color(theme.text_dim).child(label.into()))
+        .child(div().text_color(theme.text_muted).child(label.into()))
 }
 
 impl Palette {
@@ -259,7 +259,7 @@ impl Palette {
             .border_color(theme.border)
             .text_size(px(11.))
             .child(hints)
-            .child(div().flex_none().text_color(theme.text_dim).child(state))
+            .child(div().flex_none().text_color(theme.text_muted).child(state))
     }
 
     fn render_actions(&self, theme: &Colors, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -312,7 +312,8 @@ impl Palette {
 impl Render for Palette {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme().clone();
-        let opacity = crate::prefs::prefs(cx).palette.opacity as f32 / 100.;
+        let opacity = crate::prefs::prefs(cx).palette.opacity;
+        let opacity = crate::theme::panel_opacity(opacity, cx);
         let input_line = div()
             .flex()
             .flex_row()

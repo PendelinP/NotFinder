@@ -19,7 +19,7 @@ lifecycle.
   on SFTP tabs.
 - A centred modal card (about 420 px wide) over a dimmed backdrop:
   - **Header**: the item's icon at 48 px and its name.
-  - **Rows** (fixed-width dim label column on the left, value on the right):
+  - **Rows** (fixed-width muted label column on the left, value on the right):
     - **Kind** — the human-readable kind from the Kind label table (spec 32):
       e.g. "PDF Document", "PNG Image", "Application"; folders show
       "Directory".
@@ -46,6 +46,11 @@ lifecycle.
     - **Permissions** — `ls -l` style plus octal, e.g. "drwxr-xr-x (755)" (a
       leading `d` for folders, `-` otherwise; taken from the item itself, a
       symlink is not followed).
+    - **Tags** — always the last row: all Finder tags of the item, each with its
+      coloured dot, in the order they were added and over several lines if
+      needed; "…" until they have been read, "--" without any. Shown, not
+      changed here: the tag picker would be a second overlay, and only one shows
+      at a time. The inspector is the place to change them (spec 40 F38).
   - **Buttons** (right-aligned): **Copy Path** (puts the absolute path on the
     pasteboard as text and shows the notice "Path copied"), **Reveal in Finder**
     (spec 22), **Done**.
@@ -76,13 +81,18 @@ lifecycle.
   so no section (spec 32 §1).
 - Rows: **Kind**, **Size** (files: human size; folders: "--"), **Created**,
   **Modified**, **Last opened**, and when applicable **Dimensions**, **Color**
-  and **Signature** — same meanings and formats as in Get Info.
+  and **Signature** — same meanings and formats as in Get Info — and, always as
+  the last row, **Tags**. Pointing at that row shows a ▾ button that opens the
+  tag picker for the item (spec 40 F38).
 - Shows "Loading…" until the information for the newly focused item has been
   gathered in the background.
 - Results are cached per path together with a cheap fingerprint (size and
   modification time), so moving back and forth between items is instant and a
   changed file is re-read. In-place edits made by NotFinder (e.g. rotating an
   image) drop the cached entry immediately.
+- **The tags are not part of that cache**: a change of tags changes neither the
+  size nor the modification time. The row always shows the item's current tags
+  (spec 32 §2).
 - Information is only gathered while the section is visible. Not shown for
   remote (SFTP) items.
 

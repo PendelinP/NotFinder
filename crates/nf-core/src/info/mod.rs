@@ -6,6 +6,10 @@
 //! the app on a background thread. The formatting rules live in
 //! [`format`], media details (Spotlight) in [`media`], `codesign` output
 //! in [`signature`].
+//!
+//! The Finder tags aren't part of [`ItemInfo`]: it is kept while size and
+//! modification time stay the same, and a change of tags touches neither.
+//! Whoever asks for the rows brings them.
 
 pub mod format;
 pub mod media;
@@ -17,6 +21,8 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use nf_i18n::tr;
+
+use crate::tags::Tag;
 
 pub use signature::Signature;
 
@@ -87,6 +93,29 @@ pub struct ImageProps {
     pub height: u32,
     pub color: ColorModel,
 }
+
+/// What a row shows beside its label.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Value {
+    Text(String),
+    /// All of the item's tags; `None` while they are read.
+    Tags(Option<Vec<Tag>>),
+}
+
+impl From<String> for Value {
+    fn from(text: String) -> Self {
+        Value::Text(text)
+    }
+}
+
+impl From<&str> for Value {
+    fn from(text: &str) -> Self {
+        Value::Text(text.to_string())
+    }
+}
+
+/// A label and its value.
+pub type Row = (&'static str, Value);
 
 /// Everything Get Info and the Information section show about one item.
 #[derive(Clone, Debug, PartialEq)]
@@ -197,33 +226,34 @@ impl ItemInfo {
         self.exists && !self.is_dir && is_image_name(&self.name)
     }
 
-    /// The Information section's rows (spec 32 §6).
-    pub fn inspector_rows(&self) -> Vec<(&'static str, String)> {
+    /// The Information section's rows (spec 32 §6). The tags come last, also
+    /// without any: the row is where the first one is added.
+    pub fn inspector_rows(&self, tags: Option<&[Tag]>) -> Vec<Row> {
         let mut rows = vec![
-            (tr("Kind"), self.kind.clone()),
+            (tr("Kind"), self.kind.clone().into()),
             (
                 tr("Size"),
                 match self.size {
-                    Some(bytes) if !self.is_dir => crate::format::format_size(bytes),
-                    _ => "--".to_string(),
+                    Some(bytes) if !self.is_dir => crate::format::format_size(bytes).into(),
+                    _ => "--".into(),
                 },
             ),
-            (tr("Created"), format::date_or_dash(self.created)),
-            (tr("Modified"), format::date_or_dash(self.modified)),
-            (tr("Last opened"), format::date_or_dash(self.accessed)),
         ];
+        self.push_dates(&mut rows);
         self.push_optional_rows(&mut rows, tr("Signature"));
+        rows.push(tags_row(tags));
         rows
     }
 
     /// The Get Info card's rows (spec 29). `folder_total` is the result of
     /// the background walk (`None` while it runs), `owner` the looked-up
-    /// "user (group)" (`None` while it is looked up).
+    /// "user (group)" (`None` while it is looked up). The tags come last.
     pub fn get_info_rows(
         &self,
         folder_total: Option<Option<(u64, usize)>>,
         owner: Option<&str>,
-    ) -> Vec<(&'static str, String)> {
+        tags: Option<&[Tag]>,
+    ) -> Vec<Row> {
         let size = if !self.exists {
             "--".to_string()
         } else if self.is_dir {
@@ -243,42 +273,48 @@ impl ItemInfo {
             .map(|p| p.to_string_lossy().into_owned())
             .unwrap_or_else(|| "--".into());
         let mut rows = vec![
-            (tr("Kind"), self.kind.clone()),
-            (tr("Size"), size),
-            (tr("Where"), where_),
-            (tr("Created"), format::date_or_dash(self.created)),
-            (tr("Modified"), format::date_or_dash(self.modified)),
-            (tr("Last opened"), format::date_or_dash(self.accessed)),
+            (tr("Kind"), self.kind.clone().into()),
+            (tr("Size"), size.into()),
+            (tr("Where"), where_.into()),
         ];
+        self.push_dates(&mut rows);
         self.push_optional_rows(&mut rows, tr("Signed"));
-        rows.push((tr("Owner"), owner.unwrap_or("…").to_string()));
+        rows.push((tr("Owner"), owner.unwrap_or("…").into()));
         rows.push((
             tr("Permissions"),
             if self.exists {
-                format::permissions(self.mode, self.is_dir)
+                format::permissions(self.mode, self.is_dir).into()
             } else {
-                "--".to_string()
+                "--".into()
             },
         ));
+        rows.push(tags_row(tags));
         rows
     }
 
-    fn push_optional_rows(
-        &self,
-        rows: &mut Vec<(&'static str, String)>,
-        signed_label: &'static str,
-    ) {
+    fn push_dates(&self, rows: &mut Vec<Row>) {
+        let date = |time| format::date_or_dash(time).into();
+        rows.push((tr("Created"), date(self.created)));
+        rows.push((tr("Modified"), date(self.modified)));
+        rows.push((tr("Last opened"), date(self.accessed)));
+    }
+
+    fn push_optional_rows(&self, rows: &mut Vec<Row>, signed_label: &'static str) {
         if let Some(image) = self.image {
             rows.push((
                 tr("Dimensions"),
-                format::dimensions(image.width, image.height),
+                format::dimensions(image.width, image.height).into(),
             ));
-            rows.push((tr("Color"), image.color.label().to_string()));
+            rows.push((tr("Color"), image.color.label().into()));
         }
         if let Some(signature) = &self.signature {
-            rows.push((signed_label, signature.label()));
+            rows.push((signed_label, signature.label().into()));
         }
     }
+}
+
+fn tags_row(tags: Option<&[Tag]>) -> Row {
+    (tr("Tags"), Value::Tags(tags.map(<[Tag]>::to_vec)))
 }
 
 fn fingerprint_of(meta: &Metadata) -> Fingerprint {
@@ -338,6 +374,14 @@ fn group_name(gid: u32) -> Option<String> {
 mod tests {
     use super::*;
 
+    /// What the row `label` says.
+    fn text<'a>(rows: &'a [Row], label: &str) -> &'a str {
+        match rows.iter().find(|(l, _)| *l == label) {
+            Some((_, Value::Text(text))) => text,
+            other => panic!("{label}: {other:?}"),
+        }
+    }
+
     fn tmp(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("nf-info-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -358,15 +402,14 @@ mod tests {
         assert!(info.modified.is_some());
         assert!(info.wants_signature());
         assert!(!info.wants_image_props());
-        let rows = info.inspector_rows();
-        assert_eq!(rows[0], ("Kind", "Text Document".to_string()));
-        assert_eq!(rows[1], ("Size", "5 B".to_string()));
-        let get_info = info.get_info_rows(None, None);
-        assert_eq!(get_info[1], ("Size", "5 bytes".to_string()));
-        assert_eq!(get_info[2].1, dir.to_string_lossy());
-        assert_eq!(get_info.last().unwrap().0, "Permissions");
-        assert!(get_info.last().unwrap().1.starts_with("-rw"));
-        assert!(get_info.iter().any(|r| r == &("Owner", "…".to_string())));
+        let rows = info.inspector_rows(None);
+        assert_eq!(rows[0], ("Kind", "Text Document".into()));
+        assert_eq!(rows[1], ("Size", "5 B".into()));
+        let get_info = info.get_info_rows(None, None, None);
+        assert_eq!(get_info[1], ("Size", "5 bytes".into()));
+        assert_eq!(text(&get_info, "Where"), dir.to_string_lossy());
+        assert!(text(&get_info, "Permissions").starts_with("-rw"));
+        assert!(get_info.iter().any(|r| r == &("Owner", "…".into())));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -378,15 +421,12 @@ mod tests {
         assert_eq!(info.kind, "Directory");
         assert_eq!(info.size, None);
         assert!(!info.wants_signature());
-        assert_eq!(info.inspector_rows()[1], ("Size", "--".to_string()));
-        let rows = info.get_info_rows(None, Some("me (staff)"));
-        assert_eq!(rows[1], ("Size", "Calculating…".to_string()));
-        let rows = info.get_info_rows(Some(Some((1_200_000, 3456))), None);
-        assert_eq!(
-            rows[1],
-            ("Size", "1.2 MB on disk · 3,456 items".to_string())
-        );
-        assert!(rows.last().unwrap().1.starts_with('d'));
+        assert_eq!(info.inspector_rows(None)[1], ("Size", "--".into()));
+        let rows = info.get_info_rows(None, Some("me (staff)"), None);
+        assert_eq!(rows[1], ("Size", "Calculating…".into()));
+        let rows = info.get_info_rows(Some(Some((1_200_000, 3456))), None, None);
+        assert_eq!(rows[1], ("Size", "1.2 MB on disk · 3,456 items".into()));
+        assert!(text(&rows, "Permissions").starts_with('d'));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -395,9 +435,9 @@ mod tests {
         let info = ItemInfo::basic(Path::new("/does/not/exist/nf-info.png"));
         assert!(!info.exists);
         assert_eq!(info.kind, "PNG Image");
-        let rows = info.get_info_rows(None, None);
-        assert_eq!(rows[1].1, "--");
-        assert_eq!(rows.last().unwrap().1, "--");
+        let rows = info.get_info_rows(None, None, None);
+        assert_eq!(text(&rows, "Size"), "--");
+        assert_eq!(text(&rows, "Permissions"), "--");
     }
 
     #[test]
@@ -409,12 +449,34 @@ mod tests {
             color: ColorModel::RgbAlpha,
         });
         info.signature = Some(Signature::NotSigned);
-        let rows = info.inspector_rows();
-        assert!(rows.contains(&("Dimensions", "640 × 480".to_string())));
-        assert!(rows.contains(&("Color", "RGB + Alpha".to_string())));
-        assert!(rows.contains(&("Signature", "Not signed".to_string())));
-        let rows = info.get_info_rows(None, None);
-        assert!(rows.contains(&("Signed", "Not signed".to_string())));
+        let rows = info.inspector_rows(None);
+        assert!(rows.contains(&("Dimensions", "640 × 480".into())));
+        assert!(rows.contains(&("Color", "RGB + Alpha".into())));
+        assert!(rows.contains(&("Signature", "Not signed".into())));
+        let rows = info.get_info_rows(None, None, None);
+        assert!(rows.contains(&("Signed", "Not signed".into())));
+    }
+
+    #[test]
+    fn the_tags_are_the_last_row_and_always_there() {
+        let mut info = ItemInfo::basic(Path::new("/does/not/exist/a.png"));
+        info.signature = Some(Signature::NotSigned);
+        let both = |tags: Option<&[Tag]>| {
+            let get_info = info.get_info_rows(None, None, tags);
+            [info.inspector_rows(tags), get_info].map(|mut rows| rows.pop().unwrap())
+        };
+        let tags = vec![Tag::new("Client A", 4), Tag::new("Later", 0)];
+        for (given, shown) in [
+            (Some(&tags[..]), Some(tags.clone())),
+            (Some(&[][..]), Some(Vec::new())),
+            // Not read yet.
+            (None, None),
+        ] {
+            assert_eq!(
+                both(given),
+                [(); 2].map(|_| ("Tags", Value::Tags(shown.clone())))
+            );
+        }
     }
 
     #[test]

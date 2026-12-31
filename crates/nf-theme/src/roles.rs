@@ -154,6 +154,15 @@ impl ThemeColors {
     }
 }
 
+/// The lowest contrast of any of `texts` on any of `grounds`.
+#[cfg(test)]
+pub(crate) fn lowest_contrast(texts: &[Rgba], grounds: &[Rgba]) -> f64 {
+    texts
+        .iter()
+        .flat_map(|text| grounds.iter().map(|ground| text.contrast(*ground)))
+        .fold(f64::INFINITY, f64::min)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -171,37 +180,50 @@ mod tests {
         assert_eq!(c.error, Rgba::hex(0xef4444));
     }
 
-    /// The lowest contrast of the sidebar's headings and names and of List
-    /// view's column titles, each on its own background (#108).
-    fn heading_contrast(c: &ThemeColors) -> f64 {
-        [
-            c.sidebar_heading.contrast(c.sidebar),
-            c.sidebar_text.contrast(c.sidebar),
-            c.header_text.contrast(c.background),
-        ]
-        .into_iter()
-        .fold(f64::INFINITY, f64::min)
+    /// The lowest contrast of the text people read, headings and hints
+    /// included, on anything it can stand on (#108).
+    fn reading_contrast(c: &ThemeColors) -> f64 {
+        let grounds = [c.background, c.sidebar, c.surface, c.hover];
+        let texts = [
+            c.text,
+            c.text_muted,
+            c.sidebar_heading,
+            c.sidebar_text,
+            c.tab_text,
+            c.header_text,
+            c.status_text,
+        ];
+        lowest_contrast(&texts, &grounds)
     }
 
     #[test]
-    fn headings_are_readable_in_the_default_themes() {
+    fn text_is_readable_in_the_default_themes() {
         for name in [presets::DEFAULT_LIGHT, presets::DEFAULT_DARK] {
-            let contrast = heading_contrast(&presets::by_name(name).unwrap().colors());
+            let c = presets::by_name(name).unwrap().colors();
+            let contrast = reading_contrast(&c);
             assert!(contrast >= 4.5, "{name}: {contrast:.3}");
+            // Kind, Date and Size of a selected file.
+            let selected = c.text_muted.contrast(c.row_selected);
+            assert!(selected >= 4.5, "{name}, selected: {selected:.3}");
         }
     }
 
-    /// These palettes by others keep their muted text, which stays below
-    /// 4.5. Every other theme, and every new one, has to reach it.
+    /// These palettes by others keep their colours, and their muted text
+    /// stays below 4.5 somewhere. Every other theme, and every new one, has
+    /// to reach it.
     #[test]
-    fn only_known_themes_have_faint_headings() {
+    fn only_themes_by_others_have_faint_text() {
         let faint: Vec<String> = presets::builtin()
             .into_iter()
-            .filter(|theme| heading_contrast(&theme.colors()) < 4.5)
+            .filter(|theme| reading_contrast(&theme.colors()) < 4.5)
             .map(|theme| theme.name)
             .collect();
         let known = [
+            "Catppuccin Frappé",
             "Catppuccin Latte",
+            "Nord",
+            "Tokyo Night",
+            "Gruvbox Dark",
             "One Dark",
             "Solarized Dark",
             "Everforest",
@@ -209,6 +231,17 @@ mod tests {
             "Rosé Pine Dawn",
         ];
         assert_eq!(faint, known);
+    }
+
+    /// The folders after the current one in the path bar (spec 14) are dim
+    /// to tell them from the way to it.
+    #[test]
+    fn dim_text_stands_out_from_muted_text() {
+        for theme in presets::builtin() {
+            let c = theme.colors();
+            let step = c.text_muted.contrast(c.text_dim);
+            assert!(step >= 1.4, "{}: {step:.3}", theme.name);
+        }
     }
 
     #[test]
