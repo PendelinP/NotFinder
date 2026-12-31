@@ -333,4 +333,5 @@ current by then.
 - Small floating labels (surface background at about 95 % opacity, hairline
   border, small text, shadow, 8 × 4 px padding) appear on hover for toolbar
   buttons, the sidebar chevron, sidebar rows (paths), the eject button, the
-  current breadcrumb segment and the Bookmarks "+".
+  current breadcrumb segment, the Bookmarks "+" and shortened folders in lists
+  (spec 40 F35).

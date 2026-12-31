@@ -88,7 +88,7 @@ pub use drag_drop::drop_into;
 pub use filter::FilterSpec;
 pub use list_view::row_height;
 pub use marquee::autoscroll_step;
-pub use name_fit::fit_name;
+pub use name_fit::{fit_name, path_text, text_width};
 pub use results::refuse_in_results;
 pub use rows::{AlignedRows, Gap};
 use selection::Selection;

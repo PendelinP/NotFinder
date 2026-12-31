@@ -1,6 +1,6 @@
 //! How the rows of the Information section and of Get Info look (spec 32
-//! §6): a muted label and a value on one line, except for the tags, which
-//! take as many lines as they need.
+//! §6): a muted label and a value on one line, except for paths and tags,
+//! which take as many lines as they need.
 
 use gpui::{div, prelude::*, px, App, Div, SharedString};
 use nf_core::info::{Row, Value};
@@ -29,6 +29,7 @@ pub fn rows(rows: &[Row], width: f32, theme: &Colors, cx: &App) -> Div {
     table(rows.iter().map(|(label, value)| {
         let value = match value {
             Value::Text(text) => text_value(text.clone(), theme),
+            Value::Path(path) => path_value(path.clone(), theme),
             Value::Tags(tags) => tags_value(tags.as_deref(), value_width(width), theme, cx),
         };
         row(label, value, theme)
@@ -61,6 +62,11 @@ pub fn row(label: &'static str, value: Div, theme: &Colors) -> Div {
 
 pub fn text_value(text: impl Into<SharedString>, theme: &Colors) -> Div {
     div().truncate().text_color(theme.text).child(text.into())
+}
+
+/// A whole path, wrapped at its slashes where possible.
+pub fn path_value(path: impl Into<SharedString>, theme: &Colors) -> Div {
+    div().text_color(theme.text).child(path.into())
 }
 
 /// All tags with their colours, in the order they were added. A name that

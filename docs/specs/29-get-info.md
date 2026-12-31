@@ -31,7 +31,8 @@ lifecycle.
         files inside (recursively, symlinks not followed) and the number of
         entries inside (files, folders and links, recursively), shown as
         "<size> on disk · <N> items" (e.g. "1.2 GB on disk · 3,456 items").
-    - **Where** — the full path of the containing folder.
+    - **Where** — the full path of the containing folder, never cut off: a long
+      one takes several lines.
     - **Created**, **Modified**, **Last opened** (access time) — local date and
       time like "Mar 4, 2026 9:41 AM"; "--" when unknown.
     - **Dimensions** — images only: "width × height" in pixels, read from the
@@ -51,6 +52,8 @@ lifecycle.
       needed; "…" until they have been read, "--" without any. Shown, not
       changed here: the tag picker would be a second overlay, and only one shows
       at a time. The inspector is the place to change them (spec 40 F38).
+    The rows scroll when the window is too low for all of them, so that the
+    buttons stay in reach.
   - **Buttons** (right-aligned): **Copy Path** (puts the absolute path on the
     pasteboard as text and shows the notice "Path copied"), **Reveal in Finder**
     (spec 22), **Done**.

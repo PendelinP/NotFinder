@@ -98,6 +98,9 @@ pub struct ImageProps {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Value {
     Text(String),
+    /// The path of a folder. It is shown whole, over several lines if needed:
+    /// its end is what tells similar folders apart.
+    Path(String),
     /// All of the item's tags; `None` while they are read.
     Tags(Option<Vec<Tag>>),
 }
@@ -273,7 +276,7 @@ impl ItemInfo {
         let mut rows = vec![
             (tr("Kind"), self.kind.clone().into()),
             (tr("Size"), size.into()),
-            (tr("Where"), where_.into()),
+            (tr("Where"), Value::Path(where_)),
         ];
         self.push_dates(&mut rows);
         self.push_optional_rows(&mut rows, tr("Signed"));
@@ -375,7 +378,7 @@ mod tests {
     /// What the row `label` says.
     fn text<'a>(rows: &'a [Row], label: &str) -> &'a str {
         match rows.iter().find(|(l, _)| *l == label) {
-            Some((_, Value::Text(text))) => text,
+            Some((_, Value::Text(text) | Value::Path(text))) => text,
             other => panic!("{label}: {other:?}"),
         }
     }
@@ -405,7 +408,8 @@ mod tests {
         assert_eq!(rows[1], ("Size", "5 B".into()));
         let get_info = info.get_info_rows(None, None, None);
         assert_eq!(get_info[1], ("Size", "5 bytes".into()));
-        assert_eq!(text(&get_info, "Where"), dir.to_string_lossy());
+        let folder = Value::Path(dir.to_string_lossy().into_owned());
+        assert_eq!(get_info[2], ("Where", folder));
         assert!(text(&get_info, "Permissions").starts_with("-rw"));
         assert!(get_info.iter().any(|r| r == &("Owner", "…".into())));
         std::fs::remove_dir_all(&dir).unwrap();

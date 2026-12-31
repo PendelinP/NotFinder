@@ -18,7 +18,7 @@ use nf_core::Entry;
 use nf_i18n::tr;
 
 use super::cache::Lru;
-use super::info_rows::{row, table, tags_value, text_value, value_width};
+use super::info_rows::{path_value, row, table, tags_value, text_value, value_width};
 use crate::actions::file_ops::{Command, FileCommand, TagPlace};
 use crate::dialogs::tag_picker::{edit_tags_button, CellBounds};
 use crate::theme::{ActiveTheme, Colors};
@@ -248,6 +248,7 @@ impl Render for InfoPanel {
                 let rows = info.inspector_rows(tags);
                 table(rows.into_iter().map(|(label, value)| match value {
                     Value::Text(text) => row(label, text_value(text, &theme), &theme),
+                    Value::Path(path) => row(label, path_value(path, &theme), &theme),
                     Value::Tags(tags) => self.render_tags(label, tags.as_deref(), &theme, cx),
                 }))
                 .into_any_element()
