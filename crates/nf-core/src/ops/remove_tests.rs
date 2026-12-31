@@ -3,6 +3,7 @@
 
 use std::fs;
 use std::process::Command;
+use std::time::{Duration, Instant};
 
 use super::*;
 use crate::ops::create::{delete_permanently, delete_permanently_unlocking};
@@ -64,6 +65,8 @@ fn a_child_that_is_gone_already_does_not_stop_the_cleanup() {
 /// Finder. Ejected again when dropped.
 struct DiskImage {
     mount: PathBuf,
+    /// Such as `/dev/disk9`.
+    device: PathBuf,
 }
 
 impl DiskImage {
@@ -74,12 +77,18 @@ impl DiskImage {
         hdiutil(
             &["create", "-size", "4m", "-fs", "HFS+", "-volname", "NF"],
             &file,
-        );
+        )
+        .unwrap();
         let mount_arg = mount.to_str().unwrap();
-        hdiutil(&["attach", "-nobrowse", "-mountpoint", mount_arg], &file);
-        fs::create_dir(mount.join("Photos")).unwrap();
-        fs::write(mount.join("Photos/a.txt"), "x").unwrap();
-        DiskImage { mount }
+        let attached = hdiutil(&["attach", "-nobrowse", "-mountpoint", mount_arg], &file).unwrap();
+        // The whole disk comes first, then its volume.
+        let mut words = attached.split_whitespace();
+        let device = words.find(|word| word.starts_with("/dev/disk")).unwrap();
+        let device = device.into();
+        let image = DiskImage { mount, device };
+        fs::create_dir(image.mount.join("Photos")).unwrap();
+        fs::write(image.photo(), "x").unwrap();
+        image
     }
 
     fn photo(&self) -> PathBuf {
@@ -88,19 +97,35 @@ impl DiskImage {
 }
 
 impl Drop for DiskImage {
+    /// Only tidies up, so it says what went wrong, but fails no test. By the
+    /// device: if the volume is unmounted, but the disk is still busy, the
+    /// next try wouldn't find it by its folder.
     fn drop(&mut self) {
-        hdiutil(&["detach", "-force"], &self.mount);
+        if let Err(error) = hdiutil(&["detach", "-force"], &self.device) {
+            eprintln!("{error}");
+        }
     }
 }
 
-fn hdiutil(args: &[&str], path: &Path) {
-    let output = Command::new("/usr/bin/hdiutil")
-        .args(args)
-        .arg("-quiet")
-        .arg(path)
-        .output()
-        .unwrap();
-    assert!(output.status.success(), "hdiutil {args:?}: {output:?}");
+/// Runs `hdiutil` and returns its output. If it fails, it is tried again for
+/// a while: the system can still be busy with a new image ("Resource busy"),
+/// above all on the CI machines.
+fn hdiutil(args: &[&str], path: &Path) -> Result<String, String> {
+    let give_up = Instant::now() + Duration::from_secs(15);
+    loop {
+        let output = Command::new("/usr/bin/hdiutil")
+            .args(args)
+            .arg(path)
+            .output()
+            .unwrap();
+        if output.status.success() {
+            return Ok(String::from_utf8_lossy(&output.stdout).into_owned());
+        }
+        if Instant::now() >= give_up {
+            return Err(format!("hdiutil {args:?}: {output:?}"));
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
 }
 
 fn temp_dir() -> (tempfile::TempDir, PathBuf) {
