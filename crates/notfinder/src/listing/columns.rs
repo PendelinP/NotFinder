@@ -102,6 +102,13 @@ pub fn compared_columns(width: f32) -> Vec<Column> {
     columns
 }
 
+/// The widths of [`compared_columns`]: they always fit, without a
+/// scrollbar.
+pub fn fit_compared(preferred: ColumnWidths, columns: Vec<Column>, width: f32) -> Fitted {
+    let available = (width - 2.0 * ROW_PADDING).max(0.0);
+    fit_to(preferred, columns, width, COMPARED_NAME_MIN.min(available))
+}
+
 /// The optional columns named in the preferences (`listing.columns`);
 /// unknown names are skipped.
 pub fn optional_from_ids(ids: &[String]) -> Vec<Column> {
@@ -115,7 +122,7 @@ pub fn optional_from_ids(ids: &[String]) -> Vec<Column> {
 pub const NAME_MIN_WIDTH: f32 = 180.0;
 /// While two folders are compared, there is less room, and dates and sizes
 /// are what it is about: Name gives way first (spec 44).
-pub const COMPARED_NAME_MIN: f32 = 146.0;
+const COMPARED_NAME_MIN: f32 = 146.0;
 /// Room for a whole date, below which it is left out while comparing.
 const COMPARED_DATE_MIN: f32 = 140.0;
 /// Padding at each end of a row.
@@ -397,12 +404,7 @@ pub fn fit(preferred: ColumnWidths, columns: Vec<Column>, row_width: f32) -> Fit
 }
 
 /// [`fit`] with another minimum for Name.
-pub fn fit_to(
-    preferred: ColumnWidths,
-    columns: Vec<Column>,
-    row_width: f32,
-    name_min: f32,
-) -> Fitted {
+fn fit_to(preferred: ColumnWidths, columns: Vec<Column>, row_width: f32, name_min: f32) -> Fitted {
     let available = (row_width - 2.0 * ROW_PADDING).max(0.0);
     let pref = preferred.slots;
     // A minimum never exceeds the preferred width.
@@ -519,11 +521,11 @@ mod tests {
         }
         for width in (160..900).step_by(10).map(|w| w as f32) {
             let columns = compared_columns(width);
-            let fitted = fit_to(ColumnWidths::default(), columns, width, COMPARED_NAME_MIN);
+            let fitted = fit_compared(ColumnWidths::default(), columns, width);
             assert!(fitted.row_width() <= width + 0.01, "{width}: no scrollbar");
         }
         let default = compared_columns(400.0);
-        let fitted = fit_to(ColumnWidths::default(), default, 400.0, COMPARED_NAME_MIN);
+        let fitted = fit_compared(ColumnWidths::default(), default, 400.0);
         assert!(fitted.width(DateModified) >= COMPARED_DATE_MIN);
     }
 

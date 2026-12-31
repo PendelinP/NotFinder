@@ -4,7 +4,7 @@
 
 use nf_core::compare::{LeftOut, Status, Summary};
 use nf_core::format::group_thousands;
-use nf_i18n::{tf, tr};
+use nf_i18n::{tf, tr, tr_in};
 
 use crate::ui::glyphs::Glyph;
 
@@ -150,7 +150,9 @@ pub fn totals(summary: &Summary, only_differences: bool) -> Vec<Total> {
             meaning: tr("newer, older, or with another size or date"),
             ..total
         }),
-        total(summary.only_left, Status::OnlyLeft, |n| tf!("{n} missing")),
+        total(summary.only_left, Status::OnlyLeft, |n| {
+            tr_in("compared folders", "{n} missing").replace("{n}", &n)
+        }),
         total(summary.only_right, Status::OnlyRight, |n| tf!("{n} extra")),
         total(summary.not_checked, Status::NotChecked, |n| match &*n {
             "1" => tr("1 folder not checked").to_string(),

@@ -320,12 +320,7 @@ impl Listing {
             let width = f32::from(self.measured_width());
             let mut columns = columns::compared_columns(width);
             header_order::arrange(&mut columns, order);
-            return columns::fit_to(
-                self.views.widths,
-                columns,
-                width,
-                columns::COMPARED_NAME_MIN,
-            );
+            return columns::fit_compared(self.views.widths, columns, width);
         }
         let columns = self.visible_columns(cx);
         let mut width = f32::from(self.measured_width());

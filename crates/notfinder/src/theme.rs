@@ -262,7 +262,12 @@ mod tests {
     /// Where the faintest text colour may be used, how often, and for what:
     /// placeholders, what can't be used right now, symbols, and the folders
     /// after the current one. Text to read takes `text_muted` (spec 33 §1).
-    const DIM: [(&str, usize, &str); 15] = [
+    const DIM: [(&str, usize, &str); 16] = [
+        (
+            "compare/colors.rs",
+            1,
+            "the dashed border of an open result",
+        ),
         ("dialogs/common.rs", 1, "the circle of a choice"),
         ("dialogs/date_picker/mod.rs", 1, "days of the other months"),
         ("dialogs/folder_picker/render.rs", 1, "triangle"),

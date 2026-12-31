@@ -750,6 +750,11 @@ msgstr "{n} anders"
 msgid "newer, older, or with another size or date"
 msgstr "neuer, älter oder mit anderer Größe oder anderem Datum"
 
+#. Files that are in the master, but not in the copy.
+msgctxt "compared folders"
+msgid "{n} missing"
+msgstr "{n} fehlen"
+
 msgid "{n} extra"
 msgstr "{n} zusätzlich"
 
