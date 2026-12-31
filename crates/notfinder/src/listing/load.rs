@@ -179,10 +179,21 @@ impl Listing {
         self.relist(cx);
     }
 
+    /// The folder's watcher noticed a change (spec 17).
+    fn on_folder_changed(&mut self, cx: &mut Context<Self>) {
+        self.refresh_index(cx);
+        self.relist_for(CompareRequest::Changed, cx);
+    }
+
     pub(super) fn relist(&mut self, cx: &mut Context<Self>) {
+        self.relist_for(CompareRequest::Read, cx);
+    }
+
+    /// `why`: what to tell the comparison, if there is one.
+    fn relist_for(&mut self, why: CompareRequest, cx: &mut Context<Self>) {
         self.on_view_reload(cx);
         // Without results yet, the list goes on by itself, too.
-        if self.ask_comparison(CompareRequest::Read, cx) && self.aligned_rows().is_some() {
+        if self.ask_comparison(why, cx) && self.aligned_rows().is_some() {
             return;
         }
         if self.loader.loading {
@@ -242,14 +253,30 @@ impl Listing {
             Ok(result) => self.finish_load(generation, LoadKind::Navigate, result, true, cx),
             Err(full) => {
                 self.await_load(cheap, full, generation, kind, cx);
-                // Show "Loading…" if it takes a while.
-                self.loader.hint_task = Some(cx.spawn(async move |this, cx| {
-                    cx.background_executor()
-                        .timer(Duration::from_millis(320))
-                        .await;
-                    this.update(cx, |_, cx| cx.notify()).ok();
-                }));
+                self.hint_at_loading(cx);
             }
+        }
+    }
+
+    /// Show "Loading…" if it takes a while.
+    fn hint_at_loading(&mut self, cx: &mut Context<Self>) {
+        self.loader.hint_task = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor()
+                .timer(Duration::from_millis(320))
+                .await;
+            this.update(cx, |_, cx| cx.notify()).ok();
+        }));
+    }
+
+    /// Read the folder once more, because the list may lack some of it. An
+    /// empty one says "Loading…" meanwhile: the folder may not be empty.
+    pub(super) fn complete(&mut self, cx: &mut Context<Self>) {
+        self.relist(cx);
+        if self.entries.is_empty() && self.loader.loading {
+            self.state = LoadState::Loading {
+                since: Instant::now(),
+            };
+            self.hint_at_loading(cx);
         }
     }
 
@@ -441,7 +468,10 @@ impl Listing {
                 // One batch per window, however many events arrive.
                 cx.background_executor().timer(EVENT_BATCH).await;
                 while rx.try_recv().is_ok() {}
-                if this.update(cx, |this, cx| this.reload(cx)).is_err() {
+                if this
+                    .update(cx, |this, cx| this.on_folder_changed(cx))
+                    .is_err()
+                {
                     break;
                 }
             }

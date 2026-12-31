@@ -59,6 +59,10 @@ pub(super) fn of_pair(left: &Entry, right: &Entry, by: CompareBy, tolerance: Dur
     match (left.is_dir, right.is_dir) {
         (true, true) => return Status::NotChecked,
         (false, false) => {}
+        // What couldn't be read isn't known to be a file: it may be a link
+        // to a folder.
+        (true, false) if right.size.is_none() => return Status::Unknown,
+        (false, true) if left.size.is_none() => return Status::Unknown,
         _ => return Status::KindDiffers,
     }
     let (Some(left_size), Some(right_size)) = (left.size, right.size) else {
@@ -189,5 +193,10 @@ mod tests {
         assert_eq!(by_date(&folder, &folder), Status::NotChecked);
         assert_eq!(by_date(&folder, &file(5, 0)), Status::KindDiffers);
         assert_eq!(by_date(&file(5, 0), &folder), Status::KindDiffers);
+        // Something that couldn't be read may be a link to a folder.
+        let mut unread = file(5, 0);
+        (unread.size, unread.modified) = (None, None);
+        assert_eq!(by_date(&folder, &unread), Status::Unknown);
+        assert_eq!(by_date(&unread, &folder), Status::Unknown);
     }
 }

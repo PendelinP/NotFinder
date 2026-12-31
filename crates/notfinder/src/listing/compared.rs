@@ -8,6 +8,7 @@
 //! Selecting, opening, renaming, dragging and the menus work as always. The
 //! tab's own view and sort are kept aside and come back afterwards.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use gpui::{App, Context, UniformListScrollHandle, WeakEntity};
@@ -22,8 +23,11 @@ use crate::folder_views::FolderView;
 /// What a compared listing asks its comparison for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CompareRequest {
-    /// Read the folder again: something in it changed, or may have.
+    /// Read the folder again: the user asked for it, or NotFinder changed
+    /// something in it.
     Read,
+    /// Something in the folder changed.
+    Changed,
     /// The filter or a preference changed: the same items, other rows.
     Arrange,
     Sort(SortSpec),
@@ -42,6 +46,8 @@ pub enum Instead {
 pub(super) struct Compared {
     comparison: WeakEntity<Comparison>,
     role: Role,
+    /// The folder it is compared with.
+    pub(super) other: PathBuf,
     /// The view before, which comes back afterwards.
     pub(super) before: FolderView,
     /// `None` until both folders were read: the list stays as it was.
@@ -50,6 +56,8 @@ pub(super) struct Compared {
     listed: usize,
     /// What to say when there are no rows.
     hint: Option<&'static str>,
+    /// One of the two filters goes by what is in the files.
+    pub(super) filters_need_media: bool,
 }
 
 /// What a listing shows of a comparison.
@@ -61,6 +69,9 @@ pub struct ComparedRows {
     pub listed: usize,
     /// What to say when there are no rows; `None`: as always.
     pub hint: Option<&'static str>,
+    /// One of the two filters goes by what is in the files: all of them are
+    /// wanted then, on both sides.
+    pub filters_need_media: bool,
 }
 
 impl Listing {
@@ -99,15 +110,25 @@ impl Listing {
         self.filter.spec.clone()
     }
 
-    /// Become one side of `comparison`: a List in its `sort`.
+    /// Fill in what is known about these items of the folder besides what
+    /// was read of it: folder sizes and what is in the files. Sorting and
+    /// filtering go by it, too.
+    pub fn with_known_facts(&self, entries: Arc<Vec<Entry>>, cx: &mut App) -> Arc<Vec<Entry>> {
+        let entries = self.with_known_totals(entries, cx);
+        self.with_known_media(entries, cx)
+    }
+
+    /// Become one side of `comparison`: a List in its `sort`. `other` is the
+    /// folder it is compared with.
     pub fn enter_comparison(
         &mut self,
         comparison: WeakEntity<Comparison>,
         role: Role,
+        other: PathBuf,
         sort: SortSpec,
         cx: &mut Context<Self>,
     ) {
-        self.leave_comparison(cx);
+        self.leave_comparison(false, cx);
         if self.is_flat() {
             self.toggle_flat_view(cx);
         }
@@ -122,11 +143,14 @@ impl Listing {
         self.compared = Some(Compared {
             comparison,
             role,
+            other,
             before,
             rows: None,
             listed: 0,
             hint: None,
+            filters_need_media: false,
         });
+        self.search_contents_again(cx);
         // Without groups.
         self.rearrange(cx);
     }
@@ -139,13 +163,13 @@ impl Listing {
         compared.rows = Some(rows.rows);
         compared.listed = rows.listed;
         compared.hint = rows.hint;
+        compared.filters_need_media = rows.filters_need_media;
         self.sort = sort;
         self.state = LoadState::Ready;
         self.loader.abandon();
-        let entries = self.with_known_totals(rows.entries, cx);
         let snapshot = Some(self.snapshot());
         let arrangement = self.arrangement(cx);
-        self.install(entries, rows.order, arrangement, snapshot, cx);
+        self.install(rows.entries, rows.order, arrangement, snapshot, cx);
     }
 
     /// Both sides are the other way round now.
@@ -163,14 +187,21 @@ impl Listing {
         }
     }
 
-    /// Back to the tab's own view of the folder.
-    pub fn leave_comparison(&mut self, cx: &mut Context<Self>) {
+    /// Back to the tab's own view of the folder. `behind`: the comparison
+    /// doesn't have all of the folder, or not as it is now. An ordinary list
+    /// must not look complete then.
+    pub fn leave_comparison(&mut self, behind: bool, cx: &mut Context<Self>) {
+        let had_rows = self.aligned_rows().is_some();
         let Some(view) = self.forget_comparison() else {
             return;
         };
         self.show_view(view, cx);
         // Without the gaps, and with groups again.
         self.rearrange(cx);
+        // Without results the list went on by itself.
+        if behind && had_rows {
+            self.complete(cx);
+        }
         cx.emit(ListingEvent::Changed);
     }
 

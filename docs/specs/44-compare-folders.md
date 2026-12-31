@@ -191,7 +191,9 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
 - **Stop** shows what was read until then; the rest is "Unknown". A drive that
   doesn't answer at all is given up after half a second.
 - **Try Again**, above the arrow next to "10 not compared", reads what is
-  missing. Until then a stopped comparison isn't read again by itself.
+  missing. Until then changes from outside don't start reading again; what the
+  user does in the folder does (New Folder, copying, Refresh, …), or it wouldn't
+  show up.
 - **A folder that can't be read** isn't empty: its rows say "Couldn't be read",
   the items are "Unknown", and a toast has the reason and "10 items couldn't be
   compared. That doesn't mean that they are missing."
@@ -203,6 +205,11 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
   mounted on.
 - Folders have the limit of a listing, 500,000 items. A larger one isn't read to
   its end: what is left is "Unknown".
+- An item that is listed but then can't be found was deleted in between, unless
+  the folder still lists it. Then it is "Unknown", not missing: some network
+  drives do that to names with accents.
+- When the comparison ends or waits without having read all of a folder, the
+  list reads it again by itself: it must not look complete, or empty.
 - Up to 5,000 items are arranged at once, more in the background.
 
 ---
@@ -220,7 +227,7 @@ What happens when something changes in between:
 | One of the two tabs is closed or moved to the other pane | It is over. So is it when the split closes. |
 | The sorting changes, on either side | Both lists and the results follow. A row sorts by the master's item, a row without one by the copy's. |
 | Another view is chosen (Icons, Columns, Gallery, flat view) | It is over, and that view is shown. Choosing List changes nothing. |
-| A filter is typed, on either side | It concerns both lists, or the rows wouldn't match. A row stays if one of its two items matches; with two filters it must pass both. Totals and the button follow. |
+| A filter is typed, on either side | It concerns both lists, or the rows wouldn't match. A row stays if one of its two items matches; with two filters it must pass both. `content:` and `width:` look into the files of both folders. Totals and the button follow. |
 | "Show hidden files", "Folders first", text size, row colours | As always, for both lists. |
 | "Group by kind" | No groups while comparing. |
 | **Swap Sides** | The two tabs change places, so the master is still on the left. Selection, filter and sorting stay. |

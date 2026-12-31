@@ -195,10 +195,10 @@ impl Comparison {
             return;
         }
         let (this, sort) = (cx.weak_entity(), self.sort);
-        for (side, role) in self.sides.iter().zip([Role::Master, Role::Copy]) {
-            let this = this.clone();
-            side.listing
-                .update(cx, |l, cx| l.enter_comparison(this, role, sort, cx));
+        for (role, other) in [(Role::Master, Role::Copy), (Role::Copy, Role::Master)] {
+            let (this, other) = (this.clone(), self.folder(other).to_path_buf());
+            self.listing(role)
+                .update(cx, |l, cx| l.enter_comparison(this, role, other, sort, cx));
         }
         self.read(0, cx);
         self.read(1, cx);
@@ -215,10 +215,12 @@ impl Comparison {
         self.arrange_task = None;
         self.dismiss_error(cx);
         for side in &mut self.sides {
+            let behind = is_behind(side.job.is_some(), side.read.as_deref());
             side.job = None;
             side.again = false;
             side.read = None;
-            side.listing.update(cx, |l, cx| l.leave_comparison(cx));
+            side.listing
+                .update(cx, |l, cx| l.leave_comparison(behind, cx));
         }
         cx.notify();
     }
@@ -271,9 +273,11 @@ impl Comparison {
             return;
         }
         match *request {
-            // After Stop, only "Try Again" reads.
-            CompareRequest::Read if self.sides[ix].is_stopped() => {}
             CompareRequest::Read => self.read(ix, cx),
+            // The user had enough of reading: changes from outside don't
+            // start it again.
+            CompareRequest::Changed if self.sides[ix].is_stopped() => {}
+            CompareRequest::Changed => self.read(ix, cx),
             CompareRequest::Arrange => self.arrange(cx),
             CompareRequest::Sort(sort) => {
                 self.sort = usable_sort(sort);
@@ -307,9 +311,24 @@ impl Comparison {
         }
     }
 
+    /// What was read of a folder, with everything else that is known about
+    /// its items.
+    fn known(&self, ix: usize, cx: &mut Context<Self>) -> Option<Side> {
+        let side = &self.sides[ix];
+        let read = Side::clone(side.read.as_ref()?);
+        let listing = side.listing.clone();
+        Some(Side {
+            entries: listing.update(cx, |l, cx| l.with_known_facts(read.entries, cx)),
+            ..read
+        })
+    }
+
     /// Put the two folders next to each other, once both were read.
     fn arrange(&mut self, cx: &mut Context<Self>) {
-        let [Some(master), Some(copy)] = [0, 1].map(|ix| self.sides[ix].read.clone()) else {
+        if self.sides.iter().any(|side| side.read.is_none()) {
+            return;
+        }
+        let [Some(master), Some(copy)] = [0, 1].map(|ix| self.known(ix, cx)) else {
             return;
         };
         self.arrange_generation += 1;
@@ -317,27 +336,36 @@ impl Comparison {
         let how = self.arrangement(cx);
         if master.entries.len() + copy.entries.len() <= SYNC_LIMIT {
             let arranged = rows::arrange(&master, &copy, &how);
-            self.show(arranged, cx);
+            self.show(arranged, [master, copy], &how, cx);
             return;
         }
-        let task = cx
-            .background_executor()
-            .spawn(async move { rows::arrange(&master, &copy, &how) });
+        let task = cx.background_executor().spawn(async move {
+            let arranged = rows::arrange(&master, &copy, &how);
+            (arranged, [master, copy], how)
+        });
         self.arrange_task = Some(cx.spawn(async move |this, cx| {
-            let arranged = task.await;
+            let (arranged, sides, how) = task.await;
             this.update(cx, |this, cx| {
                 if this.arrange_generation == generation && !this.paused {
-                    this.show(arranged, cx);
+                    this.show(arranged, sides, &how, cx);
                 }
             })
             .ok();
         }));
     }
 
-    fn show(&mut self, arranged: Arranged, cx: &mut Context<Self>) {
+    /// Show `known`, arranged as `how` says.
+    fn show(
+        &mut self,
+        arranged: Arranged,
+        known: [Side; 2],
+        how: &Arrangement,
+        cx: &mut Context<Self>,
+    ) {
         let all_same = arranged.all_same();
-        for (side, list) in self.sides.iter().zip([&arranged.master, &arranged.copy]) {
-            let Some(read) = &side.read else { continue };
+        let filters_need_media = how.filters.iter().any(|filter| filter.needs_media());
+        let lists = [&arranged.master, &arranged.copy];
+        for ((side, list), known) in self.sides.iter().zip(lists).zip(known) {
             let List {
                 order,
                 rows,
@@ -345,11 +373,12 @@ impl Comparison {
                 ..
             } = list.clone();
             let rows = ComparedRows {
-                entries: read.entries.clone(),
+                entries: known.entries,
                 order,
                 rows,
                 listed,
                 hint: list.hint(all_same),
+                filters_need_media,
             };
             let sort = self.sort;
             side.listing
@@ -459,10 +488,20 @@ impl OneSide {
 }
 
 impl OneSide {
+    /// The user stopped reading it.
     fn is_stopped(&self) -> bool {
+        if let Some(job) = &self.job {
+            return job.stopped;
+        }
         let unfinished = self.read.as_ref().and_then(|read| read.unfinished.as_ref());
         unfinished == Some(&Unfinished::Stopped)
     }
+}
+
+/// Whether the comparison has less of a folder than there is, or not its
+/// latest state: it is being `read_now`, or `read` isn't all of it.
+fn is_behind(read_now: bool, read: Option<&Side>) -> bool {
+    read_now || read.is_none_or(|read| read.unfinished.is_some())
 }
 
 /// Search results have orders a folder doesn't have.
@@ -470,5 +509,25 @@ fn usable_sort(sort: SortSpec) -> SortSpec {
     match SortKey::ALL.contains(&sort.key) {
         true => sort,
         false => SortSpec::default(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Stop, then ✕: the list must not go on with half of the folder, or
+    /// say that it is empty.
+    #[test]
+    fn a_list_reads_its_folder_again_unless_it_has_all_of_it() {
+        let read = Side::complete(Vec::new());
+        assert!(!is_behind(false, Some(&read)));
+        // Something changed, and the comparison was about to look.
+        assert!(is_behind(true, Some(&read)));
+        let failed = Side::failed(ListError::NotFound);
+        for unread in [Side::unread(Unfinished::Stopped), failed] {
+            assert!(is_behind(false, Some(&unread)));
+        }
+        assert!(is_behind(false, None));
     }
 }

@@ -44,7 +44,15 @@ impl Together {
     /// scrolled to an item, or got shorter).
     fn needs_another(&mut self, handles: &[UniformListScrollHandle]) -> bool {
         let together = handles.iter().all(|handle| y_of(handle) == self.at);
-        self.chased = if together { 0 } else { self.chased + 1 };
+        self.chase(together)
+    }
+
+    fn chase(&mut self, together: bool) -> bool {
+        self.chased = if together {
+            0
+        } else {
+            self.chased.saturating_add(1)
+        };
         !together && self.chased <= MAX_CHASE
     }
 }
@@ -86,5 +94,15 @@ mod tests {
         assert_eq!(together.follow(&all(-40., -90., -40.)), px(-90.));
         assert_eq!(together.follow(&all(0., -90., -90.)), px(0.));
         assert_eq!(together.follow(&all(0., 0., 0.)), px(0.));
+    }
+
+    /// Until both folders were read, the lists may stay apart for long.
+    #[test]
+    fn lists_that_stay_apart_are_not_chased_forever() {
+        let mut together = Together::default();
+        let frames: Vec<bool> = (0..300).map(|_| together.chase(false)).collect();
+        assert_eq!(frames.iter().filter(|&&another| another).count(), 3);
+        assert!(!together.chase(true));
+        assert!(together.chase(false));
     }
 }

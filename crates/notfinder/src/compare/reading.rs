@@ -26,7 +26,7 @@ pub(super) struct Job {
     /// The progress seen last, and since when.
     seen: (usize, usize),
     seen_at: Instant,
-    stopped: bool,
+    pub(super) stopped: bool,
 }
 
 impl Drop for Job {
@@ -50,9 +50,8 @@ impl Comparison {
     /// Read the folder of side `ix`, once more if it is being read.
     pub(super) fn read(&mut self, ix: usize, cx: &mut Context<Self>) {
         let side = &mut self.sides[ix];
-        if let Some(job) = &side.job {
-            // After Stop only "Try Again" reads.
-            side.again = !job.stopped;
+        if side.job.is_some() {
+            side.again = true;
             return;
         }
         let reading = Arc::new(Reading::default());
@@ -180,18 +179,26 @@ impl Comparison {
 
     /// Go on without the drives that didn't react to Stop.
     fn give_up(&mut self, cx: &mut Context<Self>) {
-        let mut gave_up = false;
-        for side in &mut self.sides {
-            if side.job.as_ref().is_some_and(|job| job.stopped) {
+        let given_up = [0, 1].map(|ix| {
+            let side = &mut self.sides[ix];
+            let gave_up = side.job.as_ref().is_some_and(|job| job.stopped);
+            if gave_up {
                 side.job = None;
                 side.read = Some(Arc::new(Side::unread(Unfinished::Stopped)));
-                gave_up = true;
+            }
+            gave_up
+        });
+        if given_up == [false; 2] {
+            return;
+        }
+        self.arrange(cx);
+        for ix in 0..2 {
+            // Asked for since Stop.
+            if given_up[ix] && std::mem::take(&mut self.sides[ix].again) {
+                self.read(ix, cx);
             }
         }
-        if gave_up {
-            self.arrange(cx);
-            cx.notify();
-        }
+        cx.notify();
     }
 
     /// Read what couldn't be read, or wasn't because of Stop. An item can be

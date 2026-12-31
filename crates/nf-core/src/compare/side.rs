@@ -1,5 +1,6 @@
 //! One of the two folders, and what couldn't be read of it.
 
+use std::collections::HashSet;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -7,6 +8,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use nf_i18n::tf;
+use rayon::iter::Either;
 use rayon::prelude::*;
 
 use crate::entry::Entry;
@@ -169,26 +171,32 @@ fn names_in(dir: &Path, reading: &Reading) -> io::Result<Names> {
 fn with_details(dir: &Path, names: Names, reading: &Reading) -> Side {
     let details = |(path, is_dir): (PathBuf, bool)| {
         if reading.is_stopped() {
-            return Some(unread_entry(path, is_dir));
+            return Either::Left(unread_entry(path, is_dir));
         }
         let entry = stat_entry(&path);
         reading.read.fetch_add(1, Ordering::Relaxed);
         match entry {
-            Ok(entry) => Some(entry),
-            // Deleted since the folder was listed.
-            Err(err) if err.kind() == io::ErrorKind::NotFound => None,
-            Err(_) => Some(unread_entry(path, is_dir)),
+            Ok(entry) => Either::Left(entry),
+            Err(err) if err.kind() == io::ErrorKind::NotFound => Either::Right((path, is_dir)),
+            Err(_) => Either::Left(unread_entry(path, is_dir)),
         }
     };
     // Threads of its own: a drive that doesn't answer takes them all, and
     // the other folder must not wait for that.
     let threads = rayon::ThreadPoolBuilder::new().num_threads(THREADS).build();
     let found = names.found;
-    let entries: Vec<Entry> = match threads {
-        Ok(threads) => threads.install(|| found.into_par_iter().filter_map(details).collect()),
-        Err(_) => found.into_iter().filter_map(details).collect(),
+    let read = || found.into_par_iter().partition_map(details);
+    let (mut entries, not_found): (Vec<Entry>, Vec<_>) = match threads {
+        Ok(threads) => threads.install(read),
+        Err(_) => read(),
     };
     let mut unfinished = names.unfinished;
+    match still_listed(dir, not_found) {
+        Ok(there) => entries.extend(there),
+        Err(err) => {
+            unfinished.get_or_insert(Unfinished::Failed(ListError::from_io(&err)));
+        }
+    }
     if reading.is_stopped() {
         unfinished = Some(Unfinished::Stopped);
     }
@@ -203,6 +211,25 @@ fn with_details(dir: &Path, names: Names, reading: &Reading) -> Side {
         case_sensitive: case_sensitive(dir),
         folder: names.folder,
     }
+}
+
+/// Items of `dir` that were "not found" after it had listed them. Most were
+/// deleted in between. But a network drive can list a name that it then
+/// can't find, such as one with accents in the other Unicode form: such an
+/// item is there, and must not be called missing.
+fn still_listed(dir: &Path, not_found: Vec<(PathBuf, bool)>) -> io::Result<Vec<Entry>> {
+    if not_found.is_empty() {
+        return Ok(Vec::new());
+    }
+    let listed = fs::read_dir(dir)?
+        .map(|item| item.map(|item| item.path()))
+        .collect::<io::Result<HashSet<_>>>()?;
+    let there = not_found.into_iter().filter(|(p, _)| listed.contains(p));
+    // One that was replaced in between can be read now.
+    let read = |(path, is_dir): (PathBuf, bool)| {
+        stat_entry(&path).unwrap_or_else(|_| unread_entry(path, is_dir))
+    };
+    Ok(there.map(read).collect())
 }
 
 /// Which folder is at `dir` now. A link counts as what it leads to.
@@ -307,6 +334,27 @@ mod tests {
             assert_eq!((side.entries.len(), &side.unfinished), (0, &gone));
             fs::remove_dir_all(&other).unwrap();
         }
+    }
+
+    /// Deleted after the folder was listed: it isn't there any more. Still
+    /// listed: it is, even if it can't be found.
+    #[test]
+    fn only_what_is_not_listed_any_more_was_deleted() {
+        let dir = tempfile::tempdir().unwrap();
+        let [kept, deleted] = ["kept.txt", "deleted.txt"].map(|name| dir.path().join(name));
+        fs::write(&kept, "hello").unwrap();
+        fs::write(&deleted, "hello").unwrap();
+        let reading = Reading::default();
+        let found = names_in(dir.path(), &reading).unwrap();
+        fs::remove_file(&deleted).unwrap();
+        let side = with_details(dir.path(), found, &reading);
+        assert_eq!((names(&side), &side.unfinished), (vec!["kept.txt"], &None));
+
+        let not_found = vec![(kept, false), (deleted.clone(), false)];
+        let there = still_listed(dir.path(), not_found).unwrap();
+        assert_eq!(there.len(), 1);
+        assert_eq!(there[0].name, "kept.txt");
+        assert!(still_listed(&dir.path().join("gone"), vec![(deleted, false)]).is_err());
     }
 
     #[test]
