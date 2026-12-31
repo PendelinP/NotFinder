@@ -3,7 +3,7 @@
 
 const KINDS = {
   folder: "Directory", pdf: "PDF Document", jpg: "JPEG Image", png: "PNG Image", zip: "ZIP Archive",
-  dmg: "DMG Archive", txt: "Text Document", md: "Text Document", csv: "CSV File", mov: "MOV Video",
+  dmg: "DMG Archive", txt: "Text Document", md: "Text Document", csv: "CSV File", mov: "MOV Video", savedSearch: "Smart Folder",
 };
 
 const each = (list, html) => list.map(html).join("");

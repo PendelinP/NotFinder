@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Smart Folders mockups</title>
+<!-- Issue #110: Finder's Smart Folders (.savedSearch files) in the sidebar.
+     Variant A (a section of their own) is the recommendation: A1 to A5 are the steps, A6 to A12
+     the edge cases, A13 the light theme. B (one section with the saved searches) and C (one row
+     that lists them all) are the alternatives. D: a .savedSearch file stored somewhere else. -->
+<link rel="stylesheet" href="app.css">
+<style>
+  /* GitHub Light (nf-theme/src/presets/light.rs), selected rows in Explorer blue */
+  .window:has(.light) {
+    --bg: #ffffff; --sidebar: #f2f2f2; --surface: #e5e5e5; --hover: #ededed; --selected: #cce8ff;
+    --border: #e0e0e0; --strong-border: #cccccc; --text: #24292f; --muted: #5a5e63; --dim: #86898c; --accent: #0969da;
+    color: var(--text);
+  }
+  .window:has(.light)::after { box-shadow: inset 0 0 0 1px #00000026; }
+  .window:has(.light) .context-menu { box-shadow: 0 12px 34px #0003; }
+  .window:has(.light) .context-menu .hovered { background: #0969da2e; }
+
+  .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .sidebar-item:has(.hovered) { background: var(--hover); }
+  .window:has(.no-parent) .listing .row:first-child { display: none; } /* no ".." in a place like Recents */
+  .sidebar-item.more { padding-left: 32px; font-size: 12px; }
+
+  /* Results tabs: Name, Found in, Date Modified, Size */
+  .pane.results { --columns: minmax(0, 1fr) 220px 190px 100px; }
+  .columns .arrow { float: right; font-size: 9px; }
+  .breadcrumb .detail { color: var(--muted); }
+  .bar-button { flex: none; height: 22px; padding: 0 9px; margin-right: 6px; font-size: 12px; color: var(--text); background: var(--bg); }
+
+  /* listing/states.rs: hint() and error_view() */
+  .hint, .state { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+  .state { flex-direction: column; gap: 8px; padding: 0 32px; text-align: center; }
+  .state .mark { font-size: 28px; line-height: 36px; color: var(--dim); }
+  .state b { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--text); }
+  .state p { max-width: 460px; }
+  .state .buttons { margin-top: 8px; gap: 8px; }
+  .state .button { flex: none; height: 29px; padding: 0 12px; font-size: 13px; background: none; color: var(--text); }
+  .state .button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+</style>
+<body>
+<script src="build/glyphs.js"></script>
+<script src="app.js"></script>
+<script>
+  // Made-up files, the newest first: a Smart Folder's results start sorted by date.
+  const hit = (name, kind, folder, date, size) => ({ ...file(name, kind, date, size), folder });
+  const receipts = [
+    hit("receipt-hosting.pdf", "pdf", "~/Downloads", "Dec 24, 2026 7:15 AM", "44.1 KB"),
+    hit("receipt-roof.pdf", "pdf", "~/Documents/Garden House", "Dec 22, 2026 9:31 AM", "54.0 KB"),
+    hit("Receipt 0425.pdf", "pdf", "~/Documents/Taxes 2026", "Dec 9, 2026 11:05 AM", "122.9 KB"),
+    hit("train-receipt.png", "png", "~/Downloads", "Dec 1, 2026 8:44 AM", "310.4 KB"),
+    hit("receipt-desk.pdf", "pdf", "~/Documents/Taxes 2026", "Nov 17, 2026 4:20 PM", "98.0 KB"),
+    hit("receipts-march.zip", "zip", "~/Documents/Taxes 2026", "Apr 2, 2026 6:02 PM", "2.7 MB"),
+  ];
+  const photos = [...Array(25).keys()].map((i) =>
+    hit(`IMG_${4210 - i}.jpg`, "jpg", i < 15 ? "~/Pictures/Lake" : "~/Pictures/Winter Market",
+      `Dec ${i < 15 ? 20 : 13}, 2026 ${i < 15 ? 5 : 6}:${59 - 2 * i} PM`, `${(3.1 + (i * 7 % 13) / 10).toFixed(1)} MB`));
+  const projects = [
+    file("Garden House", "folder", "Dec 22, 2026 9:31 AM", "903.0 KB"),
+    file("Website", "folder", "Dec 24, 2026 7:15 AM", "4.3 MB"),
+    file("overview.md", "md", "Dec 18, 2026 3:20 PM", "2.1 KB"),
+    file("prices-2026.csv", "csv", "Dec 11, 2026 7:52 PM", "14.8 KB"),
+  ];
+
+  // The sidebar: Saved Searches, then the Smart Folders.
+  const RECEIPTS = "Tax receipts", MOVIES = "Recent movies", DRAFTS = "Shared drafts";
+  const SMART = [MOVIES, DRAFTS, RECEIPTS]; // by name, as in Finder
+  const OWN = ["Invoices", "Big photos"];
+  /**
+   * `smart`: the Smart Folders' names; `own`: the saved searches; `more`: the row that shows all.
+   * `merged`: one section for both. `hovered`: a row's name. `folded`: Saved Searches is closed.
+   */
+  function side({ current, smart = SMART, own = OWN, more = "", merged, hovered, folded, place = "" } = {}) {
+    const item = (image) => (l) =>
+      `<div class="${classes("sidebar-item", l === current && "current")}">${image}<span class="${classes("label", l === hovered && "hovered")}">${l}</span></div>`;
+    const ownRows = each(own, item(glyph("search")));
+    const smartRows = each(smart, item(icon("savedSearch"))) + (more && `<div class="sidebar-item more">${more}</div>`);
+    const smartSection = smart.length ? sectionHeader("SMART FOLDERS") + smartRows : "";
+    const sections = merged ? sectionHeader("SAVED SEARCHES") + ownRows + smartRows
+      : folded ? sectionHeader("SAVED SEARCHES", { arrow: "▸" }) + smartSection
+      : sectionHeader("SAVED SEARCHES") + ownRows + (place ? "" : smartSection);
+    return sidebar({ current, bookmarks: ["Projects"] })
+      .replace(sectionHeader("DEVICES"), place + sectionHeader("DEVICES"))
+      .replace(sectionHeader("SERVERS"), sections + sectionHeader("SERVERS"));
+  }
+
+  /** A results tab. `detail`: what the path bar says after the name; `body`: HTML in place of the files. */
+  function results({ name, detail, files = [], body = "", bar = true }) {
+    const tool = (n, state) => `<span class="${classes("tool", state)}">${glyph(n)}</span>`;
+    return `
+      <div class="pane results">
+        <div class="tabs"><div class="tab current">${name}<span class="close">✕</span></div><span class="new-tab">+</span></div>
+        <div class="path-bar">
+          ${tool("chevron-left")}${tool("chevron-right")}${tool("arrow-up")}
+          <div class="breadcrumb"><b>${name}</b><span class="detail"> · ${detail}</span></div>
+          ${bar ? '<div class="button bar-button">Edit in Finder…</div>' : ""}
+          ${each(["new-folder", "share", "trash", "search"], (n) => tool(n))}
+          ${each(["view-icons", "view-list", "view-columns", "view-gallery"], (n) => tool(n, n === "view-list" && "on"))}${tool("sort")}
+        </div>
+        <div class="columns"><span>Name</span><span>Found in</span><span>Date Modified<span class="arrow">▼</span></span><span>Size</span></div>
+        <div class="listing">
+          ${each(files, (f) => `
+            <div class="row"><div class="name">${icon(f.kind)}<span>${f.name}</span></div><div>${f.folder}</div><div>${f.date}</div><div>${f.size}</div></div>`)}
+          ${body}
+          <div class="filter">${glyph("search", 11)}Filter</div>
+        </div>
+      </div>`;
+  }
+  const searches = (places) => `Smart Folder, searches ${places}`;
+  const state = (mark, title, text, ...buttons) =>
+    `<div class="state"><span class="mark">${mark}</span><b>${title}</b><p>${text}</p><div class="buttons">${buttons.join("")}</div></div>`;
+
+  // The windows.
+  const home = ["Macintosh HD", "Users", "anna"];
+  const inProjects = (sideOptions, options) => appWindow({
+    title: "/Users/anna/Projects",
+    side: side({ current: "Projects", ...sideOptions }),
+    panes: pane({ tabs: ["Projects"], path: [...home, "Projects"], files: projects }),
+    status: "4 items, 5.2 MB",
+    ...options,
+  });
+  /** The results tab of a Smart Folder. `result`: results()'s options. */
+  const inSmart = ({ name = RECEIPTS, detail = searches("Documents and Downloads"), status, side: sideOptions, over, toast, ...result }) => appWindow({
+    title: name,
+    side: side({ current: name, ...sideOptions }),
+    panes: results({ name, detail, ...result }),
+    status, over, toast,
+  });
+  const inReceipts = (options) => inSmart({ files: receipts, status: "6 items found", ...options });
+
+  // The middle of the Tax receipts row, in window coordinates.
+  const ROW = 34 + 24 + 22 + 8 * 28 + (34 + 28) + (34 + 28) + (34 + 56) + 34 + 2 * 28 + 13;
+  const rowMenu = contextMenu(118, ROW + 2, [
+    ["Open in New Tab"], "-", ["Edit in Finder…", "", "hovered"], ["Reveal in Finder"],
+  ]) + pointer(262, ROW + 48);
+
+  // 24 of them, by name; the section shows the first six.
+  const many = ["Appendix drafts", "Blue tag", "Conference talks", "Contracts 2026", "Drone footage", "Fonts to sort"];
+
+  show({
+    "A1-own-section": () => inProjects({ hovered: RECEIPTS }, { over: pointer(150, ROW - 2) }),
+    "A2-results": () => inReceipts({ over: pointer(150, ROW - 2) }),
+    "A3-context-menu": () => inReceipts({ over: rowMenu }),
+    "A4-edit-in-finder": () => inReceipts({
+      toast: toast(`“${RECEIPTS}” is open in Finder. To change what it searches for, choose <b>Show Search Criteria</b> in the&nbsp;⋯&nbsp;menu there.`),
+    }),
+    "A5-nothing-found": () => inSmart({
+      name: DRAFTS, detail: searches("Projects"), body: `<div class="hint">Nothing found</div>`, status: "0 items found",
+    }),
+    "A6-not-understood": () => inSmart({
+      name: "Old archive", detail: "Smart Folder", side: { smart: [MOVIES, "Old archive", RECEIPTS] }, status: "", bar: false,
+      body: state("⚠", "Can't run this Smart Folder", "Spotlight doesn't understand the search in “Old archive”. You can check it in Finder.",
+        button("Edit in Finder…", "primary"), button("Try Again")),
+    }),
+    "A7-not-readable": () => inSmart({
+      name: "Team budget", detail: "Smart Folder", side: { smart: [MOVIES, RECEIPTS, "Team budget"] }, status: "", bar: false,
+      body: state("🔒", "Permission denied", "You don't have permission to read the file of the Smart Folder “Team budget”.",
+        button("Reveal in Finder", "primary"), button("Try Again")),
+    }),
+    "A8-spotlight-off": () => inSmart({
+      status: "", bar: false,
+      body: state("⚠", "Spotlight is turned off", "Smart Folders get their results from Spotlight, which doesn't index “Macintosh HD” at the moment.",
+        button("Open Spotlight Settings", "primary"), button("Try Again")),
+    }),
+    "A9-drive-not-indexed": () => inSmart({
+      name: "Camera archive", detail: searches("Photo Drive"), side: { smart: ["Camera archive", MOVIES, RECEIPTS] }, status: "", bar: false,
+      body: state("⚠", "“Photo Drive” isn't indexed", "This Smart Folder searches a drive that Spotlight doesn't index, so it can't find anything there. Find Files can search the drive without Spotlight.",
+        button("Open Find Files", "primary"), button("Open Spotlight Settings")),
+    }),
+    "A10-many-smart-folders": () => inProjects({ smart: many, more: "Show All 24", folded: true }),
+    "A11-many-hits": () => inSmart({
+      name: "All photos", detail: searches("this Mac"), side: { smart: ["All photos", MOVIES, RECEIPTS] }, files: photos, status: "First 2,000 items found",
+    }),
+    "A12-no-smart-folders": () => inProjects({ smart: [] }),
+    "A13-light": () => inReceipts({ over: `<span class="light"></span>${rowMenu}` }),
+    "B-one-section": () => inReceipts({ side: { merged: true }, over: pointer(150, ROW - 36) }),
+    "C-one-row": () => appWindow({
+      title: "Smart Folders",
+      side: side({ current: "Smart Folders", place: `<div class="sidebar-item current">${icon("savedSearch")}<span class="label">Smart Folders</span></div>` }),
+      panes: pane({
+        tabs: ["Smart Folders"], path: ["Smart Folders"],
+        files: [
+          file(MOVIES, "savedSearch", "Oct 3, 2026 10:12 AM", "--"),
+          file(DRAFTS, "savedSearch", "Nov 28, 2026 2:47 PM", "--"),
+          file(RECEIPTS, "savedSearch", "Dec 9, 2026 11:20 AM", "--"),
+        ],
+        hovered: RECEIPTS,
+      }),
+      status: "3 items",
+      over: `<span class="no-parent"></span>${pointer(330, 181)}`,
+    }),
+    "D1-file-elsewhere": () => appWindow({
+      title: "/Users/anna/Projects/Website",
+      side: side(),
+      panes: pane({
+        tabs: ["Website"], path: [...home, "Projects", "Website"], selected: ["Unpaid invoices.savedSearch"],
+        files: [
+          file("images", "folder", "Dec 15, 2026 1:55 PM", "4.2 MB"),
+          file("ideas.md", "md", "Dec 18, 2026 3:20 PM", "2.1 KB"),
+          file("price-list.pdf", "pdf", "Dec 4, 2026 10:48 AM", "212.7 KB"),
+          file("Unpaid invoices.savedSearch", "savedSearch", "Dec 20, 2026 7:05 AM", "1.4 KB"),
+          file("visitors-2026.csv", "csv", "Dec 20, 2026 7:05 AM", "22.7 KB"),
+        ],
+      }),
+      status: "1 file selected of 5, 1.4 KB",
+      over: pointer(400, 232),
+    }),
+    "D2-opened": () => inSmart({
+      name: "Unpaid invoices", detail: searches("Website"), status: "2 items found",
+      files: [
+        hit("invoice-hosting.pdf", "pdf", "~/Projects/Website", "Dec 24, 2026 7:15 AM", "44.1 KB"),
+        hit("invoice-logo.pdf", "pdf", "~/Projects/Website", "Nov 30, 2026 11:26 AM", "61.8 KB"),
+      ],
+    }),
+  });
+</script>
+</body>
+</html>
