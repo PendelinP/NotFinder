@@ -1,13 +1,13 @@
 //! The bar below the compared lists (spec 44 "Layout"): the totals, Only
-//! Differences, and ✕ to stop comparing.
+//! Differences, Subfolders, and ✕ to stop comparing.
 
-use gpui::{canvas, div, prelude::*, px, AnyElement, App, Entity, FontWeight, MouseButton};
-use nf_i18n::{tf, tr};
+use gpui::{canvas, div, prelude::*, px, Action, AnyElement, App, Entity, FontWeight, MouseButton};
+use nf_i18n::{tf, tr, tr_in};
 
 use super::colors::tone_colors;
 use super::labels::{number, totals, Total};
 use super::Comparison;
-use crate::actions::compare::{CompareFolders, ToggleOnlyDifferences};
+use crate::actions::compare::{CompareFolders, ToggleOnlyDifferences, ToggleSubfolders};
 use crate::theme::{ActiveTheme, Colors};
 use crate::ui::glyphs::{glyph, Glyph};
 use crate::ui::{icon_button, tooltip};
@@ -34,30 +34,22 @@ pub fn render(comparison: &Entity<Comparison>, cx: &App) -> AnyElement {
             })
             .tooltip(tooltip(tr("Show hidden files to see them")))
     });
-    let checkbox = div()
-        .id("compare-only-differences")
-        .flex_none()
-        .flex()
-        .items_center()
-        .gap(px(6.))
-        .cursor_pointer()
-        .child(
-            div()
-                .size(px(14.))
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(px(3.))
-                .border_1()
-                .border_color(theme.text_muted)
-                .when(only_differences, |d| {
-                    d.bg(theme.accent).border_color(theme.accent)
-                })
-                .children(only_differences.then(|| glyph(Glyph::MarkSame, 10., theme.on_accent))),
-        )
-        .child(tr("Only Differences"))
-        .tooltip(tooltip(tr("Hide what is the same on both sides")))
-        .on_click(|_, window, cx| window.dispatch_action(Box::new(ToggleOnlyDifferences), cx));
+    let only_differences = checkbox(
+        "compare-only-differences",
+        tr("Only Differences"),
+        tr("Hide what is the same on both sides"),
+        only_differences,
+        ToggleOnlyDifferences,
+        theme,
+    );
+    let subfolders = checkbox(
+        "compare-subfolders",
+        tr_in("compared folders", "Subfolders"),
+        tr("Show the items in the folders that are on both sides"),
+        comparison.with_subfolders(),
+        ToggleSubfolders,
+        theme,
+    );
     let close = icon_button("compare-close", Glyph::Close, true, cx)
         .tooltip(tooltip(tr("Stop comparing")))
         .on_click(|_, window, cx| window.dispatch_action(Box::new(CompareFolders), cx));
@@ -89,7 +81,8 @@ pub fn render(comparison: &Entity<Comparison>, cx: &App) -> AnyElement {
                 .children(counts.into_iter().map(|total| render_total(total, theme)))
                 .children(hidden),
         )
-        .child(checkbox)
+        .child(only_differences)
+        .child(subfolders)
         .child(close)
         .child(
             canvas(
@@ -101,6 +94,40 @@ pub fn render(comparison: &Entity<Comparison>, cx: &App) -> AnyElement {
         )
         .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
         .into_any_element()
+}
+
+/// A checkbox with its text, which does `action`.
+fn checkbox(
+    id: &'static str,
+    text: &'static str,
+    hint: &'static str,
+    checked: bool,
+    action: impl Action,
+    theme: &Colors,
+) -> impl IntoElement {
+    let mark = checked.then(|| glyph(Glyph::MarkSame, 10., theme.on_accent));
+    div()
+        .id(id)
+        .flex_none()
+        .flex()
+        .items_center()
+        .gap(px(6.))
+        .cursor_pointer()
+        .child(
+            div()
+                .size(px(14.))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(px(3.))
+                .border_1()
+                .border_color(theme.text_muted)
+                .when(checked, |d| d.bg(theme.accent).border_color(theme.accent))
+                .children(mark),
+        )
+        .child(text)
+        .tooltip(tooltip(hint))
+        .on_click(move |_, window, cx| window.dispatch_action(action.boxed_clone(), cx))
 }
 
 fn render_total(total: Total, theme: &Colors) -> impl IntoElement {

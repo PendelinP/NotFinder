@@ -105,6 +105,27 @@ pub fn fit_name(
     })
 }
 
+/// The same for an item named by its folder ("Videos/beach.mov"), which
+/// loses its folder first. With the length of the folder in the result.
+pub(super) fn fit_path(
+    path: SharedString,
+    width: f32,
+    font_size: f32,
+    window: &Window,
+) -> (SharedString, usize) {
+    if width <= 0.0 {
+        return (path, 0);
+    }
+    with_widths(
+        font_size,
+        window,
+        |measure| match nf_core::truncate::truncate_path(&path, width - 2.0, measure) {
+            (Cow::Borrowed(_), folder) => (path.clone(), folder),
+            (Cow::Owned(short), folder) => (short.into(), folder),
+        },
+    )
+}
+
 /// The widest of `names` at `font_size`, each with its extra width added
 /// (the folder chevron, the tags' dots). Stops early once one reaches `cap`.
 pub(super) fn widest<'a>(

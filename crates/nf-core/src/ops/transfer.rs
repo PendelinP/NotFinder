@@ -105,7 +105,7 @@ pub struct Outcome {
     pub failed: Vec<PathBuf>,
     pub cancelled: bool,
     /// Names whose existing item wasn't replaced, because its drive has no
-    /// Trash. [`run`] turns them into one of the `problems`.
+    /// Trash. [`run_all`] turns them into one of the `problems`.
     pub kept: Vec<String>,
 }
 
@@ -149,7 +149,48 @@ fn resolved(path: &Path) -> Option<PathBuf> {
 /// stop the others. Cancelling stops after the current chunk; finished
 /// items stay (and are in the outcome).
 pub fn run(req: &Request, trash: &dyn Trash, progress: &Progress, cancel: &CancelToken) -> Outcome {
+    run_all(std::slice::from_ref(req), trash, progress, cancel)
+}
+
+/// Run transfers of one mode into several folders as one: with one size for
+/// the progress, and one message about what stayed.
+pub fn run_all(
+    requests: &[Request],
+    trash: &dyn Trash,
+    progress: &Progress,
+    cancel: &CancelToken,
+) -> Outcome {
     let mut out = Outcome::default();
+    let finished = AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            let stop = || finished.load(Ordering::Relaxed) || cancel.is_cancelled();
+            for item in requests.iter().flat_map(|req| &req.items) {
+                walk_size(&item.source, progress, &stop);
+            }
+            progress.set_total_known();
+        });
+        for req in requests {
+            run_one(req, trash, progress, cancel, &mut out);
+            if out.cancelled {
+                break;
+            }
+        }
+        finished.store(true, Ordering::Relaxed);
+    });
+    if let Some(req) = requests.first() {
+        explain_kept(&mut out, req);
+    }
+    out
+}
+
+fn run_one(
+    req: &Request,
+    trash: &dyn Trash,
+    progress: &Progress,
+    cancel: &CancelToken,
+    out: &mut Outcome,
+) {
     let dest_canon = match fs::metadata(&req.dest) {
         Ok(meta) if meta.is_dir() => fs::canonicalize(&req.dest).unwrap_or(req.dest.clone()),
         _ => {
@@ -157,36 +198,24 @@ pub fn run(req: &Request, trash: &dyn Trash, progress: &Progress, cancel: &Cance
                 "The destination folder {} no longer exists",
                 quoted(&crate::entry::display_name(&req.dest))
             ));
-            out.failed = req.items.iter().map(|i| i.source.clone()).collect();
-            return out;
+            let sources = req.items.iter().map(|i| i.source.clone());
+            out.failed.extend(sources);
+            return;
         }
     };
     sweep_stale_staging(&req.dest);
-    let finished = AtomicBool::new(false);
-    std::thread::scope(|scope| {
-        scope.spawn(|| {
-            let stop = || finished.load(Ordering::Relaxed) || cancel.is_cancelled();
-            for item in &req.items {
-                walk_size(&item.source, progress, &stop);
-            }
-            progress.set_total_known();
-        });
-        for item in &req.items {
-            if cancel.is_cancelled() {
-                out.cancelled = true;
-                break;
-            }
-            let before = (out.placed.len(), out.problems.len() + out.kept.len());
-            transfer_item(req, item, &dest_canon, trash, progress, cancel, &mut out);
-            let problems = out.problems.len() + out.kept.len();
-            if out.placed.len() == before.0 && problems > before.1 {
-                out.failed.push(item.source.clone());
-            }
+    for item in &req.items {
+        if cancel.is_cancelled() {
+            out.cancelled = true;
+            break;
         }
-        finished.store(true, Ordering::Relaxed);
-    });
-    explain_kept(&mut out, req);
-    out
+        let before = (out.placed.len(), out.problems.len() + out.kept.len());
+        transfer_item(req, item, &dest_canon, trash, progress, cancel, out);
+        let problems = out.problems.len() + out.kept.len();
+        if out.placed.len() == before.0 && problems > before.1 {
+            out.failed.push(item.source.clone());
+        }
+    }
 }
 
 /// One message for everything that stayed because the drive has no Trash,

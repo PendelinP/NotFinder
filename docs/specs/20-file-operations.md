@@ -212,6 +212,8 @@ by default).
   undoable as "Copy of N items").
 - Offered only when the other pane shows a local folder (not a server, not a
   Settings tab).
+- While the two folders are compared, each item goes into the subfolder it is
+  compared with, all in one job (spec 44).
 - When both folders have the same name, and while they are compared (spec 44), it
   is called **Copy to Other Pane**, and the move **Move to Other Pane**: the name
   wouldn't say which one is meant.

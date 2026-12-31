@@ -171,6 +171,7 @@ Keybinds page groups rows under the category headings in this order.
 | `compare.folders` | Compare folders | — | Compares the folders of a split, or ends that (spec 44) |
 | `compare.swap` | Compare folders: swap sides | — | The copy becomes the master |
 | `compare.only_differences` | Compare folders: only differences | — | Hides what is the same |
+| `compare.subfolders` | Compare folders: subfolders | — | Lists the items in the folders on both sides |
 | `compare.select` | Compare folders: select to copy | — | What the copy lacks, in the master's list |
 
 ### Preview

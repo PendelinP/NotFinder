@@ -6,6 +6,7 @@ use nf_core::compare::{LeftOut, Status, Summary};
 use nf_core::format::group_thousands;
 use nf_i18n::{tf, tr, tr_in};
 
+use super::rows::Outcome;
 use crate::ui::glyphs::Glyph;
 
 /// The four colors of the results.
@@ -38,6 +39,32 @@ impl Label {
     pub fn explanation(&self) -> String {
         format!("{}: {}", self.title, self.meaning)
     }
+}
+
+/// What a row's result means, one paragraph each. `subfolders`: the items in
+/// the folders are listed already.
+pub fn explanation(result: &Outcome, subfolders: bool) -> Vec<String> {
+    let Some(label) = label(result.status) else {
+        return Vec::new();
+    };
+    let inside = match (result.inside, result.status) {
+        (Some(_), Status::Same) => tr("everything inside is the same").to_string(),
+        (Some(_), Status::DateDiffers) => tr("only dates inside are different").to_string(),
+        (Some(_), Status::Unknown) => tr("something inside couldn't be read").to_string(),
+        (Some(1), Status::ContentsDiffer) => {
+            tr("1 item inside is different or only on one side").to_string()
+        }
+        (Some(n), Status::ContentsDiffer) if n > 1 => {
+            let n = number(n);
+            tf!("{n} items inside are different or only on one side")
+        }
+        _ => return vec![label.explanation()],
+    };
+    let mut paragraphs = vec![format!("{}: {inside}", label.title)];
+    if !subfolders && result.status != Status::Same {
+        paragraphs.push(tr("Turn on Subfolders below to see what is inside.").to_string());
+    }
+    paragraphs
 }
 
 /// `None` for system files, which have no row.
@@ -101,7 +128,7 @@ pub fn label(status: Status) -> Option<Label> {
             Glyph::MarkUnchecked,
             Tone::Open,
             tr("Not checked"),
-            tr("the folder is on both sides, but nobody has looked inside"),
+            tr("the folder is on both sides, but nobody has looked inside yet"),
         ),
         Status::Unknown => of(
             Glyph::MarkUnknown,
@@ -201,21 +228,25 @@ fn left_out_count(why: LeftOut, n: usize) -> String {
 }
 
 /// Why the button leaves these to the user, one paragraph for each reason.
-pub fn left_out_reasons(left_out: &[(LeftOut, usize)]) -> Vec<String> {
+/// `subfolders`: the items in the folders are listed already.
+pub fn left_out_reasons(left_out: &[(LeftOut, usize)], subfolders: bool) -> Vec<String> {
     let paragraph = |&(why, n): &(LeftOut, usize)| {
-        let (count, reason) = (left_out_count(why, n), left_out_reason(why));
+        let (count, reason) = (left_out_count(why, n), left_out_reason(why, subfolders));
         format!("{count}: {reason}")
     };
     left_out.iter().map(paragraph).collect()
 }
 
-fn left_out_reason(why: LeftOut) -> &'static str {
+fn left_out_reason(why: LeftOut, subfolders: bool) -> &'static str {
     match why {
         LeftOut::NewerInCopy => tr("copying would replace the newer version with the older one."),
         LeftOut::OnlyDateDiffers => tr("the size is the same, so it is probably the same file."),
+        LeftOut::FolderOnBothSides if subfolders => {
+            tr("a folder is replaced as a whole, together with what is only in the copy.")
+        }
         LeftOut::FolderOnBothSides => tr(
             "a folder is replaced as a whole, together with what is only in the copy. \
-             To copy single files, open the folder on both sides and compare again.",
+             Turn on Subfolders below to copy just the files inside.",
         ),
         LeftOut::FolderAndFile => {
             tr("the name belongs to a folder on one side and to a file on the other.")
@@ -325,9 +356,40 @@ mod tests {
             "Left out: 1 newer in the copy, 2 folders on both sides"
         );
         assert_eq!(left_out_line(&left_out, 40).unwrap(), "3 left out");
-        let reasons = left_out_reasons(&left_out);
+        let reasons = left_out_reasons(&left_out, false);
         assert_eq!(reasons.len(), 2);
         assert!(reasons[0].starts_with("1 newer in the copy: copying would replace"));
         assert!(reasons[1].contains("as a whole"));
+        assert!(reasons[1].contains("Turn on Subfolders"));
+        assert!(!left_out_reasons(&left_out, true)[1].contains("Turn on"));
+    }
+
+    #[test]
+    fn a_folder_says_how_much_is_different_inside() {
+        let texts = |status, inside, subfolders| {
+            let result = Outcome { status, inside };
+            explanation(&result, subfolders).join(" ")
+        };
+        let hint = "Turn on Subfolders below to see what is inside.";
+        assert_eq!(
+            texts(Status::ContentsDiffer, Some(12), false),
+            format!("Differs: 12 items inside are different or only on one side {hint}")
+        );
+        assert_eq!(
+            texts(Status::ContentsDiffer, Some(1), true),
+            "Differs: 1 item inside is different or only on one side"
+        );
+        assert_eq!(
+            texts(Status::Same, Some(0), false),
+            "Same: everything inside is the same"
+        );
+        assert_eq!(
+            texts(Status::Same, None, false),
+            "Same: date and size match"
+        );
+        assert_eq!(
+            texts(Status::NotChecked, Some(0), false),
+            "Not checked: the folder is on both sides, but nobody has looked inside yet"
+        );
     }
 }

@@ -60,6 +60,32 @@ pub fn truncate_middle(text: &str, max: f32, mut width: impl FnMut(char) -> f32)
     ))
 }
 
+/// `path`, an item named by its folder ("Videos/Raw/beach.mov"), shortened
+/// so that its width fits `max`: first the folder, and the name only when it
+/// doesn't fit without. With the length of the folder and its slash in the
+/// result, in bytes.
+pub fn truncate_path(
+    path: &str,
+    max: f32,
+    mut width: impl FnMut(char) -> f32,
+) -> (Cow<'_, str>, usize) {
+    let Some(slash) = path.rfind('/') else {
+        return (truncate_middle(path, max, width), 0);
+    };
+    let (folder, name) = (&path[..slash], &path[slash + 1..]);
+    let mut measure = |text: &str| text.chars().map(&mut width).sum::<f32>();
+    let name_width = measure(name) + measure("/");
+    if measure(folder) + name_width <= max {
+        return (Cow::Borrowed(path), slash + 1);
+    }
+    let least = width(ELLIPSIS);
+    let room = (max - name_width).max(least);
+    let folder = truncate_middle(folder, room, &mut width);
+    let room = max - folder.chars().chain(['/']).map(&mut width).sum::<f32>();
+    let name = truncate_middle(name, room, &mut width);
+    (Cow::Owned(format!("{folder}/{name}")), folder.len() + 1)
+}
+
 /// A character with the marks that belong to it.
 struct Cluster {
     start: usize,
@@ -161,6 +187,29 @@ mod tests {
             let before = short.split(ELLIPSIS).next().unwrap_or("");
             assert!(!before.ends_with('U'), "{max}: {short:?}");
         }
+    }
+
+    #[test]
+    fn a_path_loses_its_folder_before_its_name() {
+        let path = "Videos/Raw/beach.mov";
+        let short = |max: f32| {
+            let (short, folder) = truncate_path(path, max, |_| 1.0);
+            (short[..folder].to_string(), short[folder..].to_string())
+        };
+        let parts = |folder: &str, name: &str| (folder.to_string(), name.to_string());
+        assert_eq!(short(20.0), parts("Videos/Raw/", "beach.mov"));
+        assert_eq!(short(17.0), parts("Vid…Raw/", "beach.mov"));
+        assert_eq!(short(11.0), parts("…/", "beach.mov"));
+        assert_eq!(short(9.0), parts("…/", "bea…mov"));
+        for max in 4..20 {
+            let (folder, name) = short(max as f32);
+            assert!((folder + &name).chars().count() <= max, "{max}");
+        }
+        assert_eq!(truncate_path("beach.mov", 6.0, |_| 1.0).1, 0);
+        assert_eq!(
+            truncate_path("Gr\u{fc}n/\u{e4}.mov", 20.0, |_| 1.0).1,
+            "Gr\u{fc}n/".len()
+        );
     }
 
     #[test]

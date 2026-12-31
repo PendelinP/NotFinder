@@ -15,6 +15,9 @@ actions!(
         SwapSides,
         /// Hide or show what is the same on both sides.
         ToggleOnlyDifferences,
+        /// List the items in the folders that are on both sides, or the
+        /// folders themselves.
+        ToggleSubfolders,
         /// Select the master's files that bring the copy up to date.
         SelectToCopy,
     ]
@@ -39,6 +42,7 @@ pub fn key_actions() -> Vec<KeyAction> {
             "Compare folders: only differences",
             C,
         ),
+        KeyAction::new::<ToggleSubfolders>("compare.subfolders", "Compare folders: subfolders", C),
         KeyAction::new::<SelectToCopy>("compare.select", "Compare folders: select to copy", C),
     ]
 }

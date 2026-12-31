@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use nf_core::compare::{compare, Options, Pair, Side, Status, Summary, ToCopy, Unfinished};
+use nf_core::compare::{Comparison, Pair, Side, Status, Summary, ToCopy, Unfinished};
 use nf_core::SortSpec;
 use nf_i18n::tr;
 
@@ -47,12 +47,21 @@ impl List {
     }
 }
 
+/// The result of one row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Outcome {
+    pub status: Status,
+    /// For a folder on both sides: how many items inside are different or
+    /// only on one side.
+    pub inside: Option<usize>,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Arranged {
     pub master: List,
     pub copy: List,
     /// The result of each row after "..".
-    pub results: Vec<Status>,
+    pub results: Vec<Outcome>,
     /// The totals of what the hidden files and the filters leave in, also
     /// of what "Only Differences" hides.
     pub totals: Summary,
@@ -70,13 +79,10 @@ impl Arranged {
     }
 }
 
-pub fn arrange(master: &Side, copy: &Side, how: &Arrangement) -> Arranged {
-    let options = Options {
-        sort: how.sort,
-        folders_first: how.folders_first,
-        ..Default::default()
-    };
-    let comparison = compare(master, copy, &options);
+/// Arrange the rows of `comparison`, whose items are in `sides`.
+pub fn arrange(sides: &[Side; 2], mut comparison: Comparison, how: &Arrangement) -> Arranged {
+    let [master, copy] = sides;
+    comparison.sort(master, copy, &how.sort, how.folders_first);
     let filters: Vec<Matches> = how
         .filters
         .iter()
@@ -91,16 +97,22 @@ pub fn arrange(master: &Side, copy: &Side, how: &Arrangement) -> Arranged {
     let mut hidden = 0;
     for pair in &comparison.pairs {
         if !is_listed(pair) {
-            hidden += usize::from(is_difference(pair.status));
+            hidden += usize::from(pair.status.is_difference());
             continue;
         }
         let same = pair.status == Status::Same;
         let shown = is_in(pair) && !(same && how.only_differences);
         for (list, item) in lists.iter_mut().zip([pair.left, pair.right]) {
-            list.add(item, shown);
+            list.add(item, shown, pair.status);
         }
         if shown {
-            results.push(pair.status);
+            let is_folder =
+                |side: &Side, ix: Option<usize>| ix.is_some_and(|ix| side.entries[ix].is_dir);
+            let folders = is_folder(master, pair.left) && is_folder(copy, pair.right);
+            results.push(Outcome {
+                status: pair.status,
+                inside: folders.then_some(pair.inside),
+            });
         }
     }
     let [master_rows, copy_rows] = lists.map(|rows| rows.finish(how.parent));
@@ -114,14 +126,6 @@ pub fn arrange(master: &Side, copy: &Side, how: &Arrangement) -> Arranged {
         not_compared: comparison.summary().unknown,
         totals,
     }
-}
-
-/// It was compared, and isn't the same.
-fn is_difference(status: Status) -> bool {
-    !matches!(
-        status,
-        Status::Same | Status::NotChecked | Status::Unknown | Status::Ignored
-    )
 }
 
 /// A list being put together.
@@ -145,7 +149,7 @@ impl Rows {
         }
     }
 
-    fn add(&mut self, item: Option<usize>, shown: bool) {
+    fn add(&mut self, item: Option<usize>, shown: bool, status: Status) {
         self.listed += usize::from(item.is_some());
         if !shown {
             return;
@@ -155,7 +159,11 @@ impl Rows {
                 self.order.push(ix as u32);
                 self.rows.push(None);
             }
-            None => self.rows.push(Some(self.unread.unwrap_or(Gap::Missing))),
+            None if status == Status::Unknown => {
+                // Or the folder inside that it would be in wasn't read.
+                self.rows.push(Some(self.unread.unwrap_or(Gap::Unread)));
+            }
+            None => self.rows.push(Some(Gap::Missing)),
         }
     }
 
@@ -202,7 +210,7 @@ mod tests {
     use super::*;
     use std::time::{Duration, SystemTime};
 
-    use nf_core::compare::LeftOut;
+    use nf_core::compare::{lay_out, Found, Inside, LeftOut};
     use nf_core::{Entry, ListError};
 
     fn entry(name: &str, size: u64, day: u64) -> Entry {
@@ -236,6 +244,17 @@ mod tests {
             entry("budget.csv", 21, 14),
         ];
         (Side::complete(master), Side::complete(copy))
+    }
+
+    /// Without anything known about the folders inside.
+    fn arrange(master: &Side, copy: &Side, how: &Arrangement) -> Arranged {
+        let inside = Inside::default();
+        let layout = lay_out(master, copy, &inside, false, &Default::default());
+        super::arrange(&layout.sides, layout.comparison, how)
+    }
+
+    fn statuses(arranged: &Arranged) -> Vec<Status> {
+        arranged.results.iter().map(|r| r.status).collect()
     }
 
     fn how() -> Arrangement {
@@ -292,7 +311,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            arranged.results,
+            statuses(&arranged),
             [
                 Status::NotChecked,
                 Status::OnlyRight,
@@ -334,8 +353,8 @@ mod tests {
                 ..how()
             },
         );
-        assert!(!arranged.results.contains(&Status::Same));
-        assert!(arranged.results.contains(&Status::NotChecked));
+        assert!(!statuses(&arranged).contains(&Status::Same));
+        assert!(statuses(&arranged).contains(&Status::NotChecked));
         assert_eq!(arranged.results.len(), all.results.len() - 1);
         assert_eq!(arranged.totals, all.totals);
         assert_eq!(arranged.to_copy, all.to_copy);
@@ -410,7 +429,7 @@ mod tests {
             (Unfinished::Stopped, Gap::Stopped),
         ] {
             let arranged = arrange(&master, &Side::unread(why), &how());
-            assert!(arranged.results.iter().all(|r| *r == Status::Unknown));
+            assert!(statuses(&arranged).iter().all(|s| *s == Status::Unknown));
             assert_eq!(arranged.results.len(), 5);
             assert!(arranged.copy.rows.gaps().all(|g| g == Some(gap)));
             assert_eq!(arranged.copy.unread, Some(gap));
@@ -418,5 +437,96 @@ mod tests {
             assert_eq!(arranged.not_compared, 6, "the hidden one, too");
             assert!(arranged.to_copy.items.is_empty());
         }
+    }
+
+    fn read(inside: &mut Inside, folder: &str, sides: [Side; 2]) {
+        let paths = ["/Mac", "/Backup"].map(|root| std::path::Path::new(root).join(folder));
+        for (ix, side) in sides.into_iter().enumerate() {
+            let [path, other] = [&paths[ix], &paths[1 - ix]];
+            inside.put_all([Found {
+                side: ix,
+                folder: path.as_path().into(),
+                other: other.as_path().into(),
+                read: Arc::new(side),
+            }]);
+        }
+    }
+
+    /// `entries` as they are in the folder "`root`/`folder`".
+    fn at(root: &str, folder: &str, entries: Vec<Entry>) -> Side {
+        let folder = std::path::Path::new(root).join(folder);
+        let placed = entries.into_iter().map(|mut entry| {
+            entry.path = folder.join(&entry.name);
+            entry
+        });
+        Side::complete(placed.collect())
+    }
+
+    /// Videos has a new file on the left, Private can't be opened on the
+    /// right.
+    fn with_subfolders() -> ([Side; 2], Inside) {
+        let top = || vec![folder("Private"), folder("Videos"), entry("a", 1, 1)];
+        let tops = ["/Mac", "/Backup"].map(|root| at(root, "", top()));
+        let mut inside = Inside::default();
+        let videos = [
+            at("/Mac", "Videos", vec![entry("b", 1, 1), entry("c", 1, 1)]),
+            at("/Backup", "Videos", vec![entry("c", 1, 1)]),
+        ];
+        read(&mut inside, "Videos", videos);
+        let private = [
+            at("/Mac", "Private", vec![entry("d", 1, 1)]),
+            Side::failed(ListError::PermissionDenied),
+        ];
+        read(&mut inside, "Private", private);
+        (tops, inside)
+    }
+
+    #[test]
+    fn folders_have_results_and_only_differences_hides_the_same_ones() {
+        let ([master, copy], inside) = with_subfolders();
+        let layout = lay_out(&master, &copy, &inside, false, &Default::default());
+        let arranged = super::arrange(&layout.sides, layout.comparison, &how());
+        let result = |status, inside| Outcome { status, inside };
+        assert_eq!(
+            arranged.results,
+            [
+                result(Status::Unknown, Some(0)),
+                result(Status::ContentsDiffer, Some(1)),
+                result(Status::Same, None),
+            ]
+        );
+        assert_eq!(arranged.not_compared, 1);
+    }
+
+    /// The gap next to a file in a folder that broke off isn't "missing".
+    #[test]
+    fn the_items_inside_line_up() {
+        let ([master, copy], mut inside) = with_subfolders();
+        let layout = lay_out(&master, &copy, &inside, true, &Default::default());
+        let arranged = super::arrange(&layout.sides, layout.comparison, &how());
+        let [left, right] = &layout.sides;
+        assert_eq!(
+            names(left, &arranged.master),
+            ["Private", "a", "Videos/b", "Videos/c"]
+        );
+        assert_eq!(
+            names(right, &arranged.copy),
+            ["Private", "a", "-", "Videos/c"]
+        );
+        let gaps = |arranged: &Arranged| arranged.copy.rows.gaps().flatten().collect::<Vec<_>>();
+        assert_eq!(gaps(&arranged), [Gap::Missing]);
+        assert_eq!(arranged.to_copy.items.len(), 1);
+
+        let mut broke_off = at("/Backup", "Videos", vec![entry("c", 1, 1)]);
+        broke_off.unfinished = Some(Unfinished::Failed(ListError::NotFound));
+        let videos = [
+            at("/Mac", "Videos", vec![entry("b", 1, 1), entry("c", 1, 1)]),
+            broke_off,
+        ];
+        read(&mut inside, "Videos", videos);
+        let layout = lay_out(&master, &copy, &inside, true, &Default::default());
+        let arranged = super::arrange(&layout.sides, layout.comparison, &how());
+        assert_eq!(gaps(&arranged), [Gap::Unread]);
+        assert!(arranged.to_copy.items.is_empty());
     }
 }

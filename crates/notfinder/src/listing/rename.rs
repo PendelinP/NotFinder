@@ -310,7 +310,8 @@ impl Listing {
             .filter(|item| item.col > 0)
             .and_then(|item| self.column_folder(item.col));
         // Search results, Recents and nested flat-view items aren't watched.
-        let relist = self.location.is_results() || self.is_flat();
+        // Compared folders show the new name sooner this way.
+        let relist = self.location.is_results() || self.is_flat() || self.is_compared();
         let (path, old) = (state.path, state.name);
         if matches!(self.location, TabLocation::Remote(_)) {
             let location = self.location.clone();

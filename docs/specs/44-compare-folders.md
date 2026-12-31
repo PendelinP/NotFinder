@@ -9,8 +9,8 @@ Two folders next to each other, such as the photos on the Mac and their backup,
 and between them what is the same, what is different and what is missing. The
 user sees at a glance what the copy lacks, and copies it over.
 
-This is the first part of the issue. "Later", at the end, lists what is still
-missing. Keeping two folders in sync is an idea of its own and not part of it.
+"Later", at the end, lists what is still missing from the issue. Keeping two
+folders in sync is an idea of its own and not part of it.
 
 Related: split canvas (11), List view (12), live refresh (17), transfers,
 conflicts and undo (20, 40 F10), context menus (21), filter (31),
@@ -23,8 +23,8 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
 1. **Comparing only reads.** It never changes a file or a folder.
 2. **Nothing is called missing unless the other folder was read to its end.**
    After a read error, a lost connection or Stop it is "Unknown".
-3. **Nothing is called the same unless it was compared.** Folders that are on
-   both sides are "Not checked", because nobody has looked inside.
+3. **Nothing is called the same unless it was compared.** A folder that is on
+   both sides is "Not checked" until NotFinder has looked at everything in it.
 4. **The left folder is the master, the right one the copy.** The words describe
    the copy: "Missing" is missing there.
 
@@ -50,8 +50,9 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
   | Search results, Recents, the Trash, Settings, … | "To compare them, both sides must show a folder" |
   | The same folder twice | "Both sides show the same folder" |
 
-- There are no default shortcuts. All four commands can get one in Settings
-  (spec 35): Compare folders, swap sides, only differences, select to copy.
+- There are no default shortcuts. All five commands can get one in Settings
+  (spec 35): Compare folders, swap sides, only differences, subfolders, select
+  to copy.
 
 ### Details & edge cases
 - Two paths can lead to the same folder, for example over a link. That turns out
@@ -86,7 +87,7 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
 - **Columns:** Name, Date Modified and Size, in the user's order. A narrow pane
   leaves out the date, then the size. There is no horizontal scrollbar and no
   menu for the columns; Kind and the optional columns come back afterwards.
-- **Below the lists** are the totals, **Only Differences** and ✕.
+- **Below the lists** are the totals, **Only Differences**, **Subfolders** and ✕.
 
 ### Details & edge cases
 - Very narrow panes of a split (< 260 px) drop Share and Move to Trash from
@@ -112,14 +113,28 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
   | **≠ Size** | yellow | another size, the same date | the sizes are different |
   | **≠ Date** | yellow | another date, the same size | only the dates are different |
   | ≠ **Differs** | yellow | a folder on one side, a file on the other | a folder on one side, a file on the other |
-  | ⋯ **Not checked** | gray, dashed | a folder on both sides | the folder is on both sides, but nobody has looked inside |
   | ? **Unknown** | gray, dashed | it couldn't be read | couldn't be read, so not compared |
+
+- **A folder on both sides** has the result of what is inside, at any depth:
+
+  | Result | When | Explanation while pointing at it |
+  |---|---|---|
+  | ✓ **Same** | everything inside is the same | everything inside is the same |
+  | ≠ **Differs** | something inside is different or only on one side | 3 items inside are different or only on one side |
+  | **≠ Date** | the files differ in their dates only | only dates inside are different |
+  | ? **Unknown** | nothing known is different, but something couldn't be read | something inside couldn't be read |
+  | ⋯ **Not checked** | nobody has looked at all of it yet, and nothing known is different | the folder is on both sides, but nobody has looked inside yet |
+
+  Its own date and size don't matter. While Subfolders is off, the explanation
+  adds "Turn on Subfolders below to see what is inside." Hidden items inside
+  count, too: the folder isn't the same without them.
 
 - **Never by colour alone:** a result always has its mark and its word, too.
 - The colours are the same in every theme, one set for dark and one for light
   surfaces. Words have a contrast of at least 4.5:1 (tested for every preset).
 - **Totals:** "2 same", "4 different", "2 missing", "1 extra", "2 folders not
-  checked", "3 unknown". Those that are zero are left out.
+  checked", "3 unknown". Those that are zero are left out. They count the rows
+  of the list: with Subfolders on, the files.
 - **Only Differences** hides what is the same. The total then says "2 same
   (hidden)". Not checked and Unknown stay. With nothing left the lists say "No
   differences". It is off whenever a comparison starts.
@@ -134,6 +149,40 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
   without them is complete. They aren't in the lists while comparing.
 - **Hidden files** follow "Show hidden files". While they are hidden, the totals
   don't count them, but say that they are there: "1 hidden item differs".
+
+---
+
+## Subfolders [core]
+
+### Behaviour
+- **NotFinder always looks into the folders that are on both sides**, at any
+  depth and in the background, so that each folder gets a result.
+- **Subfolders**, next to Only Differences (`compare.subfolders`), lists the
+  items in them instead of the folders. Each is named by its path, with the
+  folders in gray: "Videos/beach.mov". A path that is too long loses the middle
+  of its folders first, not the file's name.
+- The choice is remembered for the next comparison
+  (`listing.compare_subfolders`). At first it is off.
+- These still have one row of their own with Subfolders on:
+  - **a folder on one side only:** it is missing or extra as a whole, and copied
+    as a whole,
+  - a folder nobody has looked into yet, or that can't be opened,
+  - packages such as apps, which are one item to the user.
+- Everything works on the files inside as on any other row: selecting, renaming,
+  Quick Look, moving to the Trash, copying to the other pane. A renamed file
+  keeps its folder.
+- **Show/Hide Files in Subfolders** (the flat view, spec 40 F22) switches
+  Subfolders while comparing, instead of ending the comparison.
+
+### Details & edge cases
+- Links to folders aren't followed: they can lead in circles. They stay "Not
+  checked".
+- The folders that the system and network drives keep for themselves (`@eaDir`,
+  `.Trashes`, …) are skipped, as in the compared folders themselves.
+- An empty folder on both sides has no row with Subfolders on.
+- Items in a folder that is hidden on both sides count as hidden.
+- After 500,000 items on one side NotFinder looks no further; the folders that
+  are left stay "Not checked".
 
 ---
 
@@ -152,7 +201,7 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
   |---|---|
   | newer in the copy | copying would replace the newer version with the older one |
   | with another date | the size is the same, so it is probably the same file |
-  | folders on both sides | a folder is replaced as a whole, together with what is only in the copy |
+  | folders on both sides | a folder is replaced as a whole, together with what is only in the copy. Subfolders lists the files inside, which can be copied one by one. |
   | both folder and file | the name belongs to a folder on one side and to a file on the other |
   | not compared | it couldn't be read, so nobody knows whether it is the same |
   | not in the list | it is hidden, or the filter leaves it out |
@@ -174,13 +223,15 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
 - Everything about it is as always: a taken name asks Replace / Keep Both / Skip
   with "Apply to all", replaced files go to the Trash, one job shows the
   progress, and one ⌘Z takes it all back.
-- **Each item goes into the folder it belongs to:** the path below one compared
-  folder is kept below the other (`nf_core::compare::counterparts`). Today that
-  is the folder itself; it matters once subfolders are compared.
-- Afterwards both folders are read again and the results follow.
+- **Each item goes into the folder it belongs to:** a file in "Videos" into the
+  "Videos" of the other side, the very folder it is compared with, even if that
+  one is spelled differently (`nf_core::compare::counterparts`). It is still one
+  job, and one ⌘Z.
+- Afterwards the results follow, and the copies are selected in the other pane.
+  Copies in several subfolders aren't.
 - **Drives without a Trash:** nothing is replaced there, because the old version
-  would be gone for good. The message says so and names the drive; everything
-  else is copied (spec 20 "Replacing without a Trash").
+  would be gone for good. One message for all folders says so and names the
+  drive; everything else is copied (spec 20 "Replacing without a Trash").
 
 ---
 
@@ -190,13 +241,20 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
 - Both folders are read at the same time, in the background, each with threads
   of its own: a slow drive holds up neither the app nor the other folder.
   Meanwhile the lists show what they showed before.
+- **Then the folders inside**, several at once. The lists are there already and
+  can be used. The results of the folders follow about every second; when
+  everything is read within 0.3 s, they are there from the start.
 - **After 0.3 s** the column says "Comparing…" with the number of items so far,
   and has a **Stop** button. When a drive brings nothing new for 3 s, it says
   "Waiting for Backup".
 - **Stop** shows what was read until then; the rest is "Unknown". A drive that
   doesn't answer at all is given up after half a second.
+- **Stop while NotFinder looks inside** keeps the lists and every result so far;
+  the other folders stay "Not checked". The column then says "Stopped" and has a
+  **Continue** button, which goes on where it ended. A folder that was about to be
+  read once more becomes "Not checked", too: its old result may be wrong by now.
 - **Try Again**, above the arrow next to "10 not compared", reads what is
-  missing. Until then changes from outside don't start reading again; what the
+  missing, also in subfolders. Until then changes from outside don't start reading again; what the
   user does in the folder does (New Folder, copying, Refresh, …), or it wouldn't
   show up.
 - **A folder that can't be read** isn't empty: its rows say "Couldn't be read",
@@ -215,7 +273,8 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
   drives do that to names with accents.
 - When the comparison ends or waits without having read all of a folder, the
   list reads it again by itself: it must not look complete, or empty.
-- Up to 5,000 items are arranged at once, more in the background.
+- Up to 5,000 items are arranged at once, more in the background. The more there
+  are, the longer the steps between two updates while NotFinder looks inside.
 
 ---
 
@@ -225,13 +284,16 @@ What happens when something changes in between:
 
 | What | Then |
 |---|---|
-| A file changes, in NotFinder or another app | That folder is read again (spec 17). Selection and position stay. |
+| A file changes, in NotFinder or another app | The folder it is in is read again, at any depth, and only on that side (spec 17). Selection and position stay. |
+| A file changes on a shared drive, from another computer | macOS doesn't report that for folders inside. Refresh finds it. |
+| Something is copied while NotFinder looks inside | It looks at what changed first, and then goes on. |
+| Refresh (⌘R), on either side | Both folders are read again with everything in them. The results so far stay until then. |
 | A drive goes away | macOS doesn't report that for a folder, so it is checked every 1.5 s. The items become "Unknown", with the toast and Try Again. When the drive is back, the folder is read again by itself. |
-| One side goes elsewhere: another folder, another tab in front | The comparison waits. Both lists are ordinary ones. Going back compares again, with the item that had the focus. |
+| One side goes elsewhere: another folder, another tab in front | The comparison waits. Both lists are ordinary ones. Going back compares again, with the item that had the focus. The results from before are shown at once, while everything is read again. |
 | Both sides go elsewhere | It is over. |
 | One of the two tabs is closed or moved to the other pane | It is over. So is it when the split closes. |
 | The sorting changes, on either side | Both lists and the results follow. A row sorts by the master's item, a row without one by the copy's. |
-| Another view is chosen (Icons, Columns, Gallery, flat view) | It is over, and that view is shown. Choosing List changes nothing. |
+| Another view is chosen (Icons, Columns, Gallery) | It is over, and that view is shown. Choosing List changes nothing. |
 | A filter is typed, on either side | It concerns both lists, or the rows wouldn't match. A row stays if one of its two items matches; with two filters it must pass both. `content:` and `width:` look into the files of both folders. Totals and the button follow. |
 | "Show hidden files", "Folders first", text size, row colours | As always, for both lists. |
 | "Group by kind" | No groups while comparing. |
@@ -246,10 +308,7 @@ either.
 
 ## Later
 
-The second part of #52 [not built]:
-- **Subfolders:** look into the folders that are on both sides, and show how many
-  differences they have. Then none is "Not checked" any more, and only the files
-  inside need to be copied, each into its own subfolder.
+The last part of #52 [not built]:
 - **By contents:** read the files of the same size. Then "Same" becomes
   **Identical**, and another date doesn't matter. Slow on shared drives, so date
   and size stay the start.
@@ -262,7 +321,9 @@ before it works.
 ## Code
 
 - `nf_core::compare`: the rules, without a UI (reading a folder, matching names,
-  results, what to copy, where it belongs).
+  results, what to copy, where it belongs). `walk.rs` looks into the folders on
+  both sides, `inside.rs` keeps what was found and lays out the rows.
+- `nf_core::watch::TreeWatch`: changes at any depth.
 - `crates/notfinder/src/compare/`: the comparison of a window and what is drawn
   for it; its `mod.rs` lists the files.
 - `listing/compared.rs`: a list that is one side of a comparison.
@@ -270,5 +331,6 @@ before it works.
   commands.
 
 By hand, because macOS and drives can't be simulated in a test: ejecting a disk
-image while it is compared and attaching it again, a folder without permission,
-stopping with 300,000 files, and copying to a drive whose Trash can't be used.
+image while it is compared and attaching it again, a folder without permission
+(also a subfolder), stopping with 300,000 files, stopping and going on while it
+looks inside, and copying to a drive whose Trash can't be used.

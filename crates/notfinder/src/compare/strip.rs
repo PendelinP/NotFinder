@@ -143,7 +143,7 @@ fn render_selecting(comparison: &Comparison, width: f32, theme: &Colors) -> Div 
                 .into(),
             tr("Then right-click one of them and choose Copy to Other Pane.").into(),
         ]));
-    let reasons = left_out_reasons(left_out);
+    let reasons = left_out_reasons(left_out, comparison.with_subfolders());
     div()
         .h(px(30.))
         .flex()

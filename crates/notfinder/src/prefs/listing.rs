@@ -37,6 +37,8 @@ pub struct ListingPrefs {
     /// Remember the view of every folder, not only of those the user picks
     /// (spec 40 F41).
     pub remember_views: bool,
+    /// Compare Folders: list the items in subfolders (spec 44).
+    pub compare_subfolders: bool,
     /// How new tabs start and, with `remember_views`, how folders without a
     /// view of their own open.
     #[serde(deserialize_with = "known_view")]
@@ -62,6 +64,7 @@ impl Default for ListingPrefs {
             alternate_row_colors: false,
             icon_size: ListingPrefs::ICON_SIZE_DEFAULT,
             remember_views: false,
+            compare_subfolders: false,
             default_view: FolderView::default(),
         }
     }

@@ -6,6 +6,7 @@
 //!   change. One per on-screen folder (a pane's active tab, a Column-view
 //!   column).
 //! * [`DirWatcher`] is the plain FSEvents watcher underneath.
+//! * [`TreeWatch`] watches a folder with everything below it.
 //! * [`changes`] logs which folders changed, for cache invalidation.
 //!
 //! Callbacks run on a watcher or polling thread. Keep them cheap: typically
@@ -13,6 +14,7 @@
 
 pub mod changes;
 pub mod poll;
+mod tree;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -22,6 +24,7 @@ use std::time::Duration;
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 
 pub use poll::{plan_for, signature, Signature, WatchPlan};
+pub use tree::{TreeChange, TreeWatch};
 
 /// How often polled folders are checked.
 pub const POLL_INTERVAL: Duration = Duration::from_secs(1);

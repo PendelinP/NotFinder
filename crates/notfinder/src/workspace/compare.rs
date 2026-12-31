@@ -12,7 +12,6 @@ use nf_i18n::tr;
 use super::Workspace;
 use crate::actions::compare as act;
 use crate::compare::{Comparison, ComparisonEvent, Role};
-use crate::listing::Instead;
 use crate::pane::split::{self, SplitAnimation};
 use crate::pane::toolbar::CompareButton;
 use crate::pane::{Pane, TabLocation};
@@ -31,6 +30,11 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
         .on_action(cx.listener(|ws, _: &act::ToggleOnlyDifferences, _, cx| {
             if let Some(comparison) = ws.comparison_or_hint(cx) {
                 comparison.update(cx, |c, cx| c.toggle_only_differences(cx));
+            }
+        }))
+        .on_action(cx.listener(|ws, _: &act::ToggleSubfolders, _, cx| {
+            if let Some(comparison) = ws.comparison_or_hint(cx) {
+                comparison.update(cx, |c, cx| c.toggle_subfolders(cx));
             }
         }))
         .on_action(
@@ -219,11 +223,8 @@ impl Workspace {
             ComparisonEvent::SameFolder => {
                 crate::notices::show(cx, Refusal::SameFolder.text());
             }
-            ComparisonEvent::EndWith { listing, instead } => {
-                listing.update(cx, |listing, cx| match instead {
-                    Instead::View(mode) => listing.set_view_mode(*mode, cx),
-                    Instead::Flat => listing.toggle_flat_view(cx),
-                });
+            ComparisonEvent::EndWith { listing, view } => {
+                listing.update(cx, |listing, cx| listing.set_view_mode(*view, cx));
             }
         }
     }
@@ -315,17 +316,21 @@ impl Workspace {
         self.start_comparison(cx);
     }
 
-    /// The folders "Copy to Other Pane" puts `sources` into: each keeps the
-    /// subfolder it has below the active pane's folder.
+    /// The folders "Copy to Other Pane" puts `sources` into: while comparing,
+    /// each keeps the subfolder it has below the active pane's folder.
     pub(super) fn folders_across(
         &self,
         sources: Vec<PathBuf>,
         other: &Path,
         cx: &App,
     ) -> Vec<nf_core::compare::IntoFolder> {
-        match (self.comparison(cx), self.active_folder(cx)) {
-            (Some(_), Some(folder)) => nf_core::compare::counterparts(sources, &folder, other),
-            _ => vec![(other.to_path_buf(), sources)],
+        let role = match self.active_pane {
+            0 => Role::Master,
+            _ => Role::Copy,
+        };
+        match self.comparison(cx) {
+            Some(comparison) => comparison.read(cx).folders_across(role, sources),
+            None => vec![(other.to_path_buf(), sources)],
         }
     }
 }

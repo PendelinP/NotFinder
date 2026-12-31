@@ -37,6 +37,9 @@ pub struct Pair {
     pub left: Option<usize>,
     pub right: Option<usize>,
     pub status: Status,
+    /// For a folder on both sides: how many of the items inside are known to
+    /// be different or only on one side.
+    pub inside: usize,
 }
 
 /// Both folders row by row. Every entry of both sides is in it once.
@@ -47,14 +50,24 @@ pub struct Comparison {
     pub incomplete: bool,
 }
 
-/// Compare the items directly in two folders. Reads nothing: whoever looks
-/// into the folders and files that are [`Status::NotChecked`] puts what they
-/// found into the pair's `status` (for a folder [`Summary::folder_status`]).
+/// Compare the items directly in two folders, in the order of `options`.
+/// Reads nothing: the folders on both sides are [`Status::NotChecked`]. Use
+/// [`super::lay_out`] with what was read of them.
 pub fn compare(left: &Side, right: &Side, options: &Options) -> Comparison {
+    let mut comparison = Comparison {
+        pairs: match_items(left, right, options),
+        incomplete: left.unfinished.is_some() || right.unfinished.is_some(),
+    };
+    comparison.sort(left, right, &options.sort, options.folders_first);
+    comparison
+}
+
+/// Which items belong together and how they differ, in no order.
+pub(super) fn match_items(left: &Side, right: &Side, options: &Options) -> Vec<Pair> {
     let case_sensitive = left.case_sensitive && right.case_sensitive;
     let system_left = system_files(&left.entries);
     let system_right = system_files(&right.entries);
-    let mut pairs: Vec<Pair> = pair_up(&left.entries, &right.entries, case_sensitive)
+    pair_up(&left.entries, &right.entries, case_sensitive)
         .into_iter()
         .map(|(l, r)| {
             let ignored =
@@ -76,21 +89,10 @@ pub fn compare(left: &Side, right: &Side, options: &Options) -> Comparison {
                 left: l,
                 right: r,
                 status,
+                inside: 0,
             }
         })
-        .collect();
-    pairs.sort_by(|a, b| {
-        sort::compare(
-            entry_of(a, left, right),
-            entry_of(b, left, right),
-            &options.sort,
-            options.folders_first,
-        )
-    });
-    Comparison {
-        pairs,
-        incomplete: left.unfinished.is_some() || right.unfinished.is_some(),
-    }
+        .collect()
 }
 
 impl Pair {
@@ -124,6 +126,15 @@ fn system_files(entries: &[Entry]) -> Vec<bool> {
 }
 
 impl Comparison {
+    /// Bring the rows into an order. `left` and `right` are the sides they
+    /// belong to.
+    pub fn sort(&mut self, left: &Side, right: &Side, by: &SortSpec, folders_first: bool) {
+        self.pairs.sort_by(|a, b| {
+            let (a, b) = (entry_of(a, left, right), entry_of(b, left, right));
+            sort::compare(a, b, by, folders_first)
+        });
+    }
+
     /// The totals of all rows.
     pub fn summary(&self) -> Summary {
         self.summary_of(|_| true)
@@ -136,21 +147,7 @@ impl Comparison {
             ..Default::default()
         };
         for pair in self.pairs.iter().filter(|pair| counts(pair)) {
-            let count = match pair.status {
-                Status::Same => &mut summary.same,
-                Status::OnlyLeft => &mut summary.only_left,
-                Status::OnlyRight => &mut summary.only_right,
-                Status::LeftNewer
-                | Status::RightNewer
-                | Status::SizeDiffers
-                | Status::ContentsDiffer
-                | Status::KindDiffers => &mut summary.different,
-                Status::DateDiffers => &mut summary.other_date,
-                Status::NotChecked => &mut summary.not_checked,
-                Status::Unknown => &mut summary.unknown,
-                Status::Ignored => continue,
-            };
-            *count += 1;
+            summary.add(pair.status);
         }
         summary
     }
@@ -173,6 +170,24 @@ pub struct Summary {
 }
 
 impl Summary {
+    pub(super) fn add(&mut self, status: Status) {
+        let count = match status {
+            Status::Same => &mut self.same,
+            Status::OnlyLeft => &mut self.only_left,
+            Status::OnlyRight => &mut self.only_right,
+            Status::LeftNewer
+            | Status::RightNewer
+            | Status::SizeDiffers
+            | Status::ContentsDiffer
+            | Status::KindDiffers => &mut self.different,
+            Status::DateDiffers => &mut self.other_date,
+            Status::NotChecked => &mut self.not_checked,
+            Status::Unknown => &mut self.unknown,
+            Status::Ignored => return,
+        };
+        *count += 1;
+    }
+
     /// Rows that aren't the same, or may not be.
     pub fn not_same(&self) -> usize {
         self.only_left
