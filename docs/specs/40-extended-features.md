@@ -2434,8 +2434,14 @@ version, a date, the extension) looked the same:
 * **Names lose their middle, not their end**, as in Finder:
   "Riverside_Libr…Level_1_v4.pdf". This applies to file and folder names in
   every view; the List view's other columns (Kind, dates, …) are still cut at
-  the end. A letter and its accents are never split (macOS often stores "ü" as
+  the end, except for folders (next point). A letter and its accents are never split (macOS often stores "ü" as
   "u" + "¨"), nor are joined emoji.
+* **Folders lose their middle too**: Found in (F19, F27) and Where in Disk
+  Usage (F28) and Duplicates (F29). Similar folders often differ only at the
+  end: "~/business/…/version_1.1". While something is missing, pointing at the
+  folder shows all of it as a tooltip, over several lines if it is wider than
+  480 px. A folder that fits has no tooltip. (Asked for in
+  [#144](https://github.com/PendelinP/NotFinder/issues/144).)
 * The preview column still fills the rest of the row (at least 320 px).
   When the columns grow, it moves right and the row of columns scrolls
   sideways.
@@ -2461,7 +2467,10 @@ version, a date, the extension) looked the same:
 
 * Shortening in the middle: names that fit are kept, both ends stay, the
   result never exceeds the width, uneven character widths, accents and
-  joined emoji stay whole (`nf_core::truncate`).
+  joined emoji stay whole, folders that differ deep down stay apart
+  (`nf_core::truncate`).
+* The room for Where next to the other columns (`disk_usage/list.rs`,
+  `duplicates/rows.rs`).
 * The width rules: default, widths by position, bounds, ⌥-drag as the new
   default, fitting per folder, a set width lasting until the folder changes
   while fitting, switching the setting, the fitted width and the room for a

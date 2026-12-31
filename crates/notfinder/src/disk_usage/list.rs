@@ -13,10 +13,15 @@ use nf_i18n::{tf, tr};
 
 use super::colors;
 use super::view::{DiskUsageView, EmptyDragView, ListMode, SplitDrag};
+use crate::listing::path_text;
 use crate::theme::{ActiveTheme, Colors};
 
 const SIZE_W: f32 = 84.0;
 const DATE_W: f32 = 140.0;
+/// Padding at each end of a row.
+const PADDING: f32 = 10.0;
+/// Between two columns.
+const GAP: f32 = 10.0;
 
 /// Which columns a list `width` px wide shows (0 = not measured: all):
 /// `(where, last opened, modified)`.
@@ -25,6 +30,18 @@ fn columns_for(width: f32) -> (bool, bool, bool) {
         return (true, true, true);
     }
     (width >= 420.0, width >= 600.0, width >= 760.0)
+}
+
+/// How wide Where is in a list `width` px wide, which shares with Name what
+/// the size and the dates leave; 0 while the list isn't measured.
+fn where_width(width: f32) -> f32 {
+    if width <= 0.0 {
+        return 0.0;
+    }
+    let (_, opened, modified) = columns_for(width);
+    let dates = [opened, modified].into_iter().filter(|shown| *shown);
+    let fixed = SIZE_W + GAP + dates.count() as f32 * (DATE_W + GAP);
+    (width - 2.0 * PADDING - GAP - fixed) / 2.0
 }
 
 /// The bar between the map and the list; drag it to resize the list.
@@ -43,7 +60,7 @@ pub(super) fn divider(cx: &mut Context<DiskUsageView>) -> impl IntoElement {
 
 pub(super) fn render(
     view: &DiskUsageView,
-    _window: &mut Window,
+    window: &mut Window,
     cx: &mut Context<DiskUsageView>,
 ) -> impl IntoElement {
     let theme = cx.theme().clone();
@@ -99,13 +116,14 @@ pub(super) fn render(
         .child(mode_button(ListMode::Files, tr("Files"), cx))
         .child(mode_button(ListMode::Folders, tr("Folders"), cx));
 
-    let (show_where, show_opened, show_modified) = columns_for(view.list_width.get());
+    let list_width = view.list_width.get();
+    let (show_where, show_opened, show_modified) = columns_for(list_width);
     let columns = div()
         .flex_none()
         .flex()
         .items_center()
-        .gap(px(10.))
-        .px(px(10.))
+        .gap(px(GAP))
+        .px(px(PADDING))
         .h(px(20.))
         .text_size(px(11.))
         .text_color(theme.header_text)
@@ -154,8 +172,8 @@ pub(super) fn render(
             .id(("disk-usage-row", i))
             .flex()
             .items_center()
-            .gap(px(10.))
-            .px(px(10.))
+            .gap(px(GAP))
+            .px(px(PADDING))
             .h(px(row_h))
             .text_size(px(text_size))
             .text_color(fg)
@@ -183,13 +201,12 @@ pub(super) fn render(
                     .child(div().min_w_0().truncate().child(row.name.clone())),
             )
             .when(show_where, |d| {
+                let width = where_width(list_width);
                 d.child(
-                    div()
+                    path_text("where", row.place.clone(), width, text_size, window)
                         .flex_1()
                         .min_w_0()
-                        .truncate()
-                        .text_color(dim)
-                        .child(row.place.clone()),
+                        .text_color(dim),
                 )
             })
             .child(
@@ -330,5 +347,14 @@ mod tests {
         assert_eq!(columns_for(700.0), (true, true, false));
         assert_eq!(columns_for(500.0), (true, false, false));
         assert_eq!(columns_for(380.0), (false, false, false));
+    }
+
+    #[test]
+    fn where_shares_the_room_with_name() {
+        assert_eq!(where_width(0.0), 0.0);
+        // Name, Where and Size, then the dates with them.
+        assert_eq!(where_width(500.0), (500.0 - 124.0) / 2.0);
+        assert_eq!(where_width(700.0), (700.0 - 124.0 - 150.0) / 2.0);
+        assert_eq!(where_width(900.0), (900.0 - 124.0 - 300.0) / 2.0);
     }
 }

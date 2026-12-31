@@ -151,6 +151,22 @@ mod tests {
     }
 
     #[test]
+    fn folders_that_differ_deep_down_stay_apart() {
+        // The folders of issue #144, about as wide as Found in shows them.
+        let path = |version| format!("~/business/segment_A/client_G/project_X/version_{version}");
+        assert_eq!(
+            mono(&path("0.3"), 34.0),
+            "~/business/segmen…ct_X/version_0.3"
+        );
+        for max in 8..path("0.3").len() {
+            assert_ne!(
+                mono(&path("0.3"), max as f32),
+                mono(&path("1.1"), max as f32)
+            );
+        }
+    }
+
+    #[test]
     fn the_result_never_exceeds_the_width() {
         let name = "Meeting notes 2026-12-15 with structural engineer.md";
         for max in 1..name.len() {

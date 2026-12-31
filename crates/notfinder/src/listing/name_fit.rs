@@ -1,5 +1,5 @@
-//! Names shortened in the middle (spec 40 F35) and names measured for
-//! Column view's fitted widths. A text's width is the sum of its
+//! Names and paths shortened in the middle (spec 40 F35) and names measured
+//! for Column view's fitted widths. A text's width is the sum of its
 //! characters' widths, each laid out on its own the way GPUI's line wrapper
 //! measures them (so the font's size-specific spacing counts), and cached
 //! per font size.
@@ -8,7 +8,7 @@ use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::HashMap;
 
-use gpui::{px, Font, SharedString, TextRun, Window};
+use gpui::{div, prelude::*, px, Div, ElementId, Font, SharedString, Stateful, TextRun, Window};
 
 /// The character widths of the UI font at one size.
 struct CharWidths {
@@ -105,7 +105,32 @@ pub fn fit_name(
     })
 }
 
-/// The same for an item named by its folder ("Videos/beach.mov"), which
+/// The folder of an item in a column `width` px wide: `path` shortened in the
+/// middle like a name, since similar folders often differ only at the end.
+/// The tooltip has all of it, but only if something is missing.
+pub fn path_text(
+    id: impl Into<ElementId>,
+    path: SharedString,
+    width: f32,
+    font_size: f32,
+    window: &Window,
+) -> Stateful<Div> {
+    let shown = fit_name(path.clone(), width, font_size, window);
+    let cut = shown != path;
+    div()
+        .id(id)
+        .overflow_hidden()
+        .whitespace_nowrap()
+        .child(shown)
+        .when(cut, |d| d.tooltip(crate::ui::path_tooltip(path)))
+}
+
+/// The width of `text` at `font_size` in the UI font.
+pub fn text_width(text: &str, font_size: f32, window: &Window) -> f32 {
+    with_widths(font_size, window, |measure| text.chars().map(measure).sum())
+}
+
+/// [`fit_name`] for an item named by its folder ("Videos/beach.mov"), which
 /// loses its folder first. With the length of the folder in the result.
 pub(super) fn fit_path(
     path: SharedString,

@@ -185,6 +185,14 @@ pub(super) fn text_cell(
     cell(column, fitted).child(super::views::fit_text(text, width, text_size(cx), cx))
 }
 
+/// The Found in cell: the folder shortened in the middle, whole in the
+/// tooltip (spec 40 F35).
+fn found_in_cell(folder: SharedString, fitted: &Fitted, window: &Window, cx: &gpui::App) -> Div {
+    let width = fitted.width(Column::FoundIn) - f32::from(CELL_GAP);
+    let text = super::name_fit::path_text("found-in", folder, width, text_size(cx), window);
+    cell(Column::FoundIn, fitted).child(text)
+}
+
 impl Listing {
     fn render_rows(
         &mut self,
@@ -384,6 +392,7 @@ impl Listing {
             .children(texts.into_iter().filter_map(|(column, text)| match column {
                 Column::Name => name_cell.take(),
                 Column::Tags => Some(self.tags_cell(ix, text, muted, fitted, theme, cx)),
+                Column::FoundIn => Some(found_in_cell(text, fitted, window, cx).text_color(muted)),
                 _ => Some(text_cell(column, fitted, text, cx).text_color(muted)),
             }))
             .group(super::tag_edit::ROW_GROUP)

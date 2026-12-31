@@ -67,7 +67,10 @@ pub fn tooltip(
     text: impl Into<SharedString>,
 ) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
     let text = text.into();
-    move |_, cx| cx.new(|_| Tooltip { text: text.clone() }).into()
+    move |_, cx| {
+        let text = text.clone();
+        cx.new(|_| Tooltip { text, width: None }).into()
+    }
 }
 
 /// A tooltip of several paragraphs, wrapped to a readable width if one of
@@ -79,6 +82,25 @@ pub fn wrapped_tooltip(
     move |_, cx| {
         let paragraphs = paragraphs.clone();
         cx.new(|_| WrappedTooltip { paragraphs }).into()
+    }
+}
+
+/// Wider paths are wrapped in their tooltip. It has to fit into the smallest
+/// window (640 px).
+const PATH_TOOLTIP_WIDTH: f32 = 480.0;
+const TOOLTIP_TEXT_SIZE: f32 = 12.0;
+
+/// A tooltip with a whole path: on one line, or on several if it is very
+/// long.
+pub fn path_tooltip(
+    path: impl Into<SharedString>,
+) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
+    let path = path.into();
+    move |window, cx| {
+        let long =
+            crate::listing::text_width(&path, TOOLTIP_TEXT_SIZE, window) > PATH_TOOLTIP_WIDTH;
+        let (text, width) = (path.clone(), long.then_some(PATH_TOOLTIP_WIDTH));
+        cx.new(|_| Tooltip { text, width }).into()
     }
 }
 
@@ -104,7 +126,7 @@ impl Render for WrappedTooltip {
             .border_1()
             .border_color(theme.border_strong)
             .shadow_md()
-            .text_size(px(12.))
+            .text_size(px(TOOLTIP_TEXT_SIZE))
             .text_color(theme.text)
             .children(self.paragraphs.iter().map(|text| div().child(text.clone())))
     }
@@ -112,12 +134,15 @@ impl Render for WrappedTooltip {
 
 struct Tooltip {
     text: SharedString,
+    /// The width to wrap the text to; one line without.
+    width: Option<f32>,
 }
 
 impl Render for Tooltip {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme();
         div()
+            .when_some(self.width, |d, width| d.w(px(width)))
             .px(px(8.))
             .py(px(4.))
             .rounded(px(5.))
@@ -125,7 +150,7 @@ impl Render for Tooltip {
             .border_1()
             .border_color(theme.border_strong)
             .shadow_md()
-            .text_size(px(12.))
+            .text_size(px(TOOLTIP_TEXT_SIZE))
             .text_color(theme.text)
             .child(self.text.clone())
     }
