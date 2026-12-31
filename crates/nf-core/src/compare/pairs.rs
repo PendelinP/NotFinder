@@ -30,12 +30,6 @@ impl Default for Options {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Which {
-    Left,
-    Right,
-}
-
 /// One row: the positions of an item in the two sides' `entries`. A side
 /// without one shows a gap.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,7 +43,7 @@ pub struct Pair {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Comparison {
     pub pairs: Vec<Pair>,
-    /// One of the folders wasn't read to its end ([`Side::error`]).
+    /// One of the folders wasn't read to its end ([`Side::unfinished`]).
     pub incomplete: bool,
 }
 
@@ -73,8 +67,8 @@ pub fn compare(left: &Side, right: &Side, options: &Options) -> Comparison {
                     options.by,
                     options.date_tolerance,
                 ),
-                (Some(_), None) if right.error.is_none() => Status::OnlyLeft,
-                (None, Some(_)) if left.error.is_none() => Status::OnlyRight,
+                (Some(_), None) if right.unfinished.is_none() => Status::OnlyLeft,
+                (None, Some(_)) if left.unfinished.is_none() => Status::OnlyRight,
                 // The other folder wasn't read to its end: it may be there.
                 _ => Status::Unknown,
             };
@@ -95,7 +89,20 @@ pub fn compare(left: &Side, right: &Side, options: &Options) -> Comparison {
     });
     Comparison {
         pairs,
-        incomplete: left.error.is_some() || right.error.is_some(),
+        incomplete: left.unfinished.is_some() || right.unfinished.is_some(),
+    }
+}
+
+impl Pair {
+    /// Whether the lists have a row for the pair while hidden items are
+    /// shown or not. System files have none. An item that is hidden on one
+    /// side only, because the other drive doesn't keep that mark, is shown
+    /// on both: it must not look missing.
+    pub fn is_listed(&self, left: &Side, right: &Side, show_hidden: bool) -> bool {
+        let hidden =
+            |side: &Side, ix: Option<usize>| ix.is_none_or(|ix| side.entries[ix].is_hidden);
+        self.status != Status::Ignored
+            && (show_hidden || !(hidden(left, self.left) && hidden(right, self.right)))
     }
 }
 
@@ -117,26 +124,18 @@ fn system_files(entries: &[Entry]) -> Vec<bool> {
 }
 
 impl Comparison {
-    /// Select New & Newer: the positions in `side`'s entries of what the
-    /// other side lacks or has in an older version. Files that merely have
-    /// another date or size aren't among them, nor is anything uncertain.
-    pub fn new_and_newer(&self, side: Which) -> Vec<usize> {
-        self.pairs
-            .iter()
-            .filter_map(|pair| match (side, pair.status) {
-                (Which::Left, Status::OnlyLeft | Status::LeftNewer) => pair.left,
-                (Which::Right, Status::OnlyRight | Status::RightNewer) => pair.right,
-                _ => None,
-            })
-            .collect()
+    /// The totals of all rows.
+    pub fn summary(&self) -> Summary {
+        self.summary_of(|_| true)
     }
 
-    pub fn summary(&self) -> Summary {
+    /// The totals of the rows that `counts` says yes to.
+    pub fn summary_of(&self, counts: impl Fn(&Pair) -> bool) -> Summary {
         let mut summary = Summary {
             incomplete: self.incomplete,
             ..Default::default()
         };
-        for pair in &self.pairs {
+        for pair in self.pairs.iter().filter(|pair| counts(pair)) {
             let count = match pair.status {
                 Status::Same => &mut summary.same,
                 Status::OnlyLeft => &mut summary.only_left,
@@ -174,6 +173,16 @@ pub struct Summary {
 }
 
 impl Summary {
+    /// Rows that aren't the same, or may not be.
+    pub fn not_same(&self) -> usize {
+        self.only_left
+            + self.only_right
+            + self.different
+            + self.other_date
+            + self.not_checked
+            + self.unknown
+    }
+
     /// The status of a folder on both sides with these items in it. One
     /// difference is enough to know that the contents differ; "same" takes
     /// all of them.

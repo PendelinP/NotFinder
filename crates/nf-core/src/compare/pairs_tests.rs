@@ -3,6 +3,7 @@
 use std::time::SystemTime;
 
 use super::*;
+use crate::compare::{LeftOut, Reading, Unfinished};
 use crate::listing::ListError;
 use crate::sort::{SortDirection, SortKey};
 
@@ -136,13 +137,15 @@ fn a_read_error_never_looks_like_missing_files() {
     let comparison = compare(&left, &gone, &Options::default());
     assert_eq!(comparison.pairs.len(), left.entries.len());
     assert!(comparison.pairs.iter().all(|p| p.status == Status::Unknown));
-    assert!(comparison.new_and_newer(Which::Left).is_empty());
+    let picked = comparison.to_copy(&left, |_| true);
+    assert!(picked.items.is_empty());
+    assert_eq!(picked.left_out, [(LeftOut::NotCompared, 8)]);
 
     // The connection dropped halfway: what arrived is compared, the rest is
     // unknown. What is only on the right really isn't on the left.
     let partial = Side {
         entries: right.entries[..3].to_vec(),
-        error: Some(lost),
+        unfinished: Some(Unfinished::Failed(lost)),
         case_sensitive: false,
     };
     let rows = rows(&left, &partial, &Options::default());
@@ -198,22 +201,83 @@ fn system_files_do_not_count() {
     assert_eq!(comparison.pairs.len(), 5, "they are still there");
 }
 
+fn picked<'a>(
+    left: &'a Side,
+    right: &Side,
+    is_shown: impl Fn(&str) -> bool,
+) -> (Vec<&'a str>, Vec<(LeftOut, usize)>) {
+    let comparison = compare(left, right, &Options::default());
+    let name = |pair: &Pair| entry_of(pair, left, right).name.clone();
+    let to_copy = comparison.to_copy(left, |pair| is_shown(&name(pair)));
+    let names = to_copy
+        .items
+        .iter()
+        .map(|&ix| left.entries[ix].name.as_str());
+    (names.collect(), to_copy.left_out)
+}
+
+/// The button's promise in issue #52.
 #[test]
-fn new_and_newer_names_its_side() {
+fn what_the_button_selects_and_what_it_leaves_out() {
     let (left, right) = trip();
-    let comparison = compare(&left, &right, &Options::default());
-    let names = |side: &Side, which| -> Vec<String> {
-        let picked = comparison.new_and_newer(which);
-        picked
+    let (names, left_out) = picked(&left, &right, |_| true);
+    assert_eq!(names, ["budget.csv", "IMG_3283.jpg", "route.pdf"]);
+    assert_eq!(
+        left_out,
+        [
+            (LeftOut::NewerInCopy, 1),       // packing-list.txt
+            (LeftOut::OnlyDateDiffers, 1),   // IMG_3282.jpg
+            (LeftOut::FolderOnBothSides, 1), // Videos
+        ]
+    );
+    assert_eq!(picked(&left, &left, |_| true).0, [""; 0]);
+}
+
+#[test]
+fn a_missing_folder_is_selected_as_a_whole() {
+    let left = Side::complete(vec![folder("Maps"), folder("Videos"), folder("notes")]);
+    let right = Side::complete(vec![folder("Videos"), file("notes", 1, 1)]);
+    let (names, left_out) = picked(&left, &right, |_| true);
+    assert_eq!(names, ["Maps"]);
+    assert_eq!(
+        left_out,
+        [(LeftOut::FolderOnBothSides, 1), (LeftOut::FolderAndFile, 1)]
+    );
+}
+
+#[test]
+fn only_rows_in_the_list_are_selected() {
+    let (left, right) = trip();
+    let (names, left_out) = picked(&left, &right, |name| name.starts_with("IMG"));
+    assert_eq!(names, ["IMG_3283.jpg"]);
+    // The other reasons count the rows that are shown, too.
+    assert_eq!(
+        left_out,
+        [(LeftOut::OnlyDateDiffers, 1), (LeftOut::NotShown, 2)]
+    );
+}
+
+#[test]
+fn hidden_items_are_listed_only_on_request() {
+    let hidden = |name| {
+        let mut entry = file(name, 1, 1);
+        entry.is_hidden = true;
+        entry
+    };
+    let left = Side::complete(vec![hidden(".zshrc"), hidden("marked"), file("a", 1, 1)]);
+    // FAT has no mark for hidden files.
+    let right = Side::complete(vec![file("marked", 1, 1), hidden(".DS_Store")]);
+    let listed = |show_hidden| -> Vec<String> {
+        let pairs = compare(&left, &right, &Options::default()).pairs;
+        let listed = pairs
             .iter()
-            .map(|&ix| side.entries[ix].name.clone())
+            .filter(|p| p.is_listed(&left, &right, show_hidden));
+        listed
+            .map(|p| entry_of(p, &left, &right).name.clone())
             .collect()
     };
-    assert_eq!(names(&left, Which::Left), ["budget.csv", "IMG_3283.jpg"]);
-    assert_eq!(
-        names(&right, Which::Right),
-        ["boarding-pass.pdf", "packing-list.txt"]
-    );
+    assert_eq!(listed(false), ["a", "marked"]);
+    assert_eq!(listed(true), [".zshrc", "a", "marked"]);
 }
 
 #[test]
@@ -231,6 +295,9 @@ fn totals() {
         incomplete: false,
     };
     assert_eq!(comparison.summary(), expected);
+    assert_eq!(expected.not_same(), 7);
+    let without_folders = comparison.summary_of(|p| p.status != Status::NotChecked);
+    assert_eq!((without_folders.not_checked, without_folders.same), (0, 2));
 
     // Someone looked into Videos.
     comparison.pairs[0].status = Summary {
@@ -296,7 +363,8 @@ fn compares_real_folders() {
         .unwrap();
     copy.set_modified(later).unwrap();
 
-    let (left, right) = (Side::read(&left), Side::read(&right));
+    let read = |dir: &std::path::Path| Side::read(dir, &Reading::default());
+    let (left, right) = (read(&left), read(&right));
     let comparison = compare(&left, &right, &Options::default());
     let statuses: Vec<_> = comparison.pairs.iter().map(|p| p.status).collect();
     assert_eq!(
