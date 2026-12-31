@@ -44,8 +44,9 @@ ARCHITECTURE "Shared state"). Every control applies **immediately and live**
   pane's accent top border applies as usual.
 * The status bar summary reads "Settings".
 * Keyboard while a Settings tab is active (and the palette is closed): only
-  these shortcuts work — Close tab, New tab, Next tab, Previous tab, Switch
-  split pane, Command palette, Keyboard shortcuts (F1). All other file
+  these shortcuts work — Close tab, Close other tabs, Close window, Close all
+  windows, New tab, Next tab, Previous tab, Switch split pane, Command palette,
+  Keyboard shortcuts (F1). All other file
   shortcuts are ignored (there are no files to act on). Keys consumed by a
   Settings field (hex entry, opacity entry, shortcut recording) never reach
   the browser.

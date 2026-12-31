@@ -96,12 +96,18 @@ Column widths of the List view are per **pane**, not per tab.
   - if it is the last tab of the only pane, the window closes with it, as in
     Finder. That is the same as ⇧⌘W (spec 10): NotFinder keeps running, and
     the window closed last comes back at the next launch or Dock click.
-- **Close Other Tabs** (tab context menu, only shown when the pane has more
-  than one tab): keeps the clicked tab only.
+- **Close Other Tabs**: the tab context menu, only shown when the pane has more
+  than one tab, keeps the clicked tab only. **File › Close Other Tabs** (⌥⌘W)
+  keeps the active tab of the active pane.
+  - In a split, the "others" are the tabs of the same side. The other side
+    keeps its tabs, and the split stays. If the active side has a single tab,
+    there is nothing to close: the menu item is grey and ⌥⌘W does nothing.
+  - If the window has a single tab, the menu item is grey as well, and ⌥⌘W is
+    **Close All** (spec 10), as in Finder.
 
 ### Shortcuts
-- ⌘T new tab, ⌘W close tab, ⌘↩ open focused folder in a new tab (all
-  rebindable).
+- ⌘T new tab, ⌘W close tab, ⌥⌘W close other tabs, ⌘↩ open focused folder in a
+  new tab (all rebindable).
 
 ---
 
@@ -302,9 +308,9 @@ Clicking outside the menu closes it.
   all of them: ⌘, brings the window that has it to the front.
 - A Settings tab shows only its tab strip and the Settings content filling the
   pane (no path bar, no toolbar, no filter pill). Its chip reads "⚙ Settings".
-- While a Settings tab is active, only these shortcuts work: close tab, new
-  tab, next/previous tab, switch pane, command palette and the shortcut
-  reference. All other listing shortcuts are ignored. Settings' own text fields
+- While a Settings tab is active, only these shortcuts work: close tab, close
+  other tabs, close window, close all windows, new tab, next/previous tab,
+  switch pane, command palette and the shortcut reference. All other listing shortcuts are ignored. Settings' own text fields
   consume their keys.
 - Leaving the Settings tab returns keyboard focus to the explorer.
 - The status bar shows "Settings" while it is active.
@@ -334,6 +340,13 @@ Clicking outside the menu closes it.
   Those whose display is gone open in the middle of the main display, each a
   step further. A window that is closed leaves the session, except the last one: it comes
   back at the next launch or Dock click.
+- **Close All** (spec 10) keeps every window in the session, front to back, as
+  it was. They all come back at the next launch or Dock click. Once they are
+  open again, the rule above applies: closed one by one, only the last stays.
+- What isn't saved doesn't come back after Close All either, just as after
+  quitting: tabs on servers and phones, Settings and search tabs. A window with
+  only such tabs comes back on its last local folder. Servers marked "reconnect
+  on launch" are connected again at launch, not on a Dock click.
 - The layout is checked about once per second and written only when it
   changed; resetting the divider also saves immediately. Write it on quit too.
 - On launch:
@@ -351,6 +364,7 @@ Clicking outside the menu closes it.
 ### Details & edge cases
 - In the session file the front window keeps the fields a single window had,
   the others follow in `more_windows`. An older NotFinder opens the front one.
+  Close All needs no field of its own: the file just keeps all windows.
 - A broken or unreadable session file must not crash NotFinder; fall back to
   the last folder / home and log.
 - Remote tabs and Settings tabs in a pane are skipped when saving; a pane with
@@ -377,7 +391,8 @@ Clicking outside the menu closes it.
   - a **file** opens its enclosing folder the same way and then selects the
     file and scrolls it to the middle of the view (if the listing has not
     loaded yet, the reveal happens as soon as it does).
-- If the main window is closed, it is reopened first. NotFinder comes to the
+- If the main window is closed, it is reopened first (all of them after Close
+  All; the folder opens in the front one). NotFinder comes to the
   front.
 
 ### Details & edge cases

@@ -132,8 +132,14 @@ msgstr "Quick Look"
 msgid "Close Tab"
 msgstr "Tab schließen"
 
+msgid "Close Other Tabs"
+msgstr "Andere Tabs schließen"
+
 msgid "Close Window"
 msgstr "Fenster schließen"
+
+msgid "Close All"
+msgstr "Alle schließen"
 
 msgid "Move to Trash"
 msgstr "In den Papierkorb legen"
@@ -829,9 +835,6 @@ msgstr "Duplikate: {}"
 
 msgid "Duplicate Tab"
 msgstr "Tab duplizieren"
-
-msgid "Close Other Tabs"
-msgstr "Andere Tabs schließen"
 
 # ---- notfinder/pane/path_bar.rs ----
 
@@ -2119,6 +2122,9 @@ msgstr "Neues Fenster"
 msgid "Close window"
 msgstr "Fenster schließen"
 
+msgid "Close all windows"
+msgstr "Alle Fenster schließen"
+
 msgid "Open folder in new window"
 msgstr "Ordner in neuem Fenster öffnen"
 
@@ -2127,6 +2133,12 @@ msgstr "Neuer Tab"
 
 msgid "Close tab"
 msgstr "Tab schließen"
+
+msgid "Close other tabs"
+msgstr "Andere Tabs schließen"
+
+msgid "With a single tab: closes all windows"
+msgstr "Bei nur einem Tab: schließt alle Fenster"
 
 msgid "Next tab"
 msgstr "Nächster Tab"

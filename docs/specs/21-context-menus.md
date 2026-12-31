@@ -231,7 +231,8 @@ Right-click on a tab chip:
 - separator
 - **Close Tab** — closing a pane's last tab removes that pane (the split
   collapses); the last tab of the only pane closes the window (spec 11)
-- **Close Other Tabs** (only when the pane has more than one tab)
+- **Close Other Tabs** (only when the pane has more than one tab) — keeps the
+  clicked tab; ⌥⌘W and the File menu keep the active one (spec 11)
 
 ---
 
