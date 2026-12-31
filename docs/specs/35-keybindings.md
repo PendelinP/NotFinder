@@ -92,7 +92,7 @@ Keybinds page groups rows under the category headings in this order.
 | `window.close` | Close window | ⇧⌘W | With all its tabs, as the red button (10) |
 | `window.open_folder` | Open folder in new window | ⇧⌘↩ | Focused item, if it is a folder |
 | `tab.new` | New tab | ⌘T | New tab in the active pane, same folder |
-| `tab.close` | Close tab | ⌘W | Closing a pane's last tab removes the pane; the very last tab is never closed |
+| `tab.close` | Close tab | ⌘W | Closing a pane's last tab removes the pane; the very last tab closes the window |
 | `tab.next` | Next tab | ⌃⇥ | Cycles within the active pane, wraps |
 | `tab.prev` | Previous tab | ⌃⇧⇥ | Cycles backwards, wraps |
 | `pane.switch` | Switch split pane | ⌥⇥ | Activates the other pane when split |

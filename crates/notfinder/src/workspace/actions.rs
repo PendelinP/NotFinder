@@ -110,7 +110,7 @@ fn register_tabs(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Statefu
         }))
         .on_action(cx.listener(|ws, _: &tabs::CloseTab, window, cx| {
             // A split pane's last tab closes the pane; the last tab of the
-            // only pane is never closed (spec 11).
+            // only pane closes the window (spec 11).
             let index = ws.active_pane().read(cx).active_index();
             ws.close_tab_at(ws.active_pane, index, window, cx);
         }))

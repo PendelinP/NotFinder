@@ -230,7 +230,7 @@ Right-click on a tab chip:
   tabs too (same server and folder)
 - separator
 - **Close Tab** — closing a pane's last tab removes that pane (the split
-  collapses); the last tab of the only pane can't be closed
+  collapses); the last tab of the only pane closes the window (spec 11)
 - **Close Other Tabs** (only when the pane has more than one tab)
 
 ---
