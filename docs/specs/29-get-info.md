@@ -19,7 +19,7 @@ lifecycle.
   on SFTP tabs.
 - A centred modal card (about 420 px wide) over a dimmed backdrop:
   - **Header**: the item's icon at 48 px and its name.
-  - **Rows** (fixed-width dim label column on the left, value on the right):
+  - **Rows** (fixed-width muted label column on the left, value on the right):
     - **Kind** — the human-readable kind from the Kind label table (spec 32):
       e.g. "PDF Document", "PNG Image", "Application"; folders show
       "Directory".

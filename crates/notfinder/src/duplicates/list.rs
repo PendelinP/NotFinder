@@ -38,7 +38,7 @@ pub(super) fn render(
         .border_b_1()
         .border_color(theme.border)
         .text_size(px(11.))
-        .text_color(theme.text_dim)
+        .text_color(theme.header_text)
         .whitespace_nowrap()
         .child(
             div()
@@ -74,7 +74,7 @@ pub(super) fn render(
             .px(px(10.))
             .py(px(10.))
             .text_size(px(12.))
-            .text_color(theme.text_dim)
+            .text_color(theme.text_muted)
             .child(empty_text(view, cx))
             .into_any_element()
     } else {

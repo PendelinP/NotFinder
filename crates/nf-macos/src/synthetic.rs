@@ -19,12 +19,25 @@ use objc2::rc::Retained;
 use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass, MainThreadMarker};
 use objc2_app_kit::{
     NSApplication, NSDragOperation, NSEvent, NSEventModifierFlags, NSEventType, NSMenu,
-    NSPasteboard, NSView,
+    NSPasteboard, NSView, NSWorkspace, NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
 };
 use objc2_core_graphics::{CGDisplayBounds, CGEvent, CGEventType, CGMainDisplayID, CGMouseButton};
 use objc2_foundation::{NSArray, NSObject, NSPoint, NSString};
 
 use crate::drag;
+
+/// Tell the app that a display setting in System Settings › Accessibility
+/// changed (step `contrast:`), as macOS does, but only this process.
+pub fn display_options_changed() {
+    let center = NSWorkspace::sharedWorkspace().notificationCenter();
+    // SAFETY: the notification comes without an object.
+    unsafe {
+        center.postNotificationName_object(
+            NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
+            None,
+        )
+    };
+}
 
 /// What the mouse does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -127,7 +127,8 @@ pub fn render(
     let content = content.clone();
     let columns = table.columns.max(1);
     let width = px(CELL_WIDTH * columns as f32);
-    let (border, surface, text, dim) = (theme.border, theme.surface, theme.text, theme.text_dim);
+    let (border, surface, text, muted) =
+        (theme.border, theme.surface, theme.text, theme.text_muted);
     let list = uniform_list(
         "preview-table-rows",
         table.rows.len(),
@@ -191,7 +192,7 @@ pub fn render(
                 div()
                     .flex_none()
                     .text_size(px(11.))
-                    .text_color(dim)
+                    .text_color(muted)
                     .child(tr("Showing the first rows")),
             )
         })

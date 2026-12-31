@@ -120,13 +120,13 @@ pub fn rail_divider(cx: &App) -> Div {
     div().h(px(1.)).mx(px(8.)).my(px(4.)).bg(cx.theme().border)
 }
 
-/// A dim hint shown in an empty section ("Click + to pin a folder").
+/// A hint shown in an empty section ("Click + to pin a folder").
 pub fn empty_hint(text: &'static str, cx: &App) -> Div {
     div()
         .px(px(24.))
         .py(px(3.))
         .text_size(px(12.))
-        .text_color(cx.theme().text_dim)
+        .text_color(cx.theme().text_muted)
         .truncate()
         .child(text)
 }

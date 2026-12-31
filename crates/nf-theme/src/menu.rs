@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::color::Rgba;
+use crate::contrast::READABLE;
 use crate::theme::Theme;
 
 pub const OPACITY_MIN: u8 = 0;
@@ -71,6 +72,14 @@ impl MenuStyle {
     pub fn step_font_size(&mut self, steps: i32) {
         let value = self.font_size as i32 + steps;
         self.font_size = value.clamp(FONT_SIZE_MIN as i32, FONT_SIZE_MAX as i32) as u8;
+    }
+
+    /// The colour of headings and of the fixed keys next to an entry: fainter
+    /// than the entries, but people still have to read it.
+    pub fn secondary_text(&self) -> Rgba {
+        self.background
+            .mix(self.text, 0.45)
+            .toward(self.text, &[self.background], READABLE)
     }
 
     /// The menu background with the opacity applied.
@@ -140,6 +149,16 @@ mod tests {
         style.follow(&dark);
         assert_eq!(style.background, Rgba::hex(0x123456));
         assert_eq!(style.text, light.palette.text, "text became custom too");
+    }
+
+    #[test]
+    fn headings_and_keys_are_readable_in_the_default_themes() {
+        for name in [presets::DEFAULT_LIGHT, presets::DEFAULT_DARK] {
+            let style = MenuStyle::for_theme(&presets::by_name(name).unwrap());
+            let contrast = style.secondary_text().contrast(style.background);
+            assert!(contrast >= 4.5, "{name}: {contrast:.3}");
+            assert_ne!(style.secondary_text(), style.text, "{name}");
+        }
     }
 
     #[test]

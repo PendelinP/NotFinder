@@ -143,7 +143,7 @@ fn details(rows: &[(&'static str, String)], theme: &Colors) -> AnyElement {
                     div()
                         .flex_none()
                         .w(px(84.))
-                        .text_color(theme.text_dim)
+                        .text_color(theme.text_muted)
                         .child(*label),
                 )
                 .child(
@@ -240,7 +240,7 @@ pub fn render(
                 div()
                     .flex_none()
                     .text_size(px(12.))
-                    .text_color(theme.text_dim)
+                    .text_color(theme.text_muted)
                     .child(tr("This format can't play here — open it in its app")),
             )
         })

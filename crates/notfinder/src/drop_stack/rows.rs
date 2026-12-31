@@ -94,7 +94,7 @@ impl Panel {
                         .ml(px(33.))
                         .py(px(2.))
                         .text_size(px(12.))
-                        .text_color(cx.theme().text_dim)
+                        .text_color(cx.theme().text_muted)
                         .child(tf!("…and {} more", more)),
                 )
             })
@@ -141,10 +141,12 @@ impl Panel {
                 Some((_, text)) => d
                     .text_color(theme.error)
                     .child(fit_text(text, room, 11., cx)),
-                None => {
-                    d.text_color(theme.text_dim)
-                        .child(fit_text(group.origin(&home), room, 11., cx))
-                }
+                None => d.text_color(theme.text_muted).child(fit_text(
+                    group.origin(&home),
+                    room,
+                    11.,
+                    cx,
+                )),
             });
         let tooltip = tooltip_text(group, &home);
         let id = group.id;

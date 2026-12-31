@@ -148,7 +148,7 @@ fn action_row(
     let (chip_text, chip_color): (SharedString, _) = if recording {
         (tr("Press keys… (⌫ clear, esc cancel)").into(), theme.text)
     } else if keys.is_empty() {
-        (tr("Unbound").into(), theme.text_dim)
+        (tr("Unbound").into(), theme.text_muted)
     } else {
         (
             keys.iter()
@@ -213,7 +213,7 @@ fn action_row(
                 .children(hint.map(|hint| {
                     div()
                         .text_size(px(11.))
-                        .text_color(theme.text_dim)
+                        .text_color(theme.text_muted)
                         .child(hint)
                 }))
                 .children(conflicts.map(|c| {

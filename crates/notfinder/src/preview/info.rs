@@ -33,7 +33,7 @@ pub fn gather(path: &Path) -> ItemInfo {
     info
 }
 
-/// Label / value rows: a dim fixed-width label and a truncated value.
+/// Label / value rows: a muted fixed-width label and a truncated value.
 pub fn rows(rows: &[(&'static str, String)], label_width: f32, theme: &Colors) -> gpui::Div {
     div()
         .flex()
@@ -49,7 +49,7 @@ pub fn rows(rows: &[(&'static str, String)], label_width: f32, theme: &Colors) -
                     div()
                         .flex_none()
                         .w(px(label_width))
-                        .text_color(theme.text_dim)
+                        .text_color(theme.text_muted)
                         .child(*label),
                 )
                 .child(
@@ -141,7 +141,7 @@ impl Render for InfoPanel {
             Some(info) => rows(&info.inspector_rows(), 84., &theme).into_any_element(),
             None => div()
                 .text_size(px(12.))
-                .text_color(theme.text_dim)
+                .text_color(theme.text_muted)
                 .child(tr("Loading…"))
                 .into_any_element(),
         };
