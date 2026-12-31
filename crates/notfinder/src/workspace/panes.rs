@@ -3,22 +3,24 @@
 
 use std::time::Instant;
 
-use gpui::{prelude::*, Context, Entity, EntityId, Window};
+use gpui::{prelude::*, App, Context, Entity, EntityId, Window};
 
 use super::Workspace;
 use crate::pane::split::{self, SplitAnimation, TabDrag};
 use crate::pane::{Pane, TabLocation};
 
-/// What goes away when a tab is closed.
+/// What goes away when a tab is closed. ⌥ follows from it: next to other
+/// tabs ⌥⌘W closes those, on a window's only tab it closes all windows, and
+/// on the only tab of one side of a split it does nothing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Closes {
+pub(super) enum Closes {
     Tab,
     Pane,
     Window,
 }
 
 /// What closing one of a pane's `tabs` closes, with `panes` in the canvas
-/// (spec 11 "Close tab").
+/// (spec 11 "Close tab" and "Close Other Tabs").
 fn closes(tabs: usize, panes: usize) -> Closes {
     match (tabs, panes) {
         (2.., _) => Closes::Tab,
@@ -115,6 +117,19 @@ impl Workspace {
             }
             Closes::Window => self.close_window(window, cx),
         }
+    }
+
+    /// What closing the active tab closes.
+    pub(super) fn active_tab_closes(&self, cx: &App) -> Closes {
+        closes(self.active_pane().read(cx).tab_count(), self.panes.len())
+    }
+
+    /// Keep only the active tab of the active pane (⌥⌘W). The other side of
+    /// a split keeps its tabs.
+    pub(super) fn close_other_tabs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.active_pane().clone().update(cx, |pane, cx| {
+            pane.close_other_tabs(pane.active_index(), window, cx)
+        });
     }
 
     /// A tab chip was dropped on pane `to_pane`'s strip.

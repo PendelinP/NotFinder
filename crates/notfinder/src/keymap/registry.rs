@@ -120,6 +120,9 @@ pub struct KeyAction {
     /// A key context where the action's keys also work although a text
     /// field has the keyboard (⌘P / ⌘F in the terminal bar).
     pub also_in: Option<&'static str>,
+    /// A key context in which the action has nothing to do, and the action
+    /// its keys run there instead (⌥⌘W in a window with a single tab).
+    pub instead_in: Option<(&'static str, BuildAction)>,
 }
 
 fn build_default<A: Action + Default>() -> Box<dyn Action> {
@@ -160,6 +163,7 @@ impl KeyAction {
             mac: &[],
             windows: None,
             also_in: None,
+            instead_in: None,
         }
     }
 
@@ -178,6 +182,12 @@ impl KeyAction {
     /// Also bind the action's keys in key context `context`.
     pub fn also_in(mut self, context: &'static str) -> Self {
         self.also_in = Some(context);
+        self
+    }
+
+    /// Let the action's keys run `A` in key context `context`.
+    pub fn instead_in<A: Action + Default>(mut self, context: &'static str) -> Self {
+        self.instead_in = Some((context, build_default::<A>));
         self
     }
 

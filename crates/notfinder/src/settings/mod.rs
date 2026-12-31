@@ -28,12 +28,12 @@ mod window;
 
 use gpui::{
     div, prelude::*, px, Action, AnyElement, AnyWindowHandle, App, Context, Div, Entity,
-    FocusHandle, Focusable, FontWeight, IntoElement, KeystrokeEvent, Render, ScrollHandle,
-    SharedString, Stateful, Subscription, Window,
+    FocusHandle, Focusable, FontWeight, IntoElement, KeyContext, KeystrokeEvent, Render,
+    ScrollHandle, SharedString, Stateful, Subscription, Window,
 };
 use nf_i18n::tr;
 
-pub use window::{open, open_from_workspace, tab_focus_handle, tab_view};
+pub use window::{close_window, open, open_from_workspace, tab_focus_handle, tab_view};
 
 use crate::actions::{app, file_ops, navigation as nav, selection as sel, view};
 use crate::theme::ActiveTheme;
@@ -473,10 +473,15 @@ impl Render for SettingsView {
             Page::Customization => customization::render(self, window, cx),
         };
         let scrollbar = self.render_scrollbar(cx);
+        let mut key_context = KeyContext::default();
+        key_context.add("Settings");
+        if self.in_window {
+            key_context.add(crate::actions::tabs::ONLY_TAB);
+        }
 
         let root = div()
             .id("settings")
-            .key_context("Settings")
+            .key_context(key_context)
             .track_focus(&self.focus_handle)
             .size_full()
             .flex()
@@ -502,6 +507,11 @@ impl Render for SettingsView {
                     }
                 }),
             )
+            .when(self.in_window, |root| {
+                root.on_action(|_: &crate::actions::tabs::CloseAll, _, cx| {
+                    cx.defer(crate::workspace::session_store::close_all)
+                })
+            })
             .on_action(cx.listener(|this, _: &app::Minimize, window, cx| {
                 if this.in_window {
                     window.minimize_window();
