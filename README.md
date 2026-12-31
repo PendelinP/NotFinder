@@ -298,6 +298,7 @@ explains the layout.
 | Edit the path | `⌘L` or `⇧⌘G` | `⌘L` or `⇧⌘G` |
 | New tab / Close tab | `⌘T` / `⌘W` | `⌘T` / `⌘W` |
 | New window / Close window | `⌘N` / `⇧⌘W` | `⌘N` / `⇧⌘W` |
+| Close other tabs / Close all windows | `⌥⌘W` / `⌥⇧⌘W` | `⌥⌘W` / `⌥⇧⌘W` |
 | Add to Drop Stack | `⌘S` | `⌘S` |
 | Move the Drop Stack here / only its next group | `⇧⌘V` / `⌃⌘V` | `⇧⌘V` / `⌃⌘V` |
 | Show hidden files | `⇧⌘.` | `⇧⌘.` |
