@@ -242,7 +242,7 @@ impl FolderPicker {
                 };
                 return base
                     .child(div().flex_none().w(px(DISCLOSURE_W)))
-                    .text_color(theme.text_dim)
+                    .text_color(theme.text_muted)
                     .child(text)
                     .into_any_element();
             }

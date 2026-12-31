@@ -1,5 +1,5 @@
 //! Folder and archive listings (spec 32 §4.6, §4.7): up to 300 rows of a
-//! 16 px icon and a name, with a dim header line.
+//! 16 px icon and a name, with a muted header line.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -137,7 +137,7 @@ pub fn render(
     let content = content.clone();
     let more = list.total.saturating_sub(list.rows.len());
     let row_count = list.rows.len() + usize::from(more > 0);
-    let (text, dim, folder) = (theme.text, theme.text_dim, theme.folder_name);
+    let (text, muted, folder) = (theme.text, theme.text_muted, theme.folder_name);
     let rows = uniform_list("preview-list-rows", row_count, move |range, _, cx| {
         let (PreviewContent::Folder(list) | PreviewContent::Archive(list)) = &*content else {
             return Vec::new();
@@ -153,7 +153,7 @@ pub fn render(
                 let Some(row) = list.rows.get(ix) else {
                     let more = list.total - list.rows.len();
                     return row_base
-                        .text_color(dim)
+                        .text_color(muted)
                         .child(tf!(
                             "…and {} more",
                             nf_core::format::group_thousands(more as u64)
@@ -191,7 +191,7 @@ pub fn render(
         .child(
             div()
                 .flex_none()
-                .text_color(theme.text_dim)
+                .text_color(theme.text_muted)
                 .child(list.header.clone()),
         )
         .child(div().flex_1().min_h_0().w_full().child(rows))

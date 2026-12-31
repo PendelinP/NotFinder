@@ -71,7 +71,7 @@ type (`keymap/typed.rs`):
 
 Canonical order = table order (used for runtime precedence, section 6). The
 Keybinds page groups rows under the category headings in this order.
-"Hint" = an additional fixed key shown in small dim text under the label.
+"Hint" = an additional fixed key shown in small muted text under the label.
 
 ### Palette & search
 
@@ -307,9 +307,9 @@ swallow everything else (modal), so shortcuts never fire underneath them.
 ### Behaviour
 
 * Each row on the Keybinds page and in the settings search (34 §3): label (primary) with the optional hint
-  (small, dim) and, when conflicting, a red note; on the right a **chip**
-  (min 150 px, small text, surface background) showing the binding, or a dim
-  **Unbound**.
+  (small, muted) and, when conflicting, a red note; on the right a **chip**
+  (min 150 px, small text, surface background) showing the binding, or a
+  muted **Unbound**.
 * Clicking a chip starts recording for that action: the chip gets an accent
   border and reads "Press keys… (⌫ clear, esc cancel)"; keyboard focus moves
   to the Settings view. Only one action records at a time (clicking another
@@ -396,7 +396,7 @@ swallow everything else (modal), so shortcuts never fire underneath them.
 * Opened by **F1** (rebindable "Keyboard shortcuts") or by clicking
   "F1 · Shortcuts" at the left of the status bar.
 * Modal card 520 × 560 px over a black ~40 % backdrop; title "Keyboard
-  Shortcuts", a dim note on the right ("Rebind in Settings · F1 / Esc to
+  Shortcuts", a muted note on the right ("Rebind in Settings · F1 / Esc to
   close").
 * A filter field below the title: typing filters (case-insensitive) by action
   label or key text; placeholder "Type to filter…"; ⌫ deletes; IME

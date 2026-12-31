@@ -33,15 +33,19 @@ bridge in `theme.rs`; Dock icon call in `nf-macos`.
 | **Border** | Hairlines: pane/inspector edges, card borders and row dividers in Settings, column separators, table grid lines, Markdown rules, swatch outlines |
 | **Strong border** | Heavier dividers: palette outline and its internal separators, menu outlines and separators, dialog outlines, filter pill outline, Markdown quote bar |
 | **Text** | Primary text and text carets; also the base of faint tints (scrollbar thumbs ~20–40 %, code-block and PDF-view backgrounds ~6 %, alternate List view rows 5 %, spec 40 F39) |
-| **Muted text** | Secondary text: Kind/Date/Size columns, sidebar names and section headers, List view column titles, palette subtitles, Settings row descriptions, status bar summary |
-| **Dim text** | Tertiary text: placeholders, line numbers, footer hints, "Unbound", inactive rail glyphs |
+| **Muted text** | Secondary text: Kind/Date/Size columns, sidebar names and section headers, List view column titles, the path in the title strip, palette subtitles, Settings row descriptions, status bar summary, hints and notes ("Folder is empty", palette footer), labels of details, line numbers, "Unbound" |
+| **Dim text** | Only what nobody has to read: placeholders, disabled buttons, symbols (triangles, ✕, ⏏, "/" and "›", inactive rail glyphs), days of other months, and the breadcrumb's forward tail (spec 14) |
 | **Accent** | Folder names in listings, prompt glyph `›` and carets of focus, focused/active borders (filter box, recording chip, editing fields, selected preset/swatch), the active pane's tab top border when split, toggle "on" track, palette match highlights, Markdown links, text-selection highlight (~40 %), drop-target tint (~13–20 %), update and notice toasts, inspector grip (tinted) |
 
-Section headers and column titles are small text that people need to read, so
-they use muted, not dim text. The contrast to their background is at least
-4.5:1 (WCAG AA) in the default themes and in every new preset; some palettes
-by others have a fainter muted text and stay below it
-(`only_known_themes_have_faint_headings` in `nf-theme` lists them).
+Text that people need to read uses muted, not dim text, however small or
+unimportant it is ([#108](https://github.com/PendelinP/NotFinder/issues/108)).
+`dim_text_is_not_for_reading` in `theme.rs` lists the places that may use dim
+text. Muted text has a contrast of at least 4.5:1 (WCAG AA) on the background,
+the sidebar, surfaces and hovered rows in all of NotFinder's own themes and in
+every new preset, in the two default themes also on selected rows. Some
+palettes by others have a fainter muted text and stay below it
+(`only_themes_by_others_have_faint_text` in `nf-theme` lists them); "Increase
+contrast" (§9) makes them readable too.
 
 ### Fixed (non-theme) colours
 
@@ -95,7 +99,7 @@ of the way to 255 (adds p % of 255 − value), rounding down.
 | Selected | background × 1.90 | background × 0.84 |
 | Border | background × 1.40 | background × 0.88 |
 | Strong border | background × 2.00 | background × 0.80 |
-| Muted text | text × 0.70 | text lightened by 25 % (Mint, Sky, Lavender: 18 %) |
+| Muted text | text × 0.70 | text lightened by 25 % (Mint, Sky, Lavender: 15 %) |
 | Dim text | text × 0.50 | text lightened by 45 % |
 
 Light presets lighten their text instead of scaling it: scaling barely
@@ -106,9 +110,10 @@ apart as the dark ones do. A theme saved with the old scaled values (text ×
 1.30 / × 1.60) of a light preset loads with the new ones.
 
 Mint, Sky and Lavender are NotFinder's own, so their muted text is strong
-enough for 4.5:1 on the sidebar (§1); so is Finder Light's (`#6d6d72`).
-Palettes by others, such as Solarized, keep their colours. A theme saved with
-the fainter muted text these four had before loads with the new one.
+enough for 4.5:1 everywhere (§1); so is that of NotFinder Dark (`#9d9da5`) and
+Finder Light (`#66666b`). Palettes by others, such as Solarized, keep their
+colours. A theme saved with the fainter muted text these five had before loads
+with the new one.
 
 The table below lists the resulting values; implement them as literal data.
 
@@ -116,7 +121,7 @@ The table below lists the resulting values; implement them as literal data.
 
 | # | Preset | Base | Background | Sidebar | Surface | Hover | Selected | Border | Strong border | Text | Muted text | Dim text | Accent |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | NotFinder Dark | dark | `#1e1e22` | `#17171a` | `#2f2f3a` | `#2a2a30` | `#33334a` | `#303036` | `#3a3a44` | `#f0f0f4` | `#8a8a92` | `#6b6b73` | `#7aa2f7` |
+| 1 | NotFinder Dark | dark | `#1e1e22` | `#17171a` | `#2f2f3a` | `#2a2a30` | `#33334a` | `#303036` | `#3a3a44` | `#f0f0f4` | `#9d9da5` | `#6b6b73` | `#7aa2f7` |
 | 2 | Catppuccin Mocha | dark | `#1e1e2e` | `#181825` | `#313244` | `#2a2b3c` | `#45475a` | `#313244` | `#45475a` | `#cdd6f4` | `#a6adc8` | `#6c7086` | `#89b4fa` |
 | 3 | Catppuccin Macchiato | dark | `#24273a` | `#1e2030` | `#363a4f` | `#2e3148` | `#494d64` | `#363a4f` | `#494d64` | `#cad3f5` | `#a5adcb` | `#6e738d` | `#8aadf4` |
 | 4 | Catppuccin Frappé | dark | `#303446` | `#292c3c` | `#414559` | `#3a3e52` | `#51576d` | `#414559` | `#51576d` | `#c6d0f5` | `#a5adce` | `#737994` | `#8caaee` |
@@ -141,9 +146,9 @@ The table below lists the resulting values; implement them as literal data.
 | 23 | Solarized Light | light | `#fdf6e3` | `#f0e9d7` | `#e3ddcc` | `#ebe4d3` | `#d4cebe` | `#ded8c7` | `#cac4b5` | `#586e75` | `#819297` | `#a3afb3` | `#268bd2` |
 | 24 | GitHub Light | light | `#ffffff` | `#f2f2f2` | `#e5e5e5` | `#ededed` | `#d6d6d6` | `#e0e0e0` | `#cccccc` | `#24292f` | `#5a5e63` | `#86898c` | `#0969da` |
 | 25 | Rosé Pine Dawn | light | `#faf4ed` | `#ede7e1` | `#e1dbd5` | `#e8e2dc` | `#d2ccc7` | `#dcd6d0` | `#c8c3bd` | `#575279` | `#817d9a` | `#a29fb5` | `#d7827e` |
-| 26 | Mint | light | `#f0faf4` | `#e4ede7` | `#d8e1db` | `#dfe8e2` | `#c9d2cc` | `#d3dcd6` | `#c0c8c3` | `#14532d` | `#3e7152` | `#7da08b` | `#16a34a` |
-| 27 | Sky | light | `#eff6ff` | `#e3e9f2` | `#d7dde5` | `#dee4ed` | `#c8ced6` | `#d2d8e0` | `#bfc4cc` | `#1e3a5f` | `#465d7b` | `#8392a7` | `#2563eb` |
-| 28 | Lavender | light | `#f6f2fe` | `#e9e5f1` | `#ddd9e4` | `#e4e1ec` | `#cecbd5` | `#d8d4df` | `#c4c1cb` | `#4c3a66` | `#6c5d81` | `#9c92aa` | `#8b5cf6` |
+| 26 | Mint | light | `#f0faf4` | `#e4ede7` | `#d8e1db` | `#dfe8e2` | `#c9d2cc` | `#d3dcd6` | `#c0c8c3` | `#14532d` | `#376c4c` | `#7da08b` | `#16a34a` |
+| 27 | Sky | light | `#eff6ff` | `#e3e9f2` | `#d7dde5` | `#dee4ed` | `#c8ced6` | `#d2d8e0` | `#bfc4cc` | `#1e3a5f` | `#3f5777` | `#8392a7` | `#2563eb` |
+| 28 | Lavender | light | `#f6f2fe` | `#e9e5f1` | `#ddd9e4` | `#e4e1ec` | `#cecbd5` | `#d8d4df` | `#c4c1cb` | `#4c3a66` | `#66577c` | `#9c92aa` | `#8b5cf6` |
 
 Groups as shown in the grid: 1–5 signature/Catppuccin, 6–14 popular dark
 palettes, 15–22 bold single-hue darks, 23–28 light themes.
@@ -185,7 +190,8 @@ sidebar next to the white file list, as in Windows Explorer.
 * Highlights on the sidebar's colour (current and hovered items, the active
   tab, the selected view button) keep the theme's colours. One that can't be
   told from the picked colour becomes 8 % of the text colour over it.
-* Text does not adapt to the picked colour, just as with Background.
+* Text does not adapt to the picked colour, just as with Background, except
+  with "Increase contrast" (§9).
 * `theme.json`: `sidebar_color` with `light` and `dark`; `null`, a missing or
   an unreadable one follows the theme.
 
@@ -237,6 +243,8 @@ sidebar next to the white file list, as in Windows Explorer.
   and stop following the theme. Opacity and size are always user values.
 * Menus always use the theme's strong border for outline and separators and
   a large shadow.
+* Headings and the fixed keys next to an entry are 45 % of the text colour over
+  the menu's, or more if it takes more for 4.5:1. Disabled entries are 45 %.
 
 ### Settings/persistence
 
@@ -351,3 +359,48 @@ sidebar next to the white file list, as in Windows Explorer.
   import/export UI. Optional later: "Export Theme…" writes the 11 colours
   (plus menu style) to a JSON file; "Import Theme…" reads one and applies it,
   rejecting files without all 11 valid colours.
+
+---
+
+## 9. Increase contrast [important]
+
+macOS has a switch for people who can't read faint text: System Settings ›
+Accessibility › Display › **Increase contrast**. NotFinder follows it, also
+while it is running, in every window at once
+([#108](https://github.com/PendelinP/NotFinder/issues/108)).
+
+### Behaviour
+
+While it is on, NotFinder paints with stronger colours than the theme's. Every
+colour moves only as far as it has to, text towards white in dark themes and
+towards black in light ones:
+
+| Colour | Contrast, at least |
+|---|---|
+| Dim text, accent, red | 4.5:1 (WCAG AA) |
+| Muted text | 7:1 (WCAG AAA) |
+| Text | 10:1, or white or black where that is out of reach |
+| Strong border | 3:1 |
+| Border | 2:1 |
+
+* That counts for text on everything it can stand on: background, sidebar,
+  surfaces, hovered rows, and the plain and alternate rows of List view. On
+  selected rows, text and muted text keep 4.5:1; the selection gets a bit
+  darker (in light themes lighter) if it has to.
+* It holds in **every theme**, palettes by others included, and with every
+  colour the user picked: sidebar, rows, menu, background, text and mouseover.
+* **Backgrounds stay**, unless one is so close to medium grey that even white
+  or black would have less than 8:1 on it, such as a picked sidebar in a medium
+  blue. It then gets darker or lighter until they do.
+* The levels stay apart, so the breadcrumb's forward tail is still clearly
+  fainter than the way to the current folder (spec 14).
+* Text on the accent (buttons, switches, the highlighted menu entry) is black
+  in dark themes, because the accent is a light colour there.
+* **Menus and the command palette are opaque**, whatever opacity is set: macOS
+  turns transparency off together with this switch.
+* **Nothing is saved.** Settings shows the chosen colours, the theme's card
+  stays highlighted, and with the switch off everything is as before.
+* Not affected: what may be faint for a reason (disabled buttons, hidden
+  files), the colours of code in previews (§7), icons.
+
+There is no setting for it in NotFinder.

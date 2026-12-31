@@ -36,7 +36,7 @@ pub enum RowKind {
     File {
         name: String,
     },
-    /// A dim line below an expanded folder.
+    /// A line of text below an expanded folder.
     Note(Note),
 }
 

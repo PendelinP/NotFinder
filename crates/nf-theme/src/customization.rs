@@ -78,7 +78,7 @@ impl Customization {
         let mut problem = None;
         let theme = match serde_json::from_value::<Theme>(value.clone()) {
             Ok(mut theme) => {
-                crate::presets::upgrade_light_text(&mut theme);
+                crate::presets::upgrade_text(&mut theme);
                 // A file from before F15 that holds an unmodified preset
                 // gets that preset's own selected-row colours.
                 if value.get("row_selected").is_none() {

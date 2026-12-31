@@ -281,7 +281,7 @@ pub fn warm_up() {
     syntaxes();
 }
 
-/// The virtualised text panel: line numbers in a dim gutter, no wrapping.
+/// The virtualised text panel: line numbers in a muted gutter, no wrapping.
 pub fn render(
     preview: &std::sync::Arc<super::content::PreviewContent>,
     text: &TextPreview,
@@ -292,7 +292,7 @@ pub fn render(
     let gutter = px(digits as f32 * 7.5 + 12.0);
     let count = text.lines.len();
     let content = preview.clone();
-    let dim = theme.text_dim;
+    let muted = theme.text_muted;
     let text_color = theme.text;
     let list = uniform_list("preview-text-lines", count, move |range, _window, _cx| {
         let super::content::PreviewContent::Text(text) = &*content else {
@@ -315,7 +315,7 @@ pub fn render(
                             .pr(px(8.))
                             .flex()
                             .justify_end()
-                            .text_color(dim)
+                            .text_color(muted)
                             .child(SharedString::from((ix + 1).to_string())),
                     )
                     .child(
@@ -359,7 +359,7 @@ pub fn render(
                 div()
                     .flex_none()
                     .text_size(px(11.))
-                    .text_color(theme.text_dim)
+                    .text_color(theme.text_muted)
                     .child(tr("Showing the first 1 MB")),
             )
         })

@@ -454,7 +454,7 @@ impl Render for TerminalBar {
                         d.child(
                             div()
                                 .flex_none()
-                                .text_color(theme.text_dim)
+                                .text_color(theme.text_muted)
                                 .child(tr("running… ⌃C stops")),
                         )
                     }),

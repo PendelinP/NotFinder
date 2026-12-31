@@ -8,7 +8,7 @@ pub const PRESETS: &[PresetDef] = &[
         "NotFinder Dark",
         [
             0x1e1e22, 0x17171a, 0x2f2f3a, 0x2a2a30, 0x33334a, 0x303036, 0x3a3a44, 0xf0f0f4,
-            0x8a8a92, 0x6b6b73, 0x7aa2f7,
+            0x9d9da5, 0x6b6b73, 0x7aa2f7,
         ],
     ),
     PresetDef::hand(

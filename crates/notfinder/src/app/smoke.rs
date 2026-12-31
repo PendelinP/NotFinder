@@ -40,7 +40,9 @@
 //! items of a menu, and which of them are greyed. `open:/some/folder` hands
 //! over a folder as macOS does for `open` and drops on the Dock icon,
 //! `dock-click` clicks that icon. `dock-menu` logs the items of its
-//! right-click menu, `dock-menu:New Window` chooses one.
+//! right-click menu, `dock-menu:New Window` chooses one. `contrast:on` and
+//! `contrast:off` turn "Increase contrast" of macOS on and off for this app
+//! only (the setting of the Mac stays as it is).
 
 use std::time::Duration;
 
@@ -93,6 +95,9 @@ pub fn run_if_requested(cx: &mut App) {
                 window = (*chosen).into();
                 cx.update_window(window, |_, window, _| window.activate_window())
                     .ok();
+            } else if let Some(state) = key.strip_prefix("contrast:") {
+                crate::theme::pretend_increase_contrast(state == "on");
+                nf_macos::synthetic::display_options_changed();
             } else if key == "dock-click" {
                 nf_macos::synthetic::dock_click();
             } else if key == "dock-menu" {

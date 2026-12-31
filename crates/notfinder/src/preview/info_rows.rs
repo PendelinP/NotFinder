@@ -1,5 +1,5 @@
 //! How the rows of the Information section and of Get Info look (spec 32
-//! §6): a dim label and a value on one line, except for the tags, which
+//! §6): a muted label and a value on one line, except for the tags, which
 //! take as many lines as they need.
 
 use gpui::{div, prelude::*, px, App, Div, SharedString};
@@ -53,7 +53,7 @@ pub fn row(label: &'static str, value: Div, theme: &Colors) -> Div {
             div()
                 .flex_none()
                 .w(px(LABEL_WIDTH))
-                .text_color(theme.text_dim)
+                .text_color(theme.text_muted)
                 .child(label),
         )
         .child(value.flex_1().min_w_0())

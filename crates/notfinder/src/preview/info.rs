@@ -251,7 +251,7 @@ impl Render for InfoPanel {
             }
             None => div()
                 .text_size(px(12.))
-                .text_color(theme.text_dim)
+                .text_color(theme.text_muted)
                 .child(tr("Loading…"))
                 .into_any_element(),
         };
