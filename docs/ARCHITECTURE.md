@@ -115,6 +115,7 @@ workspace/                 root view of the main window
   overlays.rs                overlay layer: Modal / Top (palette) / At(point)
   file_ops*.rs               file commands, copy/move/paste, context menus (spec 21)
   drop_stack.rs              the Drop Stack's commands and deliveries (spec 43)
+  compare.rs                 starts, pauses and ends comparing the panes (spec 44)
   session.rs                 what is saved of one window; restoring it
   session_store.rs           session.json: every main window
   windows.rs                 the open main windows, front to back
@@ -138,7 +139,8 @@ listing/                   the folder content of one tab (its mod.rs lists the
                              a folder's own view and the tab's (F41, folder_view.rs),
                              Recents (F27, polled Spotlight query), the Trash
                              (F33), metadata columns (F30, media.rs), the
-                             columns' order (F36, header_order.rs), the dots of
+                             columns' order (F36, header_order.rs), a list that is
+                             compared (spec 44, compared.rs), the dots of
                              Finder tags (F38, tag_dots.rs) and editing them in the
                              Tags column (tag_edit.rs)
 palette/                   ⌘P / ⌘F command palette, file index service, frecency
@@ -181,6 +183,11 @@ drop_stack/                the Drop Stack (spec 43); its rules are in
   panel.rs  rows.rs          drop_stack.json (store.rs), the panel below the
   drag_out.rs  popover.rs    sidebar's sections, dragging out of it, the rail's
                              button and popover
+compare/                   Compare Folders (spec 44); its rules are in
+  mod.rs  reading.rs  …      nf_core::compare. The Comparison of a window, reading
+                             both folders (reading.rs), aligned rows (rows.rs),
+                             words and colors, the column between the lists
+                             (middle.rs), strips, totals, scrolling as one
 settings/                  the Settings window or tab: General, Keybinds and
   mod.rs  general.rs  …      Customization pages; devtools.rs (NF_SETTINGS_*)
 cloud/                     cloud drives: badges, sync, the nf-cloud helper (spec 23)
@@ -234,7 +241,7 @@ area's own file plus at most one registration line elsewhere.
 | Folder totals | `nf_core::dir_size::dir_size(path, DEFAULT_WALK_CAP, &cancel)` (blocking, capped). |
 | Everything below a folder, by size | `nf_core::disk_usage::Scan::start(path)` (its own threads; read `scan.tree()`); in the app, `disk_usage::store::scan_for(path, cx)` shares scans between tabs. |
 | Files with the same contents below a folder | `nf_core::duplicates::Search::start(path)` (its own threads; read `search.sets()`); in the app, `duplicates::store::search_for(path, cx)` shares searches between tabs. Report deleted paths with `duplicates::store::note_removed`. |
-| Two folders side by side | `nf_core::compare`: `Side::read(dir)` for each folder (blocking; it notices a listing that breaks off, `list_dir` doesn't), then `compare(&left, &right, &Options)` for aligned pairs with a status. Nothing uses it yet (issue #52). |
+| Two folders side by side | `nf_core::compare`: `Side::read(dir)` for each folder (blocking; it notices a listing that breaks off, `list_dir` doesn't), then `compare(&left, &right, &Options)` for aligned pairs with a status, `to_copy` for what brings the right one up to date and `counterparts` for where it belongs. In the app, `Workspace::comparison` is what the window compares (spec 44). |
 | Free space, local vs. network, drive roots | `nf_core::space::{space_info, is_volume_root}` (blocking statfs). |
 | Work on the disk or a timer | `cx.background_executor().spawn(…)` plus `cx.spawn(async move \|this, cx\| …)`; never block in `render` or a handler. |
 

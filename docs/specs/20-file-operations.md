@@ -193,6 +193,9 @@ by default).
   undoable as "Copy of N items").
 - Offered only when the other pane shows a local folder (not a server, not a
   Settings tab).
+- When both folders have the same name, and while they are compared (spec 44), it
+  is called **Copy to Other Pane**, and the move **Move to Other Pane**: the name
+  wouldn't say which one is meant.
 
 ---
 
@@ -206,6 +209,12 @@ duplicate, other-pane copy/move, and undo/redo of those).
   rename with `renamex_np(RENAME_EXCL)` and file copies with `copyfile` in
   exclusive mode. There is no window between "is the name free?" and "take
   it".
+- **Replacing without a Trash.** Replace moves the old item to the Trash first
+  (spec 40 F10). On a drive without one, such as many network drives, it would be
+  gone for good, so nothing is replaced there. Everything else is copied, and one
+  message for all of them says why: "2 items weren't replaced: “Backup” has no
+  Trash, so the versions there would be gone for good. Everything else was
+  copied."
 - **Never show a half-written item under its final name.** A copy is written
   into a hidden, dot-prefixed staging name inside the destination folder (a
   NotFinder marker, the process id, a serial number and the truncated original
