@@ -167,6 +167,7 @@ impl Listing {
         self.sort = sort;
         self.state = LoadState::Ready;
         self.loader.abandon();
+        self.reread_own_folder(cx);
         let snapshot = Some(self.snapshot());
         let arrangement = self.arrangement(cx);
         self.install(rows.entries, rows.order, arrangement, snapshot, cx);

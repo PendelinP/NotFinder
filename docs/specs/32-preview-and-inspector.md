@@ -34,15 +34,27 @@ All content building runs off the main thread.
   always does something.
 * The inspector is shown when all of these hold:
   * Preview is on;
-  * the active tab has a **focused item** (the item last clicked or reached
-    with the keyboard);
+  * the active tab shows files: every kind of tab but Settings;
   * the active tab is not in Column view — there the preview is shown as the
     last column instead (section 9).
+* It shows the **focused item** (the item last clicked or reached with the
+  keyboard). **Without one it stays open** and shows the folder the tab is in:
+  its header, its icon in place of the preview, whatever Preview folders says
+  (its contents are right beside it), and its Information. A panel that came
+  and went with the focus would change the width of the file list with every
+  click into empty space and every folder that is opened; in Icon view the
+  icons would wrap differently, so that the next click on the same spot hits
+  another item
+  ([#128](https://github.com/PendelinP/NotFinder/issues/128)).
+  * A folder on a server or phone shows its name and icon only.
+  * Where the tab is in no folder (search results, Recents, the Trash, Disk
+    Usage, Duplicates), and when the folder can't be opened, the panel says
+    **"Nothing selected"**, muted and centred.
 * In Gallery view the Preview part is suppressed (Gallery shows its own large
   preview); the inspector still appears if Information is on as well.
 * It follows the **active pane's active tab**. Navigating to another folder
-  clears the focused item, which hides the inspector until something is
-  focused again.
+  clears the focused item, so the inspector shows that folder until something
+  is focused again.
 
 ### Layout
 
@@ -111,6 +123,11 @@ All content building runs off the main thread.
   While loading, the section shows "Loading…". The header's
   kind · size · modified line comes from the listing's own entry data, so it
   is filled even when the Information section is off.
+* The folder the tab is in is read together with its contents, so its details
+  and tags change with them, also while it is compared with another one (spec
+  44). Until it is read, only its name is known.
+* When the shown item itself changes, the old rows stay until the new ones are
+  there.
 * **Tags are not in that cache**, because a change of tags changes neither the
   size nor the modification time. The Tags row takes them from the listing's own
   entry data as well, which follows changes made in NotFinder, in Finder and in

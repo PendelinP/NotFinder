@@ -112,6 +112,7 @@ svg { display: block; }
 .tool { width: 24px; height: 22px; display: flex; align-items: center; justify-content: center; border-radius: 5px; }
 .tool.on { background: var(--surface); color: var(--text); }
 .tool.bright { color: var(--text); }
+.tool.disabled { opacity: .4; }
 
 /* List view */
 .pane { --columns: minmax(0, 1fr) 150px 190px 100px; }

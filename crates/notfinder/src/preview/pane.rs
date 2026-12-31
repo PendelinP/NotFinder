@@ -40,6 +40,8 @@ pub struct PreviewSubject {
     pub entry: Entry,
     /// The connection of a remote tab; `None` for local items.
     pub remote: Option<Arc<dyn Vfs>>,
+    /// Show the item's icon, whatever is in it.
+    pub only_icon: bool,
 }
 
 /// What a built preview depends on.
@@ -47,6 +49,7 @@ pub struct PreviewSubject {
 struct PreviewKey {
     path: PathBuf,
     fingerprint: Fingerprint,
+    only_icon: bool,
     folders: bool,
     pdf_pages: bool,
     dark: bool,
@@ -128,6 +131,7 @@ impl PreviewPane {
         let key = PreviewKey {
             path: entry.path.clone(),
             fingerprint: Fingerprint::new(entry.size, entry.modified),
+            only_icon: subject.only_icon,
             folders: prefs.preview_folders,
             pdf_pages: prefs.page_controls,
             dark: is_dark(cx.theme()),
@@ -139,6 +143,11 @@ impl PreviewPane {
         let entry = subject.entry.clone();
         self.wanted = Some((key.clone(), subject.clone()));
         self.debounce = None;
+        if subject.only_icon {
+            // Nothing to build or to keep.
+            self.show(key, entry, Arc::new(PreviewContent::Icon), cx);
+            return;
+        }
 
         let cached = match self.cache.get(&key.path) {
             Some((k, content)) if *k == key => Some(content.clone()),

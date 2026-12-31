@@ -269,11 +269,13 @@ preview/inspector spec; this feature covers placement and sizing.
 - Shown only when **all** of these hold:
   - the Preview feature is enabled (off by default); the Information feature
     only adds the details below the preview, and
-  - the active pane's active tab has a focused item, and
+  - the active pane's active tab shows files (not Settings), and
   - the view does not already show the preview itself: in **Gallery** view the
     preview part is suppressed (only Information can show), and in **Column**
     view the inspector is hidden entirely because the preview becomes the last
     column (spec 12).
+- It doesn't come and go with the focused item, so the canvas keeps its width.
+  Without one it shows the folder the tab is in (spec 32 §1).
 - Default width **380 px**. Drag the 6 px grip on its left edge (it overlaps
   the border, cursor shows resize-left-right, tinted accent on hover and while
   dragging) to resize: dragging left widens. Width is clamped to

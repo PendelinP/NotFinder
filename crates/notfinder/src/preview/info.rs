@@ -123,10 +123,11 @@ impl InfoPanel {
             self.task = None;
             return;
         };
-        if before.is_some_and(|before| before.same_item(subject)) {
+        if before.as_ref().is_some_and(|b| b.same_item(subject)) {
             cx.notify(); // Only the tags changed.
             return;
         }
+        let changed = before.is_some_and(|b| b.path == subject.path);
         self.task = None;
         let (path, fingerprint) = (subject.path.clone(), subject.fingerprint);
         if let Some((cached_fp, info)) = self.cache.get(&path) {
@@ -136,7 +137,9 @@ impl InfoPanel {
                 return;
             }
         }
-        self.info = None;
+        if !changed {
+            self.info = None;
+        } // Else the old information stays until the new one is there.
         let gather_path = path.clone();
         let task = cx
             .background_executor()

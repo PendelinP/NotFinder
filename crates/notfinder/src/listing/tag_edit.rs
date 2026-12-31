@@ -100,6 +100,11 @@ impl Listing {
         if change.is_some() {
             edit.change = change.cloned();
             edit.apply_to(&mut self.entries);
+            if let Some(folder) = self.folder.as_mut() {
+                if let Some(tags) = edit.applied(&folder.path, &folder.tags) {
+                    folder.tags = tags;
+                }
+            }
             for column in &mut self.views.columns.list {
                 column.apply_tag_edit(&edit);
             }
