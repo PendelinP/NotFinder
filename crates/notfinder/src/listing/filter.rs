@@ -370,7 +370,7 @@ impl Listing {
     }
 
     /// What Save Search would save: a local folder's filter, with the
-    /// subfolders in flat view, or the search of a results tab (spec 40 F14).
+    /// subfolders if they are listed, or the search of a results tab (spec 40 F14).
     pub fn search_to_save(&self) -> Option<ToSave> {
         if let TabLocation::SearchResults(SearchQuery {
             find: Some(handle), ..
@@ -392,7 +392,7 @@ impl Listing {
         Some(ToSave::Query(Draft {
             query: self.filter.query.clone(),
             folder: Some(folder.to_path_buf()),
-            scope: match self.is_flat() {
+            scope: match self.lists_subfolders() {
                 true => Scope::Subfolders,
                 false => Scope::Folder,
             },

@@ -11,7 +11,7 @@ use nf_core::format::group_thousands;
 use nf_i18n::{tf, tr};
 
 use super::load::ListResult;
-use super::{CompareRequest, Instead, Listing};
+use super::{CompareRequest, Listing};
 use crate::pane::TabLocation;
 
 #[derive(Default)]
@@ -49,6 +49,12 @@ impl Listing {
         self.flat.on
     }
 
+    /// Whether the items in subfolders are in the list, named by their path:
+    /// in flat view, or while two folders are compared with their subfolders.
+    pub fn lists_subfolders(&self) -> bool {
+        self.is_flat() || self.compared.as_ref().is_some_and(|c| c.subfolders)
+    }
+
     /// Show / Hide Files in Subfolders (local folders only).
     pub fn toggle_flat_view(&mut self, cx: &mut Context<Self>) {
         if !matches!(self.location, TabLocation::Local(_)) {
@@ -58,7 +64,7 @@ impl Listing {
             );
             return;
         }
-        if self.ask_comparison(CompareRequest::EndWith(Instead::Flat), cx) {
+        if self.ask_comparison(CompareRequest::Subfolders, cx) {
             return;
         }
         self.flat.on = !self.flat.on;

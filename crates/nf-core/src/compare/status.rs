@@ -51,6 +51,16 @@ pub enum Status {
     Ignored,
 }
 
+impl Status {
+    /// It was compared, and isn't the same.
+    pub fn is_difference(self) -> bool {
+        !matches!(
+            self,
+            Status::Same | Status::NotChecked | Status::Unknown | Status::Ignored
+        )
+    }
+}
+
 /// The status of two items with the same name.
 ///
 /// A link counts as what it leads to, like in the listing. Don't follow

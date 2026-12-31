@@ -8,12 +8,12 @@ use gpui::{
     canvas, div, fill, point, prelude::*, px, size, uniform_list, AnyElement, Bounds, Context,
     FontWeight, Hsla, MouseButton, PathBuilder, Pixels, Window,
 };
-use nf_core::compare::Status;
 use nf_i18n::{tf, tr};
 
 use super::colors::tone_colors;
-use super::labels::{label, number};
+use super::labels::{explanation, label, number};
 use super::reading::Progress;
+use super::rows::Outcome;
 use super::{scroll, strip, Comparison};
 use crate::actions::compare::SwapSides;
 use crate::dialogs::common::{button, ButtonKind};
@@ -122,24 +122,33 @@ impl Comparison {
                 )
                 .into_any_element();
         }
-        let shown = self.shown.as_ref();
-        let Some(shown) = shown.filter(|s| s.not_compared > 0 || s.totals.incomplete) else {
+        let Some(shown) = &self.shown else {
             return area.into_any_element();
         };
-        let text = match shown.not_compared {
-            0 => tr("Not compared").to_string(),
-            n => {
-                let n = number(n);
-                tf!("{n} not compared")
-            }
+        let (text, again) = if shown.not_compared > 0 || shown.totals.incomplete {
+            let text = match shown.not_compared {
+                0 => tr("Not compared").to_string(),
+                n => {
+                    let n = number(n);
+                    tf!("{n} not compared")
+                }
+            };
+            let again = small("compare-again", tr("Try Again"), cx)
+                .tooltip(tooltip(tr("Read again what couldn't be read")))
+                .on_click(cx.listener(|this, _, _, cx| this.try_again(cx)));
+            (text, again)
+        } else if self.subfolders.is_unfinished() && shown.totals.not_checked > 0 {
+            let go_on = small("compare-go-on", tr("Continue"), cx)
+                .tooltip(tooltip(tr(
+                    "Look into the folders that weren't checked yet",
+                )))
+                .on_click(cx.listener(|this, _, _, cx| this.go_on(cx)));
+            (tr("Stopped").to_string(), go_on)
+        } else {
+            return area.into_any_element();
         };
         area.child(div().w_full().flex().child(strong(text)))
-            .child(
-                small("compare-again", tr("Try Again"), cx)
-                    .w_full()
-                    .tooltip(tooltip(tr("Read again what couldn't be read")))
-                    .on_click(cx.listener(|this, _, _, cx| this.try_again(cx))),
-            )
+            .child(again.w_full())
             .into_any_element()
     }
 
@@ -160,8 +169,9 @@ impl Comparison {
                 rows_and_toast_rows(range, count, height, |range| {
                     let results = this.shown.as_ref().map_or(&[][..], |s| &s.results);
                     let result = |row: usize| results.get(row.checked_sub(parent)?).copied();
+                    let subfolders = this.with_subfolders;
                     range
-                        .map(|row| render_result(row, result(row), height, &theme))
+                        .map(|row| render_result(row, result(row), subfolders, height, &theme))
                         .collect()
                 })
             }),
@@ -171,9 +181,16 @@ impl Comparison {
 }
 
 /// One result: a colored field with its mark and word.
-fn render_result(row: usize, status: Option<Status>, height: Pixels, theme: &Colors) -> AnyElement {
+fn render_result(
+    row: usize,
+    result: Option<Outcome>,
+    subfolders: bool,
+    height: Pixels,
+    theme: &Colors,
+) -> AnyElement {
     let base = div().w_full().h(height).px(px(6.)).py(px(2.));
-    let Some(label) = status.and_then(label) else {
+    let known = result.and_then(|result| Some((result, label(result.status)?)));
+    let Some((result, label)) = known else {
         return base.into_any_element();
     };
     let colors = tone_colors(label.tone, theme);
@@ -195,7 +212,7 @@ fn render_result(row: usize, status: Option<Status>, height: Pixels, theme: &Col
             .text_color(colors.text)
             .child(glyph(label.mark, 12., colors.text))
             .child(div().min_w_0().truncate().child(label.word))
-            .tooltip(wrapped_tooltip(vec![label.explanation()])),
+            .tooltip(wrapped_tooltip(explanation(&result, subfolders))),
     )
     .into_any_element()
 }

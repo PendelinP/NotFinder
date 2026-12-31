@@ -43,11 +43,7 @@ pub fn transfer(
     progress: &Progress,
     cancel: &CancelToken,
 ) -> Outcome {
-    let run = || {
-        merge(requests, |request| {
-            transfer::run(request, trash, progress, cancel)
-        })
-    };
+    let run = || transfer::run_all(requests, trash, progress, cancel);
     if contents == Contents::OnDisk {
         return run();
     }

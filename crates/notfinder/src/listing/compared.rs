@@ -28,19 +28,15 @@ pub enum CompareRequest {
     Read,
     /// Something in the folder changed.
     Changed,
+    /// Refresh: read both folders again, with everything in them.
+    Refresh,
     /// The filter or a preference changed: the same items, other rows.
     Arrange,
     Sort(SortSpec),
-    /// Compared folders are lists. Stop comparing and do this instead.
-    EndWith(Instead),
-}
-
-/// What the user chose that isn't possible while comparing.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Instead {
-    View(ViewMode),
-    /// Show Files in Subfolders.
-    Flat,
+    /// Show or hide the items in subfolders.
+    Subfolders,
+    /// Compared folders are lists. Stop comparing and show this view.
+    EndWith(ViewMode),
 }
 
 pub(super) struct Compared {
@@ -58,6 +54,8 @@ pub(super) struct Compared {
     hint: Option<&'static str>,
     /// One of the two filters goes by what is in the files.
     pub(super) filters_need_media: bool,
+    /// The list has the items in subfolders, named by their path.
+    pub(super) subfolders: bool,
 }
 
 /// What a listing shows of a comparison.
@@ -72,6 +70,12 @@ pub struct ComparedRows {
     /// One of the two filters goes by what is in the files: all of them are
     /// wanted then, on both sides.
     pub filters_need_media: bool,
+    /// The list has the items in subfolders, named by their path.
+    pub subfolders: bool,
+    /// The folder isn't being read again at the moment.
+    pub settled: bool,
+    /// Nor are its subfolders.
+    pub settled_inside: bool,
 }
 
 impl Listing {
@@ -128,7 +132,7 @@ impl Listing {
         sort: SortSpec,
         cx: &mut Context<Self>,
     ) {
-        self.leave_comparison(false, cx);
+        self.leave_comparison(None, false, cx);
         if self.is_flat() {
             self.toggle_flat_view(cx);
         }
@@ -149,6 +153,7 @@ impl Listing {
             listed: 0,
             hint: None,
             filters_need_media: false,
+            subfolders: false,
         });
         self.search_contents_again(cx);
         // Without groups.
@@ -164,12 +169,16 @@ impl Listing {
         compared.listed = rows.listed;
         compared.hint = rows.hint;
         compared.filters_need_media = rows.filters_need_media;
+        compared.subfolders = rows.subfolders;
         self.sort = sort;
         self.state = LoadState::Ready;
         self.loader.abandon();
         let snapshot = Some(self.snapshot());
         let arrangement = self.arrangement(cx);
         self.install(rows.entries, rows.order, arrangement, snapshot, cx);
+        if rows.settled {
+            self.stop_waiting_for_items(rows.settled_inside);
+        }
     }
 
     /// Both sides are the other way round now.
@@ -187,17 +196,25 @@ impl Listing {
         }
     }
 
-    /// Back to the tab's own view of the folder. `behind`: the comparison
-    /// doesn't have all of the folder, or not as it is now. An ordinary list
-    /// must not look complete then.
-    pub fn leave_comparison(&mut self, behind: bool, cx: &mut Context<Self>) {
+    /// Back to the tab's own view of the folder, with the items that were
+    /// `read` in it. `behind`: these aren't all of them, or not as they are
+    /// now. An ordinary list must not look complete then.
+    pub fn leave_comparison(
+        &mut self,
+        read: Option<Arc<Vec<Entry>>>,
+        behind: bool,
+        cx: &mut Context<Self>,
+    ) {
         let had_rows = self.aligned_rows().is_some();
         let Some(view) = self.forget_comparison() else {
             return;
         };
         self.show_view(view, cx);
-        // Without the gaps, and with groups again.
-        self.rearrange(cx);
+        // Without the gaps and the subfolders, and with groups again.
+        match read.filter(|_| had_rows) {
+            Some(read) => self.arrange_again(read, cx),
+            None => self.rearrange(cx),
+        }
         // Without results the list went on by itself.
         if behind && had_rows {
             self.complete(cx);

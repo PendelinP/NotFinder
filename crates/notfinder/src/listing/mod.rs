@@ -81,7 +81,7 @@ use nf_core::{Arrangement, Entry, ListError, SortSpec};
 use nf_i18n::tr;
 
 use crate::pane::TabLocation;
-pub use compared::{CompareRequest, ComparedRows, Instead};
+pub use compared::{CompareRequest, ComparedRows};
 pub use drag_drop::drop_into;
 pub use filter::FilterSpec;
 pub use list_view::row_height;
@@ -278,7 +278,7 @@ impl Listing {
     pub fn set_view_mode(&mut self, mode: ViewMode, cx: &mut Context<Self>) {
         if self.is_compared() {
             if mode != ViewMode::List {
-                self.ask_comparison(CompareRequest::EndWith(Instead::View(mode)), cx);
+                self.ask_comparison(CompareRequest::EndWith(mode), cx);
             }
             return;
         }

@@ -10,6 +10,7 @@ use std::sync::Arc;
 use nf_i18n::tf;
 use rayon::iter::Either;
 use rayon::prelude::*;
+use rayon::ThreadPool;
 
 use crate::entry::Entry;
 use crate::format::group_thousands;
@@ -17,7 +18,7 @@ use crate::listing::{stat_entry, ListError, MAX_ENTRIES};
 use crate::ops::sys::{case_sensitive, Identity};
 
 /// Items read at once in each of the two folders.
-const THREADS: usize = 8;
+pub(super) const THREADS: usize = 8;
 
 /// What a folder holds, as far as it could be read.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -49,6 +50,8 @@ pub enum Unfinished {
 pub struct Reading {
     found: AtomicUsize,
     read: AtomicUsize,
+    /// Folders being read right now.
+    open: AtomicUsize,
     stopped: AtomicBool,
 }
 
@@ -66,8 +69,14 @@ impl Reading {
         self.stopped.store(true, Ordering::Relaxed);
     }
 
-    fn is_stopped(&self) -> bool {
+    pub(super) fn is_stopped(&self) -> bool {
         self.stopped.load(Ordering::Relaxed)
+    }
+
+    /// Whether a folder is being read right now. Without progress, that is
+    /// the drive that doesn't answer.
+    pub fn is_waiting(&self) -> bool {
+        self.open.load(Ordering::Relaxed) > 0
     }
 }
 
@@ -117,13 +126,32 @@ impl Side {
     ///
     /// Blocking: call it off the UI thread.
     pub fn read(dir: &Path, reading: &Reading) -> Self {
-        match names_in(dir, reading) {
+        // Threads of its own: a drive that doesn't answer takes them all, and
+        // the other folder must not wait for that.
+        match threads() {
+            Some(threads) => threads.install(|| Side::read_here(dir, reading)),
+            None => Side::read_here(dir, reading),
+        }
+    }
+
+    /// The same on the threads this is called on.
+    pub(super) fn read_here(dir: &Path, reading: &Reading) -> Self {
+        reading.open.fetch_add(1, Ordering::Relaxed);
+        let side = match names_in(dir, reading) {
             Ok(names) => with_details(dir, names, reading),
             Err(err) => Side {
                 folder: folder_identity(dir),
                 ..Side::failed(ListError::from_io(&err))
             },
-        }
+        };
+        reading.open.fetch_sub(1, Ordering::Relaxed);
+        side
+    }
+
+    /// Whether something in the folder couldn't be read, or it wasn't read
+    /// to its end.
+    pub fn has_unread(&self) -> bool {
+        self.unfinished.is_some() || self.entries.iter().any(is_unread)
     }
 
     /// Whether `dir`, which was read, is on another drive by now: on none
@@ -181,15 +209,8 @@ fn with_details(dir: &Path, names: Names, reading: &Reading) -> Side {
             Err(_) => Either::Left(unread_entry(path, is_dir)),
         }
     };
-    // Threads of its own: a drive that doesn't answer takes them all, and
-    // the other folder must not wait for that.
-    let threads = rayon::ThreadPoolBuilder::new().num_threads(THREADS).build();
-    let found = names.found;
-    let read = || found.into_par_iter().partition_map(details);
-    let (mut entries, not_found): (Vec<Entry>, Vec<_>) = match threads {
-        Ok(threads) => threads.install(read),
-        Err(_) => read(),
-    };
+    let (mut entries, not_found): (Vec<Entry>, Vec<_>) =
+        names.found.into_par_iter().partition_map(details);
     let mut unfinished = names.unfinished;
     match still_listed(dir, not_found) {
         Ok(there) => entries.extend(there),
@@ -235,6 +256,17 @@ fn still_listed(dir: &Path, not_found: Vec<(PathBuf, bool)>) -> io::Result<Vec<E
 /// Which folder is at `dir` now. A link counts as what it leads to.
 fn folder_identity(dir: &Path) -> Option<Identity> {
     fs::metadata(dir).ok().map(|m| Identity::from_meta(&m))
+}
+
+/// Threads for reading one side.
+pub(super) fn threads() -> Option<ThreadPool> {
+    let threads = rayon::ThreadPoolBuilder::new().num_threads(THREADS).build();
+    threads.ok()
+}
+
+/// See [`unread_entry`].
+fn is_unread(entry: &Entry) -> bool {
+    entry.mode == 0 && entry.modified.is_none() && entry.size.is_none()
 }
 
 /// An item that is there but can't be read.

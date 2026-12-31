@@ -322,7 +322,10 @@ impl Workspace {
                 .filter(|p| p.parent() == Some(folder.as_path()))
                 .map(|p| nf_core::entry::display_name(p))
                 .collect();
-            if !names.is_empty() {
+            // Not only some of them while two folders are compared with their
+            // subfolders.
+            let some = names.len() < placed.len() && listing.read(cx).lists_subfolders();
+            if !names.is_empty() && !some {
                 listing.update(cx, |l, cx| l.select_names(names, cx));
             }
         }

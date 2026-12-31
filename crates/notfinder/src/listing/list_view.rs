@@ -277,8 +277,17 @@ impl Listing {
                 match column {
                     Column::Name => {
                         let (icon, color) = (icon.clone(), theme.file_name);
-                        let cell =
-                            name_cell(icon, None, "..".into(), color, None, fitted, window, cx);
+                        let cell = name_cell(
+                            icon,
+                            None,
+                            "..".into(),
+                            color,
+                            None,
+                            None,
+                            fitted,
+                            window,
+                            cx,
+                        );
                         self.file_drop_parent_cell(cell, cx)
                     }
                     Column::Kind => text_cell(Column::Kind, fitted, tr("Directory"), cx)
@@ -355,7 +364,13 @@ impl Listing {
         // Inline rename replaces the name; the name cell drags and takes drops.
         let name_cell = match self.rename_field(ix, cx) {
             Some(field) => name_cell_with(icon, badge, field, fitted),
-            None => name_cell(icon, badge, name, name_color, dots, fitted, window, cx),
+            None => {
+                // The folder of an item that is compared (spec 44).
+                let subfolders = self.compared.as_ref().is_some_and(|c| c.subfolders);
+                let folder = subfolders.then_some(muted);
+                let color = name_color;
+                name_cell(icon, badge, name, color, folder, dots, fitted, window, cx)
+            }
         };
         let mut name_cell = Some(self.file_drag_name_cell(ix, name_cell, cx));
         let menu_target = self.is_menu_target(ix);
@@ -408,12 +423,14 @@ fn shaded(row: impl IntoElement, background: Option<gpui::Hsla>, fitted: &Fitted
 
 /// The Name cell: an 18 px icon slot with a 16 px icon (and its cloud
 /// badge), then the name and its tags' `dots`, given with their room.
+/// `folder`: the color of the folder in front of the name ("Videos/a.mov").
 #[allow(clippy::too_many_arguments)]
 pub(super) fn name_cell(
     icon: Option<std::sync::Arc<gpui::RenderImage>>,
     badge: Option<AnyElement>,
     name: SharedString,
     color: gpui::Hsla,
+    folder: Option<gpui::Hsla>,
     dots: Option<(AnyElement, f32)>,
     fitted: &Fitted,
     window: &Window,
@@ -424,7 +441,15 @@ pub(super) fn name_cell(
         - f32::from(name_inset(fitted) + ICON_SLOT + NAME_GAP)
         - dots_room.unwrap_or(0.0);
     // Long names lose their middle (spec 40 F35).
-    let name = super::name_fit::fit_name(name, width, text_size(cx), window);
+    let size = text_size(cx);
+    let name = match folder {
+        None => gpui::StyledText::new(super::name_fit::fit_name(name, width, size, window)),
+        Some(color) => {
+            let (name, folder) = super::name_fit::fit_path(name, width, size, window);
+            let folder = (folder > 0).then(|| (0..folder, gpui::HighlightStyle::color(color)));
+            gpui::StyledText::new(name).with_highlights(folder)
+        }
+    };
     let text = div()
         .min_w_0()
         .overflow_hidden()

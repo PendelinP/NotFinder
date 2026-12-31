@@ -668,6 +668,13 @@ msgstr "Nur Unterschiede"
 msgid "Hide what is the same on both sides"
 msgstr "Ausblenden, was auf beiden Seiten gleich ist"
 
+msgctxt "compared folders"
+msgid "Subfolders"
+msgstr "Unterordner"
+
+msgid "Show the items in the folders that are on both sides"
+msgstr "Den Inhalt der Ordner anzeigen, die es auf beiden Seiten gibt"
+
 msgid "Stop comparing"
 msgstr "Vergleich beenden"
 
@@ -729,13 +736,31 @@ msgstr "Anders"
 msgid "something inside is different"
 msgstr "im Inneren ist etwas anders"
 
+msgid "everything inside is the same"
+msgstr "alles darin ist gleich"
+
+msgid "only dates inside are different"
+msgstr "darin unterscheiden sich nur Datumsangaben"
+
+msgid "something inside couldn't be read"
+msgstr "etwas darin war nicht lesbar"
+
+msgid "1 item inside is different or only on one side"
+msgstr "1 Objekt darin ist anders oder nur auf einer Seite"
+
+msgid "{n} items inside are different or only on one side"
+msgstr "{n} Objekte darin sind anders oder nur auf einer Seite"
+
+msgid "Turn on Subfolders below to see what is inside."
+msgstr "Schalte unten „Unterordner“ ein, um zu sehen, was darin ist."
+
 msgid "a folder on one side, a file on the other"
 msgstr "auf einer Seite ein Ordner, auf der anderen eine Datei"
 
 msgid "Not checked"
 msgstr "Nicht geprüft"
 
-msgid "the folder is on both sides, but nobody has looked inside"
+msgid "the folder is on both sides, but nobody has looked inside yet"
 msgstr "den Ordner gibt es auf beiden Seiten, aber hineingesehen hat noch niemand"
 
 msgid "Unknown"
@@ -806,8 +831,11 @@ msgstr "Beim Kopieren würde die ältere Version die neuere ersetzen."
 msgid "the size is the same, so it is probably the same file."
 msgstr "Die Größe ist gleich, also ist es wahrscheinlich dieselbe Datei."
 
-msgid "a folder is replaced as a whole, together with what is only in the copy. To copy single files, open the folder on both sides and compare again."
-msgstr "Ein Ordner wird als Ganzes ersetzt, samt allem, was es nur in der Kopie gibt. Um einzelne Dateien zu kopieren, öffne den Ordner auf beiden Seiten und vergleich noch einmal."
+msgid "a folder is replaced as a whole, together with what is only in the copy."
+msgstr "Ein Ordner wird als Ganzes ersetzt, samt allem, was es nur in der Kopie gibt."
+
+msgid "a folder is replaced as a whole, together with what is only in the copy. Turn on Subfolders below to copy just the files inside."
+msgstr "Ein Ordner wird als Ganzes ersetzt, samt allem, was es nur in der Kopie gibt. Um nur die Dateien darin zu kopieren, schalte unten „Unterordner“ ein."
 
 msgid "the name belongs to a folder on one side and to a file on the other."
 msgstr "Der Name gehört auf einer Seite zu einem Ordner und auf der anderen zu einer Datei."
@@ -837,6 +865,15 @@ msgstr "Nicht verglichen"
 
 msgid "Read again what couldn't be read"
 msgstr "Noch einmal lesen, was nicht lesbar war"
+
+msgid "Stopped"
+msgstr "Gestoppt"
+
+msgid "Continue"
+msgstr "Weiter"
+
+msgid "Look into the folders that weren't checked yet"
+msgstr "In die Ordner sehen, die noch nicht geprüft sind"
 
 msgid "Swap Sides"
 msgstr "Seiten tauschen"
@@ -2237,6 +2274,9 @@ msgstr "Ordner vergleichen: Seiten tauschen"
 
 msgid "Compare folders: only differences"
 msgstr "Ordner vergleichen: Nur Unterschiede"
+
+msgid "Compare folders: subfolders"
+msgstr "Ordner vergleichen: Unterordner"
 
 msgid "Compare folders: select to copy"
 msgstr "Ordner vergleichen: Zum Kopieren auswählen"
