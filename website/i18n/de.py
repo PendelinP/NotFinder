@@ -293,6 +293,7 @@ PAIRS: list[tuple[str, str]] = [
     ("<span>Edit the path</span>", "<span>Pfad bearbeiten</span>"),
     ("<span>New tab / Close tab</span>", "<span>Neuer Tab / Tab schließen</span>"),
     ("<span>New window / Close window</span>", "<span>Neues Fenster / Fenster schließen</span>"),
+    ("<span>Close other tabs / Close all windows</span>", "<span>Andere Tabs schließen / Alle Fenster schließen</span>"),
     ("<span>Add to Drop Stack / Move it here</span>", "<span>Auf den Drop Stack / Hierher verschieben</span>"),
     ("<span>Show hidden files</span>", "<span>Unsichtbare Dateien zeigen</span>"),
     ("<span>All shortcuts</span>", "<span>Alle Tastenkürzel</span>"),
