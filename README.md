@@ -188,8 +188,8 @@ installer and the bloated `node_modules` stand out at a glance.
   own with a name and a color, and undo it all with `⌘Z`. Colored dots sit next
   to the names in every view, and `tag:red` or `tag:"Client A"` finds them, in a
   folder or everywhere. A **Tags** column sorts by them and lets you edit them
-  right there, for one file or the whole selection (`⌃T`). They're the same tags
-  Finder uses.
+  right there, for one file or the whole selection (`⌃T`). The inspector shows
+  and edits them, too. They're the same tags Finder uses.
 * **Drop Stack** at the bottom of the sidebar: collect files from many folders
   (`⌘S`, or drag them there), open the destination, and move or copy everything
   at once (`⇧⌘V`) or group after group (`⌃⌘V`), or drag each one to where it

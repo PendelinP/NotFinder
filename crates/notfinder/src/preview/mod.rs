@@ -10,7 +10,8 @@
 //! * `pane.rs` — debounce, cache, loading state, view dispatch
 //! * `text.rs`, `markdown.rs`, `table.rs`, `listings.rs`, `image.rs`,
 //!   `media.rs`, `pdf.rs` — one preview type each
-//! * `info.rs` — the Information section (shared data with Get Info)
+//! * `info.rs` — the Information section (shared data with Get Info),
+//!   `info_rows.rs` — how its rows look, `file_tags.rs` — an item's tags
 //! * `remote.rs` — server / phone items (download, then preview)
 //! * `quicklook.rs` — the system Quick Look panel
 //! * `actions.rs` — keyboard commands (Space, ⇧⌘P, ⌥↑/↓, ⌘=/−/0, ⌘I)
@@ -20,8 +21,10 @@ pub mod actions;
 pub mod cache;
 pub mod choose;
 pub mod content;
+pub mod file_tags;
 pub mod image;
 pub mod info;
+pub mod info_rows;
 pub mod listings;
 pub mod markdown;
 pub mod media;

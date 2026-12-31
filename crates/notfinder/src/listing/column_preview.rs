@@ -3,22 +3,25 @@
 //! the remaining width (at least 320 px) with the same header, preview and
 //! Information stack as the inspector, on the sidebar background with 16 px
 //! padding. The side inspector stays hidden then (`inspector::visible_parts`).
+//! The Filter pill lies over the column's corner: Information ends above it,
+//! or the pill would cover the button of the Tags row.
 //!
 //! The listing creates the preview and Information views the first time
 //! the column shows and keeps them while it stays in Column view.
 
 use gpui::{div, prelude::*, px, AnyElement, AppContext, Context, Entity};
-use nf_core::info::Fingerprint;
 use nf_core::Entry;
 
 use super::{Listing, ViewMode};
 use crate::pane::TabLocation;
-use crate::preview::info::InfoPanel;
+use crate::preview::info::{InfoPanel, InfoSubject};
 use crate::preview::pane::{PreviewPane, PreviewSubject};
 use crate::theme::ActiveTheme;
 
 pub const MIN_WIDTH: f32 = 320.0;
 const PADDING: f32 = 16.0;
+/// Between Information and the Filter pill.
+const PILL_GAP: f32 = 8.0;
 
 pub(super) struct ColumnPreview {
     preview: Entity<PreviewPane>,
@@ -44,9 +47,9 @@ impl Listing {
         if !(on && local && self.view_mode == ViewMode::Columns) {
             return None;
         }
-        self.focused_entry()
-            .filter(|e| !e.is_navigable_dir())
-            .cloned()
+        let entry = self.focused_entry().filter(|e| !e.is_navigable_dir())?;
+        // With the ticks of an open tag picker.
+        Some(self.with_edited_tags(entry).unwrap_or(entry.clone()))
     }
 
     /// Hide the preview column's media player (left Column view, or the
@@ -108,13 +111,15 @@ impl Listing {
                 cx,
             );
         });
-        let info_subject = information.then(|| {
-            (
-                entry.path.clone(),
-                Fingerprint::new(entry.size, entry.modified),
-            )
+        let info_subject = information.then(|| InfoSubject::new(&entry, Some(entry.tags.clone())));
+        info.update(cx, |i, cx| {
+            i.set_width(width);
+            i.set_subject(info_subject, cx)
         });
-        info.update(cx, |i, cx| i.set_subject(info_subject, cx));
+        let bottom = match super::filter_bar::covered(self, cx) {
+            covered if information && covered > 0.0 => covered + PILL_GAP,
+            _ => PADDING,
+        };
         let theme = cx.theme().clone();
         let header = crate::inspector::header(&entry, true, cx);
         Some(
@@ -123,6 +128,7 @@ impl Listing {
                 .min_w(px(MIN_WIDTH))
                 .h_full()
                 .p(px(PADDING))
+                .pb(px(bottom))
                 .bg(theme.sidebar)
                 .flex()
                 .flex_col()

@@ -119,6 +119,15 @@ pub fn load(path: &Path) -> io::Result<Stored> {
     Stored::from_attributes(tags.as_deref(), info.as_deref())
 }
 
+/// The tags of the item at `path`, as Finder shows them; none if they can't
+/// be read. Blocks.
+pub fn read(path: &Path) -> Vec<Tag> {
+    load(path).map_or_else(
+        |_| Vec::new(),
+        |stored| stored.tags(ColorNames::of_this_mac()),
+    )
+}
+
 /// What a listing shows of an item's Finder attributes.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Shown {
@@ -387,7 +396,9 @@ mod tests {
         // An unreadable list and an item that is gone have none.
         set(&path, USER_TAGS, b"not a list").unwrap();
         assert_eq!(shown(&path, false), with(true, &[]));
+        assert_eq!(read(&path), []);
         assert_eq!(shown(&dir.path().join("gone"), false), Shown::default());
+        assert_eq!(read(&dir.path().join("gone")), []);
     }
 
     #[test]
@@ -400,6 +411,7 @@ mod tests {
         set(&path, FINDER_INFO, &info).unwrap();
         let link = dir.path().join("link");
         std::os::unix::fs::symlink(&path, &link).unwrap();
+        assert_eq!(read(&link), [Tag::new("Red", 6)]);
         let link = shown(&link, true);
         assert_eq!(link.tags, [Tag::new("Red", 6)]);
         assert!(!link.custom_icon);

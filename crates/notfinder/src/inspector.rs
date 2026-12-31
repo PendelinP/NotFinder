@@ -7,22 +7,28 @@
 //! listing's focused item and shows or hides itself through
 //! `Workspace::set_right_panel`. Preview content lives in
 //! `preview::pane`, the Information rows in `preview::info`.
+//!
+//! The item's tags stay up to date apart from the rest of the Information:
+//! a listing reads them again whenever they change, and beside the other
+//! views `preview::file_tags` does.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use gpui::{
     div, img, prelude::*, px, App, Context, CursorStyle, DragMoveEvent, Entity, FontWeight,
     IntoElement, Render, SharedString, Subscription, WeakEntity, Window,
 };
-use nf_core::info::Fingerprint;
+use nf_core::tags::{Tag, TagChange};
 use nf_core::vfs::Vfs;
 use nf_core::Entry;
 
 use crate::disk_usage::{DiskUsageEvent, DiskUsageView};
 use crate::duplicates::{DuplicatesEvent, DuplicatesView};
-use crate::listing::{Listing, ListingEvent, ViewMode};
+use crate::listing::{Listing, ListingEvent, TagEdit, ViewMode};
 use crate::pane::TabLocation;
-use crate::preview::info::InfoPanel;
+use crate::preview::file_tags::FileTags;
+use crate::preview::info::{InfoPanel, InfoSubject};
 use crate::preview::pane::{PreviewPane, PreviewSubject};
 use crate::theme::ActiveTheme;
 use crate::workspace::session::{clamp_inspector_width, DEFAULT_INSPECTOR_WIDTH};
@@ -59,7 +65,7 @@ pub struct Inspector {
     /// The duplicates view, when the active tab shows one (spec 40 F29).
     duplicates: Option<Entity<DuplicatesView>>,
     _duplicates_events: Option<Subscription>,
-    _globals: [Subscription; 3],
+    _globals: [Subscription; 4],
     subject: Option<Subject>,
     /// Whether the inspector is currently the workspace's right panel.
     shown: bool,
@@ -70,6 +76,11 @@ pub struct Inspector {
     warmed_up: bool,
     preview: Entity<PreviewPane>,
     info: Entity<InfoPanel>,
+    /// The tags beside a view that doesn't know them.
+    file_tags: Entity<FileTags>,
+    _file_tags_read: Subscription,
+    /// The tags being edited in the picker.
+    tag_edit: Option<TagEdit>,
 }
 
 /// Which parts of the inspector show (`(preview, information)`), or
@@ -103,6 +114,10 @@ impl Inspector {
             this.info.update(cx, |i, _| i.forget_all());
             this.refresh(cx);
         });
+        let tag_colors = cx.observe_global::<crate::tags::ColorsKnown>(|this, cx| {
+            this.read_tags_again(cx);
+        });
+        let file_tags = cx.new(|_| FileTags::default());
         Inspector {
             workspace,
             listing: None,
@@ -111,7 +126,7 @@ impl Inspector {
             _disk_usage_events: None,
             duplicates: None,
             _duplicates_events: None,
-            _globals: [prefs, theme, language],
+            _globals: [prefs, theme, language, tag_colors],
             subject: None,
             shown: false,
             show_preview: false,
@@ -119,6 +134,9 @@ impl Inspector {
             warmed_up: false,
             preview: cx.new(PreviewPane::new),
             info: cx.new(InfoPanel::new),
+            _file_tags_read: cx.observe(&file_tags, |this, _, cx| this.refresh(cx)),
+            file_tags,
+            tag_edit: None,
         }
     }
 
@@ -241,16 +259,57 @@ impl Inspector {
         if !self.show_preview {
             self.preview.read(cx).hide_player();
         }
-        let info_subject = self.subject.as_ref().filter(|_| self.show_info).map(|s| {
-            (
-                s.entry.path.clone(),
-                Fingerprint::new(s.entry.size, s.entry.modified),
-            )
-        });
+        let shown = self.subject.as_ref().filter(|_| self.show_info);
+        let unknown_tags = shown
+            .filter(|_| self.listing.is_none())
+            .map(|s| s.entry.path.as_path());
+        self.file_tags
+            .update(cx, |tags, cx| tags.follow(unknown_tags, cx));
+        let info_subject = shown.map(|s| InfoSubject::new(&s.entry, self.tags_of(&s.entry, cx)));
         self.info
             .update(cx, |i, cx| i.set_subject(info_subject, cx));
         self.set_shown(show, cx);
         cx.notify();
+    }
+
+    /// The tags of `entry` with the ticks of an open picker; `None` while
+    /// they are read.
+    fn tags_of(&self, entry: &Entry, cx: &App) -> Option<Vec<Tag>> {
+        let tags = match &self.listing {
+            Some(_) => &entry.tags,
+            None => self.file_tags.read(cx).tags()?,
+        };
+        let edited = self.tag_edit.as_ref();
+        edited
+            .and_then(|edit| edit.applied(&entry.path, tags))
+            .or_else(|| Some(tags.to_vec()))
+    }
+
+    /// The tag picker opens for `paths`, wherever it is.
+    pub fn start_tag_edit(&mut self, paths: &[PathBuf]) {
+        self.tag_edit = Some(TagEdit::new(paths));
+    }
+
+    /// Show the item as it will be after `change`.
+    pub fn preview_tags(&mut self, change: Option<TagChange>, cx: &mut Context<Self>) {
+        if let Some(edit) = self.tag_edit.as_mut() {
+            edit.change = change;
+            self.refresh(cx);
+        }
+    }
+
+    /// The picker closed. A listing has the new tags already.
+    pub fn end_tag_edit(&mut self, change: Option<&TagChange>, cx: &mut Context<Self>) {
+        if let Some(mut edit) = self.tag_edit.take() {
+            edit.change = change.cloned();
+            self.file_tags.update(cx, |tags, cx| tags.apply(&edit, cx));
+            self.refresh(cx);
+        }
+    }
+
+    /// NotFinder changed files, or knows more tags' colours.
+    pub fn read_tags_again(&self, cx: &App) {
+        self.file_tags.read(cx).read_again();
     }
 
     /// Become (or stop being) the workspace's right panel.
@@ -378,6 +437,7 @@ impl Render for Inspector {
         let content_width = width - 2.0 * PADDING;
         self.preview
             .update(cx, |p, cx| p.set_layout(content_width, !overlay_open, cx));
+        self.info.update(cx, |i, _| i.set_width(content_width));
         let header = self.render_header(&subject, cx);
         let grip = self.render_grip(cx);
         let preview = self.show_preview.then(|| {

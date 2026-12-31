@@ -107,6 +107,14 @@ All content building runs off the main thread.
   While loading, the section shows "Loading…". The header's
   kind · size · modified line comes from the listing's own entry data, so it
   is filled even when the Information section is off.
+* **Tags are not in that cache**, because a change of tags changes neither the
+  size nor the modification time. The Tags row takes them from the listing's own
+  entry data as well, which follows changes made in NotFinder, in Finder and in
+  other apps (40 F38). So the row is there at once, and changing the tags
+  neither reads the other rows again nor builds the preview anew. Disk Usage and
+  Duplicates list items without their tags: there the inspector reads those of
+  the focused item itself, in the background, and again when something changes
+  in its folder.
 * The preview never blocks the main thread; QuickLook calls time out after
   **8 s** (treated as "no preview").
 
@@ -333,7 +341,14 @@ Used for local PDFs when Settings › Inspector › "Preview page controls" is o
 | Dimensions | images only: `W × H`, read from the image header (no full decode) |
 | Color | images only: Grayscale, Grayscale + Alpha, RGB, RGB + Alpha, or Other |
 | Signature | apps and files with a code signature: the first signing authority (e.g. "Developer ID Application: …"), "Signed" if no authority line, "Not signed" for unsigned `.app` bundles; omitted for other unsigned items and folders |
+| Tags | always the last row: all Finder tags in the order they were added, each with its coloured dot (outlined for a tag without a colour); `--` without any |
 
+* Tags wrap onto further lines; a tag is never split, and a name wider than the
+  row is cut at the end. The row is there without tags as well, so that it can
+  be used to add one.
+* Pointing at the Tags row shows a **▾ button** at its right end that opens the
+  tag picker (40 F38). It stays visible while the picker is open. There is no
+  button in the Trash.
 * Rows: label left (dim, fixed), value right (primary, truncated), small text.
 * The code-signature check uses the system `codesign` tool and only runs on
   apps and non-folder items, off the main thread.
@@ -380,7 +395,7 @@ section 6).
 * Rows (label column 84 px, dim):
   Kind; Size; Where (parent folder path); Created; Modified; Last opened;
   Dimensions, Color, Signed (when applicable, as in section 6); Owner;
-  Permissions.
+  Permissions; Tags (as in section 6, but only shown: no button).
   * Size, file: `2.4 MB (2,401,337 bytes)` (byte count with thousands
     separators).
   * Size, folder: `1.2 GB on disk · 3,456 items` — computed in the background
@@ -429,6 +444,8 @@ section 6).
   16 px padding, and contains the same header + preview + Information stack.
   Folders get no preview column (the next folder column shows their
   contents). The side inspector is never shown in Column view.
+  While the section shows, the stack ends above the Filter pill or the filter
+  box (14), which would otherwise cover the ▾ button of the Tags row.
 * **Gallery view** shows its own large preview of the focused item (built via
   QuickLook thumbnails, generated even when the Preview setting is off, with
   a 120 ms debounce so only the item the selection settles on is built). The

@@ -320,6 +320,8 @@ current by then.
     otherwise), the query field with caret/selection (placeholder lists the
     operators), and on the right the number of matches (or "searching…" while
     a content search runs).
+- In Column view, the Information section of the preview column ends above it,
+  so that it covers none of the rows (32 §9).
 - Behaviour of the filter itself is in the filter spec and in spec 12
   (type-to-filter).
 
