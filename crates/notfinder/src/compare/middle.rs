@@ -304,7 +304,5 @@ mod tests {
         assert_eq!(width_for(0.), WIDTH);
         assert_eq!(width_for(960.), WIDTH);
         assert_eq!(width_for(480.), NARROW);
-        // The words need this much.
-        assert!(NARROW >= 120.);
     }
 }

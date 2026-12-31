@@ -532,7 +532,7 @@ impl Workspace {
                     Mode::Move
                 };
                 if let Some(folder) = self.other_pane_folder(cx) {
-                    let folders = self.into_other_pane(targets, &folder, cx);
+                    let folders = self.folders_across(targets, &folder, cx);
                     self.transfer_into_folders(mode, folders, window, cx);
                 }
             }

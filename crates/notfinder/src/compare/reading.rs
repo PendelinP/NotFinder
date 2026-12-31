@@ -213,8 +213,8 @@ impl Comparison {
     /// doesn't report that as a change of the folder. Until then the old
     /// result would stay. Runs as long as the comparison.
     pub(super) fn watch_drives(&mut self, cx: &mut Context<Self>) {
-        for ix in 0..self.sides.len() {
-            let listing = self.sides[ix].listing.clone();
+        for side in &self.sides {
+            let listing = side.listing.clone();
             cx.spawn(async move |this, cx| loop {
                 cx.background_executor().timer(LOOK).await;
                 // Swap Sides may have moved it.

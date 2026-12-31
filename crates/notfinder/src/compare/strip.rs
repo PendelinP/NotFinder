@@ -45,10 +45,8 @@ pub fn render(tab: &Tab, cx: &App) -> Option<AnyElement> {
             d.child(place.child(place_name.clone()))
         })
         .tooltip(tooltip(format!("{name} {place_name}")));
-    let selecting = (role == Role::Master)
-        .then(|| comparison.shown.as_ref())
-        .flatten()
-        .map(|_| render_selecting(comparison, width, theme));
+    let selecting = (role == Role::Master && comparison.shown.is_some())
+        .then(|| render_selecting(comparison, width, theme));
     Some(
         div()
             .flex_none()

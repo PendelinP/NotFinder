@@ -355,7 +355,7 @@ mod tests {
         let planned = |(name, disposition): &(&str, Disposition)| Planned {
             source: PathBuf::from("/Mac/Trip").join(name),
             name: name.to_string(),
-            disposition: disposition.clone(),
+            disposition: *disposition,
         };
         Group {
             mode,

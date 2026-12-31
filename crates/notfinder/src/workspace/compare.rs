@@ -317,7 +317,7 @@ impl Workspace {
 
     /// The folders "Copy to Other Pane" puts `sources` into: each keeps the
     /// subfolder it has below the active pane's folder.
-    pub(super) fn into_other_pane(
+    pub(super) fn folders_across(
         &self,
         sources: Vec<PathBuf>,
         other: &Path,
