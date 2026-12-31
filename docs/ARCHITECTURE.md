@@ -367,6 +367,11 @@ processes may be running; never capture or kill those.
 * GPUI's own source and examples are your API reference:
   `~/.cargo/registry/src/index.crates.io-*/gpui-0.2.2/` (see `examples/` and
   `src/elements/`). Don't guess APIs; read them.
+* GPUI 0.2.2 can freeze the app when a window comes to the front while
+  another app is active ([zed#51035](https://github.com/zed-industries/zed/pull/51035)).
+  `nf_macos::key_window` prevents it for GPUI's window classes; remove it
+  once we use a GPUI with that fix. To see the freeze without it, launch with
+  `NF_DEV_ON_TOP=1 NF_SETTINGS_PAGE=general`.
 * The app is a universal binary (arm64 + x86_64), minimum macOS 12. Bundle id
   `io.github.pendelinp.notfinder`. The GitHub repository is
   `PendelinP/NotFinder`. The updater reads releases from there.
