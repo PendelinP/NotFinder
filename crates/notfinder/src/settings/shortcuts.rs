@@ -207,7 +207,7 @@ impl Render for ShortcutReference {
                     .child(
                         div()
                             .text_size(px(11.))
-                            .text_color(theme.text_dim)
+                            .text_color(theme.text_muted)
                             .child(tr("Rebind in Settings · F1 / Esc to close")),
                     ),
             )

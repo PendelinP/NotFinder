@@ -128,7 +128,7 @@ ARCHITECTURE "Shared state"). Every control applies **immediately and live**
 ### Card
 
 * Full width, rounded, 1 px border, faint surface tint (~20 %). Header:
-  semibold title + optional dim subtitle (below the title when it doesn't
+  semibold title + optional muted subtitle (below the title when it doesn't
   fit next to it, wrapped if needed); hairline; then rows separated by
   hairlines, each padded 16 × 12 px.
 * Nothing sticks out of a card, down to the smallest window (600 px wide)
@@ -244,7 +244,7 @@ Header: "General" — how the explorer behaves and what the side panels show.
   (muted), and a **Remove** button (hover turns it red). Remove deletes the
   saved server immediately; if the server used password authentication, its
   password is also deleted from the Keychain.
-* No saved servers: a dim hint explaining that servers are added from the
+* No saved servers: a muted hint explaining that servers are added from the
   sidebar's "Connect to Server…" by entering `sftp://user@host` or an SSH
   alias.
 

@@ -249,7 +249,7 @@ impl Panel {
                 Some(_) => d.border_color(theme.accent).text_color(theme.text),
                 None => d
                     .border_color(theme.border_strong)
-                    .text_color(theme.text_dim),
+                    .text_color(theme.text_muted),
             })
             .children(lines.into_iter().map(|line| div().truncate().child(line)))
     }

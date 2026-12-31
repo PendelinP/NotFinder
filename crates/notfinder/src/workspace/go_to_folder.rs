@@ -150,7 +150,7 @@ impl Render for GoToFolder {
                     .child(error.clone()),
                 None => div()
                     .text_size(px(12.))
-                    .text_color(theme.text_dim)
+                    .text_color(theme.text_muted)
                     .child(tr("Return opens the folder · Esc cancels")),
             })
     }

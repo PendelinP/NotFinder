@@ -234,7 +234,7 @@ fn breadcrumb(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> impl Int
                 div()
                     .flex_none()
                     .whitespace_nowrap()
-                    .text_color(theme.text_dim)
+                    .text_color(theme.text_muted)
                     .child(detail),
             )
         })

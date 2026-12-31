@@ -44,7 +44,7 @@ the referenced specs; this file defines *which* entries appear, *when*, in what
   the window; it opens to the left instead when there isn't room on the right.
   Opening or closing a flyout must never move the root panel (otherwise the
   pointer can lose its row near the window bottom and the menu oscillates).
-- **Row kinds**: normal entries; entries with a right-aligned dim hint (only
+- **Row kinds**: normal entries; entries with a right-aligned fainter hint (spec 33 §4; only
   for *fixed* keys such as ↩ for Rename, the Quick Look key, ⌫ for Trash, never
   for rebindable shortcuts); entries with a leading colour dot (tags); entries
   with a leading ✓ (already a member of a group); destructive entries drawn

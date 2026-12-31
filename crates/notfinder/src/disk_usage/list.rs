@@ -108,7 +108,7 @@ pub(super) fn render(
         .px(px(10.))
         .h(px(20.))
         .text_size(px(11.))
-        .text_color(theme.text_dim)
+        .text_color(theme.header_text)
         .whitespace_nowrap()
         .child(div().flex_1().min_w_0().truncate().child(tr("Name")))
         .when(show_where, |d| {
@@ -281,7 +281,7 @@ pub(super) fn render(
                                     .px(px(10.))
                                     .py(px(8.))
                                     .text_size(px(12.))
-                                    .text_color(theme.text_dim)
+                                    .text_color(theme.text_muted)
                                     .child(if view.scan.is_running() {
                                         tr("The list fills in when the scan is done.")
                                     } else {

@@ -1138,7 +1138,7 @@ was empty (app background colour only).
 
 ### Behaviour
 
-* The strip shows the **active tab's folder as a full path**, centred, in dim
+* The strip shows the **active tab's folder as a full path**, centred, in muted
   text, clear of the traffic lights (about 80 px of padding on each side).
   * Local folder: the absolute path (no `~` abbreviation).
   * SFTP folder: `sftp://user@host:port/path` (`user@` only when a user is

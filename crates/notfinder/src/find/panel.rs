@@ -178,8 +178,11 @@ fn location_page(view: &FindView, theme: &Colors, cx: &mut Context<FindView>) ->
                 .child(subfolders)
                 .child(tr("Search subfolders down to level"))
                 .when(view.subfolders, |d| {
-                    d.child(field(&f.levels, Some(48.), theme))
-                        .child(div().text_color(theme.text_dim).child(tr("0 = all levels")))
+                    d.child(field(&f.levels, Some(48.), theme)).child(
+                        div()
+                            .text_color(theme.text_muted)
+                            .child(tr("0 = all levels")),
+                    )
                 }),
         )
         .child(line(tr("Exclude"), theme).child(field(&f.exclude, None, theme)))
@@ -218,7 +221,7 @@ fn date_size_page(view: &FindView, theme: &Colors, cx: &mut Context<FindView>) -
                     .child(date_field(DateEnd::To, &f.date_to, theme, cx))
                     .child(
                         div()
-                            .text_color(theme.text_dim)
+                            .text_color(theme.text_muted)
                             .child(tr("either may stay empty")),
                     ),
             )
@@ -242,7 +245,7 @@ fn date_size_page(view: &FindView, theme: &Colors, cx: &mut Context<FindView>) -
 fn media_page(view: &FindView, theme: &Colors) -> AnyElement {
     let f = &view.fields;
     let small = |input| field(input, Some(64.), theme);
-    let dim = |text: &'static str| div().text_color(theme.text_dim).child(text);
+    let hint = |text: &'static str| div().text_color(theme.text_muted).child(text);
     div()
         .flex()
         .flex_col()
@@ -265,7 +268,7 @@ fn media_page(view: &FindView, theme: &Colors) -> AnyElement {
                 .child(field(&f.duration_min, Some(80.), theme))
                 .child(tr("to"))
                 .child(field(&f.duration_max, Some(80.), theme))
-                .child(dim(tr("3:25, 90s, 10m or 1.5h"))),
+                .child(hint(tr("3:25, 90s, 10m or 1.5h"))),
         )
         .child(
             line(tr("Pages"), theme)
@@ -274,7 +277,7 @@ fn media_page(view: &FindView, theme: &Colors) -> AnyElement {
                 .child(tr("to"))
                 .child(small(&f.pages_max)),
         )
-        .child(line("", theme).child(dim(tr(
+        .child(line("", theme).child(hint(tr(
             "Any field may stay empty. Only images and videos have dimensions, \
              audio and video a duration, PDFs and documents pages.",
         ))))

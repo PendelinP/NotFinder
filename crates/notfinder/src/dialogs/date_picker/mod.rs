@@ -164,7 +164,7 @@ impl Render for DatePicker {
                 .w(px(CELL))
                 .text_center()
                 .text_size(px(11.))
-                .text_color(theme.text_dim)
+                .text_color(theme.text_muted)
                 .child(tr(name))
         });
         let days = month::grid(self.cursor);

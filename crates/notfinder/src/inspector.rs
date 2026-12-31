@@ -359,7 +359,7 @@ pub fn header(entry: &Entry, local: bool, cx: &mut App) -> impl IntoElement {
                     div()
                         .truncate()
                         .text_size(px(11.))
-                        .text_color(theme.text_dim)
+                        .text_color(theme.text_muted)
                         .child(SharedString::from(details.join(" · "))),
                 ),
         )
