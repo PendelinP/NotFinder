@@ -1265,6 +1265,8 @@ for example to sort a project's files by date across subfolders.
   deeper down appear after a manual refresh.
 * Only for local folder tabs (not remote, Settings or search results). The
   state is not saved in the session.
+* While the folder is compared with another one, the command switches the
+  comparison's Subfolders instead (spec 44).
 * Inline rename of a nested entry renames the file in its own subfolder.
 
 ### Shortcuts
