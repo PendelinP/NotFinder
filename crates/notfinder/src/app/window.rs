@@ -1,5 +1,7 @@
 //! Opening main windows (spec 10 "Main window", "Several windows").
 
+use std::ffi::CStr;
+
 use gpui::{
     point, prelude::*, px, size, App, Bounds, DisplayId, Pixels, Size, TitlebarOptions,
     WindowBounds, WindowHandle, WindowKind, WindowOptions,
@@ -146,6 +148,20 @@ fn centred(steps: usize, cx: &App) -> (WindowBounds, Option<DisplayId>) {
     (WindowBounds::Windowed(bounds), None)
 }
 
+/// GPUI's window classes: normal windows and pop-ups (`NF_DEV_ON_TOP`).
+const WINDOW_CLASSES: [&CStr; 2] = [c"GPUIWindow", c"GPUIPanel"];
+
+/// Keep GPUI 0.2.2 from freezing the app when a window comes to the front
+/// while another app is active (see [`nf_macos::key_window`]). Call it once,
+/// before the first window opens.
+pub fn prevent_key_window_freeze() {
+    for class in WINDOW_CLASSES {
+        if !nf_macos::key_window::answer_false_key_windows(class) {
+            log::error!("no window class {class:?}: the app may freeze when windows change");
+        }
+    }
+}
+
 fn open_window(
     start: Start,
     location: Option<TabLocation>,
@@ -206,6 +222,19 @@ mod tests {
             width,
             height,
             ..Default::default()
+        }
+    }
+
+    /// GPUI registers its classes before `main`. If an update renames them
+    /// or its handler, `nf_macos::key_window` does nothing: check whether
+    /// GPUI has the fix by then, and remove ours if so.
+    #[test]
+    fn the_key_window_fix_finds_the_windows_of_gpui() {
+        for class in WINDOW_CLASSES {
+            assert!(
+                nf_macos::key_window::answer_false_key_windows(class),
+                "{class:?}"
+            );
         }
     }
 
