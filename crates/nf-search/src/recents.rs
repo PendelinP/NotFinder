@@ -15,7 +15,6 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use chrono::DateTime;
 use nf_core::Entry;
 use rayon::prelude::*;
 
@@ -31,8 +30,6 @@ pub const LIMIT: usize = 5_000;
 const MAX_RECORDS: usize = 200_000;
 
 const ATTRIBUTE: &str = "kMDItemLastUsedDate";
-/// What `mdfind -attr` puts between a path and the attribute's value.
-const MARKER: &[u8] = b"kMDItemLastUsedDate = ";
 
 /// A file Spotlight reports as opened, and when.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -45,20 +42,10 @@ pub struct RecentFile {
 /// `<path>   kMDItemLastUsedDate = 2026-12-08 13:06:03 +0000`. Records
 /// without a readable date (`(null)`) give `None`.
 pub fn parse_record(record: &[u8]) -> Option<RecentFile> {
-    let at = record
-        .windows(MARKER.len())
-        .rposition(|window| window == MARKER)?;
-    let path = &record[..at];
-    // mdfind separates the path from the attribute with three spaces.
-    let path = path.strip_suffix(b"   ").unwrap_or(path);
-    if path.is_empty() {
-        return None;
-    }
-    let value = std::str::from_utf8(&record[at + MARKER.len()..]).ok()?;
-    let time = DateTime::parse_from_str(value.trim(), "%Y-%m-%d %H:%M:%S %z").ok()?;
+    let (path, date) = spotlight::parse_dated(record, ATTRIBUTE)?;
     Some(RecentFile {
-        path: spotlight::path_from_bytes(path.to_vec()),
-        last_opened: time.into(),
+        path,
+        last_opened: date?,
     })
 }
 

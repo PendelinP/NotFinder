@@ -24,6 +24,7 @@ pub mod ops;
 pub mod package;
 pub mod places;
 pub mod privacy;
+pub mod smart_folder;
 pub mod sort;
 pub mod space;
 pub mod subfolders;

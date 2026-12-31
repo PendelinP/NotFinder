@@ -166,6 +166,8 @@ installer and the bloated `node_modules` stand out at a glance.
 * **Recents** (`⇧⌘F`, or at the top of Favorites): every file you opened
   lately, from any folder, grouped into Today, Yesterday, Previous 7 Days and
   so on, the same list Finder shows.
+* **Your Smart Folders from Finder** are in the sidebar, too: a click lists what
+  they find, the newest first. **Edit in Finder…** changes what they search for.
 * **In-place filter** (`/`, or just start typing) with operators like
   `kind:image`, `ext:rs`, `size:>10mb`, `date:7d`, `tag:red`, and
   `content:todo`. The command palette knows them too and searches your whole

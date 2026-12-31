@@ -1,5 +1,5 @@
 //! Sidebar preferences (docs/specs/13-sidebar.md, 34-settings.md §4.4,
-//! 40-extended-features.md F01, F02, F25, F37, F40).
+//! 40-extended-features.md F01, F02, F25, F37, F40, F43).
 
 use serde::{Deserialize, Deserializer, Serialize};
 
@@ -35,6 +35,8 @@ pub struct SidebarPrefs {
     /// by id (`sidebar::sections::SECTIONS`). Empty for the default order;
     /// unknown ids are ignored.
     pub section_order: Vec<String>,
+    /// Every Smart Folder is shown, not only the first ones (F43).
+    pub all_smart_folders: bool,
     /// "Show computers on the network" (F34): the Network section.
     pub network: bool,
     /// The user clicked Find Computers… once (F34): look for computers at
@@ -55,6 +57,7 @@ impl Default for SidebarPrefs {
             hidden_favorites: Vec::new(),
             favorite_order: Vec::new(),
             section_order: Vec::new(),
+            all_smart_folders: false,
             network: true,
             find_computers: false,
         }

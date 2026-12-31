@@ -254,8 +254,12 @@ fn reveal_in_parent(
 
 /// Open a file (or an app, any package: spec 40 F23) with its default app;
 /// a symlink that leads to a folder is navigated into instead (the index
-/// doesn't follow links).
+/// doesn't follow links), and a Smart Folder shows what it finds (F43).
 fn open_file(ws: &mut Workspace, path: PathBuf, window: &mut Window, cx: &mut Context<Workspace>) {
+    if let Some(location) = crate::smart_folders::location(&path) {
+        go_to(ws, location, None, window, cx);
+        return;
+    }
     let check = path.clone();
     let probe = cx.background_executor().spawn(async move {
         matches!(

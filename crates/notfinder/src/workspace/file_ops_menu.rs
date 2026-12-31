@@ -405,9 +405,8 @@ impl Workspace {
             // Column view: new items and pastes go to the focused column.
             let folder = match l.location() {
                 TabLocation::Local(path) => Some(l.target_folder().unwrap_or(path.clone())),
-                // Results, Recents and the Trash aren't a folder: paste and
-                // new items are refused.
-                TabLocation::SearchResults(_) | TabLocation::Recents | TabLocation::Trash => None,
+                // Results aren't a folder: paste and new items are refused.
+                location if location.is_results() => None,
                 _ => return, // Remote tabs have their own menu (above).
             };
             match item.and_then(|ix| l.context_item(ix).map(|i| (ix, i))) {

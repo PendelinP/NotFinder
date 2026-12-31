@@ -52,6 +52,16 @@ fn open_find_files(ws: &mut Workspace, window: &mut Window, cx: &mut Context<Wor
         .local_path()
         .map(|p| p.to_path_buf())
         .unwrap_or_else(nf_core::places::home_dir);
+    find_files_in(ws, folder, window, cx);
+}
+
+/// A new Find Files tab searching `folder`.
+pub fn find_files_in(
+    ws: &mut Workspace,
+    folder: PathBuf,
+    window: &mut Window,
+    cx: &mut Context<Workspace>,
+) {
     let form = crate::find::form::Form::in_folder(folder.display().to_string());
     let location = TabLocation::SearchResults(crate::pane::location::SearchQuery {
         text: String::new(),

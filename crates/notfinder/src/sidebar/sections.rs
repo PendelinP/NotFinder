@@ -17,13 +17,14 @@ use crate::prefs::SidebarPrefs;
 /// The ids of the sections in their default order, the "Combined sidebar
 /// order" of spec 40. The Waterfall tree isn't one of them: it always comes
 /// last.
-pub const SECTIONS: [&str; 10] = [
+pub const SECTIONS: [&str; 11] = [
     "favorites",
     "devices",
     "bookmarks",
     "groups",
     "recents",
     "saved_searches",
+    "smart_folders",
     "cloud",
     THIS_MAC,
     "servers",

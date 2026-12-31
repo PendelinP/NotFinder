@@ -166,6 +166,8 @@ tags.rs                    Finder tags (F38): the tags in use (Spotlight), the m
                              facts, dot colours; the rules are in nf_core::tags
 search/                    saved searches (F14): the list and its file (saved.rs), their
                              commands and dialogs; the search area's menu entries
+smart_folders.rs           Finder's Smart Folders (F43): the ones in the sidebar, their
+                             commands; nf_search::smart_folders reads and runs them
 disk_usage/                the Disk Usage tab (F28): the session's scans (store.rs),
   mod.rs  view.rs  …         the view, the treemap canvas (map.rs), header, list,
                              item menu, category colours

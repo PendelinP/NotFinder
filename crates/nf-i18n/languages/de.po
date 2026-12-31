@@ -123,6 +123,9 @@ msgstr "Teilen …"
 msgid "Reveal in Finder"
 msgstr "Im Finder anzeigen"
 
+msgid "Open Find Files"
+msgstr "„Dateien suchen“ öffnen"
+
 msgid "Get Info"
 msgstr "Informationen"
 
@@ -290,6 +293,9 @@ msgstr "Zurück"
 
 msgid "Forward"
 msgstr "Vorwärts"
+
+msgid "Change in Finder what this Smart Folder searches for"
+msgstr "Im Finder ändern, wonach dieser intelligente Ordner sucht"
 
 msgid "Enclosing Folder"
 msgstr "Übergeordneter Ordner"
@@ -747,6 +753,9 @@ msgstr "„Zuletzt benutzt“ ist"
 msgid "The Trash isn't"
 msgstr "Der Papierkorb ist"
 
+msgid "The results of a Smart Folder aren't"
+msgstr "Die Ergebnisse eines intelligenten Ordners sind"
+
 msgid "{what} a folder: paste or create files in a real folder"
 msgstr "{what} kein Ordner: Einfügen und Dateien anlegen geht nur in einem echten Ordner"
 
@@ -754,6 +763,18 @@ msgstr "{what} kein Ordner: Einfügen und Dateien anlegen geht nur in einem echt
 
 msgid "Open Privacy Settings"
 msgstr "Datenschutzeinstellungen öffnen"
+
+msgid "Open Spotlight Settings"
+msgstr "Spotlight-Einstellungen öffnen"
+
+msgid "Edit in Finder…"
+msgstr "Im Finder bearbeiten …"
+
+msgid "“{name}” is open in Finder. To change what it searches for, choose Show Search Criteria in the ⋯ menu there."
+msgstr "„{name}“ ist im Finder geöffnet. Um zu ändern, wonach er sucht, wähle dort im Menü ⋯ „Suchkriterien einblenden“."
+
+msgid "The Smart Folder “{name}” is gone"
+msgstr "Den intelligenten Ordner „{name}“ gibt es nicht mehr"
 
 msgid "Try Again"
 msgstr "Erneut versuchen"
@@ -1090,6 +1111,15 @@ msgstr "Server"
 msgid "Connect to Server…"
 msgstr "Mit Server verbinden …"
 
+msgid "Smart Folders"
+msgstr "Intelligente Ordner"
+
+msgid "Show All {count}"
+msgstr "Alle {count} anzeigen"
+
+msgid "Show Fewer"
+msgstr "Weniger anzeigen"
+
 # ---- notfinder/sidebar/store/bookmarks/sync.rs ----
 
 msgid "Couldn't change the bookmarks: bookmarks.json can't be read ({problem})"
@@ -1115,6 +1145,21 @@ msgstr "Ordnerbaum"
 
 msgid "No subfolders"
 msgstr "Keine Unterordner"
+
+msgid "Smart Folder, searches this Mac"
+msgstr "Intelligenter Ordner, durchsucht diesen Mac"
+
+msgid "Smart Folder, searches your home folder"
+msgstr "Intelligenter Ordner, durchsucht deinen Benutzerordner"
+
+msgid "Smart Folder, searches {folder}"
+msgstr "Intelligenter Ordner, durchsucht {folder}"
+
+msgid "Smart Folder, searches {first} and {second}"
+msgstr "Intelligenter Ordner, durchsucht {first} und {second}"
+
+msgid "Smart Folder, searches {first} and {} more folders"
+msgstr "Intelligenter Ordner, durchsucht {first} und {} weitere Ordner"
 
 # ---- notfinder/settings/customization/colors.rs ----
 
@@ -4449,6 +4494,9 @@ msgstr "{upper}-Archiv"
 msgid "Application"
 msgstr "Programm"
 
+msgid "Smart Folder"
+msgstr "Intelligenter Ordner"
+
 msgid "Source Code"
 msgstr "Quellcode"
 
@@ -4552,6 +4600,39 @@ msgstr "{}-Paket"
 
 msgid "No Permission"
 msgstr "Keine Berechtigung"
+
+msgid "Can't Run This Smart Folder"
+msgstr "Intelligenter Ordner kann nicht suchen"
+
+msgid "Spotlight Doesn't Answer"
+msgstr "Spotlight antwortet nicht"
+
+msgid "Spotlight Is Turned Off"
+msgstr "Spotlight ist ausgeschaltet"
+
+msgid "“{volume}” Isn't Indexed"
+msgstr "„{volume}“ ist nicht indiziert"
+
+msgid "“{name}” may have been renamed or deleted in Finder."
+msgstr "„{name}“ wurde vielleicht im Finder umbenannt oder gelöscht."
+
+msgid "You don't have permission to read the file of the Smart Folder “{name}”."
+msgstr "Du hast keine Berechtigung, die Datei des intelligenten Ordners „{name}“ zu lesen."
+
+msgid "NotFinder can't find a search in the file of “{name}”. You can check it in Finder."
+msgstr "NotFinder findet in der Datei von „{name}“ keine Suche. Du kannst sie im Finder prüfen."
+
+msgid "Spotlight doesn't understand the search in “{name}”. You can check it in Finder."
+msgstr "Spotlight versteht die Suche in „{name}“ nicht. Du kannst sie im Finder prüfen."
+
+msgid "Smart Folders get their results from Spotlight, which took too long to look for “{name}”. It may be busy at the moment."
+msgstr "Intelligente Ordner bekommen ihre Ergebnisse von Spotlight, und das hat für „{name}“ zu lange gebraucht. Vielleicht ist es gerade beschäftigt."
+
+msgid "Smart Folders get their results from Spotlight, which doesn't index “{volume}” at the moment."
+msgstr "Intelligente Ordner bekommen ihre Ergebnisse von Spotlight, und das indiziert „{volume}“ derzeit nicht."
+
+msgid "This Smart Folder searches a drive that Spotlight doesn't index, so it can't find anything there. Find Files can search the drive without Spotlight."
+msgstr "Dieser intelligente Ordner durchsucht ein Laufwerk, das Spotlight nicht indiziert, und kann dort deshalb nichts finden. „Dateien suchen“ kommt ohne Spotlight aus."
 
 msgid "macOS Blocked Access"
 msgstr "macOS verweigert den Zugriff"
@@ -4939,6 +5020,9 @@ msgstr "schalte unter Systemeinstellungen › Datenschutz & Sicherheit › Datei
 
 msgid "turn on {app} in System Settings › Privacy & Security › Full Disk Access"
 msgstr "schalte {app} unter Systemeinstellungen › Datenschutz & Sicherheit › Festplattenvollzugriff ein"
+
+msgid "Smart Folder Not Found"
+msgstr "Intelligenter Ordner nicht gefunden"
 
 msgid "Desktop Folder"
 msgstr "Ordner Schreibtisch"

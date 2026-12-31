@@ -2,8 +2,8 @@
 //! (spec 11 "Tab model", "Per-tab history").
 
 use gpui::{
-    div, prelude::*, AnyView, Context, Entity, EventEmitter, Focusable, IntoElement, Pixels, Point,
-    Render, ScrollHandle, Subscription, Window,
+    div, prelude::*, AnyView, App, Context, Entity, EventEmitter, Focusable, IntoElement, Pixels,
+    Point, Render, ScrollHandle, Subscription, Window,
 };
 use nf_i18n::tf;
 
@@ -193,6 +193,12 @@ impl Tab {
         }
     }
 
+    /// The listing shows an error instead of files.
+    pub fn has_failed(&self, cx: &App) -> bool {
+        let failed = |l: &Entity<Listing>| matches!(l.read(cx).state(), LoadState::Failed(_));
+        self.listing().is_some_and(failed)
+    }
+
     /// The disk usage view, when the tab shows one (spec 40 F28).
     pub fn disk_usage(&self) -> Option<&Entity<DiskUsageView>> {
         match &self.content {
@@ -343,7 +349,10 @@ impl Tab {
                 listing.update(cx, |l, cx| l.reveal(name, cx));
             } else if let TabContent::Find { view, .. } = &self.content {
                 view.update(cx, |view, cx| view.start(cx));
-            } else if matches!(location, TabLocation::SearchResults(_)) {
+            } else if matches!(
+                location,
+                TabLocation::SearchResults(_) | TabLocation::SmartFolder(_)
+            ) {
                 // A click on the saved search shown: nothing watches its
                 // folders, so look again.
                 self.refresh(cx);
@@ -359,6 +368,7 @@ impl Tab {
                 TabLocation::Recents
                     | TabLocation::Trash
                     | TabLocation::SearchResults(_)
+                    | TabLocation::SmartFolder(_)
                     | TabLocation::DiskUsage(_)
                     | TabLocation::Duplicates(_)
             ) {

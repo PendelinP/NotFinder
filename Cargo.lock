@@ -3526,6 +3526,7 @@ dependencies = [
  "log",
  "nf-core",
  "nucleo-matcher",
+ "plist",
  "rayon",
  "serde",
  "tempfile",

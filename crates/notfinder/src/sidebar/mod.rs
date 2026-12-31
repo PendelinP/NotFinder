@@ -47,6 +47,7 @@ mod reorder;
 mod saved_searches;
 mod sections;
 mod servers;
+mod smart_folders;
 pub mod store;
 mod this_mac;
 mod tree;
@@ -149,6 +150,8 @@ pub enum SidebarTarget {
     Extra(SharedString),
     /// A saved search (spec 40 F14).
     SavedSearch(crate::search::saved::SavedSearch),
+    /// One of Finder's Smart Folders (spec 40 F43), by its file.
+    SmartFolder(PathBuf),
     /// A computer in Network (spec 40 F34), by its `nf_discovery::Host` id.
     Computer(String),
 }
@@ -332,8 +335,8 @@ impl Sidebar {
         sidebar.add(cx.new(bookmarks::Bookmarks::new), cx);
         sidebar.add(cx.new(groups::Groups::new), cx);
         sidebar.add(cx.new(recents::Recents::new), cx);
-        // Saved Searches (spec 40 F14) register here, between Recent Folders and Cloud.
         sidebar.add(cx.new(saved_searches::SavedSearchesSection::new), cx);
+        sidebar.add(cx.new(smart_folders::SmartFoldersSection::new), cx);
         sidebar.add(cx.new(|cx| cloud::Cloud::new(places.clone(), cx)), cx);
         sidebar.add(cx.new(this_mac::ThisMac::new), cx);
         sidebar.add(cx.new(|cx| servers::Servers::new(places.clone(), cx)), cx);

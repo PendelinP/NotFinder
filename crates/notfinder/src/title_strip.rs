@@ -44,9 +44,10 @@ pub fn title_text(location: &TabLocation) -> Option<String> {
         TabLocation::SearchResults(query) if query.find.is_some() => {
             Some(tf!("Find Files in {}", query.find.as_ref()?.folder()))
         }
-        TabLocation::SearchResults(_) | TabLocation::Recents | TabLocation::Trash => {
-            Some(location.title(""))
-        }
+        TabLocation::SearchResults(_)
+        | TabLocation::Recents
+        | TabLocation::Trash
+        | TabLocation::SmartFolder(_) => Some(location.title("")),
         TabLocation::Settings => None,
     }
 }

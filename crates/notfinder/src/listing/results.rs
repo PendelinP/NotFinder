@@ -17,7 +17,7 @@ use crate::palette::{engine, index_service};
 use crate::pane::location::SearchQuery;
 use crate::pane::TabLocation;
 
-type Reader = Box<dyn FnOnce() -> ListResult + Send>;
+pub(super) type Reader = Box<dyn FnOnce() -> ListResult + Send>;
 
 /// A search of the home folder waiting for the index being built.
 #[derive(Default)]
@@ -38,19 +38,25 @@ impl Listing {
     /// "Searching…", then "N items found" (spec 40 F19).
     pub fn results_status(&self, cx: &App) -> Option<String> {
         let failed = matches!(self.state, LoadState::Failed(_));
-        if !self.is_search_results() || !self.selection.is_empty() || failed {
+        if !self.lists_hits() || !self.selection.is_empty() || failed {
             return None;
         }
         Some(if self.is_searching(cx) {
             tr("Searching…").to_string()
         } else {
-            found(self.order.len(), self.searches_for_a_query())
+            let capped = self.searches_for_a_query() || self.smart_folder().is_some();
+            found(self.order.len(), capped)
         })
+    }
+
+    /// Search results, of NotFinder or of a Smart Folder.
+    fn lists_hits(&self) -> bool {
+        self.is_search_results() || self.smart_folder().is_some()
     }
 
     /// The search runs, or there is no index yet it could look in.
     pub(super) fn is_searching(&self, cx: &App) -> bool {
-        self.is_search_results()
+        self.lists_hits()
             && (self.loader.is_loading()
                 || (self.index_wait.0.is_some() && index_service::current(cx).is_none()))
     }
@@ -120,7 +126,7 @@ impl Listing {
                 Ok(entries(engine::all_hits(&text, &inputs)))
             }));
         }
-        self.flat_reader(cx)
+        self.smart_folder_reader().or_else(|| self.flat_reader(cx))
     }
 
     /// Called whenever the listing navigates (any navigation): the filter
@@ -130,6 +136,9 @@ impl Listing {
         self.clear_filter_state();
         self.flat.turn_off();
         self.refresh_index(cx);
+        let default = crate::prefs::prefs(cx).listing.default_view().sort;
+        let smart = self.smart_folder().is_some();
+        self.sort = self.sort_before_smart.arrive(smart, self.sort, default);
         if self.is_search_results() {
             self.sort = SortSpec {
                 key: SortKey::Relevance,
@@ -141,7 +150,7 @@ impl Listing {
             self.sort.key,
             SortKey::Relevance | SortKey::FoundIn | SortKey::DateLastOpened
         ) {
-            self.sort = crate::prefs::prefs(cx).listing.default_view().sort;
+            self.sort = default;
         }
         if let TabLocation::Local(path) = &self.location {
             let path = path.clone();
@@ -170,14 +179,15 @@ fn found(count: usize, capped: bool) -> String {
 }
 
 /// Paste, dropping onto the background, New Folder and New File are
-/// refused in a results tab, Recents or the Trash with a notice (spec 40
-/// F19, F27, F33; files dropped on the Trash go to it before this).
+/// refused in a results tab, Recents, the Trash or a Smart Folder with a
+/// notice (spec 40 F19, F27, F33, F43; files dropped on the Trash go to it before this).
 /// Returns `true` when refused. The file-operations area calls this first.
 pub fn refuse_in_results(location: &TabLocation, cx: &mut App) -> bool {
     let what = match location {
         TabLocation::SearchResults(_) => tr("Search results aren't"),
         TabLocation::Recents => tr("Recents isn't"),
         TabLocation::Trash => tr("The Trash isn't"),
+        TabLocation::SmartFolder(_) => tr("The results of a Smart Folder aren't"),
         _ => return false,
     };
     crate::notices::show(

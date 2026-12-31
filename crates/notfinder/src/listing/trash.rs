@@ -82,7 +82,7 @@ impl Listing {
     }
 
     /// The folder whose privacy protection an error view explains: the one
-    /// shown, or `~/.Trash` for the Trash.
+    /// shown, `~/.Trash` for the Trash, or the file of a Smart Folder.
     pub(super) fn protected_folder(&self) -> Option<PathBuf> {
         if self.is_trash() {
             return Some(nf_core::places::home_dir().join(".Trash"));
@@ -90,6 +90,7 @@ impl Listing {
         self.location
             .local_path()
             .or(self.searched_folder())
+            .or(self.smart_folder())
             .map(Path::to_path_buf)
     }
 
@@ -97,7 +98,7 @@ impl Listing {
     pub(super) fn empty_hint(&self, cx: &App) -> &'static str {
         if self.is_trash() {
             tr("The Trash is empty")
-        } else if self.searches_for_a_query() {
+        } else if self.searches_for_a_query() || self.smart_folder().is_some() {
             match self.is_searching(cx) {
                 true => tr("Searching…"),
                 false => tr("Nothing found"),

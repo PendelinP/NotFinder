@@ -29,6 +29,7 @@ mod search;
 mod settings;
 mod setup;
 mod sidebar;
+mod smart_folders;
 mod status_bar;
 mod tags;
 mod terminal_bar;

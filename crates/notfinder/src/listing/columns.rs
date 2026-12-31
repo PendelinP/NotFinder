@@ -46,7 +46,7 @@ pub const LIST_COLUMNS: [Column; 4] = [
     Column::Size,
 ];
 
-/// Columns of a search results tab (spec 40 F19).
+/// Columns of a search results tab (spec 40 F19) and a Smart Folder (F43).
 pub const RESULTS_COLUMNS: [Column; 4] = [
     Column::Name,
     Column::FoundIn,
@@ -78,7 +78,9 @@ pub const OPTIONAL_COLUMNS: [Column; 7] = [
 /// the date, Size, then the optional ones.
 pub fn columns_for(location: &crate::pane::TabLocation, optional: &[Column]) -> Vec<Column> {
     let base: &[Column] = match location {
-        crate::pane::TabLocation::SearchResults(_) => &RESULTS_COLUMNS,
+        crate::pane::TabLocation::SearchResults(_) | crate::pane::TabLocation::SmartFolder(_) => {
+            &RESULTS_COLUMNS
+        }
         crate::pane::TabLocation::Recents => &RECENTS_COLUMNS,
         _ => &LIST_COLUMNS,
     };
