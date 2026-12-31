@@ -384,7 +384,8 @@ fn hint_for(item: &MenuItem, window: &Window) -> Option<SharedString> {
     (!keys.is_empty()).then(|| keys.join(" ").into())
 }
 
-fn text_width(text: &str, font: f32, window: &Window) -> f32 {
+/// How wide `text` is in the font of the element being drawn.
+pub fn text_width(text: &str, font: f32, window: &Window) -> f32 {
     if text.is_empty() {
         return 0.;
     }

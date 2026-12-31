@@ -4,7 +4,7 @@
 //!
 //! The player is a native view, which always draws above GPUI content, so
 //! [`PlayerSlot`] hides it whenever the slot isn't painted or anything
-//! (an overlay) may cover it.
+//! (an overlay, the Drop Stack's panel) may cover it.
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -87,9 +87,9 @@ impl PlayerSlot {
         let slot = self.player.clone();
         canvas(
             |_, _, _| {},
-            move |bounds: Bounds<Pixels>, (), window: &mut Window, _cx| {
+            move |bounds: Bounds<Pixels>, (), window: &mut Window, cx| {
                 let mut player = slot.borrow_mut();
-                if !show {
+                if !show || crate::workspace::overlays::floats_over(bounds, window, cx) {
                     if let Some(player) = player.as_mut() {
                         player.set_visible(false);
                     }

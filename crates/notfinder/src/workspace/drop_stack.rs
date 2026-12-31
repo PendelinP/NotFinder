@@ -132,6 +132,9 @@ impl Workspace {
         if flight.paths.is_empty() {
             return; // All on the way already.
         }
+        // Out of the way of the panes, and of a question about names.
+        self.sidebar
+            .update(cx, |sidebar, cx| sidebar.close_drop_stack(window, cx));
         let (sources, plan_dest) = (flight.paths.clone(), dest.clone());
         let planning = cx.background_executor().spawn(async move {
             let planned = delivery::plan(&sources, &plan_dest, force);
