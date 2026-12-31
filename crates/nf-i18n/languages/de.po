@@ -3745,6 +3745,9 @@ msgstr "{what} auf „{place}“ geladen"
 msgid "Upload failed: {}"
 msgstr "Hochladen nicht möglich: {}"
 
+msgid "The other app took too long to provide the files."
+msgstr "Die andere App hat zu lange gebraucht, um die Dateien bereitzustellen."
+
 msgid "Open one of the phone’s storages first."
 msgstr "Öffne zuerst einen der Speicher des Handys."
 

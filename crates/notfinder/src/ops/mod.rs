@@ -5,6 +5,7 @@
 //! * `jobs.rs` — running work in the background as a job; the panel.
 //! * `clipboard.rs` — Copy / Cut / the "✂ N items to move" pill.
 //! * `history.rs` — Undo / Redo.
+//! * `on_request.rs` — pasted files that another app fills only on request.
 //! * `messages.rs` — labels and notices (pure, tested).
 //! * `sounds.rs` — Finder's sounds for finished operations.
 //!
@@ -15,6 +16,7 @@ mod clipboard;
 pub mod history;
 pub mod jobs;
 pub mod messages;
+pub mod on_request;
 pub mod sounds;
 
 use gpui::{App, AppContext, Entity, Global, Task};
@@ -22,6 +24,7 @@ use nf_core::ops::Journal;
 
 pub use clipboard::CutState;
 pub use jobs::{jobs_panel, run_job};
+pub use on_request::Contents;
 
 /// The shared file-operation state of the app.
 #[derive(Default)]
@@ -30,6 +33,8 @@ pub struct Ops {
     jobs: Vec<jobs::Job>,
     next_job: u64,
     cut: Option<CutState>,
+    /// The pasteboard's change count after our own last Copy or Cut.
+    own_change: Option<isize>,
     cut_watch: Option<Task<()>>,
     ticker: Option<Task<()>>,
     panel: Option<Entity<jobs::JobsPanel>>,
