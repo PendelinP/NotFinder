@@ -44,8 +44,9 @@ ARCHITECTURE "Shared state"). Every control applies **immediately and live**
   pane's accent top border applies as usual.
 * The status bar summary reads "Settings".
 * Keyboard while a Settings tab is active (and the palette is closed): only
-  these shortcuts work — Close tab, New tab, Next tab, Previous tab, Switch
-  split pane, Command palette, Keyboard shortcuts (F1). All other file
+  these shortcuts work — Close tab, Close other tabs, Close window, Close all
+  windows, New tab, Next tab, Previous tab, Switch split pane, Command palette,
+  Keyboard shortcuts (F1). All other file
   shortcuts are ignored (there are no files to act on). Keys consumed by a
   Settings field (hex entry, opacity entry, shortcut recording) never reach
   the browser.
@@ -158,6 +159,7 @@ Header: "General" — how the explorer behaves and what the side panels show.
 
 | Control | Type | Default | Effect |
 |---|---|---|---|
+| **Set up like Explorer or Finder** | button row | — | **Choose…** asks in the main window what the first start asked: folder tree, shortcuts, double-click and colours in one go (spec 40 F42) |
 | **Language** | segments | Like macOS | "Like macOS (English)" names the language it stands for; then "English", "Deutsch" and every other language there is, in a second line if needed. Changes the whole interface at once (spec 42) |
 | **Open Settings in a tab** | toggle | off | Settings opens as a main-window tab instead of its own window (⌘, switches to an existing Settings tab) |
 | **Show ".." (up one level)** | toggle | on | List view shows a leading ".." row that navigates to the parent folder (never at `/`, never while filtering) |
@@ -196,6 +198,7 @@ Header: "General" — how the explorer behaves and what the side panels show.
 | Control | Type | Default | Effect |
 |---|---|---|---|
 | **Preview** | toggle | off | Clicking/focusing a file shows the inspector with its preview (32). Also toggled by ⇧⌘P and ⇧Space in the file list; the description names the current shortcut, and none when there is none |
+| **Preview folders** | toggle | on | Selecting a folder lists what is in it (32 §4.6); off: the inspector stays and shows only the folder's icon and its details. Column view and Gallery don't list folders anyway |
 | **Preview in Column view** | toggle | on | Clicking/focusing a file in Column view shows its preview as the last column (32 §9). Also toggled by the same shortcut while the active tab is in Column view; the description names it likewise |
 | **Preview page controls** | toggle | on | PDFs show every page in a continuous, zoomable scroll (local) or with ‹ › page arrows (remote); off: first page as a thumbnail |
 | **Information** | toggle | off | Shows the focused item's details (kind, size, dates, dimensions, colour space, signature, tags) below the preview; nothing on its own |
@@ -355,6 +358,7 @@ Sections and their behaviour are in `33-themes.md`:
 | Terminal history | off | General › Explorer |
 | Terminal history height | 140 px (from 60) | drag the terminal bar's top edge (no own control, spec 16) |
 | Preview | off | General › Inspector; ⇧⌘P (rebindable) in the file list |
+| Preview folders | on | General › Inspector |
 | Preview in Column view | on | General › Inspector; the same shortcut in Column view |
 | Preview page controls (PDF) | on | General › Inspector |
 | Information | off | General › Inspector |

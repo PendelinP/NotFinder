@@ -146,7 +146,10 @@ preview/                   preview types (text, markdown, table, image, PDF, med
                              listings), the preview pane, Information, Quick Look
 dialogs/                   conflict (F10), confirm, batch rename, Get Info, New Tag,
                              the tag picker (F38, tag_picker/), a zip's password,
-                             Connect to Server (+ the first-run SSH choice)
+                             Connect to Server (+ the first-run SSH choice), the
+                             question of the first start (F42, welcome.rs)
+setup.rs                   what that question changes, trying it out and going back,
+                             and whether this is the first start
 remote/                    servers (SFTP) and phones (MTP) in tabs: guard.rs and
   mod.rs  guard.rs  …        intercept.rs route every file command in a remote tab
                              to a remote operation or a refusal; transfer, paste,
@@ -180,7 +183,8 @@ drop_stack/                the Drop Stack (spec 43); its rules are in
   mod.rs  store.rs  add.rs   nf_core::drop_stack. The one stack and
   panel.rs  rows.rs          drop_stack.json (store.rs), the panel below the
   drag_out.rs  popover.rs    sidebar's sections, dragging out of it, the rail's
-                             button and popover
+  folded.rs  hover.rs        button and popover; folded to one line, and when
+                             pointing at it opens the panel (hover.rs, tested)
 settings/                  the Settings window or tab: General, Keybinds and
   mod.rs  general.rs  …      Customization pages; devtools.rs (NF_SETTINGS_*)
 cloud/                     cloud drives: badges, sync, the nf-cloud helper (spec 23)
@@ -221,7 +225,7 @@ area's own file plus at most one registration line elsewhere.
 | A list column | `listing/columns.rs`: a `Column` variant, its match arms and width slot, and `LIST_COLUMNS` (or `OPTIONAL_COLUMNS` for one the header's menu turns on). File metadata for a column: `nf_core::media::MediaMeta`, read by `listing/media.rs` (Spotlight, then ImageIO / AVFoundation / PDF via `nf_macos::file_meta`). |
 | A sort key | `nf_core::sort::SortKey` plus its arm in `compare_key`. |
 | A kind of tab location | `pane/location.rs` (`Local`, `Remote`, `SearchResults`, `Recents`, `Trash`, `Settings`, `DiskUsage` and `Duplicates` exist) and its arm in `pane/content.rs`. Remote folders already list through `nf_core::vfs::Vfs`; a list of Mac files from many folders (results, Recents, the Trash) answers `is_results()` and gets its reader in `listing/load.rs`. |
-| An overlay (dialog, palette, menu) | Any `ManagedView` entity: `workspace.show_overlay(entity, Placement::…, window, cx)`; emit `DismissEvent` to close it. Native views drawn over the window check `overlays::overlay_open_in(window, cx)` and hide meanwhile (the media player does). |
+| An overlay (dialog, palette, menu) | Any `ManagedView` entity: `workspace.show_overlay(entity, Placement::…, window, cx)`; emit `DismissEvent` to close it. Native views drawn over the window check `overlays::overlay_open_in(window, cx)` and hide meanwhile (the media player does). A panel that floats over the panes without being an overlay says where it is with `overlays::note_floating`. |
 | A context menu | Listings emit `ListingEvent::ContextMenu { position, item }`, which arrives as `PaneEvent::ContextMenu` in `Workspace::on_pane_event`; `workspace/file_ops_menu.rs` builds the file menus (other areas add entries through `MenuExtras`). Any other menu: build `Vec<ui::MenuEntry>` and call `workspace.show_menu(entries, position, window, cx)`. |
 | A toolbar or button icon | A 16 × 16 stroke SVG in `crates/notfinder/icons/` plus a `ui::glyphs::Glyph` variant; draw it with `ui::glyphs::glyph(Glyph::…, size, color)`. Don't use emoji or font symbols for UI icons. |
 | A text field | `cx.new(\|cx\| ui::TextInput::new(cx).with_text(…))`, render it as a child, subscribe to `TextInputEvent::{Changed, Submit, Cancel}`. Its editing keys live in `keymap/fixed.rs` (context `TextInput`); `workspace/go_to_folder.rs` is a complete example. |
@@ -233,6 +237,7 @@ area's own file plus at most one registration line elsewhere.
 | An extended attribute | `nf_core::xattr` (blocking). For many items ask `names` first: getting an attribute an item hasn't got is several times slower. |
 | Folder totals | `nf_core::dir_size::dir_size(path, DEFAULT_WALK_CAP, &cancel)` (blocking, capped). |
 | Everything below a folder, by size | `nf_core::disk_usage::Scan::start(path)` (its own threads; read `scan.tree()`); in the app, `disk_usage::store::scan_for(path, cx)` shares scans between tabs. |
+| The contents of files another app put on the pasteboard | `nf_macos::coordinate::with_contents(paths, &stop, work)` (blocking): asks the app to fill them and runs `work` while they are there. Pastes do it through `ops::on_request`. |
 | Files with the same contents below a folder | `nf_core::duplicates::Search::start(path)` (its own threads; read `search.sets()`); in the app, `duplicates::store::search_for(path, cx)` shares searches between tabs. Report deleted paths with `duplicates::store::note_removed`. |
 | Free space, local vs. network, drive roots | `nf_core::space::{space_info, is_volume_root}` (blocking statfs). |
 | Work on the disk or a timer | `cx.background_executor().spawn(…)` plus `cx.spawn(async move \|this, cx\| …)`; never block in `render` or a handler. |
@@ -286,6 +291,10 @@ Environment variables (grep the code for `env::var("NF_` to find them):
   `dock-menu:New Window` chooses an item of it. `contrast:on` and
   `contrast:off` turn "Increase contrast" of macOS on and off for this app
   only.
+* `NF_FIRST_START=1` asks what the user is used to, as at the very first
+  start (spec 40 F42), also with settings that exist. A run with
+  `NF_SMOKE_KEYS` doesn't ask otherwise, since the question would take the
+  keys.
 * `NF_INCREASE_CONTRAST=1` (or `0`) starts as if "Increase contrast" were on
   (or off) in macOS, without changing the setting of your Mac.
 * `NF_PASTEBOARD=<name>` copies, cuts and pastes with another pasteboard, so
@@ -367,6 +376,11 @@ processes may be running; never capture or kill those.
 * GPUI's own source and examples are your API reference:
   `~/.cargo/registry/src/index.crates.io-*/gpui-0.2.2/` (see `examples/` and
   `src/elements/`). Don't guess APIs; read them.
+* GPUI 0.2.2 can freeze the app when a window comes to the front while
+  another app is active ([zed#51035](https://github.com/zed-industries/zed/pull/51035)).
+  `nf_macos::key_window` prevents it for GPUI's window classes; remove it
+  once we use a GPUI with that fix. To see the freeze without it, launch with
+  `NF_DEV_ON_TOP=1 NF_SETTINGS_PAGE=general`.
 * The app is a universal binary (arm64 + x86_64), minimum macOS 12. Bundle id
   `io.github.pendelinp.notfinder`. The GitHub repository is
   `PendelinP/NotFinder`. The updater reads releases from there.

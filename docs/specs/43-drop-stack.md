@@ -4,7 +4,8 @@
 
 **Origin:** [#34](https://github.com/PendelinP/NotFinder/issues/34), asked for
 by [blip33](https://github.com/blip33). The mockups are in
-`docs/mockups/drop-stack.html`; variant A was chosen.
+`docs/mockups/drop-stack.html`; variant A was chosen, and E for the folded
+section.
 
 A place at the bottom of the sidebar where files from many folders wait until
 they are delivered to one. The user collects first and opens the destination
@@ -53,8 +54,7 @@ Related: sidebar (13), drag and drop (15), transfers, conflicts and undo (20,
   always in view, also when it is empty, and can't be moved among the sections
   (spec 40 F40).
 - **Header:** triangle, title, the number of files, and **Clear** while there is
-  something on it. A click folds the section. Folded, it still shows the number
-  and takes drops.
+  something on it. A click folds the section to one line (see "Folded" below).
 - **Empty:** a dashed box, "Drop files here / or press ⌘S" (the current shortcut
   of `stack.add`; the second line is left out when it has none).
 - **A group** shows the icons of its first two files, their names, the folder
@@ -82,6 +82,61 @@ Related: sidebar (13), drag and drop (15), transfers, conflicts and undo (20,
   number on it ("99+" above 99). It takes drops like the section. A click opens
   the same panel beside it, 290 px wide. The panel closes on Esc, on a click
   elsewhere, when a delivery starts and when something is dragged out of it.
+
+---
+
+## Folded [core]
+
+The compact view: one line, and the rest while the pointer is over it.
+
+### Behaviour
+- The section is **one line**: triangle, title, and "9 items" or "Empty". A click
+  on it unfolds the section. There is no setting for this.
+- **Pointing at the line opens the panel** beside it, with the groups, the
+  destination, **Move here** and **Copy here**: the same panel as for the icon
+  rail. Everything in it works as in the unfolded section.
+- It opens after the pointer has been on the line for **250 ms**, so nothing
+  opens when it only passes by.
+- It closes when the pointer has been off both the line and the panel for
+  **300 ms**. The gap between them belongs to the panel. As long as the pointer
+  is getting nearer to the panel, it stays open, however slow and slanted the
+  way is.
+- **A menu of a group or file** keeps it open, wherever the pointer is. When the
+  menu closes, the pointer counts again.
+- **Dragging a group or file out of it** closes it at once, so that it isn't in
+  the way of the panes.
+- **Files dragged onto the line** are added as a new group. The line says "Add 4
+  items" and is highlighted; the panel stays closed.
+- It **doesn't take the keyboard focus**: arrow keys, shortcuts and typing still
+  go to the list. The destination follows when the folder changes.
+
+### Details & edge cases
+- **Empty stack:** nothing opens. The line has a tooltip instead, "Drop files
+  here / or press ⌘S". When the last file leaves the stack, the panel closes.
+- **A click on the line** while the panel is open closes it and unfolds the
+  section.
+- **Esc** closes the panel and does nothing else; the next Esc is for the list
+  again. With a menu open, Esc closes the menu.
+- **When a delivery starts**, by button, menu or shortcut, the panel closes. So
+  it does when a dialog or the palette opens.
+- **Opening again:** when it was closed by Esc, a delivery, a dialog or a drag, or
+  files were dropped on the line, the pointer has to leave the line and come back
+  first. The same goes for a pointer that rests on the line when the section is
+  folded or ⌘S puts the first files on the stack.
+- **While a mouse button is down or something is dragged** (files, a tab, a
+  section, the sidebar's edge), nothing opens.
+- **Scrolling:** the groups scroll in the panel as in the section. The list under
+  the panel doesn't scroll along. The line itself never scrolls away.
+- **Removing groups** makes the panel smaller, maybe away from under the pointer.
+  The place it had still counts as the panel until the pointer is back on it.
+- **Several windows:** each opens its own panel, and only the active window does.
+  It closes when the window is no longer the active one.
+- **Narrow sidebar:** when "9 items" doesn't fit beside the title, the line says
+  only "9". When "Add 4 items" doesn't, it goes without the title.
+- **Small window:** the panel is 290 px wide and fits beside the widest sidebar in
+  the smallest window. If there isn't enough height, it stays inside the window.
+- **A video** in a preview gives way where the panel covers it, as it does for
+  menus: the player is a native view and would be drawn over the panel.
 
 ---
 
@@ -232,9 +287,6 @@ In the menu bar: Edit › Add to Drop Stack, and Edit › Drop Stack with the ot
 
 - Selecting several groups with ⌘-click or ⇧-click, and using the panel from the
   keyboard.
-- A compact view that only shows "9 items" and the rest while the pointer is over
-  it (suggested in #34). Mockups: E, the folded section opens the panel beside it;
-  D, a row of its own.
 
 ---
 
@@ -247,5 +299,7 @@ In the menu bar: Edit › Add to Drop Stack, and Edit › Drop Stack with the ot
   folder, a file and its folder.
 - Same names: in the folder, between two files, both at once; every answer.
 - Undo and redo: the files and the stack, from several folders.
+- Folded: when the panel opens and closes (passing by, the way to the panel, a
+  menu, a click, Esc, a drag, a group taken off), and what fits on the line.
 - The summary's wording.
 - `drop_stack.json`: round trip, damaged file, unknown fields.

@@ -7,9 +7,9 @@
 //! the backdrop close it too, and focus returns to where it was.
 
 use gpui::{
-    anchored, deferred, div, prelude::*, px, AnyElement, AnyView, Context, DismissEvent, Entity,
-    FocusHandle, Focusable, ManagedView, MouseButton, MouseDownEvent, Pixels, Point, Subscription,
-    Window,
+    anchored, deferred, div, prelude::*, px, AnyElement, AnyView, Bounds, Context, DismissEvent,
+    Entity, FocusHandle, Focusable, ManagedView, MouseButton, MouseDownEvent, Pixels, Point,
+    Subscription, Window,
 };
 
 use super::Workspace;
@@ -19,6 +19,9 @@ use crate::theme::ActiveTheme;
 pub enum Placement {
     /// Centered on a dimmed backdrop (dialogs).
     Modal,
+    /// Centered on a light backdrop, since its answers change what is behind
+    /// it. A click beside it doesn't close it.
+    Question,
     /// Near the top on a light backdrop (command palette).
     Top,
     /// At a point, kept inside the window, no dimming (context menus).
@@ -53,6 +56,31 @@ fn note_overlay(window: &Window, open: bool, cx: &mut gpui::App) {
     } else {
         overlays.remove(&id);
     }
+}
+
+/// Where a panel floats over the panes without being an overlay (the one
+/// beside the folded Drop Stack), by window.
+#[derive(Default)]
+struct Floating(std::collections::HashMap<gpui::WindowId, Bounds<Pixels>>);
+
+impl gpui::Global for Floating {}
+
+/// Say where such a panel is, before anything is painted; `None`: gone.
+pub fn note_floating(window: &Window, bounds: Option<Bounds<Pixels>>, cx: &mut gpui::App) {
+    let id = window.window_handle().window_id();
+    let floating = &mut cx.default_global::<Floating>().0;
+    match bounds {
+        Some(bounds) => floating.insert(id, bounds),
+        None => floating.remove(&id),
+    };
+}
+
+/// Whether such a panel covers a part of `bounds`, so that a native view
+/// there would cover the panel.
+pub fn floats_over(bounds: Bounds<Pixels>, window: &Window, cx: &gpui::App) -> bool {
+    let id = window.window_handle().window_id();
+    let floating = cx.try_global::<Floating>().and_then(|f| f.0.get(&id));
+    floating.is_some_and(|panel| panel.intersects(&bounds))
 }
 
 impl Workspace {
@@ -102,7 +130,7 @@ impl Workspace {
         let theme = cx.theme();
         let backdrop = match overlay.placement {
             Placement::Modal => Some(theme.modal_backdrop),
-            Placement::Top => Some(theme.palette_backdrop),
+            Placement::Top | Placement::Question => Some(theme.palette_backdrop),
             Placement::At(_) => None,
         };
         let content = div().occlude().child(overlay.view.clone());
@@ -116,17 +144,23 @@ impl Workspace {
                 if matches!(event.button, MouseButton::Navigate(_)) {
                     cx.stop_propagation();
                 }
-            })
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(|this, _, window, cx| this.dismiss_overlay(window, cx)),
-            )
-            .on_mouse_down(
-                MouseButton::Right,
-                cx.listener(|this, _, window, cx| this.dismiss_overlay(window, cx)),
-            );
+            });
         let layer = match overlay.placement {
-            Placement::Modal => layer.flex().items_center().justify_center().child(content),
+            Placement::Question => layer.occlude(),
+            _ => layer
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(|this, _, window, cx| this.dismiss_overlay(window, cx)),
+                )
+                .on_mouse_down(
+                    MouseButton::Right,
+                    cx.listener(|this, _, window, cx| this.dismiss_overlay(window, cx)),
+                ),
+        };
+        let layer = match overlay.placement {
+            Placement::Modal | Placement::Question => {
+                layer.flex().items_center().justify_center().child(content)
+            }
             Placement::Top => layer
                 .flex()
                 .flex_col()

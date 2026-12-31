@@ -17,7 +17,7 @@ use super::overlays::Placement;
 use super::Workspace;
 use crate::actions::file_ops::{self as fa, Command, DropFiles, FileCommand, TagPlace, TrashFiles};
 use crate::dialogs::batch_rename::BatchRenameDialog;
-use crate::ops::{history, messages, run_job};
+use crate::ops::{history, messages, run_job, Contents};
 use crate::pane::TabLocation;
 
 pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful<Div> {
@@ -532,7 +532,8 @@ impl Workspace {
                     Mode::Move
                 };
                 if let Some(folder) = self.other_pane_folder(cx) {
-                    self.transfer_into(vec![(mode, targets)], folder, window, cx);
+                    let groups = vec![(mode, targets)];
+                    self.transfer_into(groups, folder, Contents::OnDisk, window, cx);
                 }
             }
             Command::RevealInFinder => reveal(targets, cx),
@@ -565,14 +566,8 @@ impl Workspace {
     /// Open from the context menu: one folder navigates; otherwise files
     /// open in their apps and folders open as new tabs (spec 22).
     fn open_targets(&mut self, targets: Vec<PathBuf>, window: &mut Window, cx: &mut Context<Self>) {
-        let is_folder = |p: &PathBuf| {
-            p.is_dir()
-                && !nf_core::kind::is_package_extension(
-                    &nf_core::entry::extension_of(&folder_display(p)).unwrap_or_default(),
-                )
-        };
         if let [only] = targets.as_slice() {
-            if is_folder(only) {
+            if opens_as_folder(only) {
                 let location = TabLocation::Local(only.clone());
                 self.active_tab(cx)
                     .update(cx, |tab, cx| tab.navigate(location, None, cx));
@@ -580,7 +575,7 @@ impl Workspace {
             }
         }
         let (folders, files): (Vec<PathBuf>, Vec<PathBuf>) =
-            targets.into_iter().partition(is_folder);
+            targets.into_iter().partition(|p| opens_as_folder(p));
         if !files.is_empty() {
             open_files(files, cx);
         }
@@ -596,4 +591,28 @@ impl Workspace {
 
 fn folder_display(path: &Path) -> String {
     nf_core::entry::display_name(path)
+}
+
+/// Whether Open goes into `path`. Packages open in their app (F23).
+fn opens_as_folder(path: &Path) -> bool {
+    path.is_dir() && !nf_core::package::is_package_dir(path, &folder_display(path))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn open_goes_into_folders_but_not_into_packages() {
+        nf_core::package::set_probe(nf_macos::is_package);
+        let dir = tempfile::tempdir().unwrap();
+        // macOS knows `.pvt` (a Live Photo) as a package; our list doesn't.
+        for name in ["release.v2", "Tool.app", "Photo.pvt"] {
+            std::fs::create_dir(dir.path().join(name)).unwrap();
+        }
+        assert!(opens_as_folder(&dir.path().join("release.v2")));
+        assert!(!opens_as_folder(&dir.path().join("Tool.app")));
+        assert!(!opens_as_folder(&dir.path().join("Photo.pvt")));
+        assert!(!opens_as_folder(&dir.path().join("missing")));
+    }
 }

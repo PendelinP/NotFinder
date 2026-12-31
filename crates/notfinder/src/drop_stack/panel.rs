@@ -1,8 +1,8 @@
 //! The Drop Stack at the bottom of the sidebar: its header, the groups
 //! (`rows.rs`), and "Move here" / "Copy here" for the current folder. It
 //! takes file drops, and groups are dragged out of it (`drag_out.rs`).
-//! Collapsed to the rail it is a button (`popover.rs`), which opens the
-//! same panel beside it.
+//! Folded it is one line (`folded.rs`), and in a sidebar collapsed to the
+//! rail a button (`popover.rs`); both open the same panel beside it.
 
 use std::path::PathBuf;
 use std::time::Instant;
@@ -17,6 +17,7 @@ use nf_core::ops::journal::items;
 use nf_i18n::{tf, tr};
 use nf_macos::drag::{set_drop_badge, DropBadge};
 
+use super::folded::Folded;
 use super::{add, store};
 use crate::actions::drop_stack as act;
 use crate::listing::fit_text;
@@ -26,7 +27,7 @@ use crate::theme::ActiveTheme;
 use crate::workspace::Workspace;
 
 /// The key its folded state is stored under (`collapsed_sections`).
-const FOLD_KEY: &str = "drop-stack";
+pub(super) const FOLD_KEY: &str = "drop-stack";
 /// Below this width the panel leaves out what it can.
 const NARROW: f32 = 190.;
 /// The groups take at most this part of the window's height, then scroll.
@@ -38,8 +39,10 @@ pub enum Place {
     Sidebar,
     /// The button at the bottom of the icon rail.
     Rail,
-    /// Beside the rail.
+    /// Beside the rail, after a click.
     Popover,
+    /// Beside the folded section, while the pointer is over it.
+    Beside,
 }
 
 pub struct Panel {
@@ -52,6 +55,8 @@ pub struct Panel {
     pub(super) drag_ended: Option<Instant>,
     /// How many files a drag over the panel would add.
     over: Option<usize>,
+    /// The folded section, and the panel beside it.
+    pub(super) folded: Folded,
 }
 
 /// Where the active tab would take a delivery: a folder on this Mac.
@@ -75,6 +80,7 @@ impl Panel {
             press: None,
             drag_ended: None,
             over: None,
+            folded: Folded::default(),
         }
     }
 
@@ -89,7 +95,8 @@ impl Panel {
         self.width < NARROW
     }
 
-    /// Dispatch a command; a popover closes first.
+    /// Dispatch a command; a popover closes first. (The panel beside the
+    /// folded section closes when a delivery starts or nothing is left.)
     pub(super) fn run(action: Box<dyn Action>, place: Place, window: &mut Window, cx: &mut App) {
         if place == Place::Popover {
             if let Some(ws) = window.root::<Workspace>().flatten() {
@@ -153,8 +160,15 @@ impl Panel {
         }
     }
 
-    fn folded(&self, cx: &App) -> bool {
+    pub(super) fn folded(&self, cx: &App) -> bool {
         self.place == Place::Sidebar && crate::prefs::prefs(cx).sidebar.is_collapsed(FOLD_KEY)
+    }
+
+    pub(super) fn title() -> Div {
+        div()
+            .min_w_0()
+            .truncate()
+            .child(tr("Drop Stack").to_uppercase())
     }
 
     fn header(&self, count: usize, cx: &mut Context<Self>) -> Stateful<Div> {
@@ -180,10 +194,8 @@ impl Panel {
                 })
         });
         let foldable = place == Place::Sidebar;
-        let folded = self.folded(cx);
-        let turned = if folded { 0. } else { 1. };
-        // Unfolded, the line above the buttons has the count too.
-        let counted = count > 0 && (folded || !self.is_narrow());
+        // The line above the buttons has the count too.
+        let counted = count > 0 && !self.is_narrow();
         let id = "drop-stack-header";
         div()
             .id(id)
@@ -201,7 +213,7 @@ impl Panel {
                 d.cursor_pointer()
                     .hover(|s| s.text_color(theme.text))
                     .child(div().flex_none().w(px(10.)).child(triangle(
-                        turned,
+                        1.,
                         theme.sidebar_heading,
                         id.into(),
                         theme.text,
@@ -210,12 +222,7 @@ impl Panel {
                         crate::prefs::update(cx, |p| p.sidebar.toggle_collapsed(FOLD_KEY));
                     })
             })
-            .child(
-                div()
-                    .min_w_0()
-                    .truncate()
-                    .child(tr("Drop Stack").to_uppercase()),
-            )
+            .child(Self::title())
             .when(counted, |d| d.child(badge(count, cx).ml(px(3.))))
             .child(div().flex_1())
             .children(clear)
@@ -355,6 +362,7 @@ pub(super) fn badge(count: usize, cx: &App) -> Div {
 
 impl Render for Panel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.look_around(window, cx);
         if self.place == Place::Rail {
             return self.rail_button(cx);
         }
@@ -362,19 +370,13 @@ impl Render for Panel {
         let count = store::stack_of(cx).count();
         let folded = self.folded(cx);
         let dropping = self.dropping(cx).is_some();
-        let max = window.viewport_size().height * MAX_LIST;
         let panel = div()
             .id("drop-stack")
             .relative()
             .flex_none()
             .flex()
             .flex_col()
-            .pb(px(10.))
-            .when(dropping, |d| {
-                d.bg(theme.accent.opacity(0.15)).border_color(theme.accent)
-            })
-            .when(folded, |d| d.pb(px(6.)))
-            .child(self.header(count, cx))
+            .when(dropping, |d| d.bg(theme.accent.opacity(0.15)))
             .on_mouse_move(cx.listener(Self::mouse_move))
             .on_mouse_up(
                 MouseButton::Left,
@@ -382,11 +384,21 @@ impl Render for Panel {
             );
         let panel = self.drop_target(panel, cx);
         if folded {
-            return panel;
+            return panel
+                .pb(px(6.))
+                .child(self.folded_line(count, window, cx))
+                .when(dropping, |d| {
+                    let frame = div().absolute().inset_0();
+                    d.child(frame.border(px(1.5)).border_color(theme.accent))
+                })
+                .child(self.pointer_watch(cx))
+                .children(self.beside(cx));
         }
+        let panel = panel.pb(px(10.)).child(self.header(count, cx));
         if count == 0 {
             return panel.child(self.hint(cx));
         }
+        let max = window.viewport_size().height * MAX_LIST;
         let groups = store::stack_of(cx).groups().to_vec();
         let rows: Vec<_> = groups
             .iter()

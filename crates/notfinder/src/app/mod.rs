@@ -11,10 +11,12 @@ use std::path::PathBuf;
 use gpui::{App, Application};
 
 use crate::actions::{app as app_actions, tabs};
+use crate::dialogs::welcome;
 use crate::pane::TabLocation;
 
 pub fn run() {
     log::info!("NotFinder {} starting", env!("CARGO_PKG_VERSION"));
+    window::prevent_key_window_freeze();
     // The UI icons (ui/glyphs.rs) are the app's assets.
     let application = Application::new().with_assets(crate::ui::glyphs::Assets);
     application.on_reopen(|cx| {
@@ -28,6 +30,7 @@ pub fn run() {
         let _ = url_tx.unbounded_send(urls);
     });
     application.run(move |cx: &mut App| {
+        let first_start = crate::setup::is_first_start(); // before anything is saved
         crate::prefs::init(cx);
         crate::language::init(cx);
         crate::folder_views::init(cx);
@@ -50,6 +53,10 @@ pub fn run() {
 
         window::restore_windows(start_location(), cx);
         cx.activate(true);
+        if smoke::asks_at_first_start(first_start) {
+            // Later: once the theme fits the light or dark mode of macOS.
+            cx.defer(|cx| welcome::show(true, cx));
+        }
         crate::workspace::external::listen(url_rx, |cx| window::restore_windows(None, cx), cx);
         smoke::run_if_requested(cx);
     });
@@ -78,6 +85,15 @@ fn register_app_actions(cx: &mut App) {
     cx.on_action(|action: &tabs::OpenInNewWindow, cx| {
         let location = action.location.clone();
         cx.defer(move |cx| window::open_in_new_window(location, cx));
+    });
+    // Later: the click may come from the window it is shown in.
+    cx.on_action(|_: &app_actions::ChooseSetup, cx| {
+        cx.defer(|cx| {
+            if crate::workspace::windows::front(cx).is_none() {
+                window::restore_windows(None, cx);
+            }
+            welcome::show(false, cx);
+        })
     });
     // Outside a main window (Settings window, or no window at all).
     cx.on_action(|_: &app_actions::About, cx| crate::workspace::about::show(cx));

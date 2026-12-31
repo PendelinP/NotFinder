@@ -199,12 +199,20 @@ fn bindings(registry: &[KeyAction], file: &KeymapFile, return_opens: bool) -> Ve
         let mut keys = own_keys(action, registry, file);
         keys.reverse();
         keys.extend(extra_key(action, registry, file));
-        let predicates = std::iter::once(action.context.predicate()).chain(action.also_in);
-        for predicate in predicates.map(parse_predicate) {
+        let own = action.context.predicate();
+        let instead = action
+            .instead_in
+            .map(|(context, build)| (format!("{context} && {own}"), build));
+        let uses = std::iter::once(own)
+            .chain(action.also_in)
+            .map(|context| (context.to_string(), action.build))
+            .chain(instead);
+        for (predicate, build) in uses {
+            let predicate = parse_predicate(&predicate);
             for key in &keys {
                 match KeyBinding::load(
                     key,
-                    (action.build)(),
+                    build(),
                     predicate.clone(),
                     false,
                     None,
@@ -239,6 +247,24 @@ fn update_file(cx: &mut App, change: impl FnOnce(&mut KeymapFile)) {
 #[allow(dead_code)] // Settings › Keybinds
 pub fn set_preset(preset: Preset, cx: &mut App) {
     update_file(cx, |f| f.preset = preset);
+}
+
+/// [`set_preset`] without saving, to try one out: [`save`] keeps it.
+pub fn set_preset_unsaved(preset: Preset, cx: &mut App) {
+    if preset != self::preset(cx) {
+        cx.global_mut::<KeymapGlobal>().file.preset = preset;
+        apply(cx);
+    }
+}
+
+/// The preset in use.
+pub fn preset(cx: &App) -> Preset {
+    cx.global::<KeymapGlobal>().file.preset
+}
+
+/// Save `keymap.json` in the background.
+pub fn save(cx: &App) {
+    cx.global::<KeymapGlobal>().file.save(cx);
 }
 
 /// Bind `id` to `keystroke`, or unbind it with `None`.
@@ -319,6 +345,51 @@ mod tests {
         }
     }
 
+    const CLOSE_OTHERS: &str = "tab::CloseOtherTabs";
+    const CLOSE_ALL: &str = "window::CloseAll";
+
+    /// Finder's keys (issue #99): ⌥⌘W closes the other tabs, or all windows
+    /// when there are no other tabs; ⌥⇧⌘W always closes all windows.
+    #[test]
+    fn option_closes_the_others_or_everything() {
+        use crate::actions::tabs::{CloseAll, CloseOtherTabs, ONLY_TAB};
+        for preset in Preset::ALL {
+            let file = keymap_with(preset, &[]);
+            let run = |window, key| pressed_in(&[window, "Listing"], key, &file);
+            assert_eq!(run("Workspace", "alt-cmd-w"), [CLOSE_OTHERS]);
+            assert_eq!(run("Workspace", "alt-shift-cmd-w"), [CLOSE_ALL]);
+            // Nothing handles Close Other Tabs there, so the next one runs.
+            let only_tab = format!("Workspace {ONLY_TAB}");
+            assert_eq!(run(&only_tab, "alt-cmd-w"), [CLOSE_OTHERS, CLOSE_ALL]);
+            assert_eq!(run(&only_tab, "alt-shift-cmd-w"), [CLOSE_ALL]);
+            // The plain ones stay as they are.
+            assert_eq!(run(&only_tab, "cmd-w"), ["tab::CloseTab"]);
+            assert_eq!(run(&only_tab, "shift-cmd-w"), ["window::CloseWindow"]);
+            // A text field keeps its keys.
+            let typing = [only_tab.as_str(), "TextInput"];
+            assert!(pressed_in(&typing, "alt-cmd-w", &file).is_empty());
+
+            assert_eq!(in_menu(CloseOtherTabs, &file).as_deref(), Some("⌘⌥W"));
+            assert_eq!(in_menu(CloseAll, &file).as_deref(), Some("⌘⌥⇧W"));
+        }
+    }
+
+    #[test]
+    fn the_option_shortcuts_can_be_changed() {
+        use crate::actions::tabs::ONLY_TAB;
+        let only_tab = format!("Workspace {ONLY_TAB}");
+        let run = |key, file| pressed_in(&[&only_tab, "Listing"], key, file);
+        let file = keymap_with(Preset::Macos, &[("tab.close_others", "ctrl-alt-w")]);
+        assert!(run("alt-cmd-w", &file).is_empty());
+        assert_eq!(run("ctrl-alt-w", &file), [CLOSE_OTHERS, CLOSE_ALL]);
+        let file = keymap_with(
+            Preset::Macos,
+            &[("tab.close_others", ""), ("window.close_all", "")],
+        );
+        assert!(run("alt-cmd-w", &file).is_empty());
+        assert!(run("alt-shift-cmd-w", &file).is_empty());
+    }
+
     #[test]
     fn overrides_replace_and_unbind() {
         let registry = crate::actions::registry();
@@ -374,18 +445,36 @@ mod tests {
 
     /// The action GPUI runs for `key` in the focused file list.
     fn pressed(key: &str, file: &KeymapFile) -> Option<&'static str> {
-        let keymap = gpui::Keymap::new(bindings(&crate::actions::registry(), file, false));
-        let context = ["Workspace", "Listing"].map(|c| gpui::KeyContext::parse(c).unwrap());
-        let key = gpui::Keystroke::parse(key).unwrap();
-        let (found, _) = keymap.bindings_for_input(&[key], &context);
-        found.first().map(|b| b.action().name())
+        pressed_in(&["Workspace", "Listing"], key, file)
+            .first()
+            .copied()
     }
 
-    /// The key the menu bar shows for `action`: GPUI takes the first one.
+    /// The actions GPUI tries for `key` in these key contexts, outermost
+    /// first: the next one if nothing handles the one before.
+    fn pressed_in(contexts: &[&str], key: &str, file: &KeymapFile) -> Vec<&'static str> {
+        let keymap = gpui::Keymap::new(bindings(&crate::actions::registry(), file, false));
+        let parse = |context: &&str| gpui::KeyContext::parse(context).unwrap();
+        let contexts: Vec<_> = contexts.iter().map(parse).collect();
+        let key = gpui::Keystroke::parse(key).unwrap();
+        let (found, _) = keymap.bindings_for_input(&[key], &contexts);
+        found.iter().map(|b| b.action().name()).collect()
+    }
+
+    /// The key the menu bar shows for `action`: GPUI takes the first one
+    /// for a window in general.
     fn in_menu(action: impl gpui::Action, file: &KeymapFile) -> Option<String> {
         let keymap = gpui::Keymap::new(bindings(&crate::actions::registry(), file, false));
-        let first = keymap.bindings_for_action(&action).next()?;
-        Some(keystroke::display(&first.keystrokes()[0].unparse()))
+        let window = [gpui::KeyContext::parse("Workspace Pane Editor").unwrap()];
+        let applies = |b: &&KeyBinding| {
+            b.predicate()
+                .is_none_or(|context| context.depth_of(&window).is_some())
+        };
+        let shown = keymap
+            .bindings_for_action(&action)
+            .find(applies)
+            .or_else(|| keymap.bindings_for_action(&action).next())?;
+        Some(keystroke::display(&shown.keystrokes()[0].unparse()))
     }
 
     /// The keys that run `id` and the hint under its label.

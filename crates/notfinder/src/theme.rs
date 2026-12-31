@@ -19,7 +19,10 @@ pub mod icon_pack;
 use gpui::{px, App, Global, Hsla, Pixels, Rgba};
 use nf_theme::{Customization, Theme, ThemeColors};
 
-pub use appearance::{choose_preset, reset_customization, set_match_appearance};
+pub use appearance::{
+    apply_system_appearance, choose_preset, reset_customization, set_match_appearance,
+    system_is_dark,
+};
 pub use contrast::pretend as pretend_increase_contrast;
 pub use dock_icon::{preview as dock_icon_preview, store_icon_image};
 
@@ -171,15 +174,33 @@ pub fn set_theme(theme: Theme, cx: &mut App) {
 /// saves `theme.json` in the background. Observers of [`ThemeGlobal`] are
 /// notified.
 pub fn update(cx: &mut App, change: impl FnOnce(&mut Customization)) {
+    if update_unsaved(cx, change) {
+        save(cx);
+    }
+}
+
+/// [`update`] without saving, to try something out: [`save`] keeps it.
+/// Returns whether anything changed.
+pub fn update_unsaved(cx: &mut App, change: impl FnOnce(&mut Customization)) -> bool {
     let before = customization(cx).clone();
     let mut custom = before.clone();
     change(&mut custom);
     if custom == before {
-        return;
+        return false;
     }
     let icon_changed = custom.app_icon != before.app_icon;
     let increase_contrast = cx.global::<ThemeGlobal>().increase_contrast;
-    cx.set_global(ThemeGlobal::new(custom.clone(), increase_contrast));
+    cx.set_global(ThemeGlobal::new(custom, increase_contrast));
+    if icon_changed {
+        dock_icon::apply_dock_icon(cx);
+    }
+    cx.refresh_windows();
+    true
+}
+
+/// Save `theme.json` in the background.
+pub fn save(cx: &App) {
+    let custom = customization(cx).clone();
     cx.background_executor()
         .spawn(async move {
             let path = crate::paths::theme_file();
@@ -188,10 +209,6 @@ pub fn update(cx: &mut App, change: impl FnOnce(&mut Customization)) {
             }
         })
         .detach();
-    if icon_changed {
-        dock_icon::apply_dock_icon(cx);
-    }
-    cx.refresh_windows();
 }
 
 /// How a row of the List view is painted (spec 40 F39).

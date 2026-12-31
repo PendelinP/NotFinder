@@ -68,7 +68,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to get going.
 Switching to a Mac is great right up until you open Finder. No cut and paste,
 no folder tree, no "This PC", no way to plug in your Android phone and just
 copy your photos. NotFinder is built to pick up Windows switchers (welcome,
-defectors 👋) right where Explorer left them:
+defectors 👋) right where Explorer left them. At the first start it asks what
+you're used to: pick **Windows Explorer**, and the folder tree and the shortcuts
+you know are there. You can change your mind any time in Settings.
 
 | You're used to… | NotFinder |
 | :-- | :-- |
@@ -193,7 +195,8 @@ installer and the bloated `node_modules` stand out at a glance.
 * **Drop Stack** at the bottom of the sidebar: collect files from many folders
   (`⌘S`, or drag them there), open the destination, and move or copy everything
   at once (`⇧⌘V`) or group after group (`⌃⌘V`), or drag each one to where it
-  belongs. One `⌘Z` takes back a whole delivery.
+  belongs. One `⌘Z` takes back a whole delivery. Folded, it is a single line that
+  shows its files when you point at it.
 * Pasting a copy into the same folder names it "name copy", the way it should.
 * **The sounds you know from Finder** when files go to the Trash, are deleted,
   or are done copying. One switch in Settings turns them off.
@@ -298,6 +301,7 @@ explains the layout.
 | Edit the path | `⌘L` or `⇧⌘G` | `⌘L` or `⇧⌘G` |
 | New tab / Close tab | `⌘T` / `⌘W` | `⌘T` / `⌘W` |
 | New window / Close window | `⌘N` / `⇧⌘W` | `⌘N` / `⇧⌘W` |
+| Close other tabs / Close all windows | `⌥⌘W` / `⌥⇧⌘W` | `⌥⌘W` / `⌥⇧⌘W` |
 | Add to Drop Stack | `⌘S` | `⌘S` |
 | Move the Drop Stack here / only its next group | `⇧⌘V` / `⌃⌘V` | `⇧⌘V` / `⌃⌘V` |
 | Show hidden files | `⇧⌘.` | `⇧⌘.` |

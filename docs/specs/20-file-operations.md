@@ -152,6 +152,25 @@ by default).
   (pasting a cut item back into its own folder does nothing).
 - Moving a folder into itself or a descendant is refused (skipped, reported).
 
+**Files that arrive on request** (issue #123)
+- Some apps put empty files on the pasteboard and fill them only once somebody
+  asks for their contents. Remote desktop apps such as Royal TSX do this for
+  files copied in the remote session.
+- So files pasted from another app are read in coordination with it
+  (`NSFileCoordinator`): one request for all pasted items, and for every file
+  in a pasted folder that has no contents, because a request for a folder
+  doesn't reach the files in it. Asking for every file of a large folder would
+  take seconds.
+- The copy, move or upload runs while that access lasts. Afterwards the app may
+  empty its files again.
+- The wait is part of the job: the progress panel shows it, and ✕ ends it. An
+  upload to a server or phone can't be cancelled, so it gives up after five
+  minutes and says that the other app took too long.
+- If the app can't provide an item, the message gives the reason, and the other
+  items are pasted.
+- Files copied or cut in NotFinder itself are not asked for. Neither are
+  online-only files of a cloud drive: macOS fetches them when they are read.
+
 **Shortcuts**: Paste ⌘V, Move pasted files here ⌥⌘V (both rebindable).
 
 ---

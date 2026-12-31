@@ -1,5 +1,6 @@
 //! The Drop Stack of a collapsed sidebar: a button with the count at the
 //! bottom of the rail, which takes drops and opens the panel beside it.
+//! The folded section (`folded.rs`) has its panel in the same frame.
 
 use gpui::{
     anchored, div, point, prelude::*, px, App, AppContext, Context, Corner, DismissEvent, Div,
@@ -39,31 +40,36 @@ impl Focusable for Popover {
 
 impl Render for Popover {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = cx.theme();
         anchored()
             .anchor(Corner::BottomLeft)
             .position(self.at)
             .snap_to_window()
             .child(
-                div()
-                    .id("drop-stack-popover")
+                frame(self.panel.clone(), cx)
                     .key_context("TextInput DropStackPopover")
                     .track_focus(&self.focus_handle)
-                    .occlude()
-                    .w(px(WIDTH))
-                    .rounded(px(10.))
-                    .overflow_hidden()
-                    .bg(theme.surface)
-                    .border_1()
-                    .border_color(theme.border_strong)
-                    .shadow_lg()
                     .on_action(
                         cx.listener(|_, _: &text_input::Cancel, _, cx| cx.emit(DismissEvent)),
                     )
-                    .on_key_down(cx.listener(|_, _: &KeyDownEvent, _, cx| cx.stop_propagation()))
-                    .child(self.panel.clone()),
+                    .on_key_down(cx.listener(|_, _: &KeyDownEvent, _, cx| cx.stop_propagation())),
             )
     }
+}
+
+/// `panel` as it floats beside the sidebar.
+pub(super) fn frame(panel: Entity<Panel>, cx: &App) -> Stateful<Div> {
+    let theme = cx.theme();
+    div()
+        .id("drop-stack-popover")
+        .occlude()
+        .w(px(WIDTH))
+        .rounded(px(10.))
+        .overflow_hidden()
+        .bg(theme.surface)
+        .border_1()
+        .border_color(theme.border_strong)
+        .shadow_lg()
+        .child(panel)
 }
 
 fn open(bottom: gpui::Pixels, window: &mut Window, cx: &mut App) {

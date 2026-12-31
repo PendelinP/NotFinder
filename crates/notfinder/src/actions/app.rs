@@ -11,6 +11,8 @@ actions!(
         About,
         /// Open Settings (⌘,).
         OpenSettings,
+        /// Ask again what the first start asked: Explorer or Finder?
+        ChooseSetup,
         /// Hide NotFinder (⌘H).
         Hide,
         /// Hide other apps (⌥⌘H).

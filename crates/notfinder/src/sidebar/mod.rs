@@ -394,6 +394,11 @@ impl Sidebar {
                     self.reveal(&path, cx);
                 }
             }
+            if !self.context.explorer_tree && tree_was_on {
+                // The row it scrolled to is gone, back to the Favorites.
+                self.reveal_frames = 0;
+                self.scroll.set_offset(point(px(0.), px(0.)));
+            }
             self.push_context(cx);
         }
     }
@@ -442,6 +447,17 @@ impl Sidebar {
     pub fn toggle_rail(&mut self, cx: &mut Context<Self>) {
         crate::prefs::update(cx, |p| p.sidebar.rail = !p.sidebar.rail);
         self.refresh_context(cx);
+    }
+
+    /// Close the panel beside the folded Drop Stack, if it is open.
+    pub fn close_drop_stack(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.drop_stack
+            .update(cx, |stack, cx| stack.close_beside(window, cx));
+    }
+
+    /// Whether that panel is open.
+    pub fn shows_drop_stack(&self, cx: &App) -> bool {
+        self.drop_stack.read(cx).is_open_beside()
     }
 
     /// Rescan volumes and cloud locations now (after an eject).

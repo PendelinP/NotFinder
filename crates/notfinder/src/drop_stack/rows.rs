@@ -14,6 +14,7 @@ use nf_core::ops::journal::items;
 use nf_core::ops::Mode;
 use nf_i18n::{tf, tr};
 
+use super::folded::MenuOpened;
 use super::panel::{badge, destination, Panel, Place};
 use super::store;
 use crate::actions::drop_stack as act;
@@ -317,6 +318,7 @@ impl Panel {
         let delivering = paths.iter().any(|path| store::is_on_the_way(cx, path));
         let folder = folder.map(Path::to_path_buf);
         let place = self.place;
+        let panel = cx.weak_entity();
         let pressed = which.clone();
         row.when(dragged || delivering, |d| d.opacity(0.4))
             .on_mouse_down(
@@ -339,6 +341,8 @@ impl Panel {
                     Place::Popover => window.defer(cx, show),
                     _ => show(window, cx),
                 }
+                // The panel beside the folded section stays for it.
+                panel.update(cx, |_, cx| cx.emit(MenuOpened)).ok();
             })
     }
 }

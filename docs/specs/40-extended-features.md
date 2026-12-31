@@ -1315,6 +1315,11 @@ one shared icon, and a click went inside them.
   packages practically always have one.
 * Package detection applies in both the fast first listing pass and the full
   metadata pass, so a package never flickers as a folder.
+* The preview, Get Info, flat view, the sidebar's folder tree, Find Files,
+  Find Duplicates and Open in the context menu ask macOS, too. Only where
+  there is just a name, or where asking for each folder takes too long (the
+  command palette, the Disk Usage scan, naming copies), a list of known
+  extensions decides (`nf_core::kind`).
 * Remote tabs (SFTP, phones) don't detect packages; their folders stay
   folders.
 * Any code path that opens a path after a plain "is it a folder?" check must
@@ -3053,3 +3058,75 @@ Four rows in Settings › General › Explorer (spec 34 §4.1):
   (F22) leaves it alone.
 * **Navigation from outside the listing** (sidebar, palette, F14, F18) while a
   phone or SFTP tab is active turns that tab into a Mac tab (doc 41).
+
+---
+
+## F42 · What are you used to? (the first start)
+
+**Priority:** P1
+
+**Baseline.** The folder tree, Explorer's shortcuts, the double-click and
+Finder's colours are all there, but off, in four different places in Settings.
+Newcomers don't find them and take NotFinder for something it isn't. (From the
+comments on a [video about NotFinder](https://www.youtube.com/watch?v=aW8aXYxDZtg);
+mockups in `docs/mockups/first-start.html`.)
+
+### Behaviour
+
+* **At the very first start** a question lies over the main window: "Welcome to
+  NotFinder. What are you used to?", with two cards, **Windows Explorer** and
+  **Finder**, and a small picture on each.
+* **Picking a card changes the window behind it at once.** Below the cards
+  four switches appear, set to match, and each works right away, too:
+
+  | Switch | Windows Explorer | Finder | Setting |
+  | :-- | :-- | :-- | :-- |
+  | Folder tree in the sidebar | on | off | General › Sidebar › Explorer folder tree |
+  | Windows shortcuts | on | off | The preset on the Keybinds page |
+  | Double-click to open folders | on | on | General › Explorer |
+  | Finder's colors | off | on | Finder Light and Finder Dark, matching macOS (F24) |
+
+* **Start** keeps it. A notice says where to change it later, and which key
+  shows all shortcuts.
+* **Skip** and Esc go back to how it was before the first card was picked. So
+  whoever skips has the defaults: no tree, macOS shortcuts, a single click opens
+  folders, NotFinder's own colours.
+* **Keys:** ← picks Windows Explorer, → Finder, ↩ is Start, Esc is Skip.
+* **Asking again:** Settings › General › Explorer › **Set up like Explorer or
+  Finder** has a button, **Choose…**. It asks the same in the front main window,
+  without the welcome; the buttons are "Done" and "Cancel", and no notice
+  follows.
+
+### Details & edge cases
+
+* **Only once, and never after an update.** It is asked by itself when none of
+  `session.json`, `prefs.json`, `theme.json` and `keymap.json` exists. Everyone
+  who used an earlier version has at least the session. Whoever quits while it is
+  open isn't asked again; the button in Settings remains.
+* **A click beside it doesn't close it**, unlike other dialogs, and doesn't
+  reach what is behind it. After a stray click it would be gone for good.
+* **The backdrop is as light as the palette's**, so that the changes behind it
+  can be seen.
+* **One at a time.** "Choose…" while it is open brings its window to the front.
+* **Another overlay in its place** (such as the shortcut reference from the
+  menu) or closing the window counts as Skip.
+* **Own colours stay.** "Finder's colors" off leaves the colours as they were.
+  Only if those were Finder's, the default themes come (00-decisions #9). Menu
+  style, sidebar colour, icons and own shortcuts are never touched.
+* **macOS changes between light and dark** while it is open: the colours follow,
+  also after Skip.
+* **A low window:** the cards and switches scroll, the buttons stay in view.
+* Turning the folder tree off scrolls the sidebar back to the top: the row in
+  This Mac that it had scrolled to is gone.
+
+### Settings/persistence
+
+* No setting of its own. What was picked is saved with Start, in `prefs.json`,
+  `keymap.json` and `theme.json`; while trying out, nothing is.
+
+### Tests
+
+* What each card sets, in light and dark mode; that each switch changes only its
+  own setting; own colours stay, and Finder's give way to the defaults
+  (`setup.rs`).
+* It is only asked while none of the four files exists (same file).

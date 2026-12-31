@@ -44,6 +44,11 @@ const fn custom(section: usize, title: &'static str, keywords: &'static str) -> 
 
 pub const ENTRIES: &[Entry] = &[
     // General › Explorer
+    general(
+        0,
+        "Set up like Explorer or Finder",
+        "welcome first start windows switch setup assistant wizard habits",
+    ),
     general(0, "Language", "english german deutsch sprache translation"),
     general(0, "Open Settings in a tab", "window preferences"),
     general(
@@ -108,6 +113,7 @@ pub const ENTRIES: &[Entry] = &[
     general(0, "Terminal history", "scrollback output commands"),
     // General › Inspector
     general(1, "Preview", "space quick look inspector panel"),
+    general(1, "Preview folders", "directory directories contents list"),
     general(
         1,
         "Preview in Column view",
@@ -344,6 +350,7 @@ mod tests {
         let inspector = titles("inspector");
         for title in [
             "Preview",
+            "Preview folders",
             "Preview in Column view",
             "Preview page controls",
             "Information",
