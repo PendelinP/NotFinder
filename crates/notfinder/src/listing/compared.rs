@@ -153,6 +153,7 @@ impl Listing {
         self.search_contents_again(cx);
         // Without groups.
         self.rearrange(cx);
+        cx.emit(ListingEvent::Changed);
     }
 
     /// Show the comparison's rows.

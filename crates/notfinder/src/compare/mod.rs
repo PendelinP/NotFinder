@@ -102,6 +102,9 @@ pub struct Comparison {
     sides: [OneSide; 2],
     sort: SortSpec,
     only_differences: bool,
+    /// Whether the inspector is beside the lists. They need the room, so a
+    /// comparison starts without it, whatever the settings say.
+    shows_inspector: bool,
     /// One of the panes shows something else for now.
     paused: bool,
     shown: Option<Arranged>,
@@ -141,6 +144,7 @@ impl Comparison {
             sides,
             sort: usable_sort(sort),
             only_differences: false,
+            shows_inspector: false,
             paused: true,
             shown: None,
             arrange_generation: 0,
@@ -244,6 +248,15 @@ impl Comparison {
         self.only_differences = !self.only_differences;
         self.arrange(cx);
         cx.notify();
+    }
+
+    pub fn shows_inspector(&self) -> bool {
+        self.shows_inspector
+    }
+
+    /// For this comparison only: the settings stay as they are.
+    pub fn set_shows_inspector(&mut self, shows: bool) {
+        self.shows_inspector = shows;
     }
 
     /// How much of the window's bottom the bar takes: the toasts stay above

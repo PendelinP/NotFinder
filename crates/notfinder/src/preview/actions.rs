@@ -6,6 +6,7 @@ use gpui::{prelude::*, App, Context, Div, Stateful};
 
 use crate::actions::preview::*;
 use crate::listing::ViewMode;
+use crate::prefs::InspectorPrefs;
 use crate::workspace::Workspace;
 
 /// Pixels ⌥↑ / ⌥↓ scroll the preview.
@@ -13,6 +14,7 @@ const SCROLL_STEP: f32 = 120.0;
 
 /// Show or hide the preview, and the inspector with it: flips the Preview
 /// setting, or Column view's own one while a tab in that view is active.
+/// Not for folders that are compared ([`change_inspector`]).
 pub fn toggle_preview(view: ViewMode, cx: &mut App) {
     crate::prefs::update(cx, |p| p.inspector.toggle_preview(view));
 }
@@ -25,14 +27,37 @@ fn active_view(ws: &Workspace, cx: &App) -> ViewMode {
         .unwrap_or_default()
 }
 
+/// Change what the inspector shows beside the active tab. While its folder is
+/// compared, showing and hiding the inspector concerns that comparison only;
+/// the Preview setting stays as it is (spec 44).
+fn change_inspector(
+    ws: &mut Workspace,
+    change: fn(&mut InspectorPrefs, ViewMode),
+    cx: &mut Context<Workspace>,
+) {
+    let view = active_view(ws, cx);
+    let comparison = ws
+        .active_listing(cx)
+        .and_then(|listing| listing.read(cx).comparison());
+    let Some((comparison, _)) = comparison else {
+        crate::prefs::update(cx, |p| change(&mut p.inspector, view));
+        return;
+    };
+    let shows = comparison.read(cx).shows_inspector();
+    let mut during = crate::prefs::prefs(cx).inspector.while_comparing(shows);
+    change(&mut during, view);
+    comparison.update(cx, |c, _| c.set_shows_inspector(during.preview));
+    crate::prefs::update(cx, |p| p.inspector.information = during.information);
+    ws.inspector().clone().update(cx, |i, cx| i.refresh(cx));
+}
+
 pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful<Div> {
     element
-        .on_action(
-            cx.listener(|ws, _: &TogglePreview, _, cx| toggle_preview(active_view(ws, cx), cx)),
-        )
+        .on_action(cx.listener(|ws, _: &TogglePreview, _, cx| {
+            change_inspector(ws, InspectorPrefs::toggle_preview, cx);
+        }))
         .on_action(cx.listener(|ws, _: &ToggleInformation, _, cx| {
-            let view = active_view(ws, cx);
-            crate::prefs::update(cx, |p| p.inspector.toggle_information(view));
+            change_inspector(ws, InspectorPrefs::toggle_information, cx);
         }))
         .on_action(cx.listener(|ws, _: &QuickLook, window, cx| {
             if let Some(listing) = ws.active_listing(cx) {
