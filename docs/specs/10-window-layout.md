@@ -273,7 +273,9 @@ preview/inspector spec; this feature covers placement and sizing.
   - the view does not already show the preview itself: in **Gallery** view the
     preview part is suppressed (only Information can show), and in **Column**
     view the inspector is hidden entirely because the preview becomes the last
-    column (spec 12).
+    column (spec 12), and
+  - the folder isn't being compared: a comparison needs the room, so there
+    ⇧⌘P shows the inspector for that comparison only (spec 44).
 - It doesn't come and go with the focused item, so the canvas keeps its width.
   Without one it shows the folder the tab is in (spec 32 §1).
 - Default width **380 px**. Drag the 6 px grip on its left edge (it overlaps

@@ -73,6 +73,15 @@ impl InspectorPrefs {
         let preview = std::mem::replace(self.preview_in(view), true);
         self.information = !(preview && self.information);
     }
+
+    /// These settings while two folders are compared (spec 44), which has a
+    /// switch of its own for the preview.
+    pub fn while_comparing(&self, preview: bool) -> InspectorPrefs {
+        InspectorPrefs {
+            preview,
+            ..self.clone()
+        }
+    }
 }
 
 #[cfg(test)]

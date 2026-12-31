@@ -36,7 +36,9 @@ All content building runs off the main thread.
   * Preview is on;
   * the active tab shows files: every kind of tab but Settings;
   * the active tab is not in Column view — there the preview is shown as the
-    last column instead (section 9).
+    last column instead (section 9);
+  * the active tab's folder isn't being compared. A comparison starts without
+    the inspector, and ⇧⌘P shows it for that comparison only (spec 44).
 * It shows the **focused item** (the item last clicked or reached with the
   keyboard). **Without one it stays open** and shows the folder the tab is in:
   its header, its icon in place of the preview, whatever Preview folders says

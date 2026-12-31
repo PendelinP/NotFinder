@@ -29,6 +29,7 @@ use crate::disk_usage::{DiskUsageEvent, DiskUsageView};
 use crate::duplicates::{DuplicatesEvent, DuplicatesView};
 use crate::listing::{Listing, ListingEvent, TagEdit, ViewMode};
 use crate::pane::TabLocation;
+use crate::prefs::InspectorPrefs;
 use crate::preview::file_tags::FileTags;
 use crate::preview::info::{InfoPanel, InfoSubject};
 use crate::preview::pane::{PreviewPane, PreviewSubject};
@@ -122,7 +123,7 @@ pub struct Inspector {
 /// shows its own (only Information can show there); remote items have no
 /// Information. `view_mode` is `None` in a tab without files (Settings).
 pub fn visible_parts(
-    prefs: &crate::prefs::InspectorPrefs,
+    prefs: &InspectorPrefs,
     view_mode: Option<ViewMode>,
     local: bool,
 ) -> Option<(bool, bool)> {
@@ -236,9 +237,19 @@ impl Inspector {
         self.refresh(cx);
     }
 
+    /// The settings, as they apply to the active tab.
+    fn prefs(&self, cx: &App) -> InspectorPrefs {
+        let prefs = &crate::prefs::prefs(cx).inspector;
+        let listing = self.listing.as_ref();
+        match listing.and_then(|listing| listing.read(cx).comparison()) {
+            Some((comparison, _)) => prefs.while_comparing(comparison.read(cx).shows_inspector()),
+            None => prefs.clone(),
+        }
+    }
+
     /// Recompute the subject and what is visible.
-    fn refresh(&mut self, cx: &mut Context<Self>) {
-        let prefs = crate::prefs::prefs(cx).inspector.clone();
+    pub fn refresh(&mut self, cx: &mut Context<Self>) {
+        let prefs = self.prefs(cx);
         let (subject, view_mode) = match (&self.listing, &self.disk_usage, &self.duplicates) {
             (Some(listing), _, _) => {
                 let listing = listing.read(cx);
@@ -521,14 +532,28 @@ fn render_hint(cx: &App) -> impl IntoElement {
 mod tests {
     use super::*;
 
-    #[test]
-    fn visibility_rules() {
-        use crate::prefs::InspectorPrefs;
-        let prefs = |preview, information| InspectorPrefs {
+    fn prefs(preview: bool, information: bool) -> InspectorPrefs {
+        InspectorPrefs {
             preview,
             information,
             ..InspectorPrefs::default()
+        }
+    }
+
+    #[test]
+    fn a_comparison_decides_itself_whether_there_is_an_inspector() {
+        let parts = |saved: InspectorPrefs, shows| {
+            visible_parts(&saved.while_comparing(shows), Some(ViewMode::List), true)
         };
+        for saved in [false, true] {
+            assert_eq!(parts(prefs(saved, true), false), None);
+            assert_eq!(parts(prefs(saved, true), true), Some((true, true)));
+            assert_eq!(parts(prefs(saved, false), true), Some((true, false)));
+        }
+    }
+
+    #[test]
+    fn visibility_rules() {
         let both = prefs(true, true);
         assert_eq!(
             visible_parts(&both, Some(ViewMode::List), true),

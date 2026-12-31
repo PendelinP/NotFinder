@@ -65,7 +65,12 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
 
 ### Behaviour
 - The two lists stay ordinary lists: selection, keys, context menus, renaming,
-  dragging, Quick Look and the inspector work as before.
+  dragging and Quick Look work as before.
+- **The inspector makes room.** A comparison starts without it, also when
+  Preview is on: in a new window (1100 px) the lists would show only names
+  beside it. ⇧⌘P and View › Show/Hide Information bring it back for this
+  comparison. The Preview setting stays as it is, and applies again when the
+  comparison ends or waits.
 - **Between them is a column with one result per row**, 160 px wide (134 px when
   panes and column have less than 720 px). From top to bottom it has the
   progress, a bold arrow from the master to the copy, **Swap Sides**, and the
