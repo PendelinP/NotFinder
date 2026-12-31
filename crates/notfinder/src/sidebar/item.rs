@@ -209,7 +209,10 @@ pub fn render_row(
             )
             .when_some(style.trailing, |d, trailing| d.child(trailing))
         })
-        .tooltip(crate::ui::tooltip(tooltip))
+        // Not under files that are about to be dropped here.
+        .when(!cx.has_active_drag(), |d| {
+            d.tooltip(crate::ui::tooltip(tooltip))
+        })
         .on_click(on_click)
 }
 
@@ -282,7 +285,7 @@ pub fn eject_button(
     on_eject: impl Fn(&mut Window, &mut App) + 'static,
 ) -> AnyElement {
     let theme = cx.theme();
-    let (dim, hover_text, hover_bg) = (theme.text_dim, theme.text, theme.hover);
+    let (dim, hover_text, hover_bg) = (theme.text_dim, theme.text, theme.sidebar_hover);
     div()
         .id(ElementId::Name(id.into()))
         .flex_none()

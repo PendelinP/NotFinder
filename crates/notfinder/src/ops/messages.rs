@@ -1,6 +1,8 @@
 //! Labels and notices of file operations (spec 20 "Shared concepts",
 //! spec 40 F09). Pure.
 
+use std::path::PathBuf;
+
 use nf_core::format::format_size;
 use nf_core::ops::journal::items;
 use nf_core::ops::{Mode, ProgressSnapshot};
@@ -70,6 +72,21 @@ pub fn already_in_trash(n: usize) -> String {
         tf!("{} is already in the Trash", items(n))
     } else {
         tf!("{} are already in the Trash", items(n))
+    }
+}
+
+/// Why Delete Immediately leaves `drives` alone: "“USB” is a drive, so it
+/// can't be deleted. Eject it instead."
+pub fn drives_stay(drives: &[PathBuf]) -> String {
+    match drives {
+        [one] => tf!(
+            "“{}” is a drive, so it can't be deleted. Eject it instead.",
+            nf_core::entry::display_name(one)
+        ),
+        _ => tf!(
+            "{} are drives, so they can't be deleted. Eject them instead.",
+            items(drives.len())
+        ),
     }
 }
 
@@ -146,6 +163,14 @@ mod tests {
         assert_eq!(copy_path_notice(1), "Copied path");
         assert_eq!(already_in_trash(1), "1 item is already in the Trash");
         assert_eq!(already_in_trash(3), "3 items are already in the Trash");
+        assert_eq!(
+            drives_stay(&["/Volumes/NF Drive".into()]),
+            "“NF Drive” is a drive, so it can't be deleted. Eject it instead."
+        );
+        assert_eq!(
+            drives_stay(&["/Volumes/USB".into(), "/Volumes/Backup".into()]),
+            "2 items are drives, so they can't be deleted. Eject them instead."
+        );
         assert_eq!(
             empty_trash_hint(6, Some(1_200_000)),
             "6 items (1.2 MB) will be deleted. This can't be undone."

@@ -23,6 +23,7 @@
 //! * `filter.rs`, `filter_bar.rs` — the in-place filter (spec 31)
 //! * `flat.rs` — flat view (spec 40 F22); `results.rs` — search results
 //!   tabs (spec 40 F19) and the search area's navigation hook
+//! * `folder_view.rs` — folders with a view of their own (spec 40 F41)
 
 mod column_preview;
 mod column_resize;
@@ -34,6 +35,7 @@ mod drag_drop;
 mod filter;
 mod filter_bar;
 mod flat;
+mod folder_view;
 mod gallery_view;
 mod header_order;
 mod hscroll;
@@ -77,7 +79,9 @@ use nf_core::{Arrangement, Entry, ListError, SortSpec};
 use nf_i18n::tr;
 
 use crate::pane::TabLocation;
+pub use drag_drop::drop_into;
 pub use marquee::autoscroll_step;
+pub use name_fit::fit_name;
 pub use results::refuse_in_results;
 use selection::Selection;
 pub use view_mode::ViewMode;
@@ -153,6 +157,9 @@ pub struct Listing {
     filter: filter::FilterState,
     /// Flat view (spec 40 F22).
     flat: flat::FlatState,
+    index_wait: results::IndexWait,
+    /// The folder's own view and the tab's (spec 40 F41).
+    folder_view: folder_view::FolderViewState,
     /// How much the Trash holds (spec 40 F33).
     trash: trash::TrashState,
 }
@@ -214,9 +221,12 @@ impl Listing {
             file_ops: Default::default(),
             filter: Default::default(),
             flat: Default::default(),
+            index_wait: Default::default(),
+            folder_view: Default::default(),
             trash: Default::default(),
         };
         listing.sync_icon_size(cx);
+        listing.start_folder_view(cx);
         listing.navigate(location, None, cx);
         listing
     }
@@ -247,7 +257,12 @@ impl Listing {
         self.view_mode
     }
 
+    /// The user chose a view mode.
     pub fn set_view_mode(&mut self, mode: ViewMode, cx: &mut Context<Self>) {
+        self.change_view(|this, cx| this.apply_view_mode(mode, cx), cx);
+    }
+
+    fn apply_view_mode(&mut self, mode: ViewMode, cx: &mut Context<Self>) {
         if self.view_mode != mode {
             let old = std::mem::replace(&mut self.view_mode, mode);
             self.on_view_mode_changed(old, cx);
@@ -329,7 +344,12 @@ impl Listing {
         }
     }
 
+    /// The user chose a sort.
     pub fn set_sort(&mut self, sort: SortSpec, cx: &mut Context<Self>) {
+        self.change_view(|this, cx| this.apply_sort(sort, cx), cx);
+    }
+
+    fn apply_sort(&mut self, sort: SortSpec, cx: &mut Context<Self>) {
         if self.sort != sort {
             self.sort = sort;
             self.rearrange(cx);
@@ -419,15 +439,16 @@ impl Listing {
         }
     }
 
+    /// The focused item's location, if it is a folder.
+    pub fn focused_folder(&self) -> Option<TabLocation> {
+        let entry = self.focused_entry().filter(|e| e.is_navigable_dir())?;
+        self.location_of(entry)
+    }
+
     /// ⌘↩: open the focused folder in a new tab.
     pub fn open_focused_in_new_tab(&mut self, cx: &mut Context<Self>) {
-        let Some(entry) = self.focused_entry() else {
-            return;
-        };
-        if entry.is_navigable_dir() {
-            if let Some(location) = self.location_of(entry) {
-                cx.emit(ListingEvent::OpenInNewTab(location));
-            }
+        if let Some(location) = self.focused_folder() {
+            cx.emit(ListingEvent::OpenInNewTab(location));
         }
     }
 

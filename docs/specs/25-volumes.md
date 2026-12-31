@@ -48,6 +48,29 @@ them, shows them in the sidebar, keeps the list current and ejects them.
 
 ---
 
+## Go to Computer [core]
+
+**Behaviour**
+- Go › Computer (⇧⌘C) shows the Mac's drives, as in Finder: the folder
+  `/Volumes`, with the startup disk and every mounted volume (issue #101).
+- The startup disk is only a link to `/` in there. Going to it leads to `/`
+  itself, not to "/Volumes/Macintosh HD": the tab, the breadcrumb and
+  bookmarks have the short path. The same goes for folders below it and for
+  typed paths ("/Volumes/Macintosh HD/Users" is `/Users`).
+- Volumes flagged **nobrowse** (see "Detection") count as hidden items: they
+  appear dimmed while hidden files are shown.
+
+**Details & edge cases**
+- It is a normal folder, so its tab is called "Volumes" and the folder above
+  it is `/`. Finder's view is a place of its own, named after the Mac, and
+  also holds Network.
+- Only places to go to are shortened. Commands on the startup disk's row work
+  on the link, so that deleting it can never mean the disk.
+- Delete Immediately leaves the drives in there alone and points to Eject
+  (spec 20).
+
+---
+
 ## Refresh [core]
 
 **Behaviour**
@@ -68,7 +91,7 @@ them, shows them in the sidebar, keeps the list current and ejects them.
 
 **Behaviour**
 - Eject from the ⏏ button or the row's context menu.
-- First, every pane whose current *local* tab is inside the volume navigates
+- First, in every window, every pane whose current *local* tab is inside the volume navigates
   to the home folder (so NotFinder itself doesn't keep the volume busy); the
   active pane stays the active pane.
 - A persistent notice "Ejecting “name”…" appears.

@@ -102,7 +102,7 @@ impl FolderPicker {
                     .pt(px(6.))
                     .pb(px(2.))
                     .text_size(px(11.))
-                    .text_color(theme.text_dim)
+                    .text_color(theme.sidebar_heading)
                     .child(heading.to_uppercase()),
             );
             for place in places {
@@ -121,7 +121,7 @@ impl FolderPicker {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let current = self.tree.selected.as_ref() == Some(&place.path);
-        let hover = theme.hover;
+        let hover = theme.sidebar_hover;
         let path = place.path.clone();
         let icon = crate::icons::path_icon(&place.path, cx);
         div()

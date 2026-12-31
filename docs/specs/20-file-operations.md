@@ -159,8 +159,8 @@ by default).
 ## Move (drag and drop, Move to other pane) [core]
 
 **Behaviour**
-- Dropping files onto a folder row, the ".." parent row, or the empty area of a
-  pane moves them into that folder. This applies to drags that start in
+- Dropping files onto a folder row, the ".." parent row, the empty area of a
+  pane, or a folder in the sidebar moves them into that folder. This applies to drags that start in
   NotFinder and to files dragged in from Finder or other apps. (Drag mechanics,
   drop targets and hover feedback are in the drag-and-drop spec, 15; this
   section defines what the drop *does*.)
@@ -257,8 +257,11 @@ duplicate, other-pane copy/move, and undo/redo of those).
   - If cleanup partly fails (e.g. permission denied on a source), the message
     says the move copied the item but source cleanup was incomplete, with the
     first error and the error count.
+- **A failed write ends the copy** of that item, with the reason ("the disk is
+  full"). It is never repeated: on a full disk that would go on forever.
 - A failed or cancelled copy removes its staging item completely, even when
-  folders inside it have already taken on read-only permissions.
+  folders inside it have already taken on read-only permissions, and on disks
+  such as exFAT, where deleting a file also deletes its "._" file.
 
 **Details & edge cases**
 - The folder-into-itself check is done with resolved paths at job start for
@@ -573,6 +576,16 @@ trash (fixed).
 - Deletes files, and folders recursively, permanently. Not undoable.
 - Failures are counted and reported ("Couldn't delete N items"). The pane
   refreshes afterwards.
+- **Drives** (disks, disk images and network shares, at the folder they are
+  mounted at) can't be deleted (issue #117). Instead of the question, a
+  notice says "“name” is a drive, so it can't be deleted. Eject it instead."
+  Other selected items are still asked about. What is on a drive can be
+  deleted like anything else.
+- A drive mounted somewhere inside a deleted folder keeps its files, too: the
+  rest of the folder goes, the folders that lead to the drive stay, and the
+  failure names it ("“name” is a drive; eject it first"). The code that
+  deletes checks this itself, so it also holds for Empty Trash and for a
+  drive that was mounted while the question was open.
 - **Locked items** (the `uchg` flag), also inside selected folders, are not
   deleted by the first pass: everything else goes, and the locked items
   and the folders holding them stay. Then a second question asks "“name”
@@ -591,13 +604,16 @@ trash (fixed).
 
 **Behaviour**
 - ⌘Z undoes and ⇧⌘Z redoes the most recent **file operation**. There is one
-  history for the whole window (not per tab), kept only for the running
-  session (not persisted). Each stack keeps the most recent **64** entries;
-  older ones fall off. Any fresh operation clears the redo stack.
+  history for the whole app (not per tab), kept only for the running
+  session (not persisted). An operation that finishes after its window was
+  closed is recorded, and its errors are shown, all the same. Each stack
+  keeps the most recent **64** entries; older ones fall off. Any fresh
+  operation clears the redo stack.
 - **Undoable**: moves (drag/drop, cut-paste, paste-move, move to other pane),
   copies (paste, copy to other pane, duplicate), renames (single and batch),
   Move to Trash, new folder, new file, make alias, make symlink, compress,
-  extract, tag changes (spec 40 F38).
+  extract, tag changes (spec 40 F38), deliveries of the Drop Stack (one entry
+  each, which also puts the files back on the stack, spec 43).
 - **Not undoable**: Delete Immediately, everything on SFTP servers, image
   quick actions (rotate edits in place), script actions, cloud
   download / free up space.
@@ -732,6 +748,7 @@ skip). If built, it must follow these rules:
 | Cut files | ⌘X |
 | Paste files | ⌘V |
 | Move pasted files here | ⌥⌘V |
+| Add to Drop Stack / Move Drop Stack here (spec 43) | ⌘S / ⇧⌘V |
 | Duplicate | ⌘D |
 | New folder | ⇧⌘N |
 | New file | unbound |

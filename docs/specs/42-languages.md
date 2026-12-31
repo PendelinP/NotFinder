@@ -48,7 +48,8 @@ search), [12-listing-views.md](12-listing-views.md) (dates and sizes),
   the title show the folder's **real name**, which is what paths and scripts
   use.
 * The **settings search** and the **palette's commands** are found by the words
-  of the language and by the English ones.
+  of the language and by the English ones. So are the names of keys in the
+  settings search ("umschalt", "shift").
 
 What stays English in every language:
 
@@ -152,7 +153,8 @@ English can write `07.11.2026 09:05`. For such a change:
   "Einfügen", the word people know from Windows, not "Einsetzen".
 * NotFinder's own: Inspector, Befehlspalette, Terminalleiste, geteilte Ansicht
   and its Seiten (split view and its panes), Speicherbelegung (Disk Usage),
-  Tastenkürzel, Belegung (preset), Anpassen (Customization), Handy.
+  Tastenkürzel, Belegung (preset), Anpassen (Customization), Handy, der Drop
+  Stack (its name in every language).
 * Quotation marks are „…“, an ellipsis has a space before it ("Einstellungen
   …"), and no dash stands where a comma, a colon or a full stop can.
 * A full stop only where the English text has one.

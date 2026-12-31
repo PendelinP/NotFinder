@@ -38,7 +38,8 @@ crates/
   notfinder/               the app binary: GPUI views, actions, keymap, settings
   nf-core/                 files & folders: listing, entries, sorting, naming,
                            file operations + undo journal, sizes, disk usage scans
-                           and treemap layout, duplicate search, volumes, vfs trait
+                           and treemap layout, duplicate search, volumes, vfs trait,
+                           the Drop Stack's rules
   nf-search/               file index, fuzzy matching, query operators, frecency
   nf-theme/                theme model (plain RGBA), presets, persistence
   nf-macos/                safe wrappers for AppKit/Foundation/LaunchServices/
@@ -78,6 +79,7 @@ actions/                   every GPUI action, one file per area, each with its
   mod.rs  app.rs  tabs.rs    `key_actions()` list for the keymap registry
   navigation.rs  selection.rs  file_ops.rs  view.rs  listing.rs  preview.rs
   search.rs  sidebar.rs  chrome.rs  cloud.rs  help.rs  network.rs
+  drop_stack.rs
 keymap/                    KeyAction registry, presets, keymap.json overrides, fixed
   mod.rs  registry.rs        keys, keystroke normalize/display, conflict detection
   fixed.rs  keystroke.rs     (pure, tested), GPUI binding registration
@@ -89,6 +91,7 @@ prefs/                     Prefs (prefs.json), one struct per section: explorer,
 language.rs                the language chosen in Settings or in macOS (spec 42);
                              LanguageGlobal tells who keeps translated texts
 paths.rs                   Application Support locations, atomic writes, JSON reads
+folder_views.rs            the views remembered for folders (F41), folder_views.json
 theme.rs  theme/           nf_theme roles → gpui colors; ThemeGlobal; cx.theme();
                              appearance (F24), Dock icon, icon packs
 icons.rs                   NSWorkspace file icons rendered off-thread, cached by IconKey
@@ -111,7 +114,11 @@ workspace/                 root view of the main window
                              Workspace::show_menu (opens the shared menu widget)
   overlays.rs                overlay layer: Modal / Top (palette) / At(point)
   file_ops*.rs               file commands, copy/move/paste, context menus (spec 21)
-  session.rs  about.rs       session.json; About panel (F26)
+  drop_stack.rs              the Drop Stack's commands and deliveries (spec 43)
+  session.rs                 what is saved of one window; restoring it
+  session_store.rs           session.json: every main window
+  windows.rs                 the open main windows, front to back
+  about.rs                   About panel (F26)
   go_to_folder.rs            ⇧⌘G dialog (where a tab has no path bar)
   external.rs                folders and files handed over by macOS (Dock, open)
   settings_tab.rs  fps.rs    Settings as a tab; frame rate meter (spec 34 §4.8)
@@ -128,6 +135,7 @@ listing/                   the folder content of one tab (its mod.rs lists the
                              Column (with its preview column) and Gallery views;
                              inline rename, drag and drop, marquee, folder sizes,
                              the filter (spec 31), flat view (F22), results (F19),
+                             a folder's own view and the tab's (F41, folder_view.rs),
                              Recents (F27, polled Spotlight query), the Trash
                              (F33), metadata columns (F30, media.rs), the
                              columns' order (F36, header_order.rs), the dots of
@@ -153,7 +161,8 @@ ops/                       job runner and progress panel, file clipboard, undo h
                              which operations make a sound (sounds.rs)
 tags.rs                    Finder tags (F38): the tags in use (Spotlight), the menu's
                              facts, dot colours; the rules are in nf_core::tags
-search/                    saved searches (F14), the search area's menu entries
+search/                    saved searches (F14): the list and its file (saved.rs), their
+                             commands and dialogs; the search area's menu entries
 disk_usage/                the Disk Usage tab (F28): the session's scans (store.rs),
   mod.rs  view.rs  …         the view, the treemap canvas (map.rs), header, list,
                              item menu, category colours
@@ -165,7 +174,13 @@ sidebar/                   one file per section behind the SidebarSection trait;
                              width.rs (F02), dragging Favorites (F37),
                              bookmarks and whole sections (F40, sections.rs)
                              into order (reorder.rs), how folders and sections
-                             open and close (motion.rs), eject, menus
+                             open and close (motion.rs), files dragged over it
+                             (file_drag.rs, tree/files.rs), eject, menus
+drop_stack/                the Drop Stack (spec 43); its rules are in
+  mod.rs  store.rs  add.rs   nf_core::drop_stack. The one stack and
+  panel.rs  rows.rs          drop_stack.json (store.rs), the panel below the
+  drag_out.rs  popover.rs    sidebar's sections, dragging out of it, the rail's
+                             button and popover
 settings/                  the Settings window or tab: General, Keybinds and
   mod.rs  general.rs  …      Customization pages; devtools.rs (NF_SETTINGS_*)
 cloud/                     cloud drives: badges, sync, the nf-cloud helper (spec 23)
@@ -242,11 +257,12 @@ Environment variables (grep the code for `env::var("NF_` to find them):
   `NF_SMOKE_DELAY_MS` sets the pause between keys (default 300). Besides
   keystrokes, a step can be `size:700x500` (resize the window),
   `action:file::NewFolder` (dispatch an action by name),
-  `action:sort-menu` / `action:view-menu` (open the toolbar's menus) or
+  `action:sort-menu` / `action:view-menu` (open the toolbar's menus),
+  `action:eject:<mount point>` (eject that volume) or
   `click:x:y`, `dblclick:x:y` (left clicks at a point of the window, in
-  points from its top left; for a right-click menu use
-  `action:file::ShowContextMenu`). `move:x:y` moves the pointer there without
-  a button (hover). `back:x:y` and `forward:x:y` press the back and forward
+  points from its top left). `rightclick:x:y` opens a right-click menu; for
+  the selected items there is also `action:file::ShowContextMenu`.
+  `move:x:y` moves the pointer there without a button (hover). `back:x:y` and `forward:x:y` press the back and forward
   buttons of a mouse. `press:x:y`, `drag:x:y` and
   `release:x:y` make a drag, one step each so frames are drawn in between
   (`press:450:400,drag:480:400,drag:520:400,release:520:400`); `opt-` in
@@ -256,9 +272,20 @@ Environment variables (grep the code for `env::var("NF_` to find them):
   continue that drag, which has no native session here. `file-move` rests
   for half a second and logs how often the drop highlight changed: once or
   never is right, more is a flicker. Keep the real pointer still
-  meanwhile, its moves count too. `f19` is
+  meanwhile, its moves count too. `file-drop:x:y` lets go and really moves
+  or copies the files, so use it with throwaway folders only;
+  `NF_SMOKE_FILES` names files that come from another app. `f19` is
   bound to nothing, so it works as a pause (for example to take a
-  screenshot between steps).
+  screenshot between steps); `pause:3000` waits without touching the window,
+  to measure the app at rest. With several main windows, `window:2` sends
+  the next steps to the second one opened and brings it to the front, and
+  `window:close` closes it as its red button does. `menu:Window` logs the
+  items of a menu and which of them are greyed. `open:<path>` hands over a
+  folder or file as `open` and drops on the Dock icon do, `dock-click` clicks
+  that icon, `dock-menu` logs its right-click menu and
+  `dock-menu:New Window` chooses an item of it.
+* `NF_PASTEBOARD=<name>` copies, cuts and pastes with another pasteboard, so
+  tests leave your clipboard alone.
 * `NF_SETTINGS_PAGE=<page>[:<section>]` opens Settings on that page at
   launch (`general:3` is General › Sidebar). `NF_SETTINGS_STATE=record:<id>`
   or `hex:<target>` starts with a shortcut being recorded or a colour field
@@ -301,9 +328,9 @@ processes may be running; never capture or kill those.
   and refreshes windows.
 * Persisted files live in `~/Library/Application Support/NotFinder/`
   (`paths.rs`): `prefs.json`, `theme.json`, `keymap.json`, `session.json`,
-  `bookmarks.json`, `saved_searches.json`, and so on. Use serde JSON, tolerate
-  missing or unknown fields (`#[serde(default)]`), and never crash on a broken
-  file: fall back to defaults and log.
+  `bookmarks.json`, `saved_searches.json`, `folder_views.json`, and so on.
+  Use serde JSON, tolerate missing or unknown fields (`#[serde(default)]`),
+  and never crash on a broken file: fall back to defaults and log.
 * `bookmarks.json` is also written by users' scripts while the app runs, so it
   has its own rules (`sidebar/store/bookmarks/sync.rs`, spec 13 "The bookmarks
   file"): it is watched, keeps what NotFinder didn't change, and is never

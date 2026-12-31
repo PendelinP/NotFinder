@@ -167,14 +167,15 @@ fn expand(path: &str, home: &Path) -> Option<PathBuf> {
     path.is_absolute().then(|| path.components().collect())
 }
 
-/// A name as it is shown: on one line, without blanks around it. `None` for
-/// a blank one, which means the folder's own.
+/// A name as it is shown: on one line. Blanks at its start stay, people indent
+/// bookmarks with them (#98), those at its end don't. `None` for a blank one,
+/// which means the folder's own.
 pub fn clean_name(name: &str) -> Option<String> {
     let name: String = name
         .chars()
         .map(|c| if c.is_control() { ' ' } else { c })
         .collect();
-    let name = name.trim();
+    let name = name.trim_end();
     (!name.is_empty()).then(|| name.to_string())
 }
 
@@ -262,7 +263,14 @@ mod tests {
         assert_eq!(mark(r#"{"path": "/a", "name": null}"#), some("/a", None));
         assert_eq!(mark(r#"{"path": "/a", "name": 5}"#), some("/a", None));
         let two_lines = r#"{"path": "/a", "name": " A\nB "}"#;
-        assert_eq!(mark(two_lines), some("/a", Some("A B")));
+        assert_eq!(mark(two_lines), some("/a", Some(" A B")));
+        // Indented, with plain spaces or others.
+        for blanks in ["  ", "\u{a0}\u{a0}", "\u{2003}", "\u{202f}"] {
+            let entry = format!(r#"{{"path": "/a", "name": "{blanks}A{blanks}"}}"#);
+            assert_eq!(mark(&entry), some("/a", Some(&format!("{blanks}A"))));
+            let blank = format!(r#"{{"path": "/a", "name": "{blanks}"}}"#);
+            assert_eq!(mark(&blank), some("/a", None));
+        }
         // No bookmarks.
         for other in [
             r#""a/b""#,

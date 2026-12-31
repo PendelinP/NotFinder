@@ -17,7 +17,9 @@ use nf_i18n::tr;
 use nf_search::{spotlight, Facts, ParsedQuery, QueryMatcher};
 
 use super::Listing;
+use crate::pane::location::SearchQuery;
 use crate::pane::TabLocation;
+use crate::search::saved::{Draft, SavedSearch, Scope, ToSave};
 use crate::ui::{TextInput, TextInputEvent};
 
 /// Placeholder that advertises the operators. Longer ones are cut off when
@@ -335,13 +337,34 @@ impl Listing {
         self.filter.refocus = true;
     }
 
-    /// The (folder, query) a saved search would store: a local folder tab
-    /// whose filter has a non-blank query (spec 40 F14).
-    pub fn saved_search_candidate(&self) -> Option<(PathBuf, String)> {
-        let TabLocation::Local(folder) = &self.location else {
+    /// What Save Search would save: a local folder's filter, with the
+    /// subfolders in flat view, or the search of a results tab (spec 40 F14).
+    pub fn search_to_save(&self) -> Option<ToSave> {
+        if let TabLocation::SearchResults(SearchQuery {
+            find: Some(handle), ..
+        }) = &self.location
+        {
+            return Some(ToSave::Find(handle.clone()));
+        }
+        if let Some(search) = SavedSearch::of_results(&self.location) {
+            return Some(ToSave::Query(Draft {
+                folder: (search.scope == Scope::Subfolders).then_some(search.folder),
+                query: search.query,
+                scope: search.scope,
+            }));
+        }
+        let folder = self.location.local_path()?;
+        if self.filter.query.trim().is_empty() {
             return None;
-        };
-        (!self.filter.query.trim().is_empty()).then(|| (folder.clone(), self.filter.query.clone()))
+        }
+        Some(ToSave::Query(Draft {
+            query: self.filter.query.clone(),
+            folder: Some(folder.to_path_buf()),
+            scope: match self.is_flat() {
+                true => Scope::Subfolders,
+                false => Scope::Folder,
+            },
+        }))
     }
 }
 

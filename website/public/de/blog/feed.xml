@@ -5,8 +5,57 @@
   <link>https://notfinder.app/de/blog/</link>
   <description>Vom Windows-PC auf den Mac umsteigen, mehr aus deinen Dateien herausholen, und was es Neues in NotFinder gibt. Geschrieben von Philipp Pendelin, der NotFinder baut.</description>
   <language>de</language>
-  <lastBuildDate>Fri, 25 Dec 2026 07:00:00 +0100</lastBuildDate>
+  <lastBuildDate>Tue, 29 Dec 2026 07:00:00 +0100</lastBuildDate>
   <atom:link href="https://notfinder.app/de/blog/feed.xml" rel="self" type="application/rss+xml"/>
+  <item>
+    <title>Android-Fotos auf den Mac übertragen: was 2026 noch funktioniert</title>
+    <link>https://notfinder.app/de/blog/android-fotos-auf-den-mac/</link>
+    <guid isPermaLink="true">https://notfinder.app/de/blog/android-fotos-auf-den-mac/</guid>
+    <pubDate>Tue, 29 Dec 2026 07:00:00 +0100</pubDate>
+    <dc:creator>Philipp Pendelin</dc:creator>
+    <description>Android File Transfer ist von Googles Website verschwunden und startet nach macOS 27 nicht mehr auf Apple Silicon. Was stattdessen geht, mit Kabel und ohne.</description>
+    <content:encoded><![CDATA[<p>Unter Windows steckst du das Handy an, es taucht im Explorer neben deinen Laufwerken auf, und du ziehst die Fotos einfach rüber. Am Mac steckst du es an, und nichts passiert. Der Finder zeigt Android-Handys überhaupt nicht an.</p>
+<p>Jahrelang hieß die Antwort darauf Android File Transfer, eine App von Google. Diese Antwort gilt nicht mehr. Hier steht, was im Dezember 2026 noch funktioniert: mit Bordmitteln, kabellos, mit einer Zusatz-App und so, wie ich es mache.</p>
+<h2 id="was-aus-android-file-transfer-geworden-ist">Was aus Android File Transfer geworden ist</h2>
+<p>Google hat den Download-Link im Februar 2024 still und leise von android.com entfernt, und seit Juli 2024 leitet die alte Adresse android.com/filetransfer auf Quick Share für Windows weiter. Googles eigene Hilfeseite zum Übertragen von Dateien auf einen Computer behandelt inzwischen nur noch Windows und Chromebooks.</p>
+<p>Das alte Installationsprogramm liegt zwar noch auf Googles Servern, aber es ist Version 1.0.12 von 2018 und nur für Intel-Macs gebaut. Auf Apple Silicon läuft es über Rosetta, und Apple hat angekündigt, dass <a href="https://developer.apple.com/news/?id=w5ngl9k2">macOS 27 die letzte Version mit Rosetta ist</a>. Danach startet Android File Transfer auf keinem Mac mit Apple Silicon mehr. Ich würde jetzt nicht mehr anfangen, mich darauf zu verlassen.</p>
+<h2 id="mit-bordmitteln-digitale-bilder">Mit Bordmitteln: Digitale Bilder</h2>
+<p>macOS bringt die App „Digitale Bilder“ mit (du findest sie bei deinen Apps). Sie kann Fotos von einem Android-Handy importieren, wenn sich das Handy als Kamera ausgibt:</p>
+<ol>
+<li>Schließ das Handy mit einem Kabel an, das auch Daten überträgt, und entsperr es.</li>
+<li>Tipp auf die Benachrichtigung „Gerät wird über USB aufgeladen“ („Charging this device via USB“).</li>
+<li>Wähl unter „USB verwenden für“ („Use USB for“) die Option <strong>PTP</strong>. Samsung und andere Hersteller nennen sie etwas anders; nimm die Option, in der von Fotos oder Bildern die Rede ist.</li>
+<li>Öffne „Digitale Bilder“, wähl das Handy aus, leg fest, wohin die Fotos sollen, und importier sie.</li>
+</ol>
+<p>Das kostet nichts und braucht keine Zusatzsoftware. In diesem Modus gibt das Handy aber nur seine Fotoordner frei (DCIM und Pictures, im internen Speicher, nicht auf der SD-Karte), und es geht nur in eine Richtung: Aufs Handy kopieren kannst du nichts.</p>
+<h2 id="ohne-kabel">Ohne Kabel</h2>
+<p><strong>AirDrop, von manchen Android-Handys.</strong> Googles Quick Share kann inzwischen an AirDrop senden. Laut <a href="https://support.google.com/android/answer/9286773">Googles Hilfeseite</a> klappt das ab dem Pixel 8a und mit bestimmten Handys von Samsung, OnePlus, Xiaomi, Motorola und anderen; Samsung nennt die Galaxy-S26-Serie. Stell AirDrop am Mac vor dem Senden auf „10 Minuten für alle“.</p>
+<p><strong>NearDrop.</strong> <a href="https://github.com/grishka/NearDrop">NearDrop</a> ist eine kostenlose, inoffizielle App, mit der ein Mac Quick-Share-Übertragungen über dein WLAN empfangen kann. Weder Google noch Samsung bieten eine Quick-Share-App für den Mac an.</p>
+<p><strong>Cloud.</strong> Google Fotos oder ein beliebiger Cloud-Speicher bringt deine Fotos irgendwann auch rüber. Für ein paar Bilder reicht das, für ein paar Gigabyte Video ist es zäh.</p>
+<h2 id="mit-einer-zusatz-app">Mit einer Zusatz-App</h2>
+<p>Wer ganze Ordner kopiert, will meistens den kompletten Speicher des Handys sehen, nicht nur die Fotoordner. Dafür brauchst du am Handy den Modus „Dateiübertragung“ („File transfer“, also MTP) und auf dem Mac eine App, die MTP spricht:</p>
+<ul>
+<li><strong><a href="https://github.com/ganeshrvel/openmtp">OpenMTP</a></strong> ist kostenlos und Open Source. Es wird gepflegt und bekommt ab und zu neue Versionen; Version 3.3.0 vom August 2026 hat einen Absturz unter macOS 27 behoben.</li>
+<li><strong><a href="https://www.macdroid.app/subscription">MacDroid</a></strong> ist kostenlos, solange du vom Handy auf den Mac kopierst; für die andere Richtung brauchst du PRO für 19,99 $ im Jahr.</li>
+</ul>
+<h2 id="mit-notfinder">Mit NotFinder</h2>
+<p>NotFinder kann das von Haus aus, weil „Handy anstecken und Fotos kopieren“ eine der ersten Windows-Gewohnheiten auf meiner Liste war, die ich mitnehmen wollte. Stell das Handy auf <strong>Dateiübertragung</strong> („File transfer“), entsperr es, und es erscheint in der Seitenleiste unter <strong>Geräte</strong>, wie ein USB-Stick. Ab da funktioniert es wie jeder andere Ordner:</p>
+<ul>
+<li>du siehst alle Ordner auf dem Handy, nicht nur die Fotos,</li>
+<li>du kopierst in beide Richtungen, per Drag &amp; Drop oder mit <kbd>⌘C</kbd> und <kbd>⌘V</kbd>, auch ganze Ordner,</li>
+<li>du kannst umbenennen, löschen und Ordner anlegen,</li>
+<li>und du musst nichts installieren: kein Android File Transfer, keinen Treiber.</li>
+</ul>
+<p>Die Handy-Unterstützung ist die Arbeit von <a href="https://github.com/marcelkb">marcelkb</a>. Er hat sie zuerst für Shuffle gebaut, in <a href="https://github.com/WizenPainter/shuffle/pull/65">Pull Request #65</a>: MTP in reinem Rust, ohne Android File Transfer und ohne libmtp als Unterbau. Die Version in NotFinder wurde nach demselben Konzept neu gebaut. Als er den Pull Request eröffnete, hatte er die Ordner eines echten Android-Handys durchgeblättert und gesehen, dass ein Lenovo-Tablet auftauchte. Das Kopieren in beide Richtungen lief damals nur in den Tests, mit einem simulierten Handy.</p>
+<p>Bisher kennt die Funktion also nur wenige echte Handys. Wenn deines Probleme macht, <a href="https://github.com/PendelinP/NotFinder/issues/new/choose">sag mir, welches es ist</a>.</p>
+<h2 id="wenn-das-handy-nicht-auftaucht">Wenn das Handy nicht auftaucht</h2>
+<ul>
+<li><strong>Entsperr es.</strong> Ein gesperrtes Handy gibt seine Dateien nicht frei.</li>
+<li><strong>Prüf den USB-Modus.</strong> Viele Handys starten im Nur-Laden-Modus. Auf Samsung-Handys mit One UI 8 wechselst du von „Nur Telefon aufladen“ („Charging phone only“) auf „Dateien übertragen / Android Auto“ („Transferring files / Android Auto“).</li>
+<li><strong>Probier ein anderes Kabel.</strong> Manche Kabel laden nur und übertragen keine Daten.</li>
+<li><strong>Beende die anderen Apps.</strong> Es kann immer nur eine App mit dem Handy verbunden sein. Schließ also vorher Android File Transfer, OpenMTP oder MacDroid.</li>
+</ul>]]></content:encoded>
+  </item>
   <item>
     <title>25 GitHub-Stars an einem Tag, und ich wusste nicht, warum</title>
     <link>https://notfinder.app/de/blog/woher-die-github-stars-kamen/</link>

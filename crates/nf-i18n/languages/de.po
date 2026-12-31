@@ -75,6 +75,9 @@ msgstr "NotFinder beenden"
 msgid "File"
 msgstr "Ablage"
 
+msgid "New Window"
+msgstr "Neues Fenster"
+
 msgid "New Tab"
 msgstr "Neuer Tab"
 
@@ -89,6 +92,9 @@ msgstr "Öffnen"
 
 msgid "Open in New Tab"
 msgstr "In neuem Tab öffnen"
+
+msgid "Open in New Window"
+msgstr "In neuem Fenster öffnen"
 
 msgid "Rename"
 msgstr "Umbenennen"
@@ -126,6 +132,9 @@ msgstr "Quick Look"
 msgid "Close Tab"
 msgstr "Tab schließen"
 
+msgid "Close Window"
+msgstr "Fenster schließen"
+
 msgid "Move to Trash"
 msgstr "In den Papierkorb legen"
 
@@ -158,6 +167,27 @@ msgstr "Objekt hierher verschieben"
 
 msgid "Copy Path"
 msgstr "Pfad kopieren"
+
+msgid "Add to Drop Stack"
+msgstr "Auf den Drop Stack legen"
+
+msgid "Drop Stack"
+msgstr "Drop Stack"
+
+msgid "Move Next Group Here"
+msgstr "Nächste Gruppe hierher verschieben"
+
+msgid "Copy Next Group Here"
+msgstr "Nächste Gruppe hierher kopieren"
+
+msgid "Move Everything Here"
+msgstr "Alles hierher verschieben"
+
+msgid "Copy Everything Here"
+msgstr "Alles hierher kopieren"
+
+msgid "Clear Drop Stack"
+msgstr "Drop Stack leeren"
 
 msgid "Select All"
 msgstr "Alles auswählen"
@@ -204,6 +234,9 @@ msgstr "Änderungsdatum"
 msgid "Date Created"
 msgstr "Erstellungsdatum"
 
+msgid "Date Added"
+msgstr "Hinzugefügt am"
+
 msgid "Size"
 msgstr "Größe"
 
@@ -227,6 +260,9 @@ msgstr "Unsichtbare Dateien ein-/ausblenden"
 
 msgid "Hide/Show Sidebar"
 msgstr "Seitenleiste ein-/ausblenden"
+
+msgid "Remember/Forget This Folder's View"
+msgstr "Darstellung dieses Ordners merken/vergessen"
 
 msgid "Show/Hide Preview"
 msgstr "Vorschau ein-/ausblenden"
@@ -316,6 +352,20 @@ msgstr "Unsichtbare Dateien sind ausgeblendet"
 msgid "Path copied"
 msgstr "Pfad kopiert"
 
+# ---- notfinder/workspace/drop_stack.rs ----
+
+msgid "Select the files for the Drop Stack first"
+msgstr "Wähl zuerst die Dateien für den Drop Stack aus"
+
+msgid "The Drop Stack is empty"
+msgstr "Der Drop Stack ist leer"
+
+msgid "Open a folder to deliver the Drop Stack to"
+msgstr "Öffne den Ordner, in den die Dateien vom Drop Stack sollen"
+
+msgid "Delivering {} to {folder}"
+msgstr "{} in „{folder}“ ablegen"
+
 # ---- notfinder/workspace/file_ops.rs ----
 
 msgid "Renaming {}"
@@ -399,6 +449,9 @@ msgstr "Duplikate finden"
 
 msgid "Copy {n} Items"
 msgstr "{n} Objekte kopieren"
+
+msgid "Add {n} Items to Drop Stack"
+msgstr "{n} Objekte auf den Drop Stack legen"
 
 msgid "Copy Paths"
 msgstr "Pfade kopieren"
@@ -618,6 +671,17 @@ msgstr "Dateien aus Unterordnern lassen sich nur bei Ordnern auf diesem Mac anze
 msgid "Showing the files in all subfolders (up to {})"
 msgstr "Zeigt die Dateien aus allen Unterordnern (bis zu {})"
 
+# ---- notfinder/listing/folder_view.rs ----
+
+msgid "Only folders on this Mac can have their own view"
+msgstr "Nur Ordner auf diesem Mac können eine eigene Darstellung haben"
+
+msgid "“{name}” no longer has its own view"
+msgstr "„{name}“ hat keine eigene Darstellung mehr"
+
+msgid "Remembering the view of “{name}”"
+msgstr "Die Darstellung von „{name}“ wird gemerkt"
+
 # ---- notfinder/listing/gallery_view.rs ----
 
 msgid "Select an item"
@@ -665,6 +729,9 @@ msgstr "Objekt gefunden"
 msgid "items found"
 msgstr "Objekte gefunden"
 
+msgid "First {} items found"
+msgstr "Die ersten {} Objekte gefunden"
+
 msgid "Search results aren't"
 msgstr "Suchergebnisse sind"
 
@@ -707,6 +774,9 @@ msgstr "Tags bearbeiten"
 msgid "The Trash is empty"
 msgstr "Der Papierkorb ist leer"
 
+msgid "Nothing found"
+msgstr "Nichts gefunden"
+
 msgid "Folder is empty"
 msgstr "Der Ordner ist leer"
 
@@ -717,6 +787,12 @@ msgstr "Reihenfolge der Spalten zurücksetzen"
 
 msgid "Show Package Contents"
 msgstr "Paketinhalt zeigen"
+
+msgid "Remember This Folder's View"
+msgstr "Darstellung dieses Ordners merken"
+
+msgid "Forget This Folder's View"
+msgstr "Darstellung dieses Ordners vergessen"
 
 # ---- notfinder/listing/view_mode.rs ----
 
@@ -765,8 +841,26 @@ msgstr "Nach oben zu „{}“"
 msgid "Actions for this folder…"
 msgstr "Aktionen für diesen Ordner …"
 
+msgid "Change what this search looks for, and where"
+msgstr "Ändern, wonach und wo gesucht wird"
+
+msgid "Edit…"
+msgstr "Bearbeiten …"
+
+msgid "Save…"
+msgstr "Sichern …"
+
+msgid "Save Search…"
+msgstr "Suche sichern …"
+
+msgid "Keep this search in the sidebar"
+msgstr "Diese Suche in der Seitenleiste behalten"
+
 msgid "Find Files in “{}”"
 msgstr "Dateien suchen in „{}“"
+
+msgid "Search results for “{}” in all of {}"
+msgstr "Suchergebnisse für „{}“ in {} und Unterordnern"
 
 msgid "Search results for “{}”"
 msgstr "Suchergebnisse für „{}“"
@@ -795,6 +889,9 @@ msgstr "Suche"
 
 msgid "{} view"
 msgstr "Darstellung: {}"
+
+msgid "{} view, remembered for this folder"
+msgstr "Darstellung: {}, für diesen Ordner gemerkt"
 
 msgid "Sorting isn't available in Column view"
 msgstr "In der Spaltendarstellung lässt sich nicht sortieren"
@@ -1024,6 +1121,9 @@ msgstr "Hintergrund"
 msgid "The main window and the file list."
 msgstr "Das Hauptfenster und die Dateiliste."
 
+msgid "The sidebar, tabs, path bar and inspector. Light and dark themes each keep their own."
+msgstr "Seitenleiste, Tabs, Pfadleiste und Inspector. Helle und dunkle Themes merken sich jeweils ihre eigene Farbe."
+
 msgid "Text"
 msgstr "Text"
 
@@ -1036,8 +1136,8 @@ msgstr "Unter dem Mauszeiger"
 msgid "The highlight behind hovered rows and buttons."
 msgstr "Die Hervorhebung von Zeilen und Knöpfen unter dem Mauszeiger."
 
-msgid "Match macOS appearance is on: these edits are replaced the next time the appearance switches."
-msgstr "„Erscheinungsbild von macOS übernehmen“ ist eingeschaltet: Diese Änderungen werden ersetzt, sobald das Erscheinungsbild wechselt."
+msgid "Match macOS appearance is on: Background, Text and Mouseover are replaced the next time the appearance switches. Sidebar stays."
+msgstr "„Erscheinungsbild von macOS übernehmen“ ist eingeschaltet: „Hintergrund“, „Text“ und „Unter dem Mauszeiger“ werden ersetzt, sobald das Erscheinungsbild wechselt. „Seitenleiste“ bleibt."
 
 msgid "Colors"
 msgstr "Farben"
@@ -1187,6 +1287,47 @@ msgstr "Theme"
 msgid "Pick a starting palette, then fine-tune the colors below."
 msgstr "Wähl eine Farbpalette als Ausgangspunkt und passe unten die einzelnen Farben an."
 
+# ---- notfinder/settings/folder_views.rs ----
+
+msgid "Remember the view of every folder"
+msgstr "Darstellung jedes Ordners merken"
+
+msgid "A folder opens the way you last left it: view, sort key and direction. Off: only folders you choose with “Remember This Folder's View” do; elsewhere the view stays with the tab."
+msgstr "Ein Ordner öffnet sich so, wie du ihn zuletzt verlassen hast: Darstellung, Sortierung und Richtung. Aus: Das gilt nur für Ordner, bei denen du „Darstellung dieses Ordners merken“ wählst; sonst bleibt die Darstellung beim Tab."
+
+msgid "Default view"
+msgstr "Standarddarstellung"
+
+msgid "New tabs open like this, and so do folders without a view of their own when the switch above is on."
+msgstr "So öffnen sich neue Tabs und, wenn der Schalter darüber an ist, Ordner ohne eigene Darstellung."
+
+msgid "Default sort order"
+msgstr "Standardsortierung"
+
+msgid "What they are sorted by. Click the chosen order again to reverse it."
+msgstr "Danach sind sie sortiert. Ein Klick auf die gewählte Sortierung kehrt sie um."
+
+msgid "Remembered views"
+msgstr "Gemerkte Darstellungen"
+
+msgid "No folder has its own view yet."
+msgstr "Noch kein Ordner hat eine eigene Darstellung."
+
+msgid "folder has its own view."
+msgstr "Ordner hat eine eigene Darstellung."
+
+msgid "folders have their own view."
+msgstr "Ordner haben eine eigene Darstellung."
+
+msgid "Forget All…"
+msgstr "Alle vergessen …"
+
+msgid "Forget the views of all folders?"
+msgstr "Darstellungen aller Ordner vergessen?"
+
+msgid "Forget All"
+msgstr "Alle vergessen"
+
 # ---- notfinder/settings/general.rs ----
 
 msgid "The size of file and folder names in List and Column view, the sidebar and the tabs, 11–20 px."
@@ -1279,6 +1420,15 @@ msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau im Inspector. Das Kürzel {
 msgid "Clicking a file shows its preview in the inspector."
 msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau im Inspector."
 
+msgid "Clicking a file shows its preview as the last column. {key} toggles it in that view."
+msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau als letzte Spalte. Das Kürzel {key} blendet sie in dieser Darstellung ein und aus."
+
+msgid "Clicking a file shows its preview as the last column."
+msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau als letzte Spalte."
+
+msgid "Preview in Column view"
+msgstr "Vorschau in der Spaltendarstellung"
+
 msgid "Preview page controls"
 msgstr "Seiten in der Vorschau"
 
@@ -1288,8 +1438,8 @@ msgstr "In PDFs kannst du durch alle Seiten scrollen und zoomen. Aus: nur die er
 msgid "Information"
 msgstr "Informationen"
 
-msgid "Shows the focused item's details (kind, size, dates, dimensions, signature)."
-msgstr "Zeigt Details zum ausgewählten Objekt (Art, Größe, Datum, Bildmaße, Signatur)."
+msgid "Shows the item's details below the preview (kind, size, dates, dimensions, signature)."
+msgstr "Zeigt unter der Vorschau Details zum Objekt (Art, Größe, Datum, Bildmaße, Signatur)."
 
 msgid "Inspector"
 msgstr "Inspector"
@@ -1530,6 +1680,18 @@ msgstr "übergeordnet punkt punkt zeile listendarstellung"
 msgid "font bigger larger smaller names list column sidebar tabs"
 msgstr "schrift schriftgröße größer kleiner namen liste spalten seitenleiste tabs"
 
+msgid "automatic view per folder sort order gallery icons list columns"
+msgstr "automatisch darstellung ansicht pro ordner sortierung galerie symbole liste spalten"
+
+msgid "new tab start icons list columns gallery"
+msgstr "neuer tab start ansicht symbole liste spalten galerie"
+
+msgid "new tab start sort by name kind date size descending"
+msgstr "neuer tab start sortieren nach name art datum größe absteigend"
+
+msgid "forget reset folder own view sort order"
+msgstr "vergessen zurücksetzen ordner eigene ansicht sortierung"
+
 msgid "zebra stripes striped shading list view background colours"
 msgstr "zebra streifen gestreift schattiert schattierung listendarstellung hintergrund farben"
 
@@ -1562,6 +1724,9 @@ msgstr "ausgabe befehle historie"
 
 msgid "space quick look inspector panel"
 msgstr "leertaste quick look inspector bereich"
+
+msgid "last column photo image finder"
+msgstr "letzte spalte foto bild finder"
 
 msgid "pdf pages zoom"
 msgstr "pdf seiten zoom"
@@ -1659,6 +1824,9 @@ msgstr "dunkelmodus dunkel hell system folgen"
 msgid "color colour window file list"
 msgstr "farbe fenster dateiliste"
 
+msgid "color colour background white tabs path bar inspector folder tree"
+msgstr "farbe hintergrund weiß tabs pfadleiste inspector ordnerbaum"
+
 msgid "color colour letters"
 msgstr "farbe schrift buchstaben"
 
@@ -1742,6 +1910,12 @@ msgstr "Aktionen für einen Treffer in der Palette"
 msgid "⌘K in the palette"
 msgstr "⌘K in der Palette"
 
+msgid "Save the palette's search"
+msgstr "Suche der Palette sichern"
+
+msgid "⌘S in the palette"
+msgstr "⌘S in der Palette"
+
 msgid "Type to filter…"
 msgstr "Tippen, um zu filtern …"
 
@@ -1764,6 +1938,20 @@ msgstr "Terminalleiste ein-/ausblenden"
 
 msgid "Focus terminal bar"
 msgstr "In die Terminalleiste wechseln"
+
+# ---- notfinder/actions/drop_stack.rs ----
+
+msgid "Move Drop Stack here"
+msgstr "Alles vom Drop Stack hierher verschieben"
+
+msgid "Copy Drop Stack here"
+msgstr "Alles vom Drop Stack hierher kopieren"
+
+msgid "Move next Drop Stack group here"
+msgstr "Nächste Gruppe vom Drop Stack hierher verschieben"
+
+msgid "Copy next Drop Stack group here"
+msgstr "Nächste Gruppe vom Drop Stack hierher kopieren"
 
 # ---- notfinder/actions/file_ops.rs ----
 
@@ -1897,6 +2085,9 @@ msgstr "Diesen Ordner filtern"
 msgid "Flat view on / off"
 msgstr "„Alles in einer Liste“ ein-/ausschalten"
 
+msgid "Edit Search…"
+msgstr "Suche bearbeiten …"
+
 msgid "Palette: cursor to start"
 msgstr "Palette: Cursor an den Anfang"
 
@@ -1921,6 +2112,15 @@ msgid "Select all"
 msgstr "Alles auswählen"
 
 # ---- notfinder/actions/tabs.rs ----
+
+msgid "New window"
+msgstr "Neues Fenster"
+
+msgid "Close window"
+msgstr "Fenster schließen"
+
+msgid "Open folder in new window"
+msgstr "Ordner in neuem Fenster öffnen"
 
 msgid "New tab"
 msgstr "Neuer Tab"
@@ -2008,6 +2208,9 @@ msgstr "Nach Änderungsdatum sortieren"
 msgid "Sort by Date Created"
 msgstr "Nach Erstellungsdatum sortieren"
 
+msgid "Sort by Date Added"
+msgstr "Nach „Hinzugefügt am“ sortieren"
+
 msgid "Sort by Size"
 msgstr "Nach Größe sortieren"
 
@@ -2016,6 +2219,9 @@ msgstr "Nach „Zuletzt geöffnet“ sortieren (Zuletzt benutzt)"
 
 msgid "Keep folders on top"
 msgstr "Ordner oben behalten"
+
+msgid "Remember / forget this folder's view"
+msgstr "Darstellung dieses Ordners merken / vergessen"
 
 # ---- notfinder/keymap/mod.rs ----
 
@@ -2077,6 +2283,84 @@ msgstr "Bild ↑"
 
 msgid "PgDn"
 msgstr "Bild ↓"
+
+# ---- notfinder/keymap/typed.rs: words for a key in the search, the English ones work too ----
+
+msgctxt "key"
+msgid "cmd command"
+msgstr "befehl befehlstaste"
+
+msgctxt "key"
+msgid "ctrl control"
+msgstr "strg steuerung"
+
+msgctxt "key"
+msgid "alt opt option"
+msgstr "wahl wahltaste optionstaste"
+
+msgctxt "key"
+msgid "shift"
+msgstr "umschalt umschalttaste"
+
+msgctxt "key"
+msgid "fn"
+msgstr "fn"
+
+msgctxt "key"
+msgid "enter return"
+msgstr "eingabe eingabetaste zeilenschalter"
+
+msgctxt "key"
+msgid "esc escape"
+msgstr "esc"
+
+msgctxt "key"
+msgid "backspace delete"
+msgstr "rückschritt rückschritttaste löschen"
+
+msgctxt "key"
+msgid "del delete"
+msgstr "entf entfernen"
+
+msgctxt "key"
+msgid "space spacebar"
+msgstr "leertaste"
+
+msgctxt "key"
+msgid "tab"
+msgstr "tab tabulator"
+
+msgctxt "key"
+msgid "up"
+msgstr "hoch oben"
+
+msgctxt "key"
+msgid "down"
+msgstr "runter unten"
+
+msgctxt "key"
+msgid "left"
+msgstr "links"
+
+msgctxt "key"
+msgid "right"
+msgstr "rechts"
+
+msgctxt "key"
+msgid "home"
+msgstr "pos1"
+
+msgctxt "key"
+msgid "end"
+msgstr "ende"
+
+msgctxt "key"
+msgid "pageup pgup"
+msgstr "bildauf"
+
+msgctxt "key"
+msgid "pagedown pgdn"
+msgstr "bildab"
 
 # ---- notfinder/keymap/registry.rs ----
 
@@ -2162,8 +2446,14 @@ msgstr "Für alle übernehmen ({remaining} Objekte)"
 msgid "An item named “{}” already exists in “{}”."
 msgstr "„{}“ gibt es in „{}“ schon."
 
+msgid "Another item named “{name}” is on its way to “{folder}”."
+msgstr "Ein anderes Objekt namens „{name}“ kommt schon nach „{folder}“."
+
 msgid "Replacing it moves the existing item to the Trash; Undo puts it back."
 msgstr "Beim Ersetzen kommt das vorhandene Objekt in den Papierkorb; „Rückgängig“ holt es zurück."
+
+msgid "This one is from “{from}”. Replace delivers it instead, and the other one stays on the Drop Stack."
+msgstr "Dieses hier ist aus „{from}“. „Ersetzen“ nimmt dieses, und das andere bleibt auf dem Drop Stack."
 
 msgid "Stop"
 msgstr "Stoppen"
@@ -2418,6 +2708,12 @@ msgstr "{} ist schon im Papierkorb"
 msgid "{} are already in the Trash"
 msgstr "{} sind schon im Papierkorb"
 
+msgid "“{}” is a drive, so it can't be deleted. Eject it instead."
+msgstr "„{}“ ist ein Laufwerk und lässt sich nicht löschen. Wirf es stattdessen aus."
+
+msgid "{} are drives, so they can't be deleted. Eject them instead."
+msgstr "{} sind Laufwerke und lassen sich nicht löschen. Wirf sie stattdessen aus."
+
 msgid "{}{size} will be deleted. This can't be undone."
 msgstr "Endgültig gelöscht wird: {}{size}. Das kann nicht rückgängig gemacht werden."
 
@@ -2632,6 +2928,78 @@ msgstr "Ordner öffnen"
 
 msgid "Show in Enclosing Folder"
 msgstr "Im übergeordneten Ordner zeigen"
+
+# ---- notfinder/drop_stack/add.rs ----
+
+msgid "This can't go on the Drop Stack"
+msgstr "Das lässt sich nicht auf den Drop Stack legen"
+
+msgid "The Drop Stack only takes files that are on this Mac"
+msgstr "Der Drop Stack nimmt nur Dateien, die auf diesem Mac liegen"
+
+msgid "The Drop Stack only delivers to folders on this Mac"
+msgstr "Vom Drop Stack geht es nur in Ordner auf diesem Mac"
+
+msgid "Already on the Drop Stack"
+msgstr "Schon auf dem Drop Stack"
+
+msgid "{} are already on the Drop Stack"
+msgstr "{} sind schon auf dem Drop Stack"
+
+msgid "Added {} to the Drop Stack"
+msgstr "{} auf den Drop Stack gelegt"
+
+msgid "Added {} to the Drop Stack, 1 was already on it"
+msgstr "{} auf den Drop Stack gelegt, 1 war schon darauf"
+
+msgid "Added {} to the Drop Stack, {more} were already on it"
+msgstr "{} auf den Drop Stack gelegt, {more} waren schon darauf"
+
+# ---- notfinder/drop_stack/panel.rs ----
+
+msgid "Take everything off the Drop Stack. The files stay where they are."
+msgstr "Nimmt alles vom Drop Stack. Die Dateien bleiben, wo sie sind."
+
+msgid "Add {}"
+msgstr "{} hinzufügen"
+
+msgid "Drop files here"
+msgstr "Dateien hier ablegen"
+
+msgid "or press {key}"
+msgstr "oder {key} drücken"
+
+msgid "Open a folder to deliver to"
+msgstr "Öffne einen Zielordner"
+
+msgid "Move"
+msgstr "Verschieben"
+
+msgid "Move here"
+msgstr "Verschieben"
+
+msgid "Copy here"
+msgstr "Kopieren"
+
+# ---- notfinder/drop_stack/rows.rs ----
+
+msgid "“{drive}” isn't connected"
+msgstr "„{drive}“ ist nicht verbunden"
+
+msgid "Missing · was in {origin}"
+msgstr "Nicht mehr da · war in {origin}"
+
+msgid "{away} of {total} missing · {origin}"
+msgstr "{away} von {total} nicht mehr da · {origin}"
+
+msgid "Remove from Drop Stack"
+msgstr "Vom Drop Stack nehmen"
+
+msgid "{} from {place}"
+msgstr "{} aus {place}"
+
+msgid "Open “{}” in New Tab"
+msgstr "„{}“ in neuem Tab öffnen"
 
 # ---- notfinder/duplicates/header.rs ----
 
@@ -2891,8 +3259,8 @@ msgstr "Felder dürfen leer bleiben. Bildmaße: Bilder und Videos. Dauer: Audio 
 
 # ---- notfinder/find/view.rs ----
 
-msgid "*.pdf; report*  (empty: every name)"
-msgstr "*.pdf; bericht*  (leer: jeder Name)"
+msgid "*.pdf; report*  or  kind:image size:>1mb  (empty: every name)"
+msgstr "*.pdf; bericht*  oder  kind:image size:>1mb  (leer: jeder Name)"
 
 msgid "text inside the files"
 msgstr "Text in den Dateien"
@@ -3085,6 +3453,9 @@ msgstr "Im Ordner zeigen"
 
 msgid "All results"
 msgstr "Alle Ergebnisse"
+
+msgid "Save"
+msgstr "Sichern"
 
 msgid "Actions"
 msgstr "Aktionen"
@@ -3295,9 +3666,6 @@ msgstr "Diese Objekte werden endgültig vom Server gelöscht, Ordner mit allem, 
 
 # ---- notfinder/remote/servers.rs ----
 
-msgid "Edit…"
-msgstr "Bearbeiten …"
-
 msgid "Remove"
 msgstr "Entfernen"
 
@@ -3443,13 +3811,18 @@ msgstr "{m} Min."
 msgid "{h} h {m} min"
 msgstr "{h} Std. {m} Min."
 
+# ---- notfinder/search/edit_dialog.rs ----
+
+msgid "Edit Saved Search"
+msgstr "Gesicherte Suche bearbeiten"
+
+msgid "Edit Search"
+msgstr "Suche bearbeiten"
+
+msgid "Search for"
+msgstr "Suchen nach"
+
 # ---- notfinder/search/menu.rs ----
-
-msgid "Forget This Saved Search"
-msgstr "Diese gesicherte Suche entfernen"
-
-msgid "Save Search {}"
-msgstr "Suche {} sichern"
 
 msgid "Hide Files in Subfolders"
 msgstr "Dateien aus Unterordnern ausblenden"
@@ -3457,16 +3830,86 @@ msgstr "Dateien aus Unterordnern ausblenden"
 msgid "Show Files in Subfolders"
 msgstr "Dateien aus Unterordnern anzeigen"
 
+msgid "Edit Saved Search…"
+msgstr "Gesicherte Suche bearbeiten …"
+
+msgid "Rename Saved Search…"
+msgstr "Gesicherte Suche umbenennen …"
+
+msgid "Remove Saved Search"
+msgstr "Gesicherte Suche entfernen"
+
+# ---- notfinder/search/places.rs ----
+
+msgid "Only “{folder}”"
+msgstr "Nur „{folder}“"
+
+msgid "“{folder}” and its subfolders"
+msgstr "„{folder}“ und Unterordner"
+
+msgid "The whole home folder"
+msgstr "Der ganze Benutzerordner"
+
+# ---- notfinder/search/rename_dialog.rs ----
+
+msgid "Only the name in the sidebar changes. It still finds {}."
+msgstr "Nur der Name in der Seitenleiste ändert sich. Gefunden wird weiterhin {}."
+
+msgid "Use Search Text"
+msgstr "Suchtext verwenden"
+
+msgid "Rename Saved Search"
+msgstr "Gesicherte Suche umbenennen"
+
+# ---- notfinder/search/save_dialog.rs ----
+
+msgid "Finds “{}”. Without a name, the sidebar shows the search itself."
+msgstr "Findet „{}“. Ohne Namen zeigt die Seitenleiste die Suche selbst."
+
+msgid "Save Search"
+msgstr "Suche sichern"
+
+# ---- notfinder/search/save_find_dialog.rs ----
+
+msgid "Change {}"
+msgstr "{} ändern"
+
+msgid "Save as another search"
+msgstr "Als weitere Suche sichern"
+
+msgid "Saves the whole form: {}. Without a name, the sidebar shows the search itself."
+msgstr "Sichert das ganze Formular: {}. Ohne Namen zeigt die Seitenleiste die Suche selbst."
+
 # ---- notfinder/search/saved.rs ----
 
 msgid "“{}” in {}"
 msgstr "„{}“ in {}"
 
-msgid "Forgot the saved search {label}"
-msgstr "Gesicherte Suche {label} entfernt"
+msgid "“{}” in all of {}"
+msgstr "„{}“ in {} und Unterordnern"
 
-msgid "Saved the search {label}"
-msgstr "Suche {label} gesichert"
+msgid "“{}” in Home"
+msgstr "„{}“ im Benutzerordner"
+
+msgid "Saved {} in the sidebar"
+msgstr "In der Seitenleiste gesichert: {}"
+
+msgid "Changed the saved search {}"
+msgstr "Gesicherte Suche {} geändert"
+
+msgid "Removed the saved search {}"
+msgstr "Gesicherte Suche {} entfernt"
+
+# ---- notfinder/search/saved_actions.rs ----
+
+msgid "There is no search to save here: filter a folder or press ⇧↩ in the palette"
+msgstr "Hier gibt es keine Suche zum Sichern: Filtere einen Ordner oder drück ⇧↩ in der Palette"
+
+msgid "There is no search to edit here"
+msgstr "Hier gibt es keine Suche zum Bearbeiten"
+
+msgid "The folder “{name}” is gone"
+msgstr "Den Ordner „{name}“ gibt es nicht mehr"
 
 # ---- notfinder/status_bar/icon_size.rs ----
 
@@ -3573,8 +4016,8 @@ msgstr "die Installation ließ sich nicht starten"
 msgid "Update"
 msgstr "Aktualisieren"
 
-msgid "NotFinder {} is available (you have v{})."
-msgstr "NotFinder {} ist verfügbar (du hast v{})."
+msgid "NotFinder {} is available.\nYou have v{}."
+msgstr "NotFinder {} ist verfügbar.\nDu hast v{}."
 
 msgid "Later"
 msgstr "Später"
@@ -3663,6 +4106,105 @@ msgstr "Entwicklung"
 
 msgid "Other"
 msgstr "Sonstiges"
+
+# ---- nf-core/drop_stack/delivery.rs ----
+
+msgid "Delivery of {}"
+msgstr "Ablegen ({})"
+
+# ---- nf-core/drop_stack/labels.rs ----
+
+msgid "{} folders"
+msgstr "{} Ordner"
+
+# ---- nf-core/drop_stack/summary.rs ----
+
+msgid "Delivered {}"
+msgstr "{} abgelegt"
+
+msgid "Nothing was moved."
+msgstr "Nichts wurde verschoben."
+
+msgid "Nothing was copied."
+msgstr "Nichts wurde kopiert."
+
+msgid "Nothing was delivered."
+msgstr "Nichts wurde abgelegt."
+
+msgid "Moved {arrived} of {total} items."
+msgstr "{arrived} von {total} Objekten verschoben."
+
+msgid "Copied {arrived} of {total} items."
+msgstr "{arrived} von {total} Objekten kopiert."
+
+msgid "Delivered {arrived} of {total} items."
+msgstr "{arrived} von {total} Objekten abgelegt."
+
+msgid "It stayed on the Drop Stack."
+msgstr "Das Objekt bleibt auf dem Drop Stack."
+
+msgid "{} stayed on the Drop Stack."
+msgstr "{} bleiben auf dem Drop Stack."
+
+msgid "“{name}” isn't in “{folder}” any more, so it stayed on the Drop Stack."
+msgstr "„{name}“ ist nicht mehr in „{folder}“ und bleibt auf dem Drop Stack."
+
+msgid "“{name}” is on “{drive}”, which isn't connected, so it stayed on the Drop Stack."
+msgstr "„{name}“ ist auf „{drive}“ und bleibt auf dem Drop Stack: Das Laufwerk ist nicht verbunden."
+
+msgid "“{name}” was already there and stayed on the Drop Stack."
+msgstr "„{name}“ war schon da und bleibt auf dem Drop Stack."
+
+msgid "“{name}” can't go into itself, so it stayed on the Drop Stack."
+msgstr "„{name}“ lässt sich nicht in sich selbst ablegen und bleibt auf dem Drop Stack."
+
+msgid "“{name}” was skipped and stayed on the Drop Stack."
+msgstr "„{name}“ wurde übersprungen und bleibt auf dem Drop Stack."
+
+msgid "“{name}” stayed on the Drop Stack."
+msgstr "„{name}“ bleibt auf dem Drop Stack."
+
+msgid "{n} aren't in their folders any more, so they stayed on the Drop Stack."
+msgstr "{n} sind nicht mehr in ihren Ordnern und bleiben auf dem Drop Stack."
+
+msgid "{n} are on “{drive}”, which isn't connected, so they stayed on the Drop Stack."
+msgstr "{n} sind auf „{drive}“ und bleiben auf dem Drop Stack: Das Laufwerk ist nicht verbunden."
+
+msgid "{n} were already there and stayed on the Drop Stack."
+msgstr "{n} waren schon da und bleiben auf dem Drop Stack."
+
+msgid "{n} can't go into themselves, so they stayed on the Drop Stack."
+msgstr "{n} lassen sich nicht in sich selbst ablegen und bleiben auf dem Drop Stack."
+
+msgid "{n} were skipped and stayed on the Drop Stack."
+msgstr "{n} wurden übersprungen und bleiben auf dem Drop Stack."
+
+msgid "{n} stayed on the Drop Stack."
+msgstr "{n} bleiben auf dem Drop Stack."
+
+msgid "{n} missing"
+msgstr "{n} nicht mehr da"
+
+msgid "{n} on “{drive}” (not connected)"
+msgstr "{n} auf „{drive}“ (nicht verbunden)"
+
+msgid "{n} already there"
+msgstr "{n} schon da"
+
+msgid "{n} can't go into the folder"
+msgstr "{n} nicht in sich selbst ablegbar"
+
+msgid "{n} skipped"
+msgstr "{n} übersprungen"
+
+msgid "{n} not reached"
+msgstr "{n} nicht mehr an der Reihe"
+
+msgid "{n} failed"
+msgstr "{n} fehlgeschlagen"
+
+msgid "Still on the Drop Stack: {}."
+msgstr "Noch auf dem Drop Stack: {}."
 
 # ---- nf-core/entry.rs ----
 
@@ -4070,6 +4612,11 @@ msgstr "Anlegen ({})"
 
 msgid "{stem} copy{ext}"
 msgstr "{stem} Kopie{ext}"
+
+# ---- nf-core/ops/remove.rs ----
+
+msgid "“{name}” is a drive; eject it first"
+msgstr "„{name}“ ist ein Laufwerk. Wirf es zuerst aus"
 
 # ---- nf-core/ops/rename.rs ----
 

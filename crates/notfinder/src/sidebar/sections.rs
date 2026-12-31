@@ -61,10 +61,10 @@ impl Reorderable for Sidebar {
 }
 
 impl Sidebar {
-    /// While a section is dragged: keep looking whether the pointer is near
-    /// an edge.
+    /// While a section is dragged, or files are: keep looking whether the
+    /// pointer is near an edge.
     pub(super) fn follow_drag(&mut self, cx: &mut Context<Self>) {
-        if self.reorder.dragging_at().is_none() {
+        if self.dragging_at(cx).is_none() {
             self.drag_scroll = None;
         } else if self.drag_scroll.is_none() {
             self.drag_scroll = Some(cx.spawn(async move |this, cx| loop {
@@ -80,20 +80,19 @@ impl Sidebar {
     }
 
     fn drag_scroll_tick(&mut self, cx: &mut Context<Self>) {
-        let Some(pointer) = self.reorder.dragging_at() else {
+        let Some(pointer) = self.dragging_at(cx) else {
             return;
         };
         let (view, offset) = (self.scroll.bounds(), self.scroll.offset());
         if pointer.x < view.left() || pointer.x > view.right() {
             return;
         }
-        // Half the speed of the file list: there is less to scroll.
-        let step = 0.5
-            * autoscroll_step(
-                f32::from(pointer.y),
-                f32::from(view.top()),
-                f32::from(view.bottom()),
-            );
+        let step = scroll_step(
+            self.files_at.is_some(),
+            f32::from(pointer.y),
+            f32::from(view.top()),
+            f32::from(view.bottom()),
+        );
         let max = self.scroll.max_offset().height;
         let y = (offset.y - px(step)).max(-max).min(px(0.));
         if y != offset.y {
@@ -101,6 +100,17 @@ impl Sidebar {
             cx.notify();
         }
     }
+}
+
+/// How far to scroll the sections, shown from `top` to `bottom`, for a
+/// pointer at `y` that drags `files` or a section. Files below them are on the
+/// Drop Stack, where nothing above should move. Half the speed of the file
+/// list: there is less to scroll. Pure.
+fn scroll_step(files: bool, y: f32, top: f32, bottom: f32) -> f32 {
+    if files && y > bottom {
+        return 0.;
+    }
+    0.5 * autoscroll_step(y, top, bottom)
 }
 
 #[cfg(test)]
@@ -135,5 +145,18 @@ mod tests {
         let order = section_order(&prefs(&["network", "someday", "cloud"]));
         assert_eq!(order[..3], ["network", "cloud", "favorites"]);
         assert_eq!(order.len(), SECTIONS.len());
+    }
+
+    #[test]
+    fn files_on_the_drop_stack_do_not_scroll_the_sections() {
+        // The sections end at 400, the stack is below them.
+        let step = |files, y| scroll_step(files, y, 40., 400.);
+        assert_eq!(step(true, 401.), 0.);
+        assert_eq!(step(true, 520.), 0.);
+        // Near the edges they still scroll, and a section scrolls from below.
+        assert!(step(true, 395.) > 0.);
+        assert!(step(true, 45.) < 0.);
+        assert!(step(false, 520.) > 0.);
+        assert_eq!(step(true, 200.), 0.);
     }
 }

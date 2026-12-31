@@ -1,24 +1,19 @@
-//! Saving and restoring the tab layout and the window frame (spec 11
-//! "Session save and restore", spec 10 "Main window").
-//!
-//! The layout is captured once per second and written only when it changed;
-//! it is also written when the window closes, on quit and when the divider
-//! is reset. At launch [`Workspace::restore_session`] rebuilds the panes,
-//! dropping tabs whose folder is gone.
+//! What is saved of one main window, and rebuilding it: the tab layout and
+//! the window frame (spec 11 "Session save and restore", spec 10 "Main
+//! window"). `session_store.rs` keeps the file.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Mutex;
-use std::time::Duration;
 
 use gpui::{
-    point, px, size, App, AppContext, Bounds, Context, DisplayId, Pixels, Size, Task, Window,
+    point, px, size, App, AppContext, Bounds, Context, DisplayId, Pixels, Size, Window,
     WindowBounds,
 };
 use nf_core::SortSpec;
 use serde::{Deserialize, Serialize};
 
+use super::session_store::Start;
 use super::Workspace;
+use crate::folder_views::FolderView;
 use crate::listing::ViewMode;
 use crate::pane::split::{clamp_ratio, MAX_PANES};
 use crate::pane::tab::Tab;
@@ -26,10 +21,6 @@ use crate::pane::{Pane, TabLocation};
 
 pub const DEFAULT_INSPECTOR_WIDTH: f32 = 380.0;
 pub const INSPECTOR_WIDTH_RANGE: (f32, f32) = (260.0, 1100.0);
-/// How often the layout is checked for changes.
-const SAVE_INTERVAL: Duration = Duration::from_secs(1);
-/// How long launch waits for the "does this folder still exist" checks.
-const RESTORE_CHECK_WAIT: Duration = Duration::from_millis(500);
 const MIN_WINDOW: (f32, f32) = (640.0, 400.0);
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -56,6 +47,8 @@ pub struct PaneSession {
 #[serde(default)]
 pub struct TabSession {
     pub path: PathBuf,
+    /// The tab's own view and sort, also while the folder's are shown
+    /// (spec 40 F41).
     pub view: ViewMode,
     pub sort: SortSpec,
 }
@@ -75,7 +68,7 @@ pub struct WindowFrame {
 
 impl Session {
     /// The current layout. Remote, Settings and search tabs are not saved.
-    pub fn capture(workspace: &Workspace, cx: &App) -> Session {
+    fn capture(workspace: &Workspace, frame: WindowFrame, cx: &App) -> Session {
         let mut active_pane = workspace.active_pane;
         let mut panes = Vec::new();
         for (ix, pane) in workspace.panes.iter().enumerate() {
@@ -91,11 +84,11 @@ impl Session {
                 if tab_ix <= pane.active_index() {
                     active_tab = tabs.len();
                 }
-                let listing = listing.read(cx);
+                let FolderView { view, sort } = listing.read(cx).tab_view();
                 tabs.push(TabSession {
                     path: path.clone(),
-                    view: listing.view_mode(),
-                    sort: listing.sort(),
+                    view,
+                    sort,
                 });
             }
             if tabs.is_empty() {
@@ -111,8 +104,8 @@ impl Session {
             panes,
             split_ratio: workspace.chrome.split.ratio,
             inspector_width: workspace.chrome.inspector_width,
-            window: workspace.chrome.session.window,
-            last_folder: workspace.chrome.session.last_folder.clone(),
+            window: Some(frame),
+            last_folder: workspace.chrome.last_folder.clone(),
         }
     }
 
@@ -152,31 +145,6 @@ impl Session {
         self.inspector_width = clamp_inspector_width(self.inspector_width);
         Some(self)
     }
-
-    pub fn load() -> Option<Session> {
-        crate::paths::read_json(&crate::paths::session_file())
-    }
-
-    /// Write `session.json`. Saves run on background threads as well as at
-    /// quit; `seq` (from [`next_save_seq`], taken when the layout was
-    /// captured) keeps an older capture from overwriting a newer one.
-    pub fn save(&self, seq: u64) -> std::io::Result<()> {
-        static LAST_WRITTEN: Mutex<u64> = Mutex::new(0);
-        let mut last = LAST_WRITTEN.lock().unwrap_or_else(|e| e.into_inner());
-        if seq < *last {
-            return Ok(());
-        }
-        let json = serde_json::to_vec_pretty(self).map_err(std::io::Error::other)?;
-        crate::paths::write_atomic(&crate::paths::session_file(), &json)?;
-        *last = seq;
-        Ok(())
-    }
-}
-
-/// Order of captured layouts, for [`Session::save`].
-fn next_save_seq() -> u64 {
-    static SEQ: AtomicU64 = AtomicU64::new(1);
-    SEQ.fetch_add(1, Ordering::Relaxed)
 }
 
 pub fn clamp_inspector_width(width: f32) -> f32 {
@@ -202,16 +170,15 @@ pub fn frame_fits(frame: &WindowFrame, display_size: Size<Pixels>) -> bool {
     visible.size.width >= px(100.) && visible.size.height >= px(20.)
 }
 
-/// The window frame and display to open with: the saved ones when the
-/// display is still connected and the frame fits on it, otherwise `None`
-/// (centred default).
-pub fn initial_window(cx: &App) -> Option<(WindowBounds, Option<DisplayId>)> {
-    let frame = Session::load()?.window?;
+/// The bounds and display to open a window at `frame` with: `None` (centred
+/// default) when the display isn't connected any more or the frame doesn't
+/// fit on it.
+pub fn window_bounds(frame: &WindowFrame, cx: &App) -> Option<(WindowBounds, Option<DisplayId>)> {
     let display = match frame.display {
         Some(id) => cx.displays().into_iter().find(|d| u32::from(d.id()) == id),
         None => cx.primary_display(),
     }?;
-    if !frame_fits(&frame, display.bounds().size) {
+    if !frame_fits(frame, display.bounds().size) {
         return None;
     }
     let bounds = Bounds::new(
@@ -227,7 +194,7 @@ pub fn initial_window(cx: &App) -> Option<(WindowBounds, Option<DisplayId>)> {
 }
 
 /// The window's frame now (the restore frame when maximized or full screen).
-fn window_frame(window: &Window, cx: &App) -> WindowFrame {
+pub fn window_frame(window: &Window, cx: &App) -> WindowFrame {
     let (bounds, maximized) = match window.window_bounds() {
         WindowBounds::Windowed(b) => (b, false),
         WindowBounds::Maximized(b) => (b, true),
@@ -243,42 +210,22 @@ fn window_frame(window: &Window, cx: &App) -> WindowFrame {
     }
 }
 
-/// The periodic saver's state.
-#[derive(Default)]
-pub struct SessionSaver {
-    last_saved: Option<Session>,
-    pub(super) window: Option<WindowFrame>,
-    pub(super) last_folder: Option<PathBuf>,
-    _tick: Option<Task<()>>,
-    _quit: Option<gpui::Subscription>,
-}
-
 impl Workspace {
-    /// Build the panes from the saved session (or one tab on the last
+    /// Build the panes from what the window had (or one tab on its last
     /// folder / home), then open `extra` (a folder handed over at launch)
-    /// in a new tab. Starts the periodic saver.
+    /// in a new tab.
     pub(super) fn restore_session(
         &mut self,
+        start: Start,
         extra: Option<TabLocation>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let saved = Session::load();
-        let last_folder = saved.as_ref().and_then(|s| s.last_folder.clone());
-        let check = saved.clone();
-        let check_last = last_folder.clone();
-        // A dead network mount must not freeze the launch.
-        let task = cx.background_executor().spawn(async move {
-            let session = check.and_then(|s| s.sanitize(|p| p.is_dir()));
-            let last = check_last.filter(|p| p.is_dir());
-            (session, last)
-        });
-        let (session, last_folder) = cx
-            .background_executor()
-            .block_with_timeout(RESTORE_CHECK_WAIT, task)
-            .unwrap_or_else(|_| (saved.and_then(|s| s.sanitize(|_| true)), last_folder));
-
-        self.chrome.session.last_folder = last_folder.clone();
+        let Start {
+            session,
+            last_folder,
+        } = start;
+        self.chrome.last_folder = last_folder.clone();
         match session {
             Some(session) => {
                 self.build_panes(&session, window, cx);
@@ -295,7 +242,12 @@ impl Workspace {
                 self.activate_pane(0, window, cx);
             }
         }
-        self.start_session_saver(window, cx);
+        self.keep_session_on_close(window, cx);
+    }
+
+    /// The window as it is now, to be saved.
+    pub(super) fn capture_session(&self, window: &Window, cx: &App) -> Session {
+        Session::capture(self, window_frame(window, cx), cx)
     }
 
     fn build_panes(&mut self, session: &Session, window: &mut Window, cx: &mut Context<Self>) {
@@ -305,7 +257,8 @@ impl Workspace {
                 .iter()
                 .map(|t| {
                     let location = TabLocation::Local(t.path.clone());
-                    cx.new(|cx| Tab::restored(location, t.view, t.sort, cx))
+                    let (view, sort) = (t.view, t.sort);
+                    cx.new(|cx| Tab::restored(location, FolderView { view, sort }, cx))
                 })
                 .collect();
             let active = pane_session.active_tab;
@@ -315,34 +268,6 @@ impl Workspace {
         self.chrome.split.ratio = session.split_ratio;
         self.chrome.inspector_width = session.inspector_width;
         self.activate_pane(session.active_pane, window, cx);
-    }
-
-    fn start_session_saver(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.chrome.session.window = Some(window_frame(window, cx));
-        self.chrome.session._tick = Some(cx.spawn_in(window, async move |this, cx| loop {
-            cx.background_executor().timer(SAVE_INTERVAL).await;
-            let alive = this.update_in(cx, |ws, window, cx| {
-                ws.chrome.session.window = Some(window_frame(window, cx));
-                ws.save_session_if_changed(cx);
-            });
-            if alive.is_err() {
-                break;
-            }
-        }));
-        self.chrome.session._quit = Some(cx.on_app_quit(|ws, cx| {
-            ws.save_session_now(cx, true);
-            async {}
-        }));
-        let workspace = cx.weak_entity();
-        window.on_window_should_close(cx, move |window, cx| {
-            workspace
-                .update(cx, |ws, cx| {
-                    ws.chrome.session.window = Some(window_frame(window, cx));
-                    ws.save_session_now(cx, true);
-                })
-                .ok();
-            true
-        });
     }
 
     /// The inspector's width, restored from the session (260–1100 px).
@@ -360,41 +285,10 @@ impl Workspace {
     /// Remember the active tab's folder as the launch fallback.
     pub(super) fn note_last_folder(&mut self, cx: &App) {
         if let Some(path) = self.active_tab(cx).read(cx).location().local_path() {
-            if self.chrome.session.last_folder.as_deref() != Some(path) {
-                self.chrome.session.last_folder = Some(path.to_path_buf());
+            if self.chrome.last_folder.as_deref() != Some(path) {
+                self.chrome.last_folder = Some(path.to_path_buf());
             }
         }
-    }
-
-    fn save_session_if_changed(&mut self, cx: &mut Context<Self>) {
-        let session = Session::capture(self, cx);
-        if self.chrome.session.last_saved.as_ref() == Some(&session) {
-            return;
-        }
-        self.chrome.session.last_saved = Some(session.clone());
-        let seq = next_save_seq();
-        cx.background_executor()
-            .spawn(async move {
-                if let Err(e) = session.save(seq) {
-                    log::error!("can't save the session: {e}");
-                }
-            })
-            .detach();
-    }
-
-    /// Write the layout now (divider reset, window closing, quit).
-    /// `blocking` writes on this thread, for when the app is going away.
-    pub fn save_session_now(&mut self, cx: &mut Context<Self>, blocking: bool) {
-        if !blocking {
-            self.chrome.session.last_saved = None;
-            self.save_session_if_changed(cx);
-            return;
-        }
-        let session = Session::capture(self, cx);
-        if let Err(e) = session.save(next_save_seq()) {
-            log::error!("can't save the session: {e}");
-        }
-        self.chrome.session.last_saved = Some(session);
     }
 }
 

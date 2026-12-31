@@ -136,6 +136,7 @@ impl Render for Bookmarks {
                 let missing = tr("Doesn't exist at the moment");
                 spec.tooltip = Some(format!("{place}\n{missing}").into());
             }
+            spec.package = store::is_package(cx, path);
             match store::is_folder(cx, path) {
                 Some(true) => spec.folder = Some(path.clone()),
                 Some(false) => {}

@@ -300,6 +300,7 @@ h3 { font-size: 19px; line-height: 1.3; letter-spacing: -0.018em; font-weight: 6
 .yours { margin-top: 80px; }
 .yours .leads { margin-bottom: 48px; }
 .shot-tags { border-radius: 0.8% / 1.65%; }
+.shot-stack { border-radius: 1.15% / 2.35%; }
 .shot-note { margin-top: 20px; font-size: 14px; color: var(--muted); }
 .groups { display: grid; grid-template-columns: repeat(2, 1fr); gap: 56px 64px; margin-top: 80px; }
 .group { border-top: 1px solid var(--line); padding-top: 26px; }
@@ -359,7 +360,7 @@ h3 { font-size: 19px; line-height: 1.3; letter-spacing: -0.018em; font-weight: 6
 .mock-title span { flex: 1; text-align: center; color: var(--m-muted); font-size: 12px; margin-right: 40px; }
 .mock-body { display: grid; grid-template-columns: 170px 1fr; min-height: 330px; }
 .mock-side { background: var(--m-side); border-right: 1px solid var(--m-border); padding: 10px 8px; display: flex; flex-direction: column; gap: 2px; }
-.mock-side p { font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--m-dim); margin: 8px 8px 4px; }
+.mock-side p { font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--m-muted); margin: 8px 8px 4px; }
 .mock-side span { padding: 5px 8px; border-radius: 6px; color: var(--m-text); }
 .mock-side span::before { content: ""; display: inline-block; width: 12px; height: 9px; margin-right: 8px; border-radius: 2px; background: var(--m-accent); opacity: 0.85; vertical-align: -1px; }
 .mock-side span.on { background: var(--m-selected); }
@@ -547,6 +548,9 @@ h3 { font-size: 19px; line-height: 1.3; letter-spacing: -0.018em; font-weight: 6
     mask-image: linear-gradient(to bottom, #000 78%, transparent);
   }
   .shot-tags img { width: 303%; max-width: none; margin: -20.4% 0 0 -47.4%; }
+  /* Zoom in on the Drop Stack (475 × 335 of 1440 × 700, bottom left). */
+  .shot-stack { aspect-ratio: 475 / 335; border-radius: 0 0 0 16px; box-shadow: var(--shot-ring); }
+  .shot-stack img { width: 303%; max-width: none; margin: -76.8% 0 0 0; }
   .yours { margin-top: 64px; }
   .groups { grid-template-columns: 1fr; gap: 48px; margin-top: 64px; }
   .swatches { grid-template-columns: repeat(10, 1fr); max-width: none; }

@@ -8,6 +8,7 @@ use std::fs::{self, Metadata};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::{Duration, SystemTime};
 
 use nf_i18n::{tf, tr};
 use rayon::prelude::*;
@@ -86,14 +87,27 @@ pub fn list_dir(dir: &Path) -> Result<Vec<Entry>, ListError> {
         .collect();
 
     let kinds = KindInterner::default();
-    let entries = raw
+    let mut entries: Vec<Entry> = raw
         .into_par_iter()
         .filter_map(|(path, name)| {
             let meta = fs::symlink_metadata(&path).ok()?;
             Some(build_entry(path, name, &meta, &kinds))
         })
         .collect();
+    hide_volumes(dir, &mut entries);
     Ok(entries)
+}
+
+/// In `/Volumes`, the volumes Finder doesn't show count as hidden items
+/// (spec 25 "Go to Computer").
+fn hide_volumes(dir: &Path, entries: &mut [Entry]) {
+    if dir != Path::new("/Volumes") {
+        return;
+    }
+    let hidden = crate::space::hidden_volumes();
+    for entry in entries {
+        entry.is_hidden |= hidden.contains(&entry.path);
+    }
 }
 
 /// The cheap first pass (spec 12 "Reading a folder"): names and whether
@@ -103,7 +117,7 @@ pub fn list_dir(dir: &Path) -> Result<Vec<Entry>, ListError> {
 pub fn list_names(dir: &Path) -> Result<Vec<Entry>, ListError> {
     let read = fs::read_dir(dir).map_err(|e| ListError::from_io(&e))?;
     let kinds = KindInterner::default();
-    let entries = read
+    let mut entries: Vec<Entry> = read
         .filter_map(|res| res.ok())
         .take(MAX_ENTRIES)
         .map(|de| {
@@ -123,6 +137,7 @@ pub fn list_names(dir: &Path) -> Result<Vec<Entry>, ListError> {
                 size: None,
                 modified: None,
                 created: None,
+                added: None,
                 last_opened: None,
                 mode: 0,
                 kind: kinds.get(&name, is_dir, is_package),
@@ -136,6 +151,7 @@ pub fn list_names(dir: &Path) -> Result<Vec<Entry>, ListError> {
             }
         })
         .collect();
+    hide_volumes(dir, &mut entries);
     Ok(entries)
 }
 
@@ -192,6 +208,7 @@ fn build_entry(path: PathBuf, name: String, meta: &Metadata, kinds: &KindInterne
         size: if is_dir { None } else { Some(effective.len()) },
         modified: effective.modified().ok(),
         created: effective.created().ok(),
+        added: date_added(&path),
         last_opened: None,
         mode,
         is_dir,
@@ -203,6 +220,52 @@ fn build_entry(path: PathBuf, name: String, meta: &Metadata, kinds: &KindInterne
         name,
         path,
     }
+}
+
+/// When the item came into its folder, straight from the file system:
+/// Spotlight's `kMDItemDateAdded` lags behind and is missing where nothing
+/// is indexed. A symlink has a date of its own. `None` on disks that don't
+/// keep it (FAT, exFAT).
+#[cfg(target_os = "macos")]
+fn date_added(path: &Path) -> Option<SystemTime> {
+    /// The kernel's answer: packed, as it aligns to 4 bytes only.
+    #[repr(C, packed(4))]
+    struct Answer {
+        length: u32,
+        returned: libc::attribute_set_t,
+        added: libc::timespec,
+    }
+    let path = crate::ops::sys::c_path(path).ok()?;
+    // SAFETY: all-zero is valid for both; they hold only integers.
+    let (mut attrs, mut answer): (libc::attrlist, Answer) = unsafe { std::mem::zeroed() };
+    attrs.bitmapcount = libc::ATTR_BIT_MAP_COUNT;
+    attrs.commonattr = libc::ATTR_CMN_RETURNED_ATTRS | libc::ATTR_CMN_ADDEDTIME;
+    // SAFETY: the path ends in NUL, and the kernel writes at most the size
+    // of `answer` into it.
+    let result = unsafe {
+        libc::getattrlist(
+            path.as_ptr(),
+            (&mut attrs as *mut libc::attrlist).cast(),
+            (&mut answer as *mut Answer).cast(),
+            std::mem::size_of::<Answer>(),
+            libc::FSOPT_NOFOLLOW,
+        )
+    };
+    let returned = answer.returned.commonattr;
+    if result != 0 || returned & libc::ATTR_CMN_ADDEDTIME == 0 {
+        return None;
+    }
+    let added = answer.added;
+    let since_1970 = Duration::new(
+        u64::try_from(added.tv_sec).ok().filter(|&s| s > 0)?,
+        u32::try_from(added.tv_nsec).ok()?,
+    );
+    Some(SystemTime::UNIX_EPOCH + since_1970)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn date_added(_path: &Path) -> Option<SystemTime> {
+    None
 }
 
 #[cfg(unix)]
@@ -276,6 +339,19 @@ mod tests {
         assert!(txt.modified.is_some());
     }
 
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn volumes_finder_hides_are_hidden_items() {
+        // Which ones there are depends on the Mac.
+        let volumes = Path::new("/Volumes");
+        let hidden = crate::space::hidden_volumes();
+        for entries in [list_dir(volumes).unwrap(), list_names(volumes).unwrap()] {
+            for entry in entries.iter().filter(|e| !e.name.starts_with('.')) {
+                assert_eq!(entry.is_hidden, hidden.contains(&entry.path), "{entry:?}");
+            }
+        }
+    }
+
     #[cfg(unix)]
     #[test]
     fn symlinks_to_folders_are_navigable() {
@@ -288,6 +364,41 @@ mod tests {
         assert!(link.is_symlink && link.is_dir);
         let broken = entries.iter().find(|e| e.name == "broken").unwrap();
         assert!(broken.is_symlink && !broken.is_dir);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn date_added_is_when_an_item_came_into_the_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let (from, to) = (dir.path().join("from"), dir.path().join("to"));
+        fs::create_dir(&from).unwrap();
+        fs::create_dir(&to).unwrap();
+        let old = SystemTime::now() - Duration::from_secs(1_000_000);
+        let file = fs::File::create(from.join("a.txt")).unwrap();
+        file.set_modified(old).unwrap();
+        fs::create_dir(from.join("Sub")).unwrap();
+        std::os::unix::fs::symlink("a.txt", from.join("link")).unwrap();
+        let before = stat_entry(&from.join("a.txt")).unwrap();
+        if before.added.is_none() {
+            return; // The temporary folder is on a disk that doesn't keep it.
+        }
+        std::thread::sleep(Duration::from_millis(20));
+        for name in ["a.txt", "Sub", "link"] {
+            fs::rename(from.join(name), to.join(name)).unwrap();
+        }
+        let moved = list_dir(&to).unwrap();
+        assert_eq!(moved.len(), 3);
+        for entry in &moved {
+            assert!(entry.added > before.added, "{}", entry.name);
+        }
+        let file = moved.iter().find(|e| e.name == "a.txt").unwrap();
+        assert_eq!(file.modified, before.modified);
+        // A new name in the same folder keeps the date.
+        fs::rename(to.join("a.txt"), to.join("b.txt")).unwrap();
+        let renamed = stat_entry(&to.join("b.txt")).unwrap();
+        assert_eq!(renamed.added, file.added);
+        // The cheap pass doesn't read it.
+        assert!(list_names(&to).unwrap().iter().all(|e| e.added.is_none()));
     }
 
     #[test]

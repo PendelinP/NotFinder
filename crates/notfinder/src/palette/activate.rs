@@ -1,5 +1,5 @@
-//! What Enter, clicks, ⌘↩, ⇧↩ and the ⌘K actions do (spec 30 §9, spec 40
-//! F18/F19). Every activation closes the palette first and records the
+//! What Enter, clicks, ⌘↩, ⇧↩, ⌘S and the ⌘K actions do (spec 30 §9, spec
+//! 40 F14/F18/F19). Every activation closes the palette first and records the
 //! query in the history.
 
 use std::path::{Path, PathBuf};
@@ -11,6 +11,7 @@ use super::rows::{Command, RowAction, RowKind};
 use super::Palette;
 use crate::pane::location::SearchQuery;
 use crate::pane::TabLocation;
+use crate::search::saved_actions::{ask_to_save, palette_draft};
 use crate::workspace::Workspace;
 
 impl Palette {
@@ -133,10 +134,10 @@ impl Palette {
 
     /// ⇧↩: every hit in a new "Search: q" tab (spec 40 F19).
     pub(super) fn all_results(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let query = self.query.trim().to_string();
-        if query.is_empty() || self.is_path_query() {
+        if !self.is_search() {
             return;
         }
+        let query = self.query.trim().to_string();
         self.close_then(window, cx, move |ws, window, cx| {
             let location = TabLocation::SearchResults(SearchQuery {
                 text: query,
@@ -145,6 +146,23 @@ impl Palette {
             });
             open_tab(ws, location, None, window, cx);
         });
+    }
+
+    /// ⌘S: ask for a name and save the query (spec 40 F14).
+    pub(super) fn save_query(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.is_search() {
+            return;
+        }
+        let query = self.query.clone();
+        self.close_then(window, cx, move |ws, window, cx| {
+            let draft = palette_draft(&query, ws.active_tab(cx).read(cx).location());
+            ask_to_save(ws, draft, window, cx);
+        });
+    }
+
+    /// The query looks for files: it isn't blank or a path being browsed.
+    pub(super) fn is_search(&self) -> bool {
+        !self.query.trim().is_empty() && !self.is_path_query()
     }
 
     /// Close the palette, record the query, then act on the workspace.

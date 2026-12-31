@@ -16,6 +16,7 @@ use super::location::TabLocation;
 use super::path_editor::PathEditor;
 use crate::disk_usage::{DiskUsageEvent, DiskUsageView};
 use crate::duplicates::{DuplicatesEvent, DuplicatesView};
+use crate::folder_views::FolderView;
 use crate::listing::{Listing, ListingEvent, LoadState};
 use crate::ui::MenuEntry;
 use nf_core::ListError;
@@ -79,7 +80,7 @@ impl EventEmitter<TabEvent> for Tab {}
 
 impl Tab {
     pub fn new(location: TabLocation, cx: &mut Context<Self>) -> Self {
-        let location = location.canonical();
+        let location = location.resolved(cx);
         let content = content_for(&location, cx);
         let subscription = Self::subscribe(&content, cx);
         let tab = Tab {
@@ -98,20 +99,11 @@ impl Tab {
         tab
     }
 
-    /// A new tab on `location` whose listing uses `view` and `sort` (session
-    /// restore).
-    pub fn restored(
-        location: TabLocation,
-        view: crate::listing::ViewMode,
-        sort: nf_core::SortSpec,
-        cx: &mut Context<Self>,
-    ) -> Self {
+    /// A new tab on `location` with its own `view` (session restore).
+    pub fn restored(location: TabLocation, view: FolderView, cx: &mut Context<Self>) -> Self {
         let tab = Tab::new(location, cx);
         if let Some(listing) = tab.listing() {
-            listing.update(cx, |l, cx| {
-                l.set_view_mode(view, cx);
-                l.set_sort(sort, cx);
-            });
+            listing.update(cx, |l, cx| l.restore_tab_view(view, cx));
         }
         tab
     }
@@ -338,17 +330,23 @@ impl Tab {
     }
 
     /// Go to `location` (a history entry). Navigating to the place already
-    /// shown does nothing. `reveal` selects an item once it is listed.
+    /// shown does nothing, except that a search runs again. `reveal` selects an item once it is listed.
     pub fn navigate(
         &mut self,
         location: TabLocation,
         reveal: Option<String>,
         cx: &mut Context<Self>,
     ) {
-        let location = location.canonical();
+        let location = location.resolved(cx);
         if location == self.location {
             if let (Some(name), Some(listing)) = (reveal, self.listing()) {
                 listing.update(cx, |l, cx| l.reveal(name, cx));
+            } else if let TabContent::Find { view, .. } = &self.content {
+                view.update(cx, |view, cx| view.start(cx));
+            } else if matches!(location, TabLocation::SearchResults(_)) {
+                // A click on the saved search shown: nothing watches its
+                // folders, so look again.
+                self.refresh(cx);
             }
             return;
         }
@@ -360,6 +358,7 @@ impl Tab {
                 location,
                 TabLocation::Recents
                     | TabLocation::Trash
+                    | TabLocation::SearchResults(_)
                     | TabLocation::DiskUsage(_)
                     | TabLocation::Duplicates(_)
             ) {
@@ -427,6 +426,14 @@ impl Tab {
     /// Whether there is an enclosing folder to go up to.
     pub fn can_go_to_parent(&self) -> bool {
         self.location.parent().is_some()
+    }
+
+    /// The folders this tab showed, the last one first.
+    pub fn folders_before(&self) -> impl Iterator<Item = &std::path::Path> {
+        let visits = self.history.back_entries().iter().rev();
+        std::iter::once(&self.location)
+            .chain(visits.map(|visit| &visit.location))
+            .filter_map(TabLocation::local_path)
     }
 
     /// Enclosing folder, then select the folder you came from.

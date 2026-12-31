@@ -127,20 +127,30 @@ installer and the bloated `node_modules` stand out at a glance.
 **Navigate your way**
 * Tabs and **split panes**: drag a tab to an edge to split, and drag between
   panes.
+* **Several windows** (`⌘N`), each with its own tabs and split view. Drag files
+  from one to another; all of them come back after a restart.
 * List, icon, column, and gallery views, with sorting, grouping by kind, and
   folder sizes. In column view, drag a column's edge to set its width, or let
   every column fit its longest name.
-* **Metadata columns** (right-click the column header): Date Taken,
-  Dimensions, Duration and Pages, sortable and filterable
+* **Folders remember their view** if you like (**View › Remember This Folder's
+  View**), so Photos opens as a gallery and Downloads as a list by date. One
+  switch in Settings does it for every folder.
+* **Metadata columns** (right-click the column header): Date Added,
+  Date Taken, Dimensions, Duration and Pages, sortable and filterable
   (`duration:>10m`, `width:>=1920`, `taken:>2024-01-01`). Drag a header
   sideways to put the columns in your own order.
 * **Flat view:** every file in all subfolders in one sortable list.
 * Back and forward, also with the **side buttons of your mouse**, go up, and
   **two-finger swipes** on the trackpad.
+* **A path bar that remembers how deep you were.** The highlighted folder is the
+  one you're in. When you go up, the folders you came from stay in the path,
+  dimmed, and one click takes you back down, however many levels it was.
 * A resizable sidebar with Favorites (drag them into your own order, hide the
   ones you never use), Devices, cloud drives, bookmarks, recent folders, and
-  **saved searches**. Drag a section by its title to move it, say Bookmarks
+  **saved searches** with names of your own. Drag a section by its title to move it, say Bookmarks
   to the top.
+* **Drop files on any folder in the sidebar.** With the Explorer folder tree on,
+  folders open while you hover over them, so you get as deep as you like.
 * **Bookmarks with names of your own**, kept in a
   [small file](docs/BOOKMARKS.md) that your setup scripts can write.
 
@@ -148,7 +158,9 @@ installer and the bloated `node_modules` stand out at a glance.
 * **Command palette** (`⌘P` / `⌘F`): millisecond fuzzy search over your home
   folder, with typo tolerance and path browsing.
 * `⇧↩` opens **all hits in a results tab** with sortable columns, and `⌘↩`
-  jumps to the file's folder.
+  jumps to the file's folder. `⌘S` **saves the search** in the sidebar, for one
+  folder, a folder with its subfolders, or your whole home folder, and
+  **Edit…** changes it later.
 * **Recents** (`⇧⌘F`, or at the top of Favorites): every file you opened
   lately, from any folder, grouped into Today, Yesterday, Previous 7 Days and
   so on, the same list Finder shows.
@@ -156,6 +168,10 @@ installer and the bloated `node_modules` stand out at a glance.
   `kind:image`, `ext:rs`, `size:>10mb`, `date:7d`, `tag:red`, and
   `content:todo`. The command palette knows them too and searches your whole
   home folder.
+* **Find Files** (`⌥⌘F`): a form that searches any folder or drive without
+  Spotlight, by name pattern, text, date, size, or photo dimensions. The
+  operators work there too, and `Save Search…` keeps the whole form in the
+  sidebar.
 * **Disk Usage** (at the top of Favorites): a map of rectangles sized by
   what each folder and file takes up, with a list of the largest files
   below it. Zoom in with a double-click, move the space hogs to the Trash
@@ -174,6 +190,10 @@ installer and the bloated `node_modules` stand out at a glance.
   folder or everywhere. A **Tags** column sorts by them and lets you edit them
   right there, for one file or the whole selection (`⌃T`). They're the same tags
   Finder uses.
+* **Drop Stack** at the bottom of the sidebar: collect files from many folders
+  (`⌘S`, or drag them there), open the destination, and move or copy everything
+  at once (`⇧⌘V`) or group after group (`⌃⌘V`), or drag each one to where it
+  belongs. One `⌘Z` takes back a whole delivery.
 * Pasting a copy into the same folder names it "name copy", the way it should.
 * **The sounds you know from Finder** when files go to the Trash, are deleted,
   or are done copying. One switch in Settings turns them off.
@@ -198,7 +218,8 @@ installer and the bloated `node_modules` stand out at a glance.
 
 **Make it yours**
 * 30 built-in themes (Catppuccin, Dracula, Nord, Gruvbox, Solarized, Tokyo
-  Night, Finder Light/Dark, …) with per-color customization.
+  Night, Finder Light/Dark, …) with per-color customization, including a
+  sidebar in the color you like.
 * **Matches macOS appearance:** one theme for light mode, one for dark.
 * **Alternate row colors** in List view, following your theme or in two
   colors you pick.
@@ -228,6 +249,11 @@ is out, a toast offers to install it and relaunch.
 > **Still on 0.1.0 or 0.1.1?** Those early builds weren't signed yet and can't
 > update themselves. Download the latest version once by hand; from then on,
 > updates install with one click.
+
+> **Still on macOS 10.15 Catalina?** Have a look at
+> [NotFinderCE](https://github.com/Thermoptic/NotFinderCE), an early, unofficial
+> experiment by Thermoptic that you build yourself. It isn't tested or
+> supported here.
 
 Every release is built in CI from a tagged commit, and you can verify where a
 download came from:
@@ -263,6 +289,7 @@ explains the layout.
 | Back / Forward | `⌘[` / `⌘]` | `⌫` or `⌥←` / `⌥→` |
 | Move to Trash | `⌘⌫` or `⌦` | `⌦` (fn+⌫) or `⌘⌫` |
 | Copy / Cut / Paste | `⌘C` / `⌘X` / `⌘V` | `⌘C` / `⌘X` / `⌘V` |
+| Add to Drop Stack / Move it here | `⌘S` / `⇧⌘V` | `⌘S` / `⇧⌘V` |
 | Undo / Redo | `⌘Z` / `⇧⌘Z` | `⌘Z` / `⇧⌘Z` |
 | Get Info | `⌘I` | `⌥Return` or `⌘I` |
 | Quick Look | `Space` or `⌘Y` | `⇧Space` or `⌘Y` |
@@ -270,15 +297,18 @@ explains the layout.
 | Refresh | `⌘R` | `F5` |
 | Edit the path | `⌘L` or `⇧⌘G` | `⌘L` or `⇧⌘G` |
 | New tab / Close tab | `⌘T` / `⌘W` | `⌘T` / `⌘W` |
+| New window / Close window | `⌘N` / `⇧⌘W` | `⌘N` / `⇧⌘W` |
+| Add to Drop Stack | `⌘S` | `⌘S` |
+| Move the Drop Stack here / only its next group | `⇧⌘V` / `⌃⌘V` | `⇧⌘V` / `⌃⌘V` |
 | Show hidden files | `⇧⌘.` | `⇧⌘.` |
 | All shortcuts | `F1` | `F1` |
 | Settings | `⌘,` | `⌘,` |
 
-Every action can be rebound in **Settings › Keybindings**.
+Every action can be rebound in **Settings › Keybinds**.
 
 ## 🚧 Status
 
-NotFinder is young and moving fast. The core is covered by more than 700
+NotFinder is young and moving fast. The core is covered by more than 1,300
 unit tests, but some paths haven't met real hardware yet: Android phones,
 SFTP servers, and trackpad gestures in particular. If something breaks,
 [tell us](https://github.com/PendelinP/NotFinder/issues/new?template=bug_report.yml).

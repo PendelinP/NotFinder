@@ -78,8 +78,9 @@ Terms used below:
 ### When the index is refreshed
 
 * There is no file-system watching for the index. Freshness is checked **only
-  when the palette opens** (nothing re-walks the disk while nobody searches).
-* On palette open, a background rebuild starts if the current index is older
+  when the palette opens** or a results tab searches the home folder (spec 40
+  F19); nothing re-walks the disk while nobody searches.
+* Then a background rebuild starts if the current index is older
   than its maximum age:
   * normally: max(60 s, 10 × the duration of the last build);
   * after any in-app file operation (anything that creates an undo entry: copy,
@@ -236,8 +237,10 @@ Finally subtract (name length ÷ 8). Integer arithmetic.
 
 ### 4.5 Operator search details
 
-* Debounced 40 ms, stale results discarded, the list is cleared while the
-  search runs.
+* Debounced 40 ms, stale results discarded. The list is cleared when the
+  search starts; one that takes longer than 250 ms shows its first hits
+  meanwhile, and "searching…" at the right end of the input. Later hits are
+  added below, so the selection stays where it is. Another query ends it.
 * Candidate set:
   * with `content:`: Spotlight full-text search scoped to the home folder
     (first 4,000 hits; Spotlight's scope means hidden/Library files can appear
@@ -258,11 +261,11 @@ Finally subtract (name length ÷ 8). Integer arithmetic.
   for the items left.
 * Order: with free text, best score first, ties → shorter name; without free
   text, case-insensitive alphabetical by name.
-* Only the top **400** survivors are `stat`ed for `size:` and `date:`,
-  and read for the metadata operators (bounded metadata I/O); entries
-  failing those are dropped.
-  Edge case to keep: matches beyond the first 400 cheap candidates are not
-  considered for size/date queries.
+* Only for `size:` and `date:` the survivors are `stat`ed, and read for the
+  metadata operators; entries failing those are dropped. That goes in this
+  order, in batches, until there are enough hits, so that a file isn't missing
+  because many others come first. The metadata operators open each file whose
+  kind can have such values, and stop after 20,000 of them.
 * At most **40** results; title = name, subtitle = path with the home prefix
   shown as `~`; no match highlighting.
 * fzf syntax (section 5) works next to operators too: `'abc`, `^abc`,
@@ -516,6 +519,8 @@ Fixed keys:
 | ⌫ | Delete selection, else the character before the caret; re-run search |
 | ⌘V | Insert clipboard text (trimmed), replacing the selection; re-run search |
 | ⌘K | Actions panel (section 9) |
+| ⇧↩ | All hits in a results tab (spec 40 F19) |
+| ⌘S | Save the query as a saved search (spec 40 F14) |
 | other ⌘-combos | Ignored |
 
 * Typed characters arrive through the macOS text input system so dead keys,
@@ -557,9 +562,13 @@ Fixed keys:
   chip) followed by a label:
   * **↩** + what Enter will do: "Open folder", "Open file", "Run" (commands),
     or "Open" (no selection).
+  * **⇧↩ All results** and **⌘S Save** — only for a query that isn't blank or
+    a path (spec 40 F19, F14).
   * **⌘K Actions** — only when the selected row has actions.
   * **↑↓ Navigate**
   * **esc Close**
+* A hint that doesn't fit is left out, the last one first: labels are longer in
+  other languages. The status always shows.
 * Right-aligned status: **Indexing…** while no index exists yet, **Partial
   index** when the last build hit a limit, nothing otherwise.
 

@@ -39,6 +39,8 @@ pub enum Glyph {
     /// The triangle of a closed folder or section in the sidebar, which
     /// turns as it opens (spec 13). Filled, unlike the others.
     Disclosure,
+    /// The Drop Stack in the collapsed sidebar (spec 43): stacked sheets.
+    Stack,
 }
 
 macro_rules! icon {
@@ -51,7 +53,7 @@ macro_rules! icon {
 }
 
 impl Glyph {
-    pub const ALL: [Glyph; 19] = [
+    pub const ALL: [Glyph; 20] = [
         Glyph::NewFolder,
         Glyph::Share,
         Glyph::Trash,
@@ -71,6 +73,7 @@ impl Glyph {
         Glyph::Calendar,
         Glyph::Network,
         Glyph::Disclosure,
+        Glyph::Stack,
     ];
 
     /// The asset path and the SVG source.
@@ -95,6 +98,7 @@ impl Glyph {
             Glyph::Calendar => icon!("calendar.svg"),
             Glyph::Network => icon!("network.svg"),
             Glyph::Disclosure => icon!("disclosure.svg"),
+            Glyph::Stack => icon!("stack.svg"),
         }
     }
 

@@ -1,6 +1,8 @@
 //! Toasts (spec 14 "Toasts"): floating cards in the main window's
 //! bottom-right corner, stacked above the job progress panel. From the
 //! corner upwards: the notice toast, the error toast, the update toast.
+//! With several main windows they show in the front one and move along when
+//! the user switches.
 //!
 //! Callers don't use this module directly: notices and errors go through
 //! `crate::notices`, the update toast follows the updater's state
@@ -12,10 +14,11 @@ pub mod model;
 
 use gpui::{
     canvas, div, prelude::*, px, App, Bounds, Context, Entity, Global, IntoElement, Pixels, Render,
-    SharedString, WeakEntity, Window,
+    SharedString, Window,
 };
 
 use crate::theme::ActiveTheme;
+use crate::workspace::windows;
 use model::Timer;
 pub use model::ToastId;
 
@@ -143,18 +146,32 @@ impl Render for Toasts {
     }
 }
 
-/// Where notices and errors go: the main window's toasts.
-pub struct ToastsGlobal(pub WeakEntity<Toasts>);
+/// The app's toasts. They outlive the windows: what is reported while none
+/// is open shows in the next one.
+struct ToastsGlobal(Entity<Toasts>);
 
 impl Global for ToastsGlobal {}
 
-/// Run `f` on the main window's toasts, if that window exists.
-pub fn with_toasts<R>(
-    cx: &mut App,
-    f: impl FnOnce(&mut Toasts, &mut Context<Toasts>) -> R,
-) -> Option<R> {
-    let entity = cx.try_global::<ToastsGlobal>()?.0.upgrade()?;
-    Some(entity.update(cx, f))
+fn toasts(cx: &mut App) -> Entity<Toasts> {
+    if let Some(global) = cx.try_global::<ToastsGlobal>() {
+        return global.0.clone();
+    }
+    let entity = cx.new(|_| Toasts::default());
+    cx.set_global(ToastsGlobal(entity.clone()));
+    entity
+}
+
+/// Run `f` on the app's toasts.
+pub fn with_toasts<R>(cx: &mut App, f: impl FnOnce(&mut Toasts, &mut Context<Toasts>) -> R) -> R {
+    toasts(cx).update(cx, f)
+}
+
+/// The toasts show in another window now, where the pointer isn't on them.
+pub fn moved(cx: &mut App) {
+    with_toasts(cx, |toasts, cx| {
+        toasts.set_hovered(false, cx);
+        toasts.set_error_hovered(false, cx);
+    });
 }
 
 /// How tall the toast column was when last drawn (0 when it shows nothing).
@@ -167,9 +184,13 @@ fn column_height(cx: &App) -> Pixels {
     cx.try_global::<ColumnHeight>().map_or(px(0.), |h| h.0)
 }
 
-/// Empty rows of `row_height` a listing adds after its last row, so the
-/// last rows can scroll clear of the toast column (spec 14 "Toasts").
-pub fn spacer_rows(row_height: Pixels, cx: &App) -> usize {
+/// Empty rows of `row_height` a listing in `window` adds after its last
+/// row, so the last rows can scroll clear of the toast column (spec 14
+/// "Toasts").
+pub fn spacer_rows(row_height: Pixels, window: &Window, cx: &App) -> usize {
+    if !windows::is_front(window, cx) {
+        return 0;
+    }
     rows_for_room(column_height(cx), row_height)
 }
 
@@ -183,24 +204,29 @@ fn rows_for_room(height: Pixels, row_height: Pixels) -> usize {
 }
 
 /// The bottom-right column: the toasts, then the job progress panel in the
-/// corner. Render it as a child of the workspace's main row (the row above
-/// the status bar, which must be `relative`), so it keeps clear of the
-/// status bar and the terminal bar below it.
-pub fn column(toasts: &Entity<Toasts>, cx: &mut App) -> impl IntoElement {
-    div()
+/// corner. Only the front main window has it. Render it as a child of the
+/// workspace's main row (the row above the status bar, which must be
+/// `relative`), so it keeps clear of the status bar and the terminal bar
+/// below it.
+pub fn column(window: &Window, cx: &mut App) -> Option<impl IntoElement> {
+    if !windows::is_front(window, cx) {
+        return None;
+    }
+    let column = div()
         .absolute()
         .right(card::INSET)
         .bottom(card::INSET)
         .w(card::WIDTH)
         .flex()
         .flex_col()
-        .child(toasts.clone())
+        .child(toasts(cx))
         .child(crate::ops::jobs_panel(cx))
         .child(
             canvas(record_height, |_, _, _, _| {})
                 .absolute()
                 .size_full(),
-        )
+        );
+    Some(column)
 }
 
 /// Remember the column's height for [`spacer_rows`]; when it changed, draw

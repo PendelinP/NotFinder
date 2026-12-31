@@ -4,6 +4,13 @@ use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+/// Two colours whose channels all differ by less look the same next to each
+/// other.
+pub(crate) const VISIBLE_STEP: u8 = 6;
+/// How much of the text colour is in a highlight that would otherwise look
+/// like its background.
+const HIGHLIGHT: f32 = 0.08;
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Rgba {
     pub r: u8,
@@ -71,10 +78,42 @@ impl Rgba {
             .max(self.b.abs_diff(other.b))
     }
 
-    /// Relative luminance (0 = black, 1 = white), ignoring alpha.
+    /// `self` as the colour of a highlight on `background`: itself, unless
+    /// the two can't be told apart; then a shade of the `text` colour over
+    /// the background.
+    pub fn highlight_on(self, background: Rgba, text: Rgba) -> Rgba {
+        if background.distance(self) >= VISIBLE_STEP {
+            self
+        } else {
+            background.mix(text, HIGHLIGHT)
+        }
+    }
+
+    /// Relative luminance (0 = black, 1 = white), ignoring alpha. A rough
+    /// value from the raw channels, not the one WCAG contrast is based on.
     pub fn luminance(self) -> f32 {
         let [r, g, b, _] = self.to_f32();
         0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+
+    /// The WCAG contrast ratio to `other` (1–21), ignoring alpha. Normal
+    /// text should have at least 4.5 to its background.
+    /// <https://www.w3.org/TR/WCAG22/#dfn-contrast-ratio>
+    #[cfg(test)]
+    pub(crate) fn contrast(self, other: Rgba) -> f64 {
+        let luminance = |c: Rgba| {
+            let linear = |v: u8| {
+                let v = f64::from(v) / 255.0;
+                if v <= 0.04045 {
+                    v / 12.92
+                } else {
+                    ((v + 0.055) / 1.055).powf(2.4)
+                }
+            };
+            0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b)
+        };
+        let (a, b) = (luminance(self), luminance(other));
+        (a.max(b) + 0.05) / (a.min(b) + 0.05)
     }
 
     /// Perceived brightness on 0–255 channels: (299·R + 587·G + 114·B) / 1000
@@ -280,5 +319,15 @@ mod tests {
             Rgba::hex(0x808080)
         );
         assert!(Rgba::hex(0xffffff).luminance() > 0.99);
+    }
+
+    #[test]
+    fn contrast_is_the_wcag_ratio() {
+        let white = Rgba::hex(0xffffff);
+        assert!((Rgba::hex(0x000000).contrast(white) - 21.0).abs() < 1e-9);
+        assert!((white.contrast(white) - 1.0).abs() < 1e-9);
+        // The two greys on either side of 4.5 on white.
+        assert!(Rgba::hex(0x767676).contrast(white) > 4.5);
+        assert!(white.contrast(Rgba::hex(0x777777)) < 4.5);
     }
 }

@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use gpui::{actions, Action};
 
 use crate::keymap::{Category, KeyAction};
+use crate::search::saved::SavedSearch;
 
 actions!(
     palette,
@@ -37,6 +38,9 @@ actions!(
         ShowInFolder,
         /// Fixed palette key ⇧↩: all hits in a results tab (spec 40 F19).
         AllResults,
+        /// Fixed palette key ⌘S: save the query as a saved search (spec 40
+        /// F14).
+        SaveQuery,
     ]
 );
 
@@ -56,9 +60,11 @@ actions!(
         OpenFilter,
         /// Flat view: list the files of all subfolders (spec 40 F22).
         ToggleFlatView,
-        /// Save the active tab's filter as a saved search, or forget it
-        /// (spec 40 F14).
-        ToggleSavedSearch,
+        /// Save the active tab's filter, or the search of a results tab, as
+        /// a saved search (spec 40 F14).
+        SaveSearch,
+        /// Change what the active tab searches for, or where (spec 40 F14).
+        EditSearch,
     ]
 );
 
@@ -68,6 +74,34 @@ actions!(
 #[action(namespace = palette, no_json)]
 pub struct OpenPaletteForFolder {
     pub path: PathBuf,
+}
+
+/// Open a saved search in a new tab (spec 40 F14).
+#[derive(Clone, Debug, Default, PartialEq, Action)]
+#[action(namespace = search, no_json)]
+pub struct OpenSavedSearchInNewTab {
+    pub search: SavedSearch,
+}
+
+/// Change what a saved search looks for, where, or its name.
+#[derive(Clone, Debug, Default, PartialEq, Action)]
+#[action(namespace = search, no_json)]
+pub struct EditSavedSearch {
+    pub search: SavedSearch,
+}
+
+/// Ask for another name for a saved search.
+#[derive(Clone, Debug, Default, PartialEq, Action)]
+#[action(namespace = search, no_json)]
+pub struct RenameSavedSearch {
+    pub search: SavedSearch,
+}
+
+/// Take a saved search out of the sidebar.
+#[derive(Clone, Debug, Default, PartialEq, Action)]
+#[action(namespace = search, no_json)]
+pub struct RemoveSavedSearch {
+    pub search: SavedSearch,
 }
 
 pub fn key_actions() -> Vec<KeyAction> {
@@ -84,6 +118,8 @@ pub fn key_actions() -> Vec<KeyAction> {
         KeyAction::new::<FindFiles>("find.files", "Find Files…", C).mac(&["cmd-alt-f"]),
         KeyAction::new::<OpenFilter>("filter.open", "Filter current folder", C).mac(&["/"]),
         KeyAction::new::<ToggleFlatView>("filter.flat", "Flat view on / off", C),
+        KeyAction::new::<SaveSearch>("search.save", "Save Search…", C),
+        KeyAction::new::<EditSearch>("search.edit", "Edit Search…", C),
         KeyAction::new::<CursorStart>("palette.cursor_start", "Palette: cursor to start", E)
             .mac(&["cmd-left"]),
         KeyAction::new::<CursorEnd>("palette.cursor_end", "Palette: cursor to end", E)

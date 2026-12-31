@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Smart searches mockups</title>
+<!-- Issue #63: saved searches with a name, over whole folder trees, saved from ⌘F.
+     Variant A (a small dialog) is the recommendation, step by step; B (a star, named in the
+     sidebar) and C (an editor with rules, as in Finder) are the alternatives. D is an idea for
+     later: Finder's own Smart Folders.
+     E and F are about Find Files (⌥⌘F), which takes kind:, ext: and so on for a name today.
+     E (its File name field understands them, as the filter does) is the recommendation, F
+     (the form gets a Kind of its own) the alternative.
+     A9 and G are about changing a search: a saved one from the sidebar, and the one a results
+     tab shows, in the same dialog (the recommendation). H changes it in the path bar. -->
+<link rel="stylesheet" href="app.css">
+<style>
+  .dim { color: var(--dim); }
+  .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .sidebar-item:has(.hovered) { background: var(--hover); }
+  .sidebar-item .field { margin: 0 -4px 0 -5px; height: 20px; padding: 0 4px; border-radius: 3px; }
+
+  /* The quick search (palette/render.rs) */
+  .scrim { position: absolute; inset: 0; z-index: 30; background: #00000033; }
+  .palette {
+    position: absolute; left: 250px; top: 90px; width: 680px; overflow: hidden;
+    background: #2f2f3afa; border: 1px solid var(--strong-border); border-radius: 10px; box-shadow: 0 10px 30px #0008;
+  }
+  .palette .input { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; font-size: 15px; border-bottom: 1px solid var(--strong-border); }
+  .palette .prompt { color: var(--accent); font-weight: 700; font-size: 16px; }
+  .palette .hit { display: flex; align-items: center; gap: 9px; height: 26px; padding: 0 11px; white-space: nowrap; }
+  .palette .hit img { width: 16px; height: 16px; }
+  .palette .hit span { font-size: 11px; color: var(--muted); }
+  .palette .hit.current { background: var(--selected); }
+  .palette .hints { display: flex; align-items: center; gap: 12px; height: 29px; padding: 0 10px; border-top: 1px solid var(--border); font-size: 11px; color: var(--dim); }
+  .palette .hints span { display: flex; gap: 4px; align-items: center; padding: 1px 0; border-radius: 4px; }
+  .palette .hints b { font-weight: 400; padding: 0 4px; border-radius: 3px; background: var(--hover); }
+  .palette .hints .new { color: var(--text); box-shadow: 0 0 0 4px #7aa2f733; background: #7aa2f733; }
+  .palette .star { margin-left: auto; color: var(--accent); font-size: 17px; }
+  .caret { flex: none; display: inline-block; width: 1.5px; height: 1.2em; background: var(--accent); }
+
+  /* Dialogs (dialogs/common.rs) */
+  .backdrop { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: #00000066; }
+  .dialog {
+    width: 400px; padding: 18px; display: flex; flex-direction: column; gap: 10px;
+    background: var(--surface); border: 1px solid var(--strong-border); border-radius: 10px; box-shadow: 0 10px 30px #0008;
+  }
+  .dialog > b { font-weight: 600; }
+  .dialog .note { font-size: 12px; line-height: 17px; color: var(--muted); }
+  .dialog .buttons { margin-top: 6px; justify-content: flex-end; gap: 8px; }
+  .dialog .button, .bar-button { flex: none; height: 26px; padding: 0 14px; font-size: 13px; background: var(--bg); }
+  .dialog .button.reset { margin-right: auto; }
+  .dialog .button.primary, .rules .button.primary { background: var(--accent); border-color: var(--strong-border); color: #fff; }
+  .field {
+    flex: 1; min-width: 0; height: 28px; padding: 0 8px; display: flex; align-items: center;
+    background: var(--bg); border: 1px solid var(--accent); border-radius: 6px; color: var(--text); white-space: nowrap;
+  }
+  .dialog > .field { flex: none; }
+  .field.idle { border-color: var(--strong-border); }
+  .field .selection { background: #7aa2f766; }
+  .field .placeholder { color: var(--dim); }
+  .choice { display: flex; align-items: center; gap: 8px; height: 24px; color: var(--muted); }
+  .choice i { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--dim); }
+  .choice.on { color: var(--text); }
+  .choice.on i { border: 4px solid var(--accent); background: #fff; }
+  .choice em { font-style: normal; margin-left: auto; font-size: 12px; color: var(--dim); }
+  .legend { margin-top: 2px; font-size: 12px; color: var(--muted); }
+
+  /* Results tabs: Name, Found in, Date Modified, Size */
+  .pane.results { --columns: minmax(0, 1fr) 220px 190px 100px; }
+  .bar-button { height: 22px; padding: 0 9px; margin-right: 6px; font-size: 12px; color: var(--text); }
+  .bar-button.hovered { background: var(--hover); }
+  .path-bar .hovered { color: var(--text); }
+  .filter.open { width: 340px; border-color: var(--accent); border-radius: 8px; height: 30px; font-size: 13px; }
+  .filter.open .caret { margin-left: -5px; }
+  .filter.open em { margin-left: auto; font-style: normal; font-size: 11px; }
+  .filter.open b { font-weight: 400; color: var(--accent); }
+  .filter.open { color: var(--text); }
+
+  /* Variant C */
+  .rules { flex: none; padding: 12px 14px; display: flex; flex-direction: column; gap: 7px; border-bottom: 1px solid var(--strong-border); font-size: 12px; }
+  .rules .rule { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+  .rules .rule > span:first-child { width: 74px; text-align: right; }
+  .rules .pick { height: 24px; min-width: 116px; padding: 0 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 5px; background: var(--surface); border: 1px solid var(--strong-border); color: var(--text); }
+  .rules .field { flex: none; height: 24px; border-radius: 5px; font-size: 12px; }
+  .rules .round { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--surface); border: 1px solid var(--strong-border); }
+  .rules .button { flex: none; height: 24px; }
+
+  /* Variants E and F: the Find Files form (find/panel.rs) */
+  .find { flex: none; padding: 12px; display: flex; flex-direction: column; gap: 6px; border-bottom: 1px solid var(--strong-border); font-size: 12px; }
+  .find .line { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+  .find .line > label { flex: none; width: 112px; color: var(--muted); }
+  .find .line > label.understood { color: var(--accent); }
+  .find .top { display: flex; align-items: center; gap: 4px; margin-bottom: 2px; }
+  .find .status { margin: 0 8px 0 auto; color: var(--muted); }
+  .find .field { height: 26px; }
+  .find .caret + .placeholder { margin-left: 1px; }
+  .find .field.short { flex: none; width: 48px; }
+  .find .seg { flex: none; height: 22px; padding: 0 8px; display: flex; align-items: center; border-radius: 5px; color: var(--muted); }
+  .find .seg.on { background: #7aa2f729; color: var(--accent); }
+  .find .button { flex: none; padding: 0 12px; }
+  .find .button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .find .switch { flex: none; width: 38px; height: 20px; padding: 1px; display: flex; border-radius: 10px; background: var(--surface); border: 1px solid var(--strong-border); }
+  .find .switch::after { content: ""; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+  .find .switch.on { justify-content: flex-end; background: var(--accent); border-color: var(--accent); }
+  .find .hint { color: var(--warning); }
+</style>
+<body>
+<script src="build/glyphs.js"></script>
+<script src="app.js"></script>
+<script>
+  // Invoices in three projects, plus photos: made-up files.
+  const hit = (name, kind, folder, date, size) => ({ ...file(name, kind, date, size), folder });
+  const invoices = [
+    hit("Invoice 0425.pdf", "pdf", "~/Documents/Taxes 2026", "Dec 9, 2026 11:05 AM", "122.9 KB"),
+    hit("invoice-11.pdf", "pdf", "~/Downloads", "Dec 1, 2026 8:44 AM", "98.3 KB"),
+    hit("invoice-roof.pdf", "pdf", "~/Projects/Garden House", "Dec 22, 2026 9:31 AM", "54.0 KB"),
+    hit("invoice-hosting.pdf", "pdf", "~/Projects/Website", "Dec 24, 2026 7:15 AM", "44.1 KB"),
+    hit("invoice-2025-old.pdf", "pdf", "~/Documents/Taxes 2026/2025", "Nov 2, 2025 4:20 PM", "98.0 KB"),
+  ];
+  const photos = [
+    hit("IMG_3281.jpg", "jpg", "~/Pictures/Lake", "Dec 8, 2026 6:22 PM", "3.9 MB"),
+    hit("IMG_3282.jpg", "jpg", "~/Pictures/Lake", "Dec 8, 2026 6:23 PM", "3.7 MB"),
+    hit("IMG_3283.jpg", "jpg", "~/Pictures/Lake", "Dec 8, 2026 6:23 PM", "4.1 MB"),
+    hit("storefront.jpg", "jpg", "~/Projects/Website", "Dec 15, 2026 1:55 PM", "4.2 MB"),
+  ];
+  const plans = [
+    hit("plan.png", "png", "~/Projects/Garden House", "Dec 21, 2026 5:12 PM", "840.0 KB"),
+    hit("logo.png", "png", "~/Projects/Website", "Nov 30, 2026 11:26 AM", "84.1 KB"),
+  ];
+  const projects = [
+    file("Garden House", "folder", "Dec 22, 2026 9:31 AM", "903.0 KB"),
+    file("Website", "folder", "Dec 24, 2026 7:15 AM", "4.3 MB"),
+    file("overview.md", "md", "Dec 18, 2026 3:20 PM", "2.1 KB"),
+    file("prices-2026.csv", "csv", "Dec 11, 2026 7:52 PM", "14.8 KB"),
+  ];
+
+  const field = (content, ...states) => `<div class="${classes("field", ...states)}">${content}</div>`;
+  const caret = '<span class="caret"></span>';
+  const typed = (text) => field(text + caret);
+  const selected = (text) => field(`<span class="selection">${text}</span>`);
+  const empty = (placeholder) => field(`${caret}<span class="placeholder">${placeholder}</span>`);
+  const q = (text) => `“${text}”`;
+
+  // Not in the app yet: a gear, as on Finder's Smart Folders.
+  const GEAR = `<span class="glyph"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="2.1"/><circle cx="8" cy="8" r="4.6"/><path d="M8 1.6v1.8M8 12.6v1.8M1.6 8h1.8M12.6 8h1.8M3.5 3.5l1.2 1.2M11.3 11.3l1.2 1.2M12.5 3.5l-1.2 1.2M4.7 11.3l-1.2 1.2"/></svg></span>`;
+
+  // The sidebar with its Saved Searches (after Bookmarks here; Recent Folders is folded away).
+  const INVOICES = "Invoices", PHOTOS = "Big photos";
+  /** `saved`: [label, glyph or icon name]; `row(label)` may return other HTML for a label. */
+  function side({ current, saved = [], row = (l) => `<span class="label">${l}</span>`, after = "" } = {}) {
+    const item = ([label, image = glyph("search")]) =>
+      `<div class="${classes("sidebar-item", label === current && "current")}">${image}${row(label)}</div>`;
+    const section = saved.length ? sectionHeader("SAVED SEARCHES") + each(saved, item) : "";
+    return sidebar({ current, bookmarks: ["Projects", "Taxes 2026"] })
+      .replace(sectionHeader("SERVERS"), section + after + sectionHeader("SERVERS"));
+  }
+  const saved = (...labels) => labels.map((l) => [l]);
+
+  /** A results tab. `crumb`: what the path bar says; `bar`: a button left of the toolbar. */
+  function results({ tabs, tab = tabs.length - 1, crumb, files, bar = "", selected = [], above = "" }) {
+    const tool = (name, state) => `<span class="${classes("tool", state)}">${glyph(name)}</span>`;
+    return `
+      <div class="pane results">
+        <div class="tabs">
+          ${each(tabs, (t, i) => `<div class="${classes("tab", i === tab && "current")}">${t}<span class="close">✕</span></div>`)}
+          <span class="new-tab">+</span>
+        </div>
+        <div class="path-bar">
+          ${tool("chevron-left")}${tool("chevron-right")}${tool("arrow-up")}
+          <div class="breadcrumb">${crumb}</div>${bar}
+          ${each(["new-folder", "share", "trash", "search"], (n) => tool(n))}
+          ${each(["view-icons", "view-list", "view-columns", "view-gallery"], (n) => tool(n, n === "view-list" && "on"))}${tool("sort")}
+        </div>
+        ${above}
+        <div class="columns"><span>Name</span><span>Found in</span><span>Date Modified</span><span>Size</span></div>
+        <div class="listing">
+          ${each(files, (f) => `
+            <div class="${classes("row", selected.includes(f.name) && "selected")}">
+              <div class="name">${icon(f.kind)}<span>${f.name}</span></div><div>${f.folder}</div><div>${f.date}</div><div>${f.size}</div>
+            </div>`)}
+          <div class="filter">${glyph("search", 11)}Filter</div>
+        </div>
+      </div>`;
+  }
+  const named = (name, search) => `<b>${name}</b><span class="dim"> · ${search}</span>`;
+
+  // The windows.
+  const home = ["Macintosh HD", "Users", "anna"];
+  const inProjects = (options) => appWindow({
+    title: "/Users/anna/Projects",
+    side: side({ current: "Projects" }),
+    panes: pane({ tabs: ["Projects"], path: [...home, "Projects"], files: projects }),
+    status: "4 items, 5.2 MB",
+    ...options,
+  });
+  const INVOICES_IN_HOME = `${q("invoice kind:pdf")} in Home`;
+  const inInvoices = (options, sideOptions) => appWindow({
+    title: INVOICES,
+    side: side({ current: INVOICES, saved: saved(INVOICES), ...sideOptions }),
+    panes: results({ tabs: [INVOICES], crumb: named(INVOICES, INVOICES_IN_HOME), files: invoices }),
+    status: "5 items found",
+    ...options,
+  });
+
+  /** The quick search with `query`; `save`: how it offers saving. */
+  const palette = (query, files, { save = "<b>⌘S</b>Save", star = "" } = {}) => `
+    <div class="scrim"><div class="palette">
+      <div class="input"><span class="prompt">›</span><span>${query}</span>${caret.replace('class="caret"', 'class="caret" style="margin-left:-7px"')}${star}</div>
+      ${each(files, (f, i) => `<div class="${classes("hit", i === 0 && "current")}">${icon(f.kind)}${f.name}<span>${f.folder}/${f.name}</span></div>`)}
+      <div class="hints"><span><b>↩</b>Open file</span><span><b>⌘↩</b>Show in folder</span><span><b>⇧↩</b>All results</span>
+        ${save ? `<span class="new">${save}</span>` : ""}<span><b>⌘K</b>Actions</span><span><b>↑↓</b>Navigate</span><span><b>esc</b>Close</span></div>
+    </div></div>`;
+
+  const choices = (folder, on) => each(
+    [["folder", `Only ${q(folder)}`], ["tree", `${q(folder)} and its subfolders`], ["home", "The whole home folder"]],
+    ([key, label]) => `<div class="${classes("choice", key === on && "on")}"><i></i>${label}</div>`);
+  const saveDialog = ({ name, query, folder = "Projects", scope, over = "", extra = "" }) => `
+    <div class="backdrop"><div class="dialog">
+      <b>Save Search</b>
+      ${name}
+      <div class="note">Finds ${q(query)}. Without a name, the sidebar shows the search itself.</div>
+      <div class="legend">Search in</div>
+      <div>${choices(folder, scope)}</div>
+      ${extra}
+      <div class="buttons">${button("Cancel")}${button("Save", "primary")}</div>
+    </div></div>${over}`;
+  const renameDialog = (name, { reset = "", over = "" } = {}) => `
+    <div class="backdrop"><div class="dialog">
+      <b>Rename Saved Search</b>
+      ${name}
+      <div class="note">Only the name in the sidebar changes. It still finds ${INVOICES_IN_HOME}.</div>
+      <div class="buttons">${reset}${button("Cancel")}${button("Rename", "primary")}</div>
+    </div></div>${over}`;
+
+  /** The Find Files form. `name`: its File name field; `understood`: it has operators; `more`: lines after Look for. */
+  const findForm = ({ name, understood, status = "", hint = "", more = "", exclude = "drafts" }) => {
+    const line = (label, content, state = "") => `<div class="line"><label class="${state}">${label}</label>${content}</div>`;
+    const idle = (text) => field(text, "idle");
+    const placeholder = (text) => idle(`<span class="placeholder">${text}</span>`);
+    return `
+      <div class="find">
+        <div class="top">${segments(["Location", "Date &amp; Size", "Media"], "Location")}<span class="status">${status}</span>${button("Search", "primary")}</div>
+        ${line("File name", name, understood && "understood")}
+        ${hint && line("", `<span class="hint">${hint}</span>`)}
+        ${line("Look for", segments(["Files and folders", "Files", "Folders"], "Files and folders"))}
+        ${more && line("Kind", more)}
+        ${line("Contained text", placeholder("text inside the files"))}
+        ${line("", `<span class="switch"></span>Download cloud-only files to search their text`)}
+        ${line("Search in", idle("/Users/anna/Projects") + button("Choose…"))}
+        ${line("", `<span class="switch on"></span>Search subfolders down to level${field(`<span class="placeholder">0</span>`, "idle", "short")}<span class="dim">0 = all levels</span>`)}
+        ${line("Exclude", exclude ? idle(exclude) : placeholder("node_modules; *.tmp"))}
+      </div>`;
+  };
+  const segments = (labels, on) => each(labels, (l) => `<span class="${classes("seg", l === on && "on")}">${l}</span>`);
+  /** A Find Files tab searching ~/Projects. `form`: findForm()'s options; `bar`: as in results(). */
+  const inFindFiles = ({ form, files = [], bar, name, ...options }) => appWindow({
+    title: name || "Find Files in /Users/anna/Projects",
+    side: side({ saved: saved(INVOICES, PHOTOS) }),
+    panes: results({
+      tabs: ["Projects", name || "Find Files"], files, bar, above: findForm(form),
+      crumb: name ? named(name, `Find Files in ${q("/Users/anna/Projects")}`) : `<b>Find Files in ${q("/Users/anna/Projects")}</b>`,
+    }),
+    status: files.length ? `${files.length} items found` : "0 items",
+    ...options,
+  });
+  const fresh = invoices.filter((f) => f.folder.startsWith("~/Projects"));
+  const FRESH = "invoice kind:pdf date:month";
+  const SAVE = (state) => `<div class="${classes("button bar-button", state)}">Save Search…</div>`;
+
+  /** A results tab that finds nothing because of a typo. `edit`: the Edit button's state; `field`: the search as a field. */
+  const typo = (options, edit = "", field = "") => {
+    const query = "reportt kind:pdf date:60d";
+    return appWindow({
+      title: `Search: ${query}`,
+      side: side({ saved: saved(INVOICES, PHOTOS) }),
+      panes: results({
+        tabs: ["Projects", `Search: ${query}`], files: [],
+        crumb: field || `<b>Search results for ${q(query)}</b>`,
+        bar: field ? "" : `<div class="${classes("button bar-button", edit)}">Edit…</div>${SAVE()}`,
+      }),
+      status: "0 items found",
+      ...options,
+    });
+  };
+
+  // The middle of the first saved search's row, in window coordinates.
+  const ROW = 497;
+  const rowMenu = (rename = "Rename Saved Search…") => contextMenu(96, ROW + 2, [
+    ["Open in New Tab"], "-", [rename, "", "hovered"], ["Remove Saved Search"],
+  ]) + pointer(262, ROW + 58);
+
+  show({
+    "A1-save-from-search": () => inProjects({ over: palette("invoice kind:pdf", invoices) }),
+    "A2-name-and-place": () => inProjects({ over: saveDialog({ name: typed("Invoices"), query: "invoice kind:pdf", scope: "home" }) }),
+    "A3-in-the-sidebar": () => inInvoices({ over: pointer(130, ROW - 2) }),
+    "A4-save-from-results": () => appWindow({
+      title: "Search: kind:image size:>1mb",
+      side: side({ saved: saved(INVOICES) }),
+      panes: results({
+        tabs: ["Projects", "Search: kind:image size:>1mb"], files: photos,
+        crumb: `<b>Search results for ${q("kind:image size:&gt;1mb")}</b>`,
+        bar: `<div class="button bar-button hovered">Save Search…</div>`,
+      }),
+      status: "4 items found",
+      over: pointer(872, 88),
+    }),
+    "A5-folder-and-subfolders": () => inProjects({
+      side: side({ current: "Projects", saved: saved(INVOICES, PHOTOS) }),
+      panes: pane({ tabs: ["Projects"], path: [...home, "Projects"], files: [], filter: false })
+        .replace(/<div class="listing">[\s\S]*$/, `<div class="listing"><div class="filter open"><b>Filter</b>ext:png${caret}<em>0 items</em></div></div></div>`),
+      status: "4 items, 5.2 MB",
+      over: saveDialog({ name: typed("Drawings"), query: "ext:png", scope: "tree", over: pointer(560, 414) }),
+    }),
+    "A6-tree-results": () => appWindow({
+      title: "Drawings",
+      side: side({ current: "Drawings", saved: saved(INVOICES, PHOTOS, "Drawings") }),
+      panes: results({ tabs: ["Drawings"], crumb: named("Drawings", `${q("ext:png")} in all of Projects`), files: plans }),
+      status: "2 items found",
+    }),
+    "A7-context-menu": () => inInvoices({ over: rowMenu() }, { row: (l) => `<span class="label ${l === INVOICES ? "hovered" : ""}">${l}</span>`, saved: saved(INVOICES, PHOTOS) }),
+    "A8-rename": () => inInvoices({ over: renameDialog(selected("Invoices"), { reset: button("Use Search Text", "reset") }) }, { saved: saved(INVOICES, PHOTOS) }),
+    "A9-edit": () => inInvoices({
+      over: `
+        <div class="backdrop"><div class="dialog">
+          <b>Edit Saved Search</b>
+          <div class="legend">Name</div>${field("Invoices", "idle")}
+          <div class="legend">Search for</div>${typed("invoice kind:pdf date:year")}
+          <div class="legend">Search in</div>
+          <div>${choices("Projects", "home")}</div>
+          <div class="buttons">${button("Cancel")}${button("Save", "primary")}</div>
+        </div></div>`,
+    }, { saved: saved(INVOICES, PHOTOS) }),
+    "G1-edit-button": () => typo({ over: pointer(757, 88) }, "hovered"),
+    "G2-edit-dialog": () => typo({
+      over: `
+        <div class="backdrop"><div class="dialog">
+          <b>Edit Search</b>
+          <div class="legend">Search for</div>${typed("report kind:pdf date:60d")}
+          <div class="legend">Search in</div>
+          <div>${choices("Projects", "home")}</div>
+          <div class="buttons">${button("Cancel")}${button("Search", "primary")}</div>
+        </div></div>`,
+    }),
+    "H-edit-in-the-bar": () => typo({}, "", typed("report kind:pdf date:60d").replace('class="field"', 'class="field" style="height:22px;margin-right:6px"')),
+    "B1-star": () => inProjects({
+      side: side({ current: "Projects", saved: saved(PHOTOS) }),
+      over: palette("invoice kind:pdf", invoices, { save: "", star: `<span class="star">☆</span>` }) + pointer(910, 116),
+    }),
+    "B2-name-in-sidebar": () => appWindow({
+      title: "Search: invoice kind:pdf",
+      side: side({ saved: [["new"], [PHOTOS]], row: (l) => (l === "new" ? selected("invoice kind:pdf") : `<span class="label">${l}</span>`) }),
+      panes: results({ tabs: ["Projects", "Search: invoice kind:pdf"], crumb: `<b>Search results for ${q("invoice kind:pdf")}</b><span class="star" style="color:var(--accent)"> ★</span>`, files: invoices }),
+      status: "5 items found",
+    }),
+    "C-rules": () => appWindow({
+      title: "New Smart Folder",
+      side: side({ saved: saved(PHOTOS) }),
+      panes: results({
+        tabs: ["Projects", "New Smart Folder"], crumb: "<b>New Smart Folder</b>", files: invoices.slice(0, 4),
+        above: `
+          <div class="rules">
+            <div class="rule"><span>Search in</span><div class="pick">Home folder ▾</div><span>with subfolders</span></div>
+            <div class="rule"><span>Match</span><div class="pick">Name ▾</div><div class="pick">contains ▾</div>${field("invoice" + caret)}<div class="round">−</div><div class="round">+</div></div>
+            <div class="rule"><span>and</span><div class="pick">Kind ▾</div><div class="pick">is ▾</div><div class="pick">PDF ▾</div><div class="round">−</div><div class="round">+</div></div>
+            <div class="rule"><span>and</span><div class="pick">Date Modified ▾</div><div class="pick">within last ▾</div><div class="pick">30 days ▾</div><div class="round">−</div><div class="round">+</div>
+              <div style="margin-left:auto">${button("Save…", "primary")}</div></div>
+          </div>`,
+      }),
+      status: "4 items found",
+    }),
+    "D-finder-smart-folders": () => appWindow({
+      title: "Tax receipts",
+      side: side({
+        current: "Tax receipts", saved: saved(INVOICES, PHOTOS),
+        after: sectionHeader("SMART FOLDERS") + each(["Tax receipts", "Recent movies"], (l) =>
+          `<div class="${classes("sidebar-item", l === "Tax receipts" && "current")}">${GEAR}<span class="label">${l}</span></div>`),
+      }),
+      panes: results({ tabs: ["Tax receipts"], crumb: named("Tax receipts", "Smart Folder from Finder"), files: invoices.slice(0, 4) }),
+      status: "4 items found",
+      over: contextMenu(96, 594, [["Open in New Tab"], "-", ["Edit in Finder…", "", "hovered"], ["Show in Finder"]]) + pointer(262, 648),
+    }),
+    "E1-empty-form": () => inFindFiles({
+      form: { name: empty("*.pdf; report* &nbsp;or&nbsp; kind:image size:&gt;1mb &nbsp;(empty: every name)"), exclude: "" },
+    }),
+    "E2-operators": () => inFindFiles({
+      form: { name: typed(FRESH), understood: true, status: "2 items found" }, files: fresh, bar: SAVE(),
+    }),
+    "E3-save": () => inFindFiles({
+      form: { name: field(FRESH, "idle"), understood: true, status: "2 items found" }, files: fresh, bar: SAVE("hovered"),
+      over: `
+        <div class="backdrop"><div class="dialog">
+          <b>Save Search</b>
+          ${typed("New invoices")}
+          <div class="note">Saves the whole form: ${q(FRESH)} in Projects and its subfolders, without ${q("drafts")}.</div>
+          <div class="buttons">${button("Cancel")}${button("Save", "primary")}</div>
+        </div></div>`,
+    }),
+    "E4-saved": () => inFindFiles({
+      name: "New invoices",
+      form: { name: field(FRESH, "idle"), understood: true, status: "2 items found" }, files: fresh,
+      side: side({ current: "New invoices", saved: saved(INVOICES, PHOTOS, "New invoices") }),
+    }),
+    "F-kind-in-the-form": () => inFindFiles({
+      form: {
+        name: typed("invoice kind:pdf"), hint: `${q("kind:pdf")} is searched as part of the name here. Choose the kind below.`,
+        more: segments(["Any", "Images", "Videos", "Audio", "PDFs", "Documents", "Archives", "Code", "Apps"], "Any"), status: "0 items found",
+      },
+    }),
+  });
+</script>
+</body>
+</html>

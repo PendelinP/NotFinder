@@ -28,11 +28,7 @@ pub fn render(cx: &App) -> Option<AnyElement> {
             body.child(card::row(
                 "↑",
                 theme.accent,
-                message(tf!(
-                    "NotFinder {} is available (you have v{}).",
-                    release.tag,
-                    version::CURRENT
-                )),
+                message(available(&release.tag, version::CURRENT)),
                 Some(card::NOTICE_LINES),
                 Some(close.into_any_element()),
             ))
@@ -79,4 +75,43 @@ pub fn render(cx: &App) -> Option<AnyElement> {
         }
     };
     Some(card::animate(element, "update-toast-anim", false))
+}
+
+/// The offer's message, a sentence per line. Without brackets: GPUI may break
+/// a line in front of a closing one, which then stands alone on the next.
+fn available(tag: &str, current: &str) -> String {
+    tf!("NotFinder {} is available.\nYou have v{}.", tag, current)
+}
+
+#[cfg(test)]
+mod tests {
+    use nf_i18n::{with_language, Language};
+
+    use super::*;
+
+    /// The characters GPUI may move to the next line although no space is in
+    /// front of them: all but letters, digits and those its
+    /// `LineWrapper::is_word_char` lists.
+    fn loose_characters(text: &str) -> Vec<char> {
+        let sticks = |c: char| c.is_alphanumeric() || "-_.'$%@#^~,=:".contains(c);
+        text.chars()
+            .zip(text.chars().skip(1))
+            .filter(|(before, c)| !before.is_whitespace() && !c.is_whitespace() && !sticks(*c))
+            .map(|(_, c)| c)
+            .collect()
+    }
+
+    #[test]
+    fn no_character_of_the_offer_ends_up_alone_on_a_line() {
+        for language in [Language::ENGLISH, Language::GERMAN] {
+            for (tag, current) in [
+                ("v0.1.33", "0.1.32"),
+                ("v0.2.0", "0.1.9"),
+                ("v1.10.12", "1.9.0"),
+            ] {
+                let text = with_language(language, || available(tag, current));
+                assert!(loose_characters(&text).is_empty(), "{text}");
+            }
+        }
+    }
 }

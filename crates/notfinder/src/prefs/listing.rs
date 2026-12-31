@@ -1,6 +1,9 @@
 //! Listing display options (docs/specs/12-listing-views.md).
 
-use serde::{Deserialize, Serialize};
+use nf_core::{SortKey, SortSpec};
+use serde::{Deserialize, Deserializer, Serialize};
+
+use crate::folder_views::FolderView;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -15,8 +18,8 @@ pub struct ListingPrefs {
     /// Font size in px of the rows in List and Column view (11–20).
     pub text_size: u8,
     /// The optional List view columns turned on (spec 40 F30, F38), by id:
-    /// `date_created`, `date_taken`, `dimensions`, `duration`, `pages`,
-    /// `tags`. Unknown ids are ignored.
+    /// `date_created`, `date_added`, `date_taken`, `dimensions`,
+    /// `duration`, `pages`, `tags`. Unknown ids are ignored.
     pub columns: Vec<String>,
     /// The order the user dragged the List view columns into (spec 40 F36),
     /// left to right, by id: `name`, `kind`, `date_modified`, `size` and
@@ -31,6 +34,19 @@ pub struct ListingPrefs {
     pub alternate_row_colors: bool,
     /// Icon view: the size of the icons in px (32–128).
     pub icon_size: u16,
+    /// Remember the view of every folder, not only of those the user picks
+    /// (spec 40 F41).
+    pub remember_views: bool,
+    /// How new tabs start and, with `remember_views`, how folders without a
+    /// view of their own open.
+    #[serde(deserialize_with = "known_view")]
+    default_view: FolderView,
+}
+
+/// A view this version doesn't know leaves the other settings alone.
+fn known_view<'de, D: Deserializer<'de>>(json: D) -> Result<FolderView, D::Error> {
+    let json = serde_json::Value::deserialize(json)?;
+    Ok(serde_json::from_value(json).unwrap_or_default())
 }
 
 impl Default for ListingPrefs {
@@ -45,6 +61,8 @@ impl Default for ListingPrefs {
             fit_column_widths: false,
             alternate_row_colors: false,
             icon_size: ListingPrefs::ICON_SIZE_DEFAULT,
+            remember_views: false,
+            default_view: FolderView::default(),
         }
     }
 }
@@ -104,6 +122,20 @@ impl ListingPrefs {
         sizes[at.saturating_add_signed(steps).min(sizes.len() - 1)]
     }
 
+    /// The default view. Its sort is one that every folder has (a
+    /// hand-edited `prefs.json` may hold anything).
+    pub fn default_view(&self) -> FolderView {
+        let mut view = self.default_view.clone();
+        if !SortKey::ALL.contains(&view.sort.key) {
+            view.sort = SortSpec::default();
+        }
+        view
+    }
+
+    pub fn set_default_view(&mut self, view: FolderView) {
+        self.default_view = view;
+    }
+
     /// Turn the optional column `id` on or off.
     pub fn toggle_column(&mut self, id: &str) {
         if let Some(at) = self.columns.iter().position(|c| c == id) {
@@ -122,6 +154,8 @@ impl ListingPrefs {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::listing::ViewMode;
+    use nf_core::SortDirection;
 
     #[test]
     fn row_colors_alternate_only_when_turned_on() {
@@ -165,6 +199,44 @@ mod tests {
             assert_eq!(from_min % ListingPrefs::ICON_SIZE_STEP, 0, "{size}");
         }
         assert!(ListingPrefs::ICON_SIZES.contains(&ListingPrefs::ICON_SIZE_DEFAULT));
+    }
+
+    #[test]
+    fn views_are_remembered_for_picked_folders_only_until_turned_on() {
+        // Files from before the settings existed don't name them.
+        let old: ListingPrefs = serde_json::from_str(r#"{"text_size": 14}"#).unwrap();
+        assert!(!old.remember_views);
+        assert_eq!(old.default_view(), FolderView::default());
+    }
+
+    #[test]
+    fn the_default_view_survives_a_round_trip() {
+        let by_date = FolderView {
+            view: ViewMode::Icons,
+            sort: SortSpec {
+                key: SortKey::DateModified,
+                direction: SortDirection::Descending,
+            },
+        };
+        let mut p = ListingPrefs::default();
+        p.set_default_view(by_date.clone());
+        let json = serde_json::to_string(&p).unwrap();
+        let back: ListingPrefs = serde_json::from_str(&json).unwrap();
+        assert_eq!(back.default_view(), by_date);
+    }
+
+    #[test]
+    fn an_odd_default_view_leaves_the_other_settings_alone() {
+        for view in [
+            r#"{"view": "timeline"}"#,
+            "7",
+            r#"{"view": "list", "sort": {"key": "relevance"}}"#,
+        ] {
+            let json = format!(r#"{{"default_view": {view}, "text_size": 14}}"#);
+            let p: ListingPrefs = serde_json::from_str(&json).unwrap();
+            assert_eq!(p.default_view(), FolderView::default(), "{view}");
+            assert_eq!(p.text_size(), 14.0);
+        }
     }
 
     #[test]

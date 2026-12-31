@@ -10,6 +10,7 @@ use std::process::{Command, Stdio};
 
 use nf_i18n::{tf, tr};
 
+use super::remove::remove_tree;
 use super::zip_scan::{self, Encryption};
 use super::{naming, quarantine, sys};
 
@@ -165,12 +166,12 @@ fn publish(
             Ok(()) => return Ok(to),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(e) => {
-                let _ = sys::remove_tree(staging);
+                let _ = remove_tree(staging);
                 return Err(sys::reason(&e));
             }
         }
     }
-    let _ = sys::remove_tree(staging);
+    let _ = remove_tree(staging);
     Err(tr("no free name").into())
 }
 
@@ -227,7 +228,7 @@ pub fn extract(archive: &Path, password: Option<&str>) -> Result<PathBuf, Extrac
     std::fs::create_dir(&staging).map_err(|e| sys::reason(&e))?;
     let result = extract_into(archive, kind, &staging, password);
     if let Err(e) = result {
-        let _ = sys::remove_tree(&staging);
+        let _ = remove_tree(&staging);
         return Err(e);
     }
     Ok(publish(&staging, dir, naming::whole_candidates(stem))?)
@@ -240,13 +241,10 @@ fn extract_into(
     password: Option<&str>,
 ) -> Result<(), ExtractError> {
     match (kind, password) {
-        // `ditto` passes the quarantine on itself.
-        (ArchiveKind::Zip, None) => {
-            return Ok(run(Command::new("/usr/bin/ditto")
-                .args(["-x", "-k"])
-                .arg(archive)
-                .arg(staging))?)
-        }
+        (ArchiveKind::Zip, None) => run(Command::new("/usr/bin/ditto")
+            .args(["-x", "-k"])
+            .arg(archive)
+            .arg(staging))?,
         (ArchiveKind::Zip, Some(password)) => run_with_password(archive, staging, password)?,
         (ArchiveKind::Tar, _) => run(Command::new("/usr/bin/tar")
             .arg("-xf")
@@ -254,6 +252,7 @@ fn extract_into(
             .arg("-C")
             .arg(staging))?,
     }
+    // For `ditto` too: it does this itself, but changes the value.
     quarantine::pass_on(archive, staging).map_err(|e| {
         ExtractError::Failed(tf!(
             "its download protection couldn't be passed on: {}",
@@ -338,6 +337,7 @@ mod tests {
     fn what_comes_out_of_a_download_is_quarantined() {
         use crate::xattr::{get, set, Links};
         let name = c"com.apple.quarantine";
+        let mark = b"0081;65000000;Safari;";
         let dir = sample();
         tool("/usr/bin/tar", dir.path(), &["-czf", "t.tar.gz", "proj"]);
         tool("/usr/bin/zip", dir.path(), &["-qr", "z.zip", "proj"]);
@@ -349,11 +349,13 @@ mod tests {
             let plain = extract(&archive, password).unwrap();
             let file = plain.join("proj/sub/größe.txt");
             assert_eq!(get(&file, name, Links::Keep).unwrap(), None);
-            set(&archive, name, b"0081;65000000;Safari;").unwrap();
+            set(&archive, name, mark).unwrap();
             let marked = extract(&archive, password).unwrap();
             for inner in ["proj", "proj/a.txt", "proj/sub/größe.txt"] {
                 let value = get(&marked.join(inner), name, Links::Keep).unwrap();
-                assert!(value.is_some_and(|v| v.starts_with(b"0081;")), "{inner}");
+                let value = value.map(|v| String::from_utf8_lossy(&v).into_owned());
+                let expected = std::str::from_utf8(mark).unwrap();
+                assert_eq!(value.as_deref(), Some(expected), "{archive:?}: {inner}");
             }
         }
     }

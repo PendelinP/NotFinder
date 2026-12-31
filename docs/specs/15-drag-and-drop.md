@@ -60,6 +60,8 @@ Files dragged from NotFinder itself or from another app can be dropped on:
 | A **folder cell** (Icon view) | that folder |
 | The **".." row** (List view) | the parent folder |
 | Anywhere else in a List or Icon view pane body (empty space, file rows, Kind/Date/Size cells) | the pane's current folder |
+| A **folder in the sidebar** (see "The sidebar" below) | that folder |
+| The **Drop Stack** in the sidebar (spec 43) | none: the files are added to the stack and stay where they are |
 
 - Dropping on a file row's name never targets the file; it falls through to
   the pane's folder.
@@ -67,10 +69,10 @@ Files dragged from NotFinder itself or from another app can be dropped on:
   destination (remote spec).
 
 ### Details & edge cases
-- Not drop targets in the baseline: Column view, Gallery view, the sidebar (Favorites,
-  Bookmarks, volumes…), tab chips, the breadcrumb, the status bar.
-  *Recommended [nice]:* sidebar folders/volumes and breadcrumb segments as drop
-  targets, and dropping on a tab chip to move into that tab's folder.
+- Not drop targets in the baseline: Column view, Gallery view, tab chips, the
+  breadcrumb, the status bar.
+  *Recommended [nice]:* breadcrumb segments as drop targets, and dropping on a
+  tab chip to move into that tab's folder.
 - The drop target is computed from the pointer position on every drag movement
   (one source of truth for the whole window), so the highlight cannot flicker
   between the source pane and the destination pane.
@@ -81,6 +83,53 @@ Files dragged from NotFinder itself or from another app can be dropped on:
 - The horizontal hit test of a pane uses the visible viewport, not the full
   (possibly wider) column width, so a scrolled-sideways list never captures
   drops meant for the neighbouring pane.
+
+---
+
+## The sidebar [important]
+
+Asked for in [#91](https://github.com/PendelinP/NotFinder/issues/91).
+
+### Behaviour
+- **Every folder in the sidebar takes files:** Favorites, drives, bookmarks,
+  members of groups, recent folders, cloud drives, This Mac, mounted shares and
+  the Waterfall tree, with the folders listed below them (spec 40 F01). It works
+  with the Explorer folder tree on or off, and in the icon rail.
+- A drop does the same as one on a folder in the file list, badge included
+  ("What a drop does"). The active pane stays where it is.
+- The row under the pointer gets an accent tint (20 % opacity), like the Trash,
+  which puts the files in the Trash (spec 40 F33). No tooltips meanwhile.
+- **Resting on a closed folder of a tree opens it**, with the cascade (spec 13),
+  so a drop can go deeper. It takes as long as "Spring-loading" is set to in
+  macOS (System Settings › Accessibility › Pointer Control, 0.5 s by default);
+  if that is off, folders stay closed.
+- Folders opened this way **stay open** afterwards, as in Windows Explorer.
+- **Near the top or bottom edge the sidebar scrolls along**, as for a section
+  that is dragged (spec 40 F40).
+
+### Details & edge cases
+- A drop on a **bookmark** goes into its folder; it doesn't pin the files.
+- Not drop targets: files and packages (an app among the bookmarks), missing
+  bookmarks, Disk Usage, Recents, saved searches, section headers, and for now
+  phones, SFTP servers and computers in Network.
+- Items dragged out of a phone or SFTP tab are an in-app drag; the sidebar
+  doesn't take them yet.
+- An opened folder doesn't close when the files rest on it.
+- Moving to another row, or off the rows, starts the wait anew.
+- Whether the files are on the folder's volume is looked up in the background:
+  a server that doesn't answer never freezes the drag. Until then the badge is
+  the plain arrow.
+- What is hit comes from the same hit test as the highlight and the drop, so
+  rows that are scrolled away or still folding don't react.
+
+### Tests
+- Coming to a row, resting on it, leaving it and coming back; a folder doesn't
+  go into itself (`sidebar/tree/files.rs`).
+- The badge for keys and volumes (`nf-macos/src/drag.rs`), the delay of
+  "Spring-loading" (`nf-macos/src/finder.rs`), packages among the bookmarks
+  (`sidebar/store/mod.rs`).
+- By hand: `NF_SMOKE_KEYS` with `file-enter:`, `file-move:` and `file-drop:`
+  (docs/ARCHITECTURE.md) logs which sidebar folder is lit up.
 
 ---
 
@@ -125,6 +174,9 @@ here.)
   be copied always gets the +.
 - A drop whose items come from several volumes decides per item (same volume
   as the destination → move, else copy) unless a modifier forces one mode.
+- **From the Drop Stack:** a group or a file dragged out of it follows the same
+  targets, modifiers and badges. What arrives leaves the stack (spec 43). Over a
+  remote pane there is no +, because the stack isn't delivered there.
 
 ---
 
@@ -152,6 +204,8 @@ here.)
 - Highlights appear only while a file drag is in progress and disappear when it
   ends (drop, cancel, or leaving the window). They go right when the pointer
   leaves the window, not with the next thing that redraws it.
+- Over the Drop Stack: its section gets the accent tint and says "Add 3 items";
+  in the icon rail its button does.
 - File-drop highlights are never shown while a **tab** is being dragged.
 
 ---
@@ -173,13 +227,14 @@ here.)
 ## Spring-loaded folders [nice]
 
 ### Behaviour (baseline)
-- None: hovering a folder during a drag does not open it.
+- In the sidebar's trees, resting on a closed folder opens it (see "The
+  sidebar").
+- Elsewhere none: hovering a folder during a drag does not open it.
 
 ### Recommended [nice]
-- Hovering a folder row/cell, a tab chip, or a breadcrumb segment for about
-  0.6 s during a file drag opens it (spring-loading), so a drop can go deeper;
-  moving away does not go back automatically. Respect the macOS
-  "Spring-loading" setting and delay when available.
+- Hovering a folder row/cell, a tab chip, or a breadcrumb segment during a file
+  drag opens it (spring-loading), so a drop can go deeper; moving away does not
+  go back automatically. Use the delay and the setting the sidebar uses.
 
 ---
 

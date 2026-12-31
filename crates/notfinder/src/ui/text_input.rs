@@ -122,6 +122,11 @@ impl TextInput {
         self
     }
 
+    pub fn set_placeholder(&mut self, text: impl Into<SharedString>, cx: &mut Context<Self>) {
+        self.placeholder = Placeholder::Text(text.into());
+        cx.notify();
+    }
+
     /// [`with_placeholder`](Self::with_placeholder) for a field that stays
     /// while the language can change: `|| tr("Search settings")`.
     pub fn with_translated_placeholder<T: Into<SharedString>>(

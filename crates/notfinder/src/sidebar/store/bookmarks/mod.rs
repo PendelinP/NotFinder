@@ -264,7 +264,7 @@ mod tests {
         let mut b = marks(&["/x/Website", "/y/Website"]);
         let path = Path::new("/y/Website");
         assert_eq!(name(&b, "/y/Website"), None);
-        assert!(b.rename(path, Some(" Clients/Website ")));
+        assert!(b.rename(path, Some("Clients/Website ")));
         assert_eq!(name(&b, "/y/Website"), Some("Clients/Website"));
         assert_eq!(name(&b, "/x/Website"), None);
         // The same again, and a bookmark that is gone.
@@ -273,6 +273,10 @@ mod tests {
         // A moved bookmark keeps it.
         assert!(b.move_by(path, -1));
         assert_eq!(name(&b, "/y/Website"), Some("Clients/Website"));
+        // Indented is another name, and is written that way.
+        assert!(b.rename(path, Some("  Clients/Website")));
+        assert_eq!(name(&b, "/y/Website"), Some("  Clients/Website"));
+        assert_eq!(parse(&b.to_text()), b);
         // Blank means the folder's name, like none.
         assert!(b.rename(path, Some("  ")));
         assert_eq!(name(&b, "/y/Website"), None);

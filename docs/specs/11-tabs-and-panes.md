@@ -21,8 +21,11 @@ Each tab owns:
 - its current folder (or, for a remote tab, a server and remote path),
 - its back/forward history,
 - its view mode (List, Icons, Columns, Gallery) — new tabs start in **List**,
+  or in the default view of the Settings (spec 40 F41),
 - its sort key and direction — new tabs start with the default order
-  ("None": folders first, then by name),
+  ("None": folders first, then by name, unless changed there); a folder with its own remembered
+  view shows that one instead, and the tab takes its own up again in the next
+  folder without one (spec 40 F41),
 - its selection and focused item, its active filter, its Column-view chain,
   and its scroll position.
 
@@ -76,8 +79,9 @@ Column widths of the List view are per **pane**, not per tab.
 ### Behaviour
 - **New tab** (⌘T, the + button, the File menu, or the tab/path-bar context
   menu): adds a tab at the end of that pane, opened on the **same folder** the
-  pane currently shows, in List view with default sort, and selects it. The
-  pane becomes active.
+  pane currently shows, in the default view and sort order (Settings, spec 40
+  F41; List and None unless changed) or in the folder's own view, and selects
+  it. The pane becomes active.
 - **Duplicate Tab** (tab context menu): inserts a new tab right after the
   clicked one, on the same folder (and same server for remote tabs), and
   selects it. History, view and sort are not copied.
@@ -90,7 +94,7 @@ Column widths of the List view are per **pane**, not per tab.
   - if it is the pane's last tab and the canvas is split, the whole pane closes
     and the split collapses (see "Closing a side");
   - if it is the last tab of the only pane, nothing happens (the window always
-    keeps one tab; ⌘W never closes the window).
+    keeps one tab; ⌘W never closes the window, ⇧⌘W does, spec 10).
 - **Close Other Tabs** (tab context menu, only shown when the pane has more
   than one tab): keeps the clicked tab only.
 
@@ -257,6 +261,8 @@ Clicking outside the menu closes it.
 - Navigating to something that is not an existing folder is ignored.
 
 ### Details & edge cases
+- The history holds places, not views: going back or forward shows a folder in
+  its own view if it has one (spec 40 F41), else in the tab's current one.
 - History has no length limit in the baseline and is not persisted across launches
   (a restored tab starts with a one-entry history).
 - Back/forward do not restore the previous selection or scroll position in the
@@ -280,8 +286,8 @@ Clicking outside the menu closes it.
 ### Shortcuts
 - ⌘[ back, ⌘] forward, ⌘↑ enclosing folder, ⌫ enclosing folder (fixed key),
   ⇧⌘H home, ⇧⌘D Desktop, ⌥⌘L Downloads, ⇧⌘O Documents, ⇧⌘A Applications,
-  ⇧⌘G go to folder (opens the path editor, spec 14). All except ⌫ are
-  rebindable. The Go menu also has Computer (the disk root).
+  ⇧⌘C Computer (the Mac's drives, spec 25), ⇧⌘G go to folder (opens the path
+  editor, spec 14). All except ⌫ are rebindable.
 
 ---
 
@@ -291,7 +297,8 @@ Clicking outside the menu closes it.
 - With "Open Settings in a tab" enabled, ⌘, (or the palette's Settings
   command) shows Settings as a tab in the main window. If a Settings tab is
   already open in either pane, ⌘, just selects it; otherwise a new one is added
-  to the active pane.
+  to the active pane. With several main windows there is one Settings tab for
+  all of them: ⌘, brings the window that has it to the front.
 - A Settings tab shows only its tab strip and the Settings content filling the
   pane (no path bar, no toolbar, no filter pill). Its chip reads "⚙ Settings".
 - While a Settings tab is active, only these shortcuts work: close tab, new
@@ -317,9 +324,15 @@ Clicking outside the menu closes it.
   the window is reopened after being closed).
 - Saved: split ratio, which pane is active, inspector width, and for each pane
   the index of its active tab and, per tab, its folder path, view mode, sort
-  key and sort direction.
+  key and sort direction: the tab's own ones, also while it shows a folder
+  with its own view. That view wins on restore (spec 40 F41).
 - Not saved: remote (SFTP) tabs, Settings tabs, history, selection, scroll
   position, filters, Column-view chains, List column widths.
+- With several main windows all of this is saved for each of them, with their
+  frames and their order. On launch they all come back, the front one in front.
+  Those whose display is gone open in the middle of the main display, each a
+  step further. A window that is closed leaves the session, except the last one: it comes
+  back at the next launch or Dock click.
 - The layout is checked about once per second and written only when it
   changed; resetting the divider also saves immediately. Write it on quit too.
 - On launch:
@@ -332,9 +345,11 @@ Clicking outside the menu closes it.
     otherwise on the home folder;
   - every restored tab then loads its folder in the background;
   - saved SFTP servers marked "reconnect on launch" open as additional tabs in
-    the active pane (remote spec).
+    the active pane of the front window (remote spec).
 
 ### Details & edge cases
+- In the session file the front window keeps the fields a single window had,
+  the others follow in `more_windows`. An older NotFinder opens the front one.
 - A broken or unreadable session file must not crash NotFinder; fall back to
   the last folder / home and log.
 - Remote tabs and Settings tabs in a pane are skipped when saving; a pane with
@@ -355,7 +370,7 @@ Clicking outside the menu closes it.
   sets NotFinder as the Launch Services handler for the folder content type;
   turning it off hands folders back to Finder).
 - For each path:
-  - a **folder** opens in a **new tab** of the active pane, unless the active
+  - a **folder** opens in a **new tab** of the front window's active pane, unless the active
     pane's current tab already shows exactly that local folder (then nothing
     new opens);
   - a **file** opens its enclosing folder the same way and then selects the

@@ -81,7 +81,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 - Switch with ⌘1–⌘4, the toolbar buttons (or the folded view menu in narrow
   panes, spec 10), or the View menu.
 - The view is remembered per tab and restored with the session. New tabs open
-  in List view.
+  in List view. A folder can have a view and sort of its own, which win over
+  the tab's while it is shown (spec 40 F41).
 - Switching to Gallery focuses the current focused item, or, if there is none,
   the first **file** in the folder, and starts loading its large preview.
 
@@ -121,7 +122,7 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
   by keyboard navigation, marquee and Select All.
 
 ### Column header
-- Labels: **Name**, **Kind**, **Date Modified**, **Size**; small (12 px) dim
+- Labels: **Name**, **Kind**, **Date Modified**, **Size**; small (12 px) muted
   text, 4 px vertical / 12 px horizontal padding, hairline border below. The
   Name label is indented to line up with the names (past the icon). Size is
   right-aligned.
@@ -130,8 +131,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 - Each label has a resize handle on its right edge: an 11 px wide grab zone
   centred on a 1 px strong-border line, resize cursor, selection-colour hover.
 - Right-clicking the header offers the optional columns Date Created, Date
-  Taken, Dimensions, Duration and Pages (spec 40 F30) and Tags (F38), which
-  follow Size.
+  Added, Date Taken, Dimensions, Duration and Pages (spec 40 F30) and Tags
+  (F38), which follow Size.
 - Dragging a label sideways moves its column; the header's menu puts the
   columns back (spec 40 F36).
 
@@ -233,15 +234,16 @@ Folder → "Directory". Files by extension (case-insensitive):
 
 ### Behaviour
 - Sort keys: **None** (default), **Name**, **Kind**, **Date Modified**,
-  **Date Created**, **Size**; ascending or descending. Per tab, persisted with
-  the session.
+  **Date Created**, **Date Added** (spec 40 F30), **Size**; ascending or
+  descending. Per tab, persisted with the session, or remembered for the
+  folder (spec 40 F41).
 - **None** = folders first, then files, each group by natural name ascending.
   It has no direction.
 - **Name** = natural name order, **folders and files mixed**.
 - **Kind** = by the Kind label (case-insensitive), folders and files mixed
   (folders sort under "Directory").
-- **Date Modified / Date Created / Size** = by that value; items without a
-  value sort first when ascending. Size sorts by each item's own byte size
+- **Date Modified / Date Created / Date Added / Size** = by that value; items
+  without a value sort first when ascending. Size sorts by each item's own byte size
   (folders by their small on-disk entry size, not by the computed total).
 - Ties are always broken by natural name **A→Z**, even when the main order is
   descending, so equal items keep one stable order across reloads.
@@ -249,8 +251,9 @@ Folder → "Directory". Files by extension (case-insensitive):
   - clicking a column header: if it is already the sort key, flip the
     direction; otherwise switch to it, ascending;
   - the toolbar's Sort button opens a "Sort By" menu at the pointer (minimum
-    180 px wide): None, Name, Kind, Date Modified, Date Created, Size. The
-    current key is marked (• for None, ▲/▼ for the others, accent colour).
+    180 px wide): None, Name, Kind, Date Modified, Date Created, Date
+    Added, Size. The current key is marked (• for None, ▲/▼ for the others,
+    accent colour).
     Choosing the current key flips its direction; choosing another selects it
     ascending. Below a separator: **Group by Kind** with a check mark when on.
   - there is no way back to None from the header; use the menu.
@@ -384,10 +387,11 @@ Apps & Installers and `.pages`/`.numbers`/`.key` documents in Office.)
   closing columns to its right.
 - **⇧-click:** selects the range between the focused item and the clicked item
   **within that column**; columns to the right of that column close.
-- **Preview column:** when the Preview feature is on and the focused item is a
-  local file, a last column fills the remaining width (at least 320 px) with
-  that file's preview, sidebar background, 16 px padding; the side inspector is
-  hidden in this view.
+- **Preview column:** when "Preview in Column view" is on (the default, as in
+  Finder; ⇧⌘P toggles it in this view) and the focused item is a local file, a
+  last column fills the remaining width (at least 320 px) with that file's
+  preview, sidebar background, 16 px padding; the side inspector is hidden in
+  this view.
 - The row of columns scrolls horizontally when wider than the pane.
 
 ### Keyboard
@@ -408,7 +412,9 @@ Apps & Installers and `.pages`/`.numbers`/`.key` documents in Office.)
   tab's current (first-column) folder.
 - In the baseline the view does not scroll automatically to reveal a newly opened
   column. *Recommended [important]:* scroll so the newest column (or the
-  preview column) is fully visible.
+  preview column) is fully visible. The preview column scrolls into view when
+  it appears, but not in a pane too narrow to show it next to the column with
+  the file.
 - No ".." row, no marquee, no file drag from columns, no drop targets, and no
   visible inline-rename field in the baseline. The filter does not affect columns.
 - The status bar counts refer to the first column's folder.
@@ -444,8 +450,8 @@ Apps & Installers and `.pages`/`.numbers`/`.key` documents in Office.)
   scrolled into view, and let ← / → move the focus (they do nothing in the
   baseline).
 - No context menu, drag or drop in Gallery in the baseline.
-- The inspector's preview part is suppressed in Gallery (Information can still
-  show).
+- The inspector's preview part is suppressed in Gallery (with Preview on,
+  Information can still show).
 
 ---
 
@@ -676,15 +682,15 @@ keyboard:
   - **Return**, only when the setting "Return opens items" is on: opens the
     focused item (never the item under the pointer). With the setting off,
     Return renames (see Inline rename).
-  - **⌘↩** opens the focused folder in a new tab.
+  - **⌘↩** opens the focused folder in a new tab, **⇧⌘↩** in a new window.
   - Context menu › Open / "Open N Items" (multi-selection opens each item
     through Launch Services).
 - **Quick Look:** Space or ⌘Y shows the system Quick Look panel for the
   selection (or the focused item), via the system Quick Look tool. Local items
   only; on servers and phones these keys show or hide the Preview.
-- **⇧⌘P** or ⇧Space shows or hides the inspector's Preview (it toggles the
-  persisted Preview setting) and loads the focused item's preview when turned
-  on. The Windows Explorer preset has other keys for both (35 §4).
+- **⇧⌘P** or ⇧Space shows or hides the inspector, in Column view the preview
+  column (it toggles the persisted setting of either), and loads the focused
+  item's preview when turned on. The Windows Explorer preset has other keys for both (35 §4).
 
 ### Details & edge cases
 - ⌘↓ / Return-open act on the focused item only, not on a multi-selection.
@@ -873,7 +879,7 @@ text field, dialog or menu has the keyboard. "Focused item" = the anchor item.
 | ⇧⌘G *(R)* | Go to folder (edit the path) |
 | ⇧⌘H / ⇧⌘D / ⌥⌘L / ⇧⌘O / ⇧⌘A *(R)* | Home / Desktop / Downloads / Documents / Applications |
 | ⌘↓ *(R)* | Open focused item |
-| ⌘↩ *(R)* | Open focused folder in a new tab |
+| ⌘↩ / ⇧⌘↩ *(R)* | Open focused folder in a new tab / window |
 | Return | Rename item under pointer, else focused item (or open, with "Return opens items") |
 
 ### Selection
@@ -915,6 +921,7 @@ text field, dialog or menu has the keyboard. "Focused item" = the anchor item.
 | Keys | Action |
 |---|---|
 | ⌘T / ⌘W *(R)* | New tab / close tab |
+| ⌘N / ⇧⌘W *(R)* | New window / close window |
 | ⌃⇥ / ⌃⇧⇥ *(R)* | Next / previous tab |
 | ⌥⇥ *(R)* | Switch active pane |
 | ⌘P *(R)* | Command palette |

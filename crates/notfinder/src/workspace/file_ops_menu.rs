@@ -16,6 +16,7 @@ use nf_i18n::{tf, tr};
 use super::overlays::Placement;
 use super::Workspace;
 use crate::actions::file_ops::{self as fa, Command, FileCommand};
+use crate::listing::view_actions::folder_view_menu;
 use crate::pane::{Pane, TabLocation};
 use crate::tags::TagFacts;
 use crate::ui::menu::ContextMenu;
@@ -33,9 +34,11 @@ pub struct MenuFacts {
     /// The pane's folder; `None` in a search-results tab, where paste and
     /// new items are refused with a notice (spec 40 F19).
     pub folder: Option<PathBuf>,
-    /// The current Quick Look and Get Info keys, shown as hints.
+    /// The current Quick Look, Get Info and Add to Drop Stack keys, shown
+    /// as hints.
     pub quick_look_key: Option<String>,
     pub get_info_key: Option<String>,
+    pub drop_stack_key: Option<String>,
     /// Files on the pasteboard.
     pub pasteboard_files: usize,
     /// Apps for Open With (single target), already sorted.
@@ -63,7 +66,8 @@ pub struct MenuExtras {
     /// Search / Forget This Saved Search, Show / Hide Files in Subfolders.
     pub search: Vec<MenuEntry>,
     /// Type-specific entries of the views for a single target: Show
-    /// Package Contents (spec 40 F23).
+    /// Package Contents (spec 40 F23); or the background menu's Remember /
+    /// Forget This Folder's View (F41).
     pub views: Vec<MenuEntry>,
     /// The user's script actions that apply to the targets (spec 26).
     pub scripts: Vec<MenuEntry>,
@@ -127,8 +131,22 @@ pub(super) fn open_in_new_tab(facts: &MenuFacts) -> Option<MenuEntry> {
     ))
 }
 
+/// "Open in New Window" for a single folder.
+pub(super) fn open_in_new_window(facts: &MenuFacts) -> Option<MenuEntry> {
+    let [target] = facts.targets.as_slice() else {
+        return None;
+    };
+    facts.single_folder.then(|| {
+        let location = TabLocation::Local(target.clone());
+        MenuEntry::item(
+            tr("Open in New Window"),
+            crate::actions::tabs::OpenInNewWindow { location },
+        )
+    })
+}
+
 /// The first group of the item menus: Open, `new_tab` (Open in New Tab),
-/// Open With ›, Quick Look.
+/// Open in New Window, Open With ›, Quick Look.
 pub(super) fn open_entries(facts: &MenuFacts, new_tab: Option<MenuEntry>) -> Vec<MenuEntry> {
     let n = facts.targets.len();
     let mut out = vec![item(
@@ -137,6 +155,7 @@ pub(super) fn open_entries(facts: &MenuFacts, new_tab: Option<MenuEntry>) -> Vec
         Command::Open,
     )];
     out.extend(new_tab);
+    out.extend(open_in_new_window(facts));
     if n == 1 {
         let apps: Vec<MenuEntry> = if facts.open_with.is_empty() {
             vec![MenuEntry::Item(
@@ -207,6 +226,18 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
         facts,
         Command::Copy,
     ));
+    let mut stack = MenuItem::new(
+        n_items(
+            n,
+            tr("Add to Drop Stack"),
+            tr("Add {n} Items to Drop Stack"),
+        ),
+        command(facts, Command::AddToDropStack),
+    );
+    if let Some(key) = &facts.drop_stack_key {
+        stack = stack.hint(key.clone());
+    }
+    out.push(MenuEntry::Item(stack));
     out.push(item(
         n_items(n, tr("Copy Path"), tr("Copy Paths")),
         facts,
@@ -339,9 +370,10 @@ pub fn background_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> 
         out.push(MenuEntry::Separator);
     }
     out.extend(new_items(facts));
-    if !extras.search.is_empty() {
+    if !extras.search.is_empty() || !extras.views.is_empty() {
         out.push(MenuEntry::Separator);
         out.extend(extras.search);
+        out.extend(extras.views);
     }
     out
 }
@@ -409,6 +441,7 @@ impl Workspace {
             folder,
             quick_look_key: crate::keymap::display_binding("preview.quicklook", cx),
             get_info_key: crate::keymap::display_binding("file.info", cx),
+            drop_stack_key: crate::keymap::display_binding("stack.add", cx),
             pasteboard_files: 0,
             open_with: Vec::new(),
             other_pane: self.other_pane_folder(cx),
@@ -446,13 +479,18 @@ impl Workspace {
                 } else if super::trash_menu::is_for(&facts.targets) {
                     super::trash_menu::item_menu(&facts, cx)
                 } else if facts.targets.is_empty() {
+                    let shown = listing.read(cx);
+                    let every = crate::prefs::prefs(cx).listing.remember_views;
+                    let views = folder_view_menu(shown.location(), shown.has_folder_view(), every);
+                    let search = crate::search::menu::background_menu_entries(shown, cx);
                     let extras = MenuExtras {
                         cloud: facts
                             .folder
                             .as_ref()
                             .map(|folder| crate::cloud::background_entries(folder, cx))
                             .unwrap_or_default(),
-                        search: crate::search::menu::background_menu_entries(listing.read(cx), cx),
+                        search,
+                        views,
                         ..Default::default()
                     };
                     background_menu(&facts, extras)
@@ -514,6 +552,7 @@ pub(super) mod tests {
             folder: Some(PathBuf::from("/d")),
             quick_look_key: Some("⌘Y".into()),
             get_info_key: Some("⌘I".into()),
+            drop_stack_key: Some("⌘S".into()),
             pasteboard_files: 0,
             open_with: Vec::new(),
             other_pane: None,
@@ -567,6 +606,7 @@ pub(super) mod tests {
                 "Quick Look",
                 "—",
                 "Copy",
+                "Add to Drop Stack",
                 "Copy Path",
                 "—",
                 "Rename",
@@ -606,7 +646,10 @@ pub(super) mod tests {
         let mut f = facts(&["/d/Projects"]);
         f.single_folder = true;
         let menu = item_menu(&f, MenuExtras::default());
-        assert_eq!(labels(&menu)[..2], ["Open", "Open in New Tab"]);
+        assert_eq!(
+            labels(&menu)[..3],
+            ["Open", "Open in New Tab", "Open in New Window"]
+        );
         let (_, action) = new_tab_action(&menu).unwrap();
         assert_eq!(action.path, PathBuf::from("/d/Projects"));
         assert_eq!(action.reveal, None);
@@ -639,6 +682,7 @@ pub(super) mod tests {
             "Open 3 Items",
             "Quick Look 3 Items",
             "Copy 3 Items",
+            "Add 3 Items to Drop Stack",
             "Copy Paths",
             "Duplicate 3 Items",
             "Make 3 Symlinks in Other Pane",
@@ -728,6 +772,28 @@ pub(super) mod tests {
         assert_eq!(
             labels(&background_menu(&f, MenuExtras::default())),
             ["Paste 2 Items", "—", "New Folder", "New File"]
+        );
+    }
+
+    #[test]
+    fn background_menu_ends_with_the_folders_view() {
+        let here = TabLocation::local("/d");
+        let menu = |remembered, search| {
+            let extras = MenuExtras {
+                views: folder_view_menu(&here, remembered, false),
+                search,
+                ..Default::default()
+            };
+            labels(&background_menu(&facts(&[]), extras))
+        };
+        assert_eq!(
+            menu(false, Vec::new()),
+            ["New Folder", "New File", "—", "Remember This Folder's View"]
+        );
+        let flat = vec![MenuEntry::item("Show Files in Subfolders", gpui::NoAction)];
+        assert_eq!(
+            menu(true, flat)[2..],
+            ["—", "Show Files in Subfolders", "Forget This Folder's View"]
         );
     }
 

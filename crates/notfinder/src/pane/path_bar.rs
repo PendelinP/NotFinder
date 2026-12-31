@@ -4,13 +4,16 @@
 //! menu.
 
 use gpui::{
-    div, prelude::*, px, Context, IntoElement, MouseButton, MouseDownEvent, ParentElement,
-    SharedString, Styled, Window,
+    div, prelude::*, px, Context, Div, IntoElement, MouseButton, MouseDownEvent, ParentElement,
+    SharedString, Stateful, Styled, Window,
 };
 use nf_i18n::{tf, tr};
 
 use super::location::TabLocation;
 use super::tab::{Tab, TabEvent};
+use crate::actions::search::{EditSearch, SaveSearch};
+use crate::dialogs::common;
+use crate::search::saved;
 use crate::theme::ActiveTheme;
 use crate::ui::glyphs::Glyph;
 use crate::ui::{icon_button, tooltip};
@@ -81,10 +84,50 @@ pub(super) fn render(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> i
         .child(forward)
         .child(up)
         .child(middle)
+        .children(search_buttons(tab, cx))
         .when(
             tab.location().is_folder() || tab.location().is_results(),
             |d| d.child(super::toolbar::render(tab, window, cx)),
         )
+}
+
+/// "Edit…" in a results tab, and "Save Search…" until its search is saved
+/// (spec 40 F14), unless the pane is narrow: the empty-area menu has them,
+/// too. A Find Files tab has its form to edit the search.
+fn search_buttons(tab: &Tab, cx: &Context<Tab>) -> Vec<Stateful<Div>> {
+    let TabLocation::SearchResults(query) = tab.location() else {
+        return Vec::new();
+    };
+    let width = tab
+        .listing()
+        .map_or(0., |l| f32::from(l.read(cx).measured_width()));
+    let layout = super::toolbar::layout_for(width);
+    if layout.hide_extras {
+        return Vec::new();
+    }
+    let button = |id: &'static str, label: &'static str, hint: &'static str| {
+        common::button(id, label, common::ButtonKind::Normal, true, cx)
+            .h(px(22.))
+            .px(px(9.))
+            .text_size(px(12.))
+            .tooltip(tooltip(hint))
+    };
+    let edit = query.find.is_none().then(|| {
+        let hint = tr("Change what this search looks for, and where");
+        button("edit-search", tr("Edit…"), hint)
+            .on_click(|_, window, cx| window.dispatch_action(Box::new(EditSearch), cx))
+    });
+    let save = saved::offers_saving(tab.location(), cx).then(|| {
+        let hint = tr("Keep this search in the sidebar");
+        // Little space: leave some for what was searched.
+        let label = match layout.fold_views {
+            true => tr("Save…"),
+            false => tr("Save Search…"),
+        };
+        button("save-search", label, hint)
+            .on_click(|_, window, cx| window.dispatch_action(Box::new(SaveSearch), cx))
+    });
+    edit.into_iter().chain(save).collect()
 }
 
 /// Segments from the disk root to the deepest folder visited along the
@@ -108,7 +151,12 @@ fn breadcrumb(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> impl Int
     let boot = crate::sidebar::boot_volume_name(cx);
     let current = current_index(tab.location());
     let segments = segments(&tab.deepest, &boot);
-    let hover = theme.hover;
+    let named = named_search(tab.location(), cx);
+    let (segments, detail) = match named {
+        Some((name, detail)) => (vec![(name, tab.location().clone())], Some(detail)),
+        None => (segments, None),
+    };
+    let hover = theme.tab_hover;
     let is_local = tab.location().local_path().is_some();
     let children = segments
         .into_iter()
@@ -181,6 +229,15 @@ fn breadcrumb(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> impl Int
         .track_scroll(&tab.breadcrumb_scroll)
         .text_size(px(13.))
         .children(children)
+        .when_some(detail, |d, detail| {
+            d.child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_color(theme.text_dim)
+                    .child(detail),
+            )
+        })
         .child(
             div()
                 .id("breadcrumb-empty")
@@ -192,6 +249,18 @@ fn breadcrumb(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> impl Int
                     tab.edit_path(window, cx);
                 })),
         )
+}
+
+/// A saved search with a name: the name, and what it looks for behind it.
+fn named_search(location: &TabLocation, cx: &gpui::App) -> Option<(SharedString, SharedString)> {
+    let search = saved::shown_in(location, cx)?;
+    let detail = match (&search.find, location) {
+        (Some(_), TabLocation::SearchResults(query)) => {
+            tf!("Find Files in “{}”", query.find.as_ref()?.folder())
+        }
+        _ => search.summary(),
+    };
+    Some((search.name?.into(), format!("· {detail}").into()))
 }
 
 /// Index of the current folder's segment: the number of its ancestors.
@@ -211,7 +280,14 @@ fn segments(location: &TabLocation, boot_name: &str) -> Vec<(SharedString, TabLo
     }
     // A results tab shows its query instead of a path (spec 40 F19).
     if let TabLocation::SearchResults(query) = location {
-        let label = tf!("Search results for “{}”", query.text);
+        let label = match &query.scope {
+            Some(folder) => tf!(
+                "Search results for “{}” in all of {}",
+                query.text,
+                nf_core::entry::display_name(folder)
+            ),
+            None => tf!("Search results for “{}”", query.text),
+        };
         return vec![(label.into(), location.clone())];
     }
     // Duplicates name the searched folder (spec 40 F29).
@@ -255,6 +331,7 @@ impl Tab {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::search::saved::{SavedSearch, Scope};
 
     #[test]
     fn breadcrumb_segments() {
@@ -273,6 +350,12 @@ mod tests {
             .collect();
         assert_eq!(labels, vec!["me", "Library"]);
         assert_eq!(current_index(&usage), 1);
+        let below = SavedSearch::new("ext:png", Scope::Subfolders, "/Users/me/Work");
+        let labels: Vec<_> = segments(&below.results().unwrap(), "HD")
+            .into_iter()
+            .map(|(l, _)| l.to_string())
+            .collect();
+        assert_eq!(labels, vec!["Search results for “ext:png” in all of Work"]);
         let dups = TabLocation::duplicates("/");
         let labels: Vec<_> = segments(&dups, "HD")
             .into_iter()

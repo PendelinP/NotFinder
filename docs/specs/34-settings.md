@@ -23,7 +23,7 @@ ARCHITECTURE "Shared state"). Every control applies **immediately and live**
     centred on screen, with a standard title bar; the app is activated and the
     window gets keyboard focus. NotFinder rule: if a Settings window is
     already open, bring it to front instead of opening a second one.
-  * **on** — a **Settings tab** in the main window (section 2). If no main
+  * **on** — a **Settings tab** in the front main window (section 2). If no main
     window exists, fall back to the window.
 * Settings windows and tabs share the same live state; changes made in one
   are reflected everywhere.
@@ -100,9 +100,27 @@ ARCHITECTURE "Shared state"). Every control applies **immediately and live**
 * Clicking a result clears the field, opens its page and scrolls its
   section's card to the top, as the section links do. Esc in the field
   clears it.
+* **Shortcuts** that match follow in a card of their own, **Keybinds**, with
+  the rows of the Keybinds page (35 §5) and, dimmed below the label, where
+  they live ("Keybinds › View"). Commands without a shortcut are found, too.
+  * A command matches when every typed word occurs in its label or its
+    category, or when its **keys** are typed (35 §1): "cmd shift n" finds
+    New folder. A whole shortcut finds only what has exactly these keys,
+    modifiers alone find every shortcut with them. The keys in a row's hint
+    ("Also ⌫") count. Matches in the label come first, then the canonical
+    order.
+  * A click on the shortcut records a new one right there; conflicts show as
+    on the page. Afterwards the search field has the keyboard again, so Esc
+    clears the search and doesn't close the window. The changed row stays
+    until the query changes, even if it no longer matches.
+  * Without a matching setting the Keybinds card stands alone; "No settings
+    match." appears when there is neither.
+* The results start at the top whenever the query changes.
 * Every row of the General and Customization pages and the Keybinds page
   can be found. The index lives in `settings/search.rs`; a test fails when
-  one of its titles no longer appears in the settings code.
+  one of its titles no longer appears in the settings code. The shortcuts
+  come from the registry of actions (`settings/keybind_search.rs`), so a new
+  one needs no entry.
 * The "Show <Name> in Favorites" switches are listed by the folder's
   standard name ("Show Home in Favorites" for the home folder); a test
   checks that every default Favorite has one.
@@ -110,8 +128,12 @@ ARCHITECTURE "Shared state"). Every control applies **immediately and live**
 ### Card
 
 * Full width, rounded, 1 px border, faint surface tint (~20 %). Header:
-  semibold title + optional dim subtitle; hairline; then rows separated by
+  semibold title + optional dim subtitle (below the title when it doesn't
+  fit next to it, wrapped if needed); hairline; then rows separated by
   hairlines, each padded 16 × 12 px.
+* Nothing sticks out of a card, down to the smallest window (600 px wide)
+  and in every language: a row's control goes below its text when less than
+  160 px would be left for the text, and buttons side by side wrap.
 
 ### Row types
 
@@ -139,6 +161,10 @@ Header: "General" — how the explorer behaves and what the side panels show.
 | **Language** | segments | Like macOS | "Like macOS (English)" names the language it stands for; then "English", "Deutsch" and every other language there is, in a second line if needed. Changes the whole interface at once (spec 42) |
 | **Open Settings in a tab** | toggle | off | Settings opens as a main-window tab instead of its own window (⌘, switches to an existing Settings tab) |
 | **Show ".." (up one level)** | toggle | on | List view shows a leading ".." row that navigates to the parent folder (never at `/`, never while filtering) |
+| **Remember the view of every folder** | toggle | off | A folder opens the way it was last left: view, sort key and direction. Off: only folders chosen with "Remember This Folder's View" do, elsewhere the view stays with the tab (spec 40 F41) |
+| **Default view** | segments | List | Icons, List, Columns, Gallery: how new tabs open, and folders without a view of their own while the toggle above is on |
+| **Default sort order** | segments | None | What they are sorted by; the chosen key again reverses the order (▲ / ▼), as in the Sort By menu |
+| **Remembered views** | button row | — | "N folders have their own view."; **Forget All…** forgets them after a confirmation. No button while there are none |
 | **Text size** | stepper | 13 px (11–20) | Font size of file and folder names in List and Column view, the sidebar rows and the tab titles (1 px smaller); rows and tabs grow with it above 13 px (spec 12) |
 | **Alternate row colors** | toggle | off | List view shades every second row; the colours follow the theme until picked in Customization › List Rows (spec 40 F39) |
 | **Resize columns to fit filenames** | toggle | off | In Column view, each column gets as wide as its longest name (140–460 px) when it shows a folder; dragging a column's edge still works (spec 40 F35) |
@@ -169,9 +195,10 @@ Header: "General" — how the explorer behaves and what the side panels show.
 
 | Control | Type | Default | Effect |
 |---|---|---|---|
-| **Preview** | toggle | off | Clicking/focusing a file shows its preview in the inspector (32). Also toggled by ⇧⌘P and ⇧Space in the file list; the description names the current shortcut, and none when there is none |
+| **Preview** | toggle | off | Clicking/focusing a file shows the inspector with its preview (32). Also toggled by ⇧⌘P and ⇧Space in the file list; the description names the current shortcut, and none when there is none |
+| **Preview in Column view** | toggle | on | Clicking/focusing a file in Column view shows its preview as the last column (32 §9). Also toggled by the same shortcut while the active tab is in Column view; the description names it likewise |
 | **Preview page controls** | toggle | on | PDFs show every page in a continuous, zoomable scroll (local) or with ‹ › page arrows (remote); off: first page as a thumbnail |
-| **Information** | toggle | off | Shows the focused item's details (kind, size, dates, dimensions, colour space, signature) in the inspector |
+| **Information** | toggle | off | Shows the focused item's details (kind, size, dates, dimensions, colour space, signature) below the preview; nothing on its own |
 
 ### 4.3 Command Palette — "The ⌘P search and actions."
 
@@ -276,8 +303,8 @@ this is the Settings view of it.)
 * Resets **every** preference in this file's preference set to its default
   (table in section 7), including the ones without a control on this page
   (sidebar collapsed, show hidden files, group by kind, first-run SSH choice).
-* Does **not** touch: the default-folder-app registration, saved SFTP
-  servers, the Scripts folder, keybindings, theme/customisation.
+* Does **not** touch: the default-folder-app registration, the remembered
+  views of folders (spec 40 F41), saved SFTP servers, the Scripts folder, keybindings, theme/customisation.
 
 ---
 
@@ -296,7 +323,8 @@ Sections and their behaviour are in `33-themes.md`:
 
 * **Theme** — "Pick a starting palette, then fine-tune the colors below."
   (preset grid)
-* **Colors** — Background, Text, Mouseover (hex + swatches)
+* **Colors** — Background, Sidebar (with Reset once a colour is picked), Text,
+  Mouseover (hex + swatches)
 * **List Rows** — Row color, Alternate row color (hex + swatches), Reset
   (spec 40 F39)
 * **Menu** — live preview, Menu color, Letter color, Opacity (0–100 %, step
@@ -314,6 +342,8 @@ Sections and their behaviour are in `33-themes.md`:
 | Language | like macOS | General › Explorer |
 | Open Settings in a tab | off | General › Explorer |
 | Show ".." row | on | General › Explorer |
+| Remember the view of every folder | off | General › Explorer |
+| Default view and sort order | List, None | General › Explorer |
 | Text size (lists, sidebar, tabs) | 13 px (11–20) | General › Explorer |
 | Alternate row colors | off | General › Explorer |
 | Double-click to open folders | off | General › Explorer |
@@ -325,6 +355,7 @@ Sections and their behaviour are in `33-themes.md`:
 | Terminal history | off | General › Explorer |
 | Terminal history height | 140 px (from 60) | drag the terminal bar's top edge (no own control, spec 16) |
 | Preview | off | General › Inspector; ⇧⌘P (rebindable) in the file list |
+| Preview in Column view | on | General › Inspector; the same shortcut in Column view |
 | Preview page controls (PDF) | on | General › Inspector |
 | Information | off | General › Inspector |
 | Command palette history | off | General › Command Palette |

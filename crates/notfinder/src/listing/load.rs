@@ -124,6 +124,11 @@ impl Loader {
     pub(super) fn is_loading(&self) -> bool {
         self.loading
     }
+
+    /// Whether anything was read yet: not in a new tab.
+    pub(super) fn has_started(&self) -> bool {
+        self.generation > 0
+    }
 }
 
 impl Listing {
@@ -135,9 +140,12 @@ impl Listing {
         reveal: Option<String>,
         cx: &mut Context<Self>,
     ) {
+        let view_before = self.view_mode;
+        self.leave_folder_view(cx);
         self.location = location;
         self.selection.reset();
         self.on_navigate_search(cx);
+        self.enter_folder_view(view_before, cx);
         self.pending_reveal = reveal;
         self.trash = Default::default();
         self.on_view_navigate();
@@ -157,6 +165,11 @@ impl Listing {
     /// Re-list the current folder, keeping rows, selection and scroll. If a
     /// load is running, one follow-up re-list is queued.
     pub fn reload(&mut self, cx: &mut Context<Self>) {
+        self.refresh_index(cx);
+        self.relist(cx);
+    }
+
+    pub(super) fn relist(&mut self, cx: &mut Context<Self>) {
         self.on_view_reload(cx);
         if self.loader.loading {
             self.loader.reload_queued = true;
@@ -376,6 +389,7 @@ impl Listing {
             }
         }
         self.apply_pending_file_ops(cx);
+        self.focus_first_in_gallery(cx);
         self.media_after_install(cx);
         cx.emit(ListingEvent::Changed);
         cx.notify();

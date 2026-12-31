@@ -3,10 +3,19 @@
 //! `workspace/actions.rs` calls [`register`].
 //!
 //! Files: `saved.rs` (saved searches and `saved_searches.json`),
+//! `saved_actions.rs` (their commands), `save_dialog.rs`,
+//! `save_find_dialog.rs` (for Find Files), `edit_dialog.rs` and
+//! `rename_dialog.rs`, `places.rs` (where to search, in the dialogs),
 //! `menu.rs` (background-menu entries for the context-menu widget).
 
+mod edit_dialog;
 pub mod menu;
+mod places;
+mod rename_dialog;
+mod save_dialog;
+mod save_find_dialog;
 pub mod saved;
+pub mod saved_actions;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -53,7 +62,7 @@ fn open_find_files(ws: &mut Workspace, window: &mut Window, cx: &mut Context<Wor
 }
 
 pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful<Div> {
-    element
+    saved_actions::register(element, cx)
         .on_action(
             cx.listener(|ws, _: &TogglePalette, window, cx| toggle_palette(ws, None, window, cx)),
         )
@@ -72,14 +81,6 @@ pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful
         .on_action(cx.listener(|ws, _: &ToggleFlatView, _, cx| {
             if let Some(listing) = ws.active_listing(cx) {
                 listing.update(cx, |l, cx| l.toggle_flat_view(cx));
-            }
-        }))
-        .on_action(cx.listener(|ws, _: &ToggleSavedSearch, _, cx| {
-            if let Some(listing) = ws.active_listing(cx) {
-                let current = listing.read(cx).saved_search_candidate();
-                if let Some((folder, query)) = current {
-                    saved::toggle(folder, query, cx);
-                }
             }
         }))
 }

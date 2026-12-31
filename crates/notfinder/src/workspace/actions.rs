@@ -29,6 +29,7 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
     let element = crate::preview::actions::register(element, cx);
     let element = crate::listing::view_actions::register(element, cx);
     let element = super::file_ops::register(element, cx);
+    let element = super::drop_stack::register(element, cx);
     let element = crate::search::register(element, cx);
     let element = crate::scripts::register(element, cx);
     let element = crate::image_tools::register(element, cx);
@@ -131,6 +132,15 @@ fn register_tabs(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Statefu
         .on_action(cx.listener(|ws, _: &tabs::OpenFolderInNewTab, _, cx| {
             ws.with_listing(cx, |l, cx| l.open_focused_in_new_tab(cx));
         }))
+        .on_action(
+            cx.listener(|ws, _: &tabs::OpenFolderInNewWindow, window, cx| {
+                let listing = ws.active_listing(cx);
+                if let Some(location) = listing.and_then(|l| l.read(cx).focused_folder()) {
+                    window.dispatch_action(Box::new(tabs::OpenInNewWindow { location }), cx);
+                }
+            }),
+        )
+        .on_action(cx.listener(|ws, _: &tabs::CloseWindow, window, cx| ws.close_window(window, cx)))
         .on_action(cx.listener(|ws, action: &tabs::OpenInNewTab, window, cx| {
             let location = TabLocation::Local(action.path.clone());
             ws.open_in_new_tab(location, action.reveal.clone(), window, cx);
@@ -190,9 +200,9 @@ fn register_navigation(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
         .on_action(cx.listener(|ws, _: &nav::GoApplications, w, cx| {
             ws.go_to_place(StandardPlace::Applications, w, cx)
         }))
-        .on_action(
-            cx.listener(|ws, _: &nav::GoComputer, w, cx| ws.go_to(TabLocation::local("/"), w, cx)),
-        )
+        .on_action(cx.listener(|ws, _: &nav::GoComputer, w, cx| {
+            ws.go_to(TabLocation::local("/Volumes"), w, cx)
+        }))
         .on_action(
             cx.listener(|ws, _: &nav::GoRecents, w, cx| ws.go_to(TabLocation::Recents, w, cx)),
         )
@@ -267,6 +277,9 @@ fn register_view(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Statefu
         .on_action(cx.listener(|ws, _: &view::SortByDateCreated, _, cx| {
             ws.sort_by(SortKey::DateCreated, cx)
         }))
+        .on_action(
+            cx.listener(|ws, _: &view::SortByDateAdded, _, cx| ws.sort_by(SortKey::DateAdded, cx)),
+        )
         .on_action(cx.listener(|ws, _: &view::SortBySize, _, cx| ws.sort_by(SortKey::Size, cx)))
         .on_action(cx.listener(|ws, _: &view::SortByDateLastOpened, _, cx| {
             ws.sort_by(SortKey::DateLastOpened, cx)

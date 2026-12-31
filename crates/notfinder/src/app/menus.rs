@@ -1,4 +1,4 @@
-//! The menu bar (spec 35 §10). Each menu is built by its own function;
+//! The menu bar and the Dock menu (spec 35 §10). Each menu is built by its own function;
 //! an area adds its items to the menu it belongs in. Shortcuts shown next
 //! to items come from the current keymap and update when it changes
 //! (`keymap::apply` re-installs the menus).
@@ -6,7 +6,9 @@
 use gpui::{App, Menu, MenuItem, OsAction, SystemMenuType};
 use nf_i18n::tr;
 
-use crate::actions::{app, file_ops, listing, navigation as nav, selection as sel, tabs, view};
+use crate::actions::{
+    app, drop_stack, file_ops, listing, navigation as nav, selection as sel, tabs, view,
+};
 
 pub fn install(cx: &mut App) {
     cx.set_menus(vec![
@@ -20,6 +22,13 @@ pub fn install(cx: &mut App) {
     ]);
     // GPUI knows the Window menu only by its English title.
     nf_macos::menus::mark_window_and_help_menu(tr("Window"), tr("Help"));
+    cx.set_dock_menu(dock_menu());
+}
+
+/// The right-click menu of the Dock icon. macOS adds the open windows above
+/// it and its own items below.
+fn dock_menu() -> Vec<MenuItem> {
+    vec![MenuItem::action(tr("New Window"), tabs::NewWindow)]
 }
 
 fn app_menu() -> Menu {
@@ -45,12 +54,14 @@ fn file_menu() -> Menu {
     Menu {
         name: tr("File").into(),
         items: vec![
+            MenuItem::action(tr("New Window"), tabs::NewWindow),
             MenuItem::action(tr("New Tab"), tabs::NewTab),
             MenuItem::action(tr("New Folder"), file_ops::NewFolder),
             MenuItem::action(tr("New File"), file_ops::NewFile),
             MenuItem::separator(),
             MenuItem::action(tr("Open"), nav::Open),
             MenuItem::action(tr("Open in New Tab"), tabs::OpenFolderInNewTab),
+            MenuItem::action(tr("Open in New Window"), tabs::OpenFolderInNewWindow),
             MenuItem::separator(),
             MenuItem::action(tr("Rename"), file_ops::Rename),
             MenuItem::action(tr("Rename Selected Items…"), file_ops::BatchRename),
@@ -66,6 +77,7 @@ fn file_menu() -> Menu {
             MenuItem::action(tr("Quick Look"), crate::actions::preview::QuickLook),
             MenuItem::separator(),
             MenuItem::action(tr("Close Tab"), tabs::CloseTab),
+            MenuItem::action(tr("Close Window"), tabs::CloseWindow),
             MenuItem::action(tr("Move to Trash"), file_ops::MoveToTrash),
             MenuItem::action(tr("Delete Immediately…"), file_ops::DeleteImmediately),
             MenuItem::action(tr("Empty Trash…"), file_ops::EmptyTrash),
@@ -85,6 +97,20 @@ fn edit_menu() -> Menu {
             MenuItem::os_action(tr("Paste"), file_ops::PasteFiles, OsAction::Paste),
             MenuItem::action(tr("Move Item Here"), file_ops::MovePastedFilesHere),
             MenuItem::action(tr("Copy Path"), file_ops::CopyPath),
+            MenuItem::separator(),
+            MenuItem::action(tr("Add to Drop Stack"), drop_stack::AddToDropStack),
+            MenuItem::submenu(Menu {
+                name: tr("Drop Stack").into(),
+                items: vec![
+                    MenuItem::action(tr("Move Next Group Here"), drop_stack::MoveNextGroupHere),
+                    MenuItem::action(tr("Copy Next Group Here"), drop_stack::CopyNextGroupHere),
+                    MenuItem::separator(),
+                    MenuItem::action(tr("Move Everything Here"), drop_stack::MoveDropStackHere),
+                    MenuItem::action(tr("Copy Everything Here"), drop_stack::CopyDropStackHere),
+                    MenuItem::separator(),
+                    MenuItem::action(tr("Clear Drop Stack"), drop_stack::ClearDropStack),
+                ],
+            }),
             MenuItem::separator(),
             MenuItem::os_action(tr("Select All"), sel::SelectAll, OsAction::SelectAll),
         ],
@@ -112,12 +138,17 @@ fn view_menu() -> Menu {
                     MenuItem::action(tr("Kind"), view::SortByKind),
                     MenuItem::action(tr("Date Modified"), view::SortByDateModified),
                     MenuItem::action(tr("Date Created"), view::SortByDateCreated),
+                    MenuItem::action(tr("Date Added"), view::SortByDateAdded),
                     MenuItem::action(tr("Size"), view::SortBySize),
                     MenuItem::separator(),
                     MenuItem::action(tr("Keep Folders on Top"), view::ToggleFoldersFirst),
                     MenuItem::action(tr("Group by Kind"), listing::ToggleGroupByKind),
                 ],
             }),
+            MenuItem::action(
+                tr("Remember/Forget This Folder's View"),
+                view::ToggleFolderView,
+            ),
             MenuItem::separator(),
             MenuItem::action(tr("Search…"), crate::actions::search::Search),
             MenuItem::action(tr("Command Palette"), crate::actions::search::TogglePalette),

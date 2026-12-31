@@ -1,19 +1,19 @@
 //! Saved Searches (spec 40 F14): shown once a search is saved, after
-//! Recent Folders and before Cloud. Each row reopens its folder in the active
-//! pane with the query in the filter. Rows are never highlighted as the
-//! current location and have no context menu.
+//! Recent Folders and before Cloud. A search over many folders opens its
+//! results tab and is highlighted while that shows. A search of one folder
+//! reopens the folder with the query in its filter; its row is never
+//! highlighted, as the folder's own rows are. The menu renames and removes.
 
-use gpui::{
-    div, App, Context, EventEmitter, IntoElement, ParentElement, Render, SharedString, Styled,
-    Window,
-};
+use std::rc::Rc;
+
+use gpui::{App, Context, EventEmitter, IntoElement, Render, SharedString, Window};
 use nf_i18n::tr;
 
-use super::item::{render_row, Disclosure, RowStyle};
-use super::{SectionContext, SidebarEvent, SidebarItem, SidebarSection};
+use super::tree::{self, RowAction, RowSpec};
+use super::{emitter, SectionContext, SidebarEvent, SidebarItem, SidebarSection, SidebarTarget};
 use crate::pane::TabLocation;
-use crate::search::saved::{self, SavedSearch, SavedSearches};
-use crate::workspace::Workspace;
+use crate::search::saved::{self, SavedSearch, SavedSearches, Scope};
+use crate::ui::glyphs::Glyph;
 
 pub struct SavedSearchesSection {
     context: SectionContext,
@@ -29,43 +29,6 @@ impl SavedSearchesSection {
             context: SectionContext::default(),
             _observe: cx.observe_global::<SavedSearches>(|_, cx| cx.notify()),
         }
-    }
-}
-
-/// Open the folder of `search` in the active pane with its filter query
-/// (nothing happens if the folder is gone).
-fn open(search: SavedSearch, window: &mut Window, cx: &mut App) {
-    let Some(Some(workspace)) = window.root::<Workspace>() else {
-        return;
-    };
-    let folder = search.folder.clone();
-    let exists = cx
-        .background_executor()
-        .spawn(async move { folder.is_dir() });
-    let window_handle = window.window_handle();
-    cx.spawn(async move |cx| {
-        if !exists.await {
-            return;
-        }
-        window_handle
-            .update(cx, |_, window, cx| {
-                workspace.update(cx, |ws, cx| open_in(ws, search, window, cx));
-            })
-            .ok();
-    })
-    .detach();
-}
-
-fn open_in(
-    ws: &mut Workspace,
-    search: SavedSearch,
-    window: &mut Window,
-    cx: &mut Context<Workspace>,
-) {
-    let location = TabLocation::Local(search.folder);
-    crate::palette::activate::go_to(ws, location, None, window, cx);
-    if let Some(listing) = ws.active_listing(cx) {
-        listing.update(cx, |l, cx| l.set_filter_query(&search.query, window, cx));
     }
 }
 
@@ -88,42 +51,100 @@ impl SidebarSection for SavedSearchesSection {
     }
 }
 
+/// The name if it has one, what it looks for, and the folder's path.
+fn tooltip(search: &SavedSearch) -> String {
+    let mut lines = vec![search.title()];
+    if search.name.is_some() {
+        lines.push(search.summary());
+    }
+    if search.scope != Scope::Home {
+        let home = nf_core::places::home_dir();
+        lines.push(nf_core::places::abbreviate_home(&search.folder, &home));
+    }
+    lines.join("\n")
+}
+
+/// `shown`: what the active tab shows.
+fn row(ix: usize, search: SavedSearch, shown: Option<&TabLocation>) -> RowSpec {
+    // A Find Files tab is the same place only as itself. It is this search
+    // until its form is changed; then a click opens the saved form again.
+    let shown = shown.filter(|location| {
+        search.find.is_some()
+            && SavedSearch::of_results(location).is_some_and(|shown| shown.is_same(&search))
+    });
+    let results = shown.cloned().or_else(|| search.results());
+    let action = match &results {
+        Some(location) => RowAction::Navigate(location.clone()),
+        None => {
+            let search = search.clone();
+            RowAction::Run(Rc::new(move |window, cx| {
+                crate::search::saved_actions::open_folder(search.clone(), window, cx)
+            }))
+        }
+    };
+    let many_folders = results.is_some();
+    let item = SidebarItem {
+        id: ("saved-search", ix).into(),
+        label: search.title().into(),
+        path: Some(search.folder.clone()),
+        glyph: None,
+        location: results.unwrap_or_else(|| TabLocation::Local(search.folder.clone())),
+    };
+    let spec = RowSpec::new("saved_searches", item, action)
+        .with_tooltip(tooltip(&search))
+        .with_menu(SidebarTarget::SavedSearch(search));
+    if many_folders {
+        spec.with_glyph_icon(Glyph::Search)
+    } else {
+        spec.generic_icon().never_current()
+    }
+}
+
 impl Render for SavedSearchesSection {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let home = nf_core::places::home_dir();
-        let rows: Vec<_> = saved::all(cx)
+        let emit = emitter(cx);
+        let rows = saved::all(cx)
             .into_iter()
             .enumerate()
-            .map(|(i, search)| {
-                let label = search.label();
-                let tooltip = format!(
-                    "{label}\n{}",
-                    nf_core::places::abbreviate_home(&search.folder, &home)
-                );
-                let item = SidebarItem {
-                    id: ("saved-search", i).into(),
-                    label: label.into(),
-                    path: Some(search.folder.clone()),
-                    glyph: None,
-                    location: TabLocation::Local(search.folder.clone()),
-                };
-                let style = RowStyle {
-                    disclosure: if self.context.explorer_tree {
-                        Disclosure::Spacer
-                    } else {
-                        Disclosure::None
-                    },
-                    generic_folder_icon: true,
-                    tooltip: Some(tooltip.into()),
-                    never_current: true,
-                    ..RowStyle::default()
-                };
-                let row = render_row(&item, &self.context, style, cx, move |_, window, cx| {
-                    open(search.clone(), window, cx)
-                });
-                div().flex().flex_col().child(row)
+            .map(|(ix, search)| {
+                let spec = row(ix, search, self.context.current.as_ref());
+                tree::rows(spec, &self.context, &emit, cx, |row| row)
             })
             .collect();
         self.context.column(self.id(), rows)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tooltips_say_what_a_name_stands_for() {
+        let mut search = SavedSearch::new("ext:png", Scope::Subfolders, "/Volumes/Stick/Work");
+        assert_eq!(
+            tooltip(&search),
+            "“ext:png” in all of Work\n/Volumes/Stick/Work"
+        );
+        search.name = Some("Drawings".into());
+        assert_eq!(
+            tooltip(&search),
+            "Drawings\n“ext:png” in all of Work\n/Volumes/Stick/Work"
+        );
+        let mut search = SavedSearch::new("invoice", Scope::Home, "");
+        assert_eq!(tooltip(&search), "“invoice” in Home");
+        search.name = Some("Invoices".into());
+        assert_eq!(tooltip(&search), "Invoices\n“invoice” in Home");
+    }
+
+    #[test]
+    fn a_folders_filter_is_no_place_of_its_own() {
+        let folder = row(0, SavedSearch::new("ext:png", Scope::Folder, "/Work"), None);
+        assert!(folder.never_current && folder.generic_folder_icon);
+        assert!(matches!(folder.action, RowAction::Run(_)));
+        let search = SavedSearch::new("ext:png", Scope::Home, "");
+        let home = row(0, search.clone(), None);
+        assert!(!home.never_current && home.glyph_icon.is_some());
+        assert_eq!(home.item.location, search.results().unwrap());
     }
 }

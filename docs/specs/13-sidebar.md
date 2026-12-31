@@ -22,6 +22,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
   ("icon rail"): **52 px** wide. Sidebar background colour, 1 px hairline border on the
   right, scrolls vertically when its content is taller than the window, 12 px
   bottom padding.
+- The **Drop Stack** (spec 43) sits below the scrolling part, behind a hairline,
+  and is always in view.
 - The first row is a **collapse / expand chevron**: « right-aligned when
   expanded (tooltip "Collapse sidebar"), » centred when collapsed (tooltip
   "Expand sidebar"). Dim, primary colour on hover.
@@ -57,7 +59,7 @@ Baseline order, top to bottom:
    sidebar is expanded, and the active tab is local
 
 - **Section header** (expanded sidebar): a disclosure triangle (▾ open, ▸
-  collapsed) in a 10 px slot, then the title in small (12 px) upper-case dim
+  collapsed) in a 10 px slot, then the title in small (11 px) upper-case muted
   text; 12 px horizontal padding, 16 px above, 4 px below; text turns primary
   on hover. Clicking the header collapses or expands the section's items;
   dragging it moves the section (spec 40 F40).
@@ -182,6 +184,9 @@ Help ([#44](https://github.com/PendelinP/NotFinder/issues/44)).
     only while the bookmark has its own name, brings the item's back with one
     click. So does an empty field, whose placeholder is the item's name, and
     typing exactly that name.
+  - Blanks at the start of a name stay, those at its end don't: people indent
+    bookmarks with them to show a hierarchy
+    ([#98](https://github.com/PendelinP/NotFinder/issues/98)).
   - The buttons always stand side by side: where they need more than 360 px, as
     in German, the dialog is wider.
   - The own name shows wherever the bookmark does: the row, the chip while it is
@@ -205,9 +210,10 @@ Help ([#44](https://github.com/PendelinP/NotFinder/issues/44)).
   it opens if the item is there by now, else a notice says `"<path>" doesn't
   exist at the moment`. Its menu has everything but Open in New Tab. The row
   turns normal within 3 s of the item appearing.
-- Files from the listing cannot be dropped onto the sidebar to pin them in the
-  baseline. *Recommended [nice]:* accept file/folder drops on the Bookmarks
-  section to pin them.
+- Files dropped on a bookmark go into its folder, as on every folder of the
+  sidebar (spec 15 "The sidebar"). Dropping doesn't pin anything in the
+  baseline. *Recommended [nice]:* pin folders dropped between two bookmarks or
+  on the section's header.
 
 ### Settings/persistence
 - The ordered bookmark list is persisted in `bookmarks.json` (below).
@@ -228,7 +234,8 @@ users):
 ```
 
 - **Entries:** a path, or an object with `path` and maybe `name`. Paths start
-  with `/`, or with `~` for the home folder. A blank name means none. Files from
+  with `/`, or with `~` for the home folder. A blank name means none; blanks of
+  any kind at the start of a name are shown, those at its end aren't. Files from
   before names (up to 0.1.26) are lists of paths and load as they are.
 - **Writing keeps what is there.** Only entries the user changes are written
   anew. All others keep their text (`~`, the order of their fields), and so do
@@ -373,7 +380,7 @@ The section contains, in order:
    Server dialog (remote spec).
 
 ### Eject
-- Before ejecting, every pane currently showing a folder on that volume is
+- Before ejecting, every pane of every window currently showing a folder on that volume is
   navigated to the home folder (so NotFinder itself doesn't keep the volume
   busy); the active pane stays active.
 - A sticky notice shows `Ejecting "<name>"…` (spec 14). The eject runs in the
@@ -443,6 +450,7 @@ The section contains, in order:
   - group member: Remove from Group;
   - volume: Open / Eject;
   - SFTP server: Connect / Edit… / Remove;
+  - group or file on the Drop Stack: spec 43;
   - computer in Network (spec 40 F34): Open / Connect As… / Open over SFTP /
     Copy Address / Add to Servers (spec 21).
 - If a menu would be empty it shows a single disabled "No actions" row.
@@ -462,7 +470,9 @@ The section contains, in order:
   - empty-state hints, eject buttons and the Waterfall tree are hidden;
   - the Bookmarks **+** becomes a centred row of its own (tooltip "Pin current
     folder");
-  - SFTP servers and Connect to Server show just their glyphs.
+  - SFTP servers and Connect to Server show just their glyphs;
+  - the Drop Stack is a button with the number of files on it at the bottom of
+    the rail (spec 43).
 - The current-folder highlight works the same way.
 
 ---

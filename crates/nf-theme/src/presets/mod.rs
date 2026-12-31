@@ -124,17 +124,34 @@ pub fn default_theme() -> Theme {
     signature::PRESETS[0].theme()
 }
 
-/// A generated light preset saved while its muted and dim text were still
-/// the text scaled by 1.30 and 1.60 gets its current colours (spec 33 §2).
-/// Any other theme is left alone.
+/// The muted text of four light presets before it got darker (#108).
+const FAINT_MUTED_TEXT: [(&str, Rgba); 4] = [
+    ("Finder Light", Rgba::hex(0x6e6e73)),
+    ("Mint", Rgba::hex(0x4e7e61)),
+    ("Sky", Rgba::hex(0x566b87)),
+    ("Lavender", Rgba::hex(0x786b8c)),
+];
+
+/// A light preset saved with text colours it had in an older version gets
+/// its current ones (spec 33 §2): the generated ones while muted and dim
+/// text were still the text scaled by 1.30 and 1.60, and those in
+/// [`FAINT_MUTED_TEXT`]. Any other theme is left alone.
 pub fn upgrade_light_text(theme: &mut Theme) {
-    let generated = light::PRESETS.iter().filter(|d| d.row_selected.is_none());
-    for def in generated {
+    for def in light::PRESETS {
         let current = def.theme().palette;
-        let mut old = current;
-        old.muted_text = current.text.scale(130);
-        old.dim_text = current.text.scale(160);
-        if theme.palette == old {
+        let scaled = def.row_selected.is_none().then(|| Palette {
+            muted_text: current.text.scale(130),
+            dim_text: current.text.scale(160),
+            ..current
+        });
+        let faint = FAINT_MUTED_TEXT
+            .iter()
+            .find(|(name, _)| *name == def.name)
+            .map(|&(_, muted_text)| Palette {
+                muted_text,
+                ..current
+            });
+        if scaled == Some(theme.palette) || faint == Some(theme.palette) {
             theme.palette = current;
             return;
         }
@@ -213,7 +230,9 @@ mod tests {
             let (muted, dim) = if t.is_dark() {
                 (text.scale(70), text.scale(50))
             } else {
-                (text.lighten(25), text.lighten(45))
+                // NotFinder's own light presets have a stronger muted text.
+                let own = ["Mint", "Sky", "Lavender"].contains(&def.name);
+                (text.lighten(if own { 18 } else { 25 }), text.lighten(45))
             };
             let expected = [
                 bg.scale(k[0]),
@@ -264,6 +283,21 @@ mod tests {
         saved.palette.dim_text = Rgba::hex(0x39414b);
         upgrade_light_text(&mut saved);
         assert_eq!(saved, current);
+
+        // Four of them had a fainter muted text before #108.
+        for (name, muted) in [
+            ("Finder Light", 0x6e6e73),
+            ("Mint", 0x4e7e61),
+            ("Sky", 0x566b87),
+            ("Lavender", 0x786b8c),
+        ] {
+            let current = by_name(name).unwrap();
+            let mut saved = current.clone();
+            saved.palette.muted_text = Rgba::hex(muted);
+            assert_ne!(saved, current, "{name}");
+            upgrade_light_text(&mut saved);
+            assert_eq!(saved, current, "{name}");
+        }
 
         // A theme the user edited keeps its colours.
         let mut custom = current.clone();

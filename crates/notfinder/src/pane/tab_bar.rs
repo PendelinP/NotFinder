@@ -19,12 +19,11 @@ pub(super) fn render(
     cx: &mut Context<Pane>,
 ) -> impl IntoElement {
     let theme = cx.theme().clone();
-    let boot = crate::sidebar::boot_volume_name(cx);
     let listing = &crate::prefs::prefs(cx).listing;
     let (chip_height, chip_text) = (listing.row_height(), listing.tab_text_size());
     let pane_id = cx.entity_id();
     let chips = pane.tabs().enumerate().map(|(index, tab)| {
-        let title = tab.read(cx).location().title(&boot);
+        let title = tab.read(cx).location().title_in(cx);
         let active = index == pane.active;
         let highlighted = active && pane.is_active_pane;
         let (bg, fg) = if highlighted {
@@ -106,8 +105,8 @@ pub(super) fn render(
             }))
     });
 
-    let plus_hover = theme.hover;
-    let strip_drop = theme.hover;
+    let plus_hover = theme.tab_hover;
+    let strip_drop = theme.tab_hover;
     // The tab strip and the path bar under it read as one header band: the
     // same background and no line between them (only under the path bar).
     let band_continues = pane

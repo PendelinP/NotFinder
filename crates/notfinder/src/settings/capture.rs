@@ -13,6 +13,8 @@ use crate::keymap::keystroke;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HexTarget {
     Background,
+    /// The sidebar and what shares its colour (spec 33 §3).
+    Sidebar,
     Text,
     Hover,
     /// The plain and the alternate rows of the List view (spec 40 F39).

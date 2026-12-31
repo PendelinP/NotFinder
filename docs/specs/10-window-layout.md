@@ -22,8 +22,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 ## Main window [core]
 
 ### Behaviour
-- NotFinder has one main explorer window. On launch it opens centred on the
-  main display at **1100 × 720 px**.
+- NotFinder opens with one main explorer window, centred on the main display
+  at **1100 × 720 px**, or with the windows of the last session (spec 11).
 - The window has no visible title text. The OS titlebar is transparent and the
   content runs underneath it ("full size content view"), so NotFinder draws its
   own titlebar strip (see next feature).
@@ -32,7 +32,7 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 - The window gets keyboard focus as soon as it opens, so shortcuts such as ⌘P
   work at once without a click.
 - Closing the window with the red traffic light does not quit the app. Clicking
-  the Dock icon while no window is open opens a fresh main window, which
+  the Dock icon while no main window is open opens a fresh one, which
   restores the last saved tab and split layout (see spec 11, session restore).
 - ⌘Q quits.
 
@@ -50,6 +50,49 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 
 ### Settings/persistence
 - None for the frame in the baseline (see recommendation above).
+
+---
+
+## Several windows [important]
+
+### Behaviour
+- **File › New Window** (⌘N, rebindable) or **New Window** in the right-click
+  menu of the Dock icon opens another main window in the current Space. It
+  shows one tab on the folder of the front window's active tab, like ⌘T; the
+  home folder if that tab shows something else (Settings, search results,
+  Recents). Tabs, split and history are not copied; the inspector keeps its
+  width.
+- The new window has the size of the front one and sits 24 px further down and
+  to the right, further on if a window already starts there. At the edge of the
+  display it starts over at the left or top; next to a window that fills the
+  display it is smaller instead.
+- Without an open main window, New Window does what a click on the Dock icon
+  does: the last window comes back.
+- **Open in New Window** opens a folder in a window of its own, with the same
+  size and place as New Window: **File › Open in New Window** (⇧⌘↩, rebindable)
+  the focused folder, the context menus the folder clicked on (spec 21). It
+  works with folders on servers too.
+- **File › Close Window** (⇧⌘W, rebindable) closes the window with all its
+  tabs, as the red button does. ⌘W still closes tabs only, never the last one.
+  Both close the Settings window.
+- There is no limit. Every window has its own tabs, panes, sidebar, inspector,
+  terminal bar, palette and dialogs. The Window menu lists them all (macOS adds
+  the list).
+- **Front window**: the main window used last. It stays the front one while
+  the Settings window or another app is active. Toasts and job progress show
+  there (spec 14), and folders from outside open there (spec 11).
+- Shared by all windows, because there is one of each in the app: undo and redo
+  (spec 20), the clipboard and what was cut, running jobs, the Settings tab
+  (spec 11), and every setting, including those with a button in the window
+  (sidebar rail, inspector, terminal bar, hidden files).
+
+### Details & edge cases
+- Files can be dragged from one window to another. Tabs can't.
+- A running copy or move goes on when its window is closed; its result shows in
+  the front window and can be undone there.
+- Restored windows all open in the current Space. macOS puts windows back into
+  their Spaces only through its own window restoration, which GPUI doesn't
+  offer.
 
 ---
 
@@ -134,7 +177,9 @@ Buttons, left to right (each 24 × 22 px, rounded, dim icon, hover background,
 | Sort | Opens the Sort By menu at the pointer (spec 12) | Sort By |
 
 - The button for the current view mode has the surface background and primary
-  text colour; the others are dim.
+  text colour; the others are dim. In a folder with its own view (spec 40 F41)
+  it has a 6 px dot in the accent colour at the icon's bottom right corner, and
+  its tooltip says so: "Gallery view, remembered for this folder".
 - Share and Move to Trash are dimmed (about 40 % opacity) and inert while
   nothing is selected or focused in the pane; their tooltips then say that an
   item must be selected first.
@@ -147,7 +192,8 @@ Buttons, left to right (each 24 × 22 px, rounded, dim icon, hover background,
   - Pane narrower than **640 px**: the four view buttons fold into a single
     view-menu button that shows the current view's icon plus a small ▾. Pressing
     it opens a small menu with "as Icons", "as List", "as Columns",
-    "as Gallery", the current one checked.
+    "as Gallery", the current one checked. It gets the same dot and tooltip in
+    a folder with its own view.
   - Pane narrower than **470 px**: additionally the New Folder and Search
     buttons are hidden.
   - Before the pane has been measured (first frame) the full toolbar is shown.
@@ -187,8 +233,8 @@ Buttons, left to right (each 24 × 22 px, rounded, dim icon, hover background,
 
 ## Inspector pane [important]
 
-The inspector is the optional right-hand panel that shows a preview and/or
-file information for the focused item. Its contents are defined in the
+The inspector is the optional right-hand panel that shows a preview of the
+focused item and, if wanted, its details. Its contents are defined in the
 preview/inspector spec; this feature covers placement and sizing.
 
 ### Behaviour
@@ -196,19 +242,20 @@ preview/inspector spec; this feature covers placement and sizing.
   height, sidebar background, 1 px hairline border on its left edge, 16 px
   inner padding.
 - Shown only when **all** of these hold:
-  - the Preview feature or the Information feature is enabled (both off by
-    default), and
+  - the Preview feature is enabled (off by default); the Information feature
+    only adds the details below the preview, and
   - the active pane's active tab has a focused item, and
   - the view does not already show the preview itself: in **Gallery** view the
     preview part is suppressed (only Information can show), and in **Column**
-    view with Preview on the inspector is hidden entirely because the preview
-    becomes the last column (spec 12).
+    view the inspector is hidden entirely because the preview becomes the last
+    column (spec 12).
 - Default width **380 px**. Drag the 6 px grip on its left edge (it overlaps
   the border, cursor shows resize-left-right, tinted accent on hover and while
   dragging) to resize: dragging left widens. Width is clamped to
   **260–1100 px**. Double-clicking the grip resets it to 380 px.
 - ⇧⌘P (rebindable) toggles the Preview feature on and off (spec 12, keyboard),
-  which shows or hides the inspector accordingly.
+  which always shows or hides the whole inspector. In Column view it shows or
+  hides the preview column instead (spec 32 §9).
 
 ### Details & edge cases
 - The inspector follows the **active pane** only; with a split canvas, clicking
@@ -253,11 +300,12 @@ Drawn above the main layout, in roughly this stacking order:
 
 ### Behaviour
 - App menu: "Settings…" (⌘,), separator, "Quit NotFinder" (⌘Q).
-- File: New Tab, New Folder, separator, Close Tab, Move to Trash.
+- File: New Window, New Tab, New Folder, separator, Close Tab, Close Window,
+  Move to Trash.
 - View: as Icons, as List, as Columns, as Gallery, separator, Zoom In, Zoom Out,
   Reset Zoom, separator, Hide/Show Sidebar, Search… (opens the palette).
-- Go: Back, Forward, separator, Home, Applications, Computer (the root of the
-  startup disk).
+- Go: Back, Forward, separator, Home, Applications, Computer (the Mac's
+  drives, spec 25).
 - Menu commands act on the active pane.
 
 ### Details & edge cases

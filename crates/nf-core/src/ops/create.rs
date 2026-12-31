@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use nf_i18n::{tf, tr};
 
 use super::naming;
-use super::sys;
+use super::remove;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NewKind {
@@ -150,13 +150,13 @@ pub fn symlink_into(target: &Path, dir: &Path) -> io::Result<PathBuf> {
 /// followed), except locked items: they and the folders holding them
 /// stay, and their paths are added to `locked`. Not undoable.
 pub fn delete_permanently(path: &Path, locked: &mut Vec<PathBuf>) -> io::Result<()> {
-    sys::remove_tree_except_locked(path, locked)
+    remove::remove_tree_except_locked(path, locked)
 }
 
 /// [`delete_permanently`] including locked items, for when the user
 /// agreed to delete them anyway.
 pub fn delete_permanently_unlocking(path: &Path) -> io::Result<()> {
-    sys::remove_tree_unlocking(path)
+    remove::remove_tree_unlocking(path)
 }
 
 #[cfg(test)]

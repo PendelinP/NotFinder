@@ -1,0 +1,64 @@
+# Keeps track of who is waiting for an answer: when someone else writes in an
+# issue or a discussion, it gets the label "needs-reply", and when a maintainer
+# answers, the label goes away again. That works for closed ones too, where a
+# new comment is easily missed because it doesn't reopen them.
+#
+# Who is waiting, open and closed:
+#   https://github.com/PendelinP/NotFinder/issues?q=is%3Aissue+label%3Aneeds-reply
+#   https://github.com/PendelinP/NotFinder/discussions?discussions_q=label%3Aneeds-reply
+#
+# If a comment needs no answer, such as a thank-you, remove the label by hand.
+# Pull requests are left out. These events always run the version of this file
+# on main, so changes in a pull request only count once they are merged.
+
+name: Needs reply
+
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+  discussion:
+    types: [created]
+  discussion_comment:
+    types: [created]
+
+permissions:
+  issues: write
+  discussions: write
+
+# One run at a time per thread, so that the latest comment decides.
+concurrency:
+  group: needs-reply-${{ github.event.issue.number || github.event.discussion.number }}
+  cancel-in-progress: false
+
+jobs:
+  label:
+    name: Set or remove the label
+    # Comments on pull requests arrive as issue_comment as well.
+    if: github.event.sender.type != 'Bot' && !github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Set or remove the label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          LABEL: needs-reply
+          THREAD: ${{ github.event.issue.node_id || github.event.discussion.node_id }}
+          # Who wrote: the comment's author, or whoever opened the thread.
+          AUTHOR: ${{ github.event.comment.author_association || github.event.issue.author_association || github.event.discussion.author_association }}
+        run: |
+          case "$AUTHOR" in
+            OWNER | MEMBER | COLLABORATOR) mutation=removeLabelsFromLabelable ;;
+            *) mutation=addLabelsToLabelable ;;
+          esac
+          label=$(gh api "repos/$REPO/labels/$LABEL" --jq .node_id)
+          # GraphQL, because the REST API can't label discussions.
+          gh api graphql --silent -f thread="$THREAD" -f label="$label" -f query="
+            mutation(\$thread: ID!, \$label: ID!) {
+              $mutation(input: {labelableId: \$thread, labelIds: [\$label]}) {
+                clientMutationId
+              }
+            }"
+          echo "$AUTHOR wrote: $mutation"

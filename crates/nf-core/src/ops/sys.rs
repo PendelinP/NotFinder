@@ -8,7 +8,7 @@ use std::ffi::{c_char, c_int, c_void, CStr, CString};
 use std::io;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use nf_i18n::{language, tr, Language};
 
@@ -119,6 +119,11 @@ extern "C" fn copy_callback(
     _dst: *const c_char,
     ctx: *mut c_void,
 ) -> c_int {
+    if what == libc::COPYFILE_COPY_DATA && stage == libc::COPYFILE_ERR {
+        // "Continue" would repeat the failed write, on a full disk forever.
+        // Quitting keeps `errno`, so `copyfile` returns the real error.
+        return libc::COPYFILE_QUIT;
+    }
     if what != libc::COPYFILE_COPY_DATA || stage != libc::COPYFILE_PROGRESS || ctx.is_null() {
         return libc::COPYFILE_CONTINUE;
     }
@@ -365,78 +370,8 @@ pub fn pid_alive(pid: u32) -> bool {
     rc == 0 || io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
 }
 
-/// Remove `path` and everything in it, even folders that have become
-/// read-only (they get owner permissions back first). Never follows
-/// symlinks. Used to clean up staging items and for Delete Immediately.
-pub fn remove_tree(path: &Path) -> io::Result<()> {
-    remove_tree_with(path, &mut LockedItems::Fail)
-}
-
-/// [`remove_tree`], except that locked items (Finder's Locked, the
-/// `uchg` flag) and everything in a locked folder stay: their paths are
-/// added to `locked`, and the folders that still hold them stay too.
-pub fn remove_tree_except_locked(path: &Path, locked: &mut Vec<PathBuf>) -> io::Result<()> {
-    remove_tree_with(path, &mut LockedItems::Keep(locked))
-}
-
-/// [`remove_tree`] that unlocks locked items first. Only for items the
-/// user agreed to delete although they are locked.
-pub fn remove_tree_unlocking(path: &Path) -> io::Result<()> {
-    remove_tree_with(path, &mut LockedItems::Unlock)
-}
-
-/// What [`remove_tree_with`] does with a locked item.
-enum LockedItems<'a> {
-    /// Try to delete it anyway (and fail).
-    Fail,
-    Keep(&'a mut Vec<PathBuf>),
-    Unlock,
-}
-
-impl LockedItems<'_> {
-    fn kept(&self) -> usize {
-        match self {
-            LockedItems::Keep(list) => list.len(),
-            LockedItems::Fail | LockedItems::Unlock => 0,
-        }
-    }
-}
-
-fn remove_tree_with(path: &Path, locked: &mut LockedItems) -> io::Result<()> {
-    let meta = std::fs::symlink_metadata(path)?;
-    if flags_lock(&meta) {
-        match locked {
-            LockedItems::Keep(list) => {
-                list.push(path.to_path_buf());
-                return Ok(());
-            }
-            LockedItems::Unlock => unlock(path)?,
-            LockedItems::Fail => {}
-        }
-    }
-    if !meta.is_dir() {
-        return std::fs::remove_file(path);
-    }
-    if meta.permissions().mode() & 0o700 != 0o700 {
-        let mode = meta.permissions().mode() | 0o700;
-        std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))?;
-    }
-    let kept_before = locked.kept();
-    let mut first_error = None;
-    for child in std::fs::read_dir(path)? {
-        let child = child?;
-        if let Err(e) = remove_tree_with(&child.path(), locked) {
-            first_error.get_or_insert(e);
-        }
-    }
-    match first_error {
-        Some(e) => Err(e),
-        None if locked.kept() > kept_before => Ok(()),
-        None => std::fs::remove_dir(path),
-    }
-}
-
-fn flags_lock(meta: &std::fs::Metadata) -> bool {
+/// True if the `uchg` flag is set.
+pub(super) fn flags_lock(meta: &std::fs::Metadata) -> bool {
     std::os::macos::fs::MetadataExt::st_flags(meta) & libc::UF_IMMUTABLE != 0
 }
 
@@ -617,28 +552,6 @@ mod tests {
     }
 
     #[test]
-    fn removing_a_tree_keeps_locked_items() {
-        let dir = tempfile::tempdir().unwrap();
-        let top = dir.path().join("top");
-        fs::create_dir_all(top.join("sub")).unwrap();
-        fs::create_dir_all(top.join("locked dir")).unwrap();
-        fs::write(top.join("plain"), "x").unwrap();
-        fs::write(top.join("sub/locked"), "x").unwrap();
-        fs::write(top.join("locked dir/inside"), "x").unwrap();
-        lock(&top.join("sub/locked"));
-        lock(&top.join("locked dir"));
-        let mut locked = Vec::new();
-        remove_tree_except_locked(&top, &mut locked).unwrap();
-        locked.sort();
-        assert_eq!(locked, vec![top.join("locked dir"), top.join("sub/locked")]);
-        assert!(!top.join("plain").exists());
-        assert!(top.join("sub/locked").exists());
-        assert!(top.join("locked dir/inside").exists());
-        remove_tree_unlocking(&top).unwrap();
-        assert!(!top.exists());
-    }
-
-    #[test]
     fn case_sensitivity_matches_the_volume() {
         let dir = tempfile::tempdir().unwrap();
         fs::write(dir.path().join("a"), "").unwrap();
@@ -699,6 +612,25 @@ mod tests {
         assert!(seen <= 3_000_000);
     }
 
+    /// On a full disk a copy once went on forever, without an error: after a
+    /// failed write, "continue" makes `copyfile` try the same write again.
+    #[test]
+    fn a_failed_write_ends_the_copy() {
+        let answer = |what, stage| {
+            let (state, path) = (std::ptr::null_mut(), std::ptr::null());
+            copy_callback(what, stage, state, path, path, std::ptr::null_mut())
+        };
+        assert_eq!(
+            answer(libc::COPYFILE_COPY_DATA, libc::COPYFILE_ERR),
+            libc::COPYFILE_QUIT
+        );
+        // An attribute the other disk can't keep doesn't fail the copy.
+        assert_eq!(
+            answer(libc::COPYFILE_COPY_XATTR, libc::COPYFILE_ERR),
+            libc::COPYFILE_CONTINUE
+        );
+    }
+
     #[test]
     fn a_creation_date_can_be_passed_on() {
         use std::os::macos::fs::MetadataExt as _;
@@ -716,17 +648,6 @@ mod tests {
         let meta = fs::metadata(&new).unwrap();
         assert_eq!(meta.st_birthtime(), 1_500_000_000);
         assert_eq!(meta.st_birthtime_nsec(), 5);
-    }
-
-    #[test]
-    fn remove_tree_handles_read_only_folders() {
-        let dir = tempfile::tempdir().unwrap();
-        let top = dir.path().join("top");
-        fs::create_dir_all(top.join("inner")).unwrap();
-        fs::write(top.join("inner/f"), "x").unwrap();
-        fs::set_permissions(top.join("inner"), fs::Permissions::from_mode(0o500)).unwrap();
-        remove_tree(&top).unwrap();
-        assert!(!top.exists());
     }
 
     #[test]

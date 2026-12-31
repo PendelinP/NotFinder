@@ -26,16 +26,22 @@ bridge in `theme.rs`; Dock icon call in `nf-macos`.
 | Role | Paints |
 |---|---|
 | **Background** | Main window background, the slim title strip behind the traffic lights, file list background, status bar, text/Markdown/CSV preview panels, editable value fields in Settings, the shortcut-reference filter field |
-| **Sidebar** | Sidebar, Settings navigation rail, inspector panel, Column-view preview column |
+| **Sidebar** | Sidebar, tab strip and path bar, Settings navigation rail, inspector panel, Column-view preview column, Gallery-view strip, terminal bar, places in the folder picker |
 | **Surface** | Elevated surfaces: pop-up menus (default menu colour follows it), command palette (with the user's palette opacity), dialogs (Get Info, shortcut reference, confirmations), filter box (~95 %) and filter pill (~90 %), Settings cards (faint ~20 % tint), secondary buttons, stepper buttons, hex fields, the "off" track of toggle switches, the active Settings rail tab, CSV header row |
 | **Hover** | Background behind hovered rows, buttons and menu items ("Mouseover"); also the resting fill of some secondary buttons (Reset, Remove) and key chips |
 | **Selected** | Selected rows (list, icons, columns, palette, menu keyboard highlight), pressed buttons, the highlighted ⌘K action |
 | **Border** | Hairlines: pane/inspector edges, card borders and row dividers in Settings, column separators, table grid lines, Markdown rules, swatch outlines |
 | **Strong border** | Heavier dividers: palette outline and its internal separators, menu outlines and separators, dialog outlines, filter pill outline, Markdown quote bar |
 | **Text** | Primary text and text carets; also the base of faint tints (scrollbar thumbs ~20–40 %, code-block and PDF-view backgrounds ~6 %, alternate List view rows 5 %, spec 40 F39) |
-| **Muted text** | Secondary text: Kind/Date/Size columns, palette subtitles, Settings row descriptions, status bar summary |
-| **Dim text** | Tertiary text: section headers, placeholders, line numbers, footer hints, "Unbound", inactive rail glyphs |
+| **Muted text** | Secondary text: Kind/Date/Size columns, sidebar names and section headers, List view column titles, palette subtitles, Settings row descriptions, status bar summary |
+| **Dim text** | Tertiary text: placeholders, line numbers, footer hints, "Unbound", inactive rail glyphs |
 | **Accent** | Folder names in listings, prompt glyph `›` and carets of focus, focused/active borders (filter box, recording chip, editing fields, selected preset/swatch), the active pane's tab top border when split, toggle "on" track, palette match highlights, Markdown links, text-selection highlight (~40 %), drop-target tint (~13–20 %), update and notice toasts, inspector grip (tinted) |
+
+Section headers and column titles are small text that people need to read, so
+they use muted, not dim text. The contrast to their background is at least
+4.5:1 (WCAG AA) in the default themes and in every new preset; some palettes
+by others have a fainter muted text and stay below it
+(`only_known_themes_have_faint_headings` in `nf-theme` lists them).
 
 ### Fixed (non-theme) colours
 
@@ -89,7 +95,7 @@ of the way to 255 (adds p % of 255 − value), rounding down.
 | Selected | background × 1.90 | background × 0.84 |
 | Border | background × 1.40 | background × 0.88 |
 | Strong border | background × 2.00 | background × 0.80 |
-| Muted text | text × 0.70 | text lightened by 25 % |
+| Muted text | text × 0.70 | text lightened by 25 % (Mint, Sky, Lavender: 18 %) |
 | Dim text | text × 0.50 | text lightened by 45 % |
 
 Light presets lighten their text instead of scaling it: scaling barely
@@ -98,6 +104,11 @@ like plain text (the breadcrumb's forward tail, spec 14, read as "here").
 With 25 % / 45 % the light presets keep their three text levels about as far
 apart as the dark ones do. A theme saved with the old scaled values (text ×
 1.30 / × 1.60) of a light preset loads with the new ones.
+
+Mint, Sky and Lavender are NotFinder's own, so their muted text is strong
+enough for 4.5:1 on the sidebar (§1); so is Finder Light's (`#6d6d72`).
+Palettes by others, such as Solarized, keep their colours. A theme saved with
+the fainter muted text these four had before loads with the new one.
 
 The table below lists the resulting values; implement them as literal data.
 
@@ -130,9 +141,9 @@ The table below lists the resulting values; implement them as literal data.
 | 23 | Solarized Light | light | `#fdf6e3` | `#f0e9d7` | `#e3ddcc` | `#ebe4d3` | `#d4cebe` | `#ded8c7` | `#cac4b5` | `#586e75` | `#819297` | `#a3afb3` | `#268bd2` |
 | 24 | GitHub Light | light | `#ffffff` | `#f2f2f2` | `#e5e5e5` | `#ededed` | `#d6d6d6` | `#e0e0e0` | `#cccccc` | `#24292f` | `#5a5e63` | `#86898c` | `#0969da` |
 | 25 | Rosé Pine Dawn | light | `#faf4ed` | `#ede7e1` | `#e1dbd5` | `#e8e2dc` | `#d2ccc7` | `#dcd6d0` | `#c8c3bd` | `#575279` | `#817d9a` | `#a29fb5` | `#d7827e` |
-| 26 | Mint | light | `#f0faf4` | `#e4ede7` | `#d8e1db` | `#dfe8e2` | `#c9d2cc` | `#d3dcd6` | `#c0c8c3` | `#14532d` | `#4e7e61` | `#7da08b` | `#16a34a` |
-| 27 | Sky | light | `#eff6ff` | `#e3e9f2` | `#d7dde5` | `#dee4ed` | `#c8ced6` | `#d2d8e0` | `#bfc4cc` | `#1e3a5f` | `#566b87` | `#8392a7` | `#2563eb` |
-| 28 | Lavender | light | `#f6f2fe` | `#e9e5f1` | `#ddd9e4` | `#e4e1ec` | `#cecbd5` | `#d8d4df` | `#c4c1cb` | `#4c3a66` | `#786b8c` | `#9c92aa` | `#8b5cf6` |
+| 26 | Mint | light | `#f0faf4` | `#e4ede7` | `#d8e1db` | `#dfe8e2` | `#c9d2cc` | `#d3dcd6` | `#c0c8c3` | `#14532d` | `#3e7152` | `#7da08b` | `#16a34a` |
+| 27 | Sky | light | `#eff6ff` | `#e3e9f2` | `#d7dde5` | `#dee4ed` | `#c8ced6` | `#d2d8e0` | `#bfc4cc` | `#1e3a5f` | `#465d7b` | `#8392a7` | `#2563eb` |
+| 28 | Lavender | light | `#f6f2fe` | `#e9e5f1` | `#ddd9e4` | `#e4e1ec` | `#cecbd5` | `#d8d4df` | `#c4c1cb` | `#4c3a66` | `#6c5d81` | `#9c92aa` | `#8b5cf6` |
 
 Groups as shown in the grid: 1–5 signature/Catppuccin, 6–14 popular dark
 palettes, 15–22 bold single-hue darks, 23–28 light themes.
@@ -144,15 +155,39 @@ palettes, 15–22 bold single-hue darks, 23–28 light themes.
 ### Behaviour
 
 * Settings › Customization › **Colors** ("Core interface colors…") offers
-  three editable roles, each as a block: title + one-line description on the
+  four editable colours, each as a block: title + one-line description on the
   left, a **hex field** on the right, and a **swatch grid** below.
   * **Background** — main window and file list.
+  * **Sidebar** — the sidebar and everything else in its colour (§1).
   * **Text** — primary text.
   * **Mouseover** — the hover highlight (the Hover role).
-* Editing one role changes **only that role**; the other roles (e.g. Sidebar,
-  Surface) are not re-derived.
-* Every change applies live and is persisted immediately; the theme then no
-  longer equals any preset (no card highlighted).
+* Editing one role changes **only that role**; the other roles (e.g. Surface)
+  are not re-derived.
+* Every change applies live and is persisted immediately; after one of
+  Background, Text or Mouseover the theme no longer equals any preset (no card
+  highlighted).
+
+### Sidebar colour
+
+Asked for in [#107](https://github.com/PendelinP/NotFinder/issues/107): a white
+sidebar next to the white file list, as in Windows Explorer.
+
+* The picked colour lies **on top of the theme**, like the row colours of
+  spec 40 F39: the theme and its highlighted card stay as they are, and
+  choosing another preset keeps the colour.
+* **Light and dark themes each keep their own.** A pick counts for all themes
+  as light or dark as the current one (spec 40 F16), so "Match macOS
+  appearance" never puts a white sidebar behind light text, and the colour is
+  back when the appearance is. While that switch is on, a note in the card says
+  that the other three colours are replaced and this one stays.
+* **Reset**, next to the hex field, goes back to the theme's colour, for light
+  or dark themes only. It is there only while a colour is picked.
+* Highlights on the sidebar's colour (current and hovered items, the active
+  tab, the selected view button) keep the theme's colours. One that can't be
+  told from the picked colour becomes 8 % of the text colour over it.
+* Text does not adapt to the picked colour, just as with Background.
+* `theme.json`: `sidebar_color` with `light` and `dark`; `null`, a missing or
+  an unreadable one follows the theme.
 
 ### Swatch grid
 
@@ -307,11 +342,11 @@ palettes, 15–22 bold single-hue darks, 23–28 light themes.
 ## 8. Reset and import/export
 
 * **Reset Customization to Default** [core] (bottom of the page; hover turns
-  it red): theme → NotFinder Dark; menu style → defaults (follows theme, 100 %
-  opacity, 14 px); app icon → Default; icon pack → none; Match macOS
-  appearance → on with its default presets (spec 40 F24), so on a Mac in
-  light mode the light preset applies at once. Takes effect immediately; no
-  confirmation.
+  it red): theme → NotFinder Dark; sidebar and row colours → the theme's; menu
+  style → defaults (follows theme, 100 % opacity, 14 px); app icon → Default;
+  icon pack → none; Match macOS appearance → on with its default presets (spec
+  40 F24), so on a Mac in light mode the light preset applies at once. Takes
+  effect immediately; no confirmation.
 * **Import/export** [nice, NotFinder addition]: there is no theme
   import/export UI. Optional later: "Export Theme…" writes the 11 colours
   (plus menu style) to a JSON file; "Import Theme…" reads one and applies it,

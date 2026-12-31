@@ -8,7 +8,7 @@ detail lives in `docs/specs/`.
 ### Notifications
 
 **Toast**:
-A floating card in the bottom-right corner of the main window that tells the user about something. It is the app's only notification surface.
+A floating card in the bottom-right corner of the front main window that tells the user about something. It is the app's only notification surface.
 _Avoid_: banner, notification bar, notice banner
 
 **Notice toast**:

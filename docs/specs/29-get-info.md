@@ -72,7 +72,8 @@ lifecycle.
 **Behaviour**
 - When **Information** is enabled (Settings › General › Inspector, default
   **off**), the inspector side panel shows an "Information" section below the
-  preview (or alone, if the preview is off) for the focused item.
+  preview for the focused item. Without the preview there is no inspector and
+  so no section (spec 32 §1).
 - Rows: **Kind**, **Size** (files: human size; folders: "--"), **Created**,
   **Modified**, **Last opened**, and when applicable **Dimensions**, **Color**
   and **Signature** — same meanings and formats as in Get Info.

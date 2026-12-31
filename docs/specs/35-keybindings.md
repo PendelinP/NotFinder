@@ -50,6 +50,21 @@ menus in `app/menus.rs`.
   NotFinder addition [nice]: show shifted punctuation the way the user typed
   it (⇧⌘.) rather than ⌘>.
 
+### Typed keys
+
+The settings search (34 §3) finds a shortcut by its keys, because ⌘ is hard to
+type (`keymap/typed.rs`):
+
+* Modifiers in any order, as words or symbols: `cmd`/`command`,
+  `ctrl`/`control`, `alt`/`opt`/`option`, `shift`, `fn`, then the key. Between
+  them a space, "+", "-" or nothing after a symbol: "cmd shift n", "cmd+shift+n",
+  "⇧⌘N".
+* Keys without a character have names: `enter`/`return`, `esc`, `space`, `tab`,
+  `up`, `home`, `pgup`, `f5`, …. `delete` is ⌫ and ⌦, because keyboards
+  disagree. In another language its words work as well ("befehl umschalt n").
+* Shifted punctuation is found either way: "cmd shift ." and "cmd >".
+* A letter or digit alone is the start of a word, not a key.
+
 ---
 
 ## 2. Actions and default shortcuts [core]
@@ -66,11 +81,16 @@ Keybinds page groups rows under the category headings in this order.
 | `palette.search` | Search… | ⌘F | NotFinder addition: opens the palette (never closes it); same as View › Search… |
 | `find.files` | Find Files… | ⌥⌘F | Opens a Find Files tab on the current folder (40 F32) |
 | `filter.open` | Filter current folder | / | Opens the in-place filter (31) |
+| `search.save` | Save Search… | — | Saves the tab's filter or search (40 F14) |
+| `search.edit` | Edit Search… | — | Changes what a results tab searches for, or where (40 F14) |
 
 ### Tabs & panes
 
 | Suggested id | Label | macOS default | Notes |
 |---|---|---|---|
+| `window.new` | New window | ⌘N | Another main window on the same folder (10) |
+| `window.close` | Close window | ⇧⌘W | With all its tabs, as the red button (10) |
+| `window.open_folder` | Open folder in new window | ⇧⌘↩ | Focused item, if it is a folder |
 | `tab.new` | New tab | ⌘T | New tab in the active pane, same folder |
 | `tab.close` | Close tab | ⌘W | Closing a pane's last tab removes the pane; the very last tab is never closed |
 | `tab.next` | Next tab | ⌃⇥ | Cycles within the active pane, wraps |
@@ -106,6 +126,12 @@ Keybinds page groups rows under the category headings in this order.
 | `clip.paste` | Paste files | ⌘V | Copies, or moves after a cut |
 | `clip.paste_move` | Move pasted files here | ⌥⌘V | Always moves |
 | `clip.copy_path` | Copy path | — (unbound) | Focused item's absolute path as text |
+| `stack.add` | Add to Drop Stack | ⌘S | Selection (or focused item) onto the Drop Stack (spec 43) |
+| `stack.move_here` | Move Drop Stack here | ⇧⌘V | Everything on the stack into the current folder |
+| `stack.copy_here` | Copy Drop Stack here | — | The same as copies |
+| `stack.move_next_here` | Move next Drop Stack group here | ⌃⌘V | Only the group whose turn it is (spec 43) |
+| `stack.copy_next_here` | Copy next Drop Stack group here | — | The same as a copy |
+| `stack.clear` | Clear Drop Stack | — | Touches no file |
 
 ### File operations
 
@@ -139,6 +165,7 @@ Keybinds page groups rows under the category headings in this order.
 | `view.gallery` | View as Gallery | ⌘4 | |
 | `view.hidden` | Show / hide hidden files | ⇧⌘. | Toggles the preference, re-lists all panes, shows a transient notice "Showing hidden files" / "Hiding hidden files" |
 | `view.sidebar` | Hide / show sidebar | ⌃⌘S | As in Finder; same as View › Hide/Show Sidebar |
+| `view.folder_view` | Remember / forget this folder's view | — | Spec 40 F41 |
 
 ### Preview
 
@@ -279,7 +306,7 @@ swallow everything else (modal), so shortcuts never fire underneath them.
 
 ### Behaviour
 
-* Each row on the Keybinds page: label (primary) with the optional hint
+* Each row on the Keybinds page and in the settings search (34 §3): label (primary) with the optional hint
   (small, dim) and, when conflicting, a red note; on the right a **chip**
   (min 150 px, small text, surface background) showing the binding, or a dim
   **Unbound**.
@@ -382,7 +409,8 @@ swallow everything else (modal), so shortcuts never fire underneath them.
   last item (Home / End), Page up / down (PgUp / PgDn), Rename (↩) — or "Open
   the selection (↩)" when "Return opens items" is on, Enclosing folder (⌫), Move
   to Trash (fn ⌫), Clear the selection (Esc), Filter this folder (type any
-  letter), Palette actions for a result (⌘K in the palette).
+  letter), Palette actions for a result (⌘K in the palette), Save the
+  palette's search (⌘S in the palette).
   Palette-editing actions are not listed.
 * Sorted alphabetically by description. Keys are shown in small muted chips
   on a hover-coloured background, right-aligned.
@@ -400,16 +428,25 @@ shortcuts and act on the focused main window's active pane.
 | **NotFinder** | Settings… | open Settings (34 §1) | ⌘, |
 | | — separator — | | |
 | | Quit NotFinder | quit | ⌘Q |
-| **File** | New Tab | `tab.new` | ⌘T |
+| **File** | New Window | `window.new` | ⌘N |
+| | New Tab | `tab.new` | ⌘T |
 | | New Folder | `file.new_folder` | ⇧⌘N |
 | | — separator — | | |
 | | Close Tab | `tab.close` | ⌘W |
+| | Close Window | `window.close` | ⇧⌘W |
 | | Move to Trash | `file.trash` | ⌘⌫ |
 | | Empty Trash… | `file.empty_trash` | ⇧⌘⌫ |
+| **Edit** | Add to Drop Stack | `stack.add` | ⌘S |
+| | Drop Stack › Move Next Group Here | `stack.move_next_here` | ⌃⌘V |
+| | Drop Stack › Copy Next Group Here | `stack.copy_next_here` | — |
+| | Drop Stack › Move Everything Here | `stack.move_here` | ⇧⌘V |
+| | Drop Stack › Copy Everything Here | `stack.copy_here` | — |
+| | Drop Stack › Clear Drop Stack | `stack.clear` | — |
 | **View** | as Icons | `view.icons` | ⌘1 |
 | | as List | `view.list` | ⌘2 |
 | | as Columns | `view.columns` | ⌘3 |
 | | as Gallery | `view.gallery` | ⌘4 |
+| | Remember/Forget This Folder's View | `view.folder_view` | — |
 | | — separator — | | |
 | | Zoom In | `preview.zoom_in` | ⌘= |
 | | Zoom Out | `preview.zoom_out` | ⌘- |
@@ -423,7 +460,7 @@ shortcuts and act on the focused main window's active pane.
 | | Recents | `nav.recents` | ⇧⌘F |
 | | Home | `nav.home` | ⇧⌘H |
 | | Applications | `nav.applications` | ⇧⌘A |
-| | Computer | go to `/` (shown as "Macintosh HD") | — |
+| | Computer | `nav.computer`: go to `/Volumes`, the Mac's drives (spec 25) | ⇧⌘C |
 | | Trash | `nav.trash` | — |
 
 ### Details & edge cases
@@ -434,6 +471,9 @@ shortcuts and act on the focused main window's active pane.
   key press itself is still dispatched by the keymap (section 6), so a menu
   key equivalent must not also fire the action a second time.
 * Clicking the Dock icon when no window is open reopens the main window.
+* The Dock icon's right-click menu has **New Window** (`window.new`). It works
+  from any Space and app, and brings NotFinder to the front once the window
+  is open.
 * NotFinder additions [nice], optional: an Edit menu (Undo/Redo file
   operation, Copy/Cut/Paste files, Select All), a Window menu (Minimize,
   Zoom) and a Help menu with "Keyboard Shortcuts" (F1).

@@ -86,7 +86,7 @@ fn with_widths<R>(
 /// `name` shortened in the middle with "…" so it fits `width` px at
 /// `font_size` in the UI font, like Finder: the start and the end (a
 /// version, a date, the extension) stay visible.
-pub(super) fn fit_name(
+pub fn fit_name(
     name: impl Into<SharedString>,
     width: f32,
     font_size: f32,

@@ -1,7 +1,7 @@
 # 31 — In-place filter and query operators
 
 Behavioural spec for the per-tab in-place filter ("/") and the query operator
-language shared by the filter and the command palette.
+language shared by the filter, the command palette and Find Files (40 F32).
 
 Crate: `nf-search` (operator parsing, size/date parsing, kind classes, name
 scoring — all pure and unit-tested); app module `filter_bar.rs` (UI) and
@@ -196,9 +196,10 @@ ago" means 00:00 local time on the calendar day N days before today.
 |---|---|
 | `today` | ≥ midnight today |
 | `yesterday` | ≥ midnight yesterday and < midnight today |
-| `week`, `thisweek`, `7d` | ≥ midnight 7 days ago |
-| `month`, `thismonth`, `30d` | ≥ midnight 30 days ago |
-| `year`, `365d` | ≥ midnight 365 days ago |
+| `week`, `thisweek` | ≥ midnight 7 days ago |
+| `month`, `thismonth` | ≥ midnight 30 days ago |
+| `year` | ≥ midnight 365 days ago |
+| `Nd`, `Nw`, `Nm`, `Ny` (`60d`, `3w`, `6m`, `2y`) | ≥ midnight N days ago; a week, month and year count as 7, 30 and 365 days |
 | `>YYYY-MM-DD` or `>=YYYY-MM-DD` | ≥ midnight of that date (both forms inclusive) |
 | `<YYYY-MM-DD` or `<=YYYY-MM-DD` | < midnight of that date (both forms **exclusive** of that day) |
 
@@ -340,13 +341,15 @@ reads every file's metadata and shows "searching…" meanwhile.
 | `content:` | Spotlight scoped to the folder; "searching…" until done | Spotlight scoped to home, first 4,000 hits |
 | `tag:` | The tags in the listing | Spotlight scoped to home, first 20,000 hits |
 | Free text | Name score §2, ranks unless a sort is active | Name score §2; ranks; alphabetical when no free text |
-| size/date metadata | From the listing | `stat` of the top 400 candidates only |
-| `taken:`, `duration:`, `pages:`, `width:`, `height:` | Every file's metadata read (spec 40 F30) | Metadata of the top 400 candidates only |
+| size/date metadata | From the listing | `stat` of the candidates, best first, until there are enough hits |
+| `taken:`, `duration:`, `pages:`, `width:`, `height:` | Every file's metadata read (spec 40 F30) | The same, for at most 20,000 files |
 | Result cap | none | 40 |
 | fzf syntax (`!x`, `^x`, `x$`, `'x`) | not supported (plain text) | not supported in operator mode |
 
 * A query with no valid operator goes to the palette's fuzzy file search
   (30 §5) instead, where fzf syntax applies.
+* The third place is the *File name* field of Find Files, which reads the
+  folder from the disk and needs no index (40 F32).
 
 ---
 
