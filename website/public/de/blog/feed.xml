@@ -5,8 +5,62 @@
   <link>https://notfinder.app/de/blog/</link>
   <description>Vom Windows-PC auf den Mac umsteigen, mehr aus deinen Dateien herausholen, und was es Neues in NotFinder gibt. Geschrieben von Philipp Pendelin, der NotFinder baut.</description>
   <language>de</language>
-  <lastBuildDate>Tue, 29 Dec 2026 07:00:00 +0100</lastBuildDate>
+  <lastBuildDate>Thu, 31 Dec 2026 07:00:00 +0100</lastBuildDate>
   <atom:link href="https://notfinder.app/de/blog/feed.xml" rel="self" type="application/rss+xml"/>
+  <item>
+    <title>Ein Screenshot, Ideen von fünf Leuten: danke!</title>
+    <link>https://notfinder.app/de/blog/danke-an-die-community/</link>
+    <guid isPermaLink="true">https://notfinder.app/de/blog/danke-an-die-community/</guid>
+    <pubDate>Thu, 31 Dec 2026 07:00:00 +0100</pubDate>
+    <dc:creator>Philipp Pendelin</dc:creator>
+    <description>In drei Wochen haben 22 Leute Ideen, Fehlerberichte und Code zu NotFinder beigesteuert. Was daraus wurde, was ich abgelehnt habe und was noch offen ist.</description>
+    <content:encoded><![CDATA[<p>Das ist ein Ordner mit erfundenen Kundendateien in NotFinder. Fünf Dinge darin waren nicht meine Idee.</p>
+<figure class="post-fig"><picture><source srcset="https://notfinder.app/img/screenshot-tags-dark.webp" type="image/webp" media="(prefers-color-scheme: dark)"><source srcset="https://notfinder.app/img/screenshot-tags-light.webp" type="image/webp"><img src="https://notfinder.app/img/screenshot-tags-light.png" width="1440" height="700" alt="NotFinder zeigt einen Ordner mit Kundendateien: Lesezeichen über den Favoriten in der Seitenleiste, gestreifte Zeilen, farbige Tag-Punkte und die Spalte Tags gleich nach dem Namen" loading="lazy" decoding="async"></picture><figcaption>Erfundene Dateien, echte Wünsche. Die Oberfläche ist hier auf Englisch: „Bookmarks“ sind die Lesezeichen, „Trash“ ist der Papierkorb.</figcaption></figure>
+<ul>
+<li><strong>Die Lesezeichen stehen über den Favoriten</strong>, weil John die wichtigsten Ordner <a href="https://github.com/PendelinP/NotFinder/issues/25">ganz oben in der Seitenleiste</a> haben wollte.</li>
+<li><strong>Die Zeilen sind gestreift</strong>, weil erolsavas schlecht erkennen konnte, <a href="https://github.com/PendelinP/NotFinder/issues/33">welche Größe und welches Datum zu welcher Datei gehören</a>.</li>
+<li><strong>Die farbigen Punkte und die Spalte Tags</strong> gibt es, weil CuylerD gefragt hat, ob NotFinder <a href="https://github.com/PendelinP/NotFinder/discussions/29">die Tags des Finders</a> kennt.</li>
+<li><strong>Diese Spalte steht direkt neben dem Namen</strong>, weil koliofl-ops <a href="https://github.com/PendelinP/NotFinder/issues/23">Spalten verschieben</a> wollte wie im Windows-Explorer.</li>
+<li><strong>In der Seitenleiste gibt es einen Papierkorb</strong>, weil 3wade3 ihn <a href="https://github.com/PendelinP/NotFinder/issues/18">nicht finden konnte</a>. Er war nicht versteckt, es führte einfach kein Weg hin. Und wer den Ordner von Hand öffnete und dort etwas in den Papierkorb legen wollte, legte es vom Papierkorb in den Papierkorb.</li>
+</ul>
+<h2 id="22-leute-in-drei-wochen">22 Leute in drei Wochen</h2>
+<p>NotFinder ist am 8. Dezember 2026 erschienen. Bis zum Morgen des 28. Dezember haben 19 Leute außer mir auf GitHub 23 Issues eröffnet. Mit den Diskussionen sind es 22, die sich hingesetzt und etwas geschrieben haben. Die meisten kamen an Heiligabend oder danach, nach einem YouTube-Video, das <a href="https://notfinder.app/de/blog/woher-die-github-stars-kamen/">einen eigenen Beitrag</a> hat.</p>
+<p>Nur vier der 23 Issues waren Fehlerberichte. Dass es nur vier Fehler gibt, glaube ich keine Sekunde, also bitte weiter melden. Die anderen 19 waren Ideen.</p>
+<p>Sechzehn der 23 waren da schon erledigt, die letzten davon mit Version 0.1.30. So kam NotFinder zu <a href="https://github.com/PendelinP/NotFinder/issues/20">Spalten, die sich an die Dateinamen anpassen</a> (JosephTLyons), zur <a href="https://github.com/PendelinP/NotFinder/issues/26">Installation mit Homebrew</a> (md2perpe), zu den <a href="https://github.com/PendelinP/NotFinder/issues/37">Tönen des Finders</a> (davidscheidt2) und zu einem <a href="https://github.com/PendelinP/NotFinder/issues/60">Regler für die Symbolgröße</a> (moeen-4262).</p>
+<h2 id="ihr-habt-mich-auch-umgestimmt">Ihr habt mich auch umgestimmt</h2>
+<p>Im Finder öffnet die Leertaste Quick Look. In NotFinder öffnete sie die Vorschau am Rand. caltorix <a href="https://github.com/PendelinP/NotFinder/issues/64">wollte das ändern können</a> und schrieb freundlich dazu, die Voreinstellung dürfe ruhig bleiben. jimratliff wurde deutlicher: „Space is the standard Quick Look keystroke. So the preview shouldn’t usurp that.“ Die Leertaste gehört also Quick Look, und die Vorschau hat dort nichts verloren.</p>
+<p>Die beiden hatten recht. Seit 0.1.30 öffnet die Leertaste Quick Look, außer du verwendest die Windows-Tastenkürzel.</p>
+<p>jimratliff hatte bis dahin vier Issues eröffnet, mehr als alle anderen (inzwischen sind es noch mehr), und kennt den Finder besser als ich. <a href="https://github.com/PendelinP/NotFinder/issues/72">⌘1 und ⌘2 waren zum Beispiel vertauscht</a>. Im Wunsch nach einer Spalte <a href="https://github.com/PendelinP/NotFinder/issues/79"><strong>Hinzugefügt am</strong></a> stand sogar, wo das Dateisystem dieses Datum aufbewahrt, und genau dort liest NotFinder es jetzt aus.</p>
+<p>Und dann die Sprache. Ich lebe in Österreich und spreche Deutsch, die Website gab es auf Deutsch, nur die App nicht. Erst <a href="https://github.com/PendelinP/NotFinder/issues/70">eine nette Nachricht aus Deutschland</a>, von gauraharinama-jpg, hat den Anstoß gegeben, weit über tausend Texte zu übersetzen. Seit Version 0.1.29 spricht NotFinder Deutsch.</p>
+<h2 id="fehlerberichte-die-mir-die-halbe-arbeit-abgenommen-haben">Fehlerberichte, die mir die halbe Arbeit abgenommen haben</h2>
+<p>Hoogmade konnte <a href="https://github.com/PendelinP/NotFinder/issues/67">einen Ordner nicht auf eine Netzwerkfreigabe verschieben</a>: „permission denied“, und das ganz am Ende. Im Bericht stand auch, was funktionierte, nämlich auf die Freigabe zu kopieren und von dort zurück zu verschieben. Das hat die Suche so weit eingegrenzt, dass die Korrektur noch am selben Tag draußen war.</p>
+<p>jaimemiguel hatte da schon <a href="https://github.com/PendelinP/NotFinder/pull/61">die Korrektur für einen anderen Fehler</a> beim Verschieben auf Windows-Freigaben geschickt. Dann schlug auf demselben Mac einer unserer Tests fehl. Statt das zu ignorieren, hat jaimemiguel <a href="https://github.com/PendelinP/NotFinder/issues/73">eine Tabelle gepostet</a>, was macOS an jede entpackte Datei schreibt. Dahinter steckte ein echter Fehler: Dateien aus einem heruntergeladenen Zip verloren den Vermerk, welche App sie wann geladen hat.</p>
+<p>Und manche haben gleich den Code geschickt. Fünfzehn Pull Requests von drei Leuten stecken in NotFinder. Zwölf davon sind von marcelkb: Wenn du schon einmal <strong>Dateien suchen</strong>, die Suche in den Einstellungen oder eine größere Schrift verwendet hast, kommt das von dort. birklbauerjonas hat die Banner, die deine Dateien nach unten schoben, durch kleine Karten in der Ecke ersetzt und <strong>In neuem Tab öffnen</strong> in die Kontextmenüs gebracht.</p>
+<h2 id="der-eine-wunsch-den-ich-abgelehnt-habe">Der eine Wunsch, den ich abgelehnt habe</h2>
+<p>Thermoptic hat alte MacBooks mit Intel-Prozessor und <a href="https://github.com/PendelinP/NotFinder/issues/62">fragte nach macOS Catalina</a>. Ich habe Nein gesagt: Ich habe keinen Mac mit Catalina zum Testen, und das aktuelle Xcode von Apple baut nur noch für macOS 12 oder neuer.</p>
+<p>Als mein Nein kam, lief es bei Thermoptic schon. Die Portierung heißt <a href="https://github.com/Thermoptic/NotFinderCE">NotFinderCE</a>, und das README von NotFinder verlinkt sie. Noch ist sie ein früher Versuch: Thermoptic will erst mehr testen, bevor daraus eine richtige Portierung wird.</p>
+<h2 id="wer-noch-wartet">Wer noch wartet</h2>
+<p><a href="https://notfinder.app/de/blog/warum-ich-einen-finder-ersatz-baue/">Zum Start dieses Blogs</a> habe ich geschrieben, dass jede Idee eine Antwort bekommt. Eine Antwort ist noch keine Funktion, und am 28. Dezember waren sechs Issues noch offen. Fünf davon stecken inzwischen in NotFinder:</p>
+<ul>
+<li><a href="https://github.com/PendelinP/NotFinder/issues/65">Mehrere Fenster</a> (jimratliff), seit Version 0.1.32.</li>
+<li><a href="https://github.com/PendelinP/NotFinder/issues/59">Eine eigene Ansicht pro Ordner</a>, die NotFinder sich merkt (Olli0073), ebenfalls seit 0.1.32.</li>
+<li><a href="https://github.com/PendelinP/NotFinder/issues/63">Gesicherte Suchen</a> (caltorix). Seit 0.1.30 haben sie Namen und durchsuchen ganze Ordnerbäume, und seit 0.1.33 versteht <strong>Dateien suchen</strong> auch <code>kind:</code> und <code>date:</code>.</li>
+<li><a href="https://github.com/PendelinP/NotFinder/issues/34">Ein Drop Stack</a>, der Dateien aus mehreren Ordnern sammelt (blip33), seit 0.1.33. Die kompaktere Ansicht dafür, auch eine Idee von blip33, kam mit 0.1.34.</li>
+<li><a href="https://github.com/PendelinP/NotFinder/issues/52">Zwei Ordner vergleichen</a>, seit 0.1.34. Die Entwürfe brauchten zwei Runden, weil das Feedback von 5hzfh6fnkn-maker besser war als mein erster Versuch. Der Vergleich nach Inhalt kommt noch.</li>
+</ul>
+<p>Einer wartet noch: <a href="https://github.com/PendelinP/NotFinder/issues/71">Datumsangaben im Format deines Macs</a>. 0such hat angeboten, den Code zu schicken.</p>
+<p>Termine kann ich keine versprechen. Und bei erolsavas muss ich mich entschuldigen: Ich hatte versprochen, mich zu melden, sobald es die gestreiften Zeilen gibt. Es gab sie noch am selben Abend, gemeldet habe ich mich vier Tage später. Inzwischen gibt es dafür eine schriftliche Regel: Nach jedem Release hören alle von mir, deren Wunsch darin steckt.</p>
+<h2 id="die-sache-mit-der-pizza">Die Sache mit der Pizza</h2>
+<p>Am 28. Dezember fragte robinkaty in einer Diskussion:</p>
+<blockquote>
+<p>How in the world does someone send cash, coffee, pizza? I love this app?</p>
+</blockquote>
+<p>Wie man mir also Geld, Kaffee oder Pizza schickt. Gar nicht: Es gibt keine Kaffeekasse, und niemand schuldet mir etwas. Ich habe robinkaty vorgeschlagen, die Pizza selbst zu essen und dabei an NotFinder zu denken. Stattdessen gab es einen Beitrag über NotFinder auf Facebook, und der ist mir mehr wert als eine Pizza. Fast.</p>
+<p>Hier also der Abspann, in der Reihenfolge des Auftritts:</p>
+<p><a href="https://github.com/marcelkb">marcelkb</a>, <a href="https://github.com/birklbauerjonas">birklbauerjonas</a>, <a href="https://github.com/3wade3">3wade3</a>, <a href="https://github.com/JosephTLyons">JosephTLyons</a>, <a href="https://github.com/koliofl-ops">koliofl-ops</a>, <a href="https://github.com/JmInMx">JmInMx</a> (das ist John), <a href="https://github.com/md2perpe">md2perpe</a>, <a href="https://github.com/CuylerD">CuylerD</a>, <a href="https://github.com/erolsavas">erolsavas</a>, <a href="https://github.com/blip33">blip33</a>, <a href="https://github.com/davidscheidt2">davidscheidt2</a>, <a href="https://github.com/jimratliff">jimratliff</a>, <a href="https://github.com/5hzfh6fnkn-maker">5hzfh6fnkn-maker</a>, <a href="https://github.com/Olli0073">Olli0073</a>, <a href="https://github.com/moeen-4262">moeen-4262</a>, <a href="https://github.com/jaimemiguel">jaimemiguel</a>, <a href="https://github.com/Thermoptic">Thermoptic</a>, <a href="https://github.com/caltorix">caltorix</a>, <a href="https://github.com/Hoogmade">Hoogmade</a>, <a href="https://github.com/gauraharinama-jpg">gauraharinama-jpg</a>, <a href="https://github.com/0such">0such</a> und <a href="https://github.com/robinkaty">robinkaty</a>.</p>
+<p><strong>Danke euch allen!</strong> Und danke an alle hinter den 63 Stars, die NotFinder am 28. Dezember hatte.</p>
+<p>Wenn du im nächsten Abspann stehen willst, <a href="https://github.com/PendelinP/NotFinder/issues/new/choose">sag mir, was dir fehlt</a>. Guten Rutsch!</p>]]></content:encoded>
+  </item>
   <item>
     <title>Android-Fotos auf den Mac übertragen: was 2026 noch funktioniert</title>
     <link>https://notfinder.app/de/blog/android-fotos-auf-den-mac/</link>
