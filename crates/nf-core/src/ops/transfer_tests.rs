@@ -329,3 +329,71 @@ fn moving_a_locked_item_says_it_is_locked() {
     assert_eq!(out.problems, ["Couldn't move “locked.txt”: it is locked"]);
     sys::unlock(&file).unwrap();
 }
+
+/// What NSFileManager answers on network drives and others without a Trash.
+struct NoTrash;
+
+impl Trash for NoTrash {
+    fn trash(&self, _path: &Path) -> io::Result<Option<PathBuf>> {
+        Err(io::Error::from_raw_os_error(libc::ENOTSUP))
+    }
+}
+
+#[test]
+fn a_drive_without_a_trash_keeps_what_is_there_and_gets_the_rest() {
+    let f = fixture();
+    let (src, dst) = (f.root.join("src"), f.root.join("dst"));
+    fs::create_dir_all(&src).unwrap();
+    fs::create_dir_all(&dst).unwrap();
+    for name in ["budget.csv", "new.txt", "route.pdf"] {
+        fs::write(src.join(name), "new").unwrap();
+    }
+    for name in ["budget.csv", "route.pdf"] {
+        fs::write(dst.join(name), "old").unwrap();
+    }
+    let run = |names: &[&str], mode| {
+        let policy = |name: &str| match dst.join(name).exists() {
+            true => NamePolicy::Replace,
+            false => NamePolicy::Own,
+        };
+        let items = names.iter().map(|n| item(&src.join(n), policy(n)));
+        let req = Request {
+            items: items.collect(),
+            dest: dst.clone(),
+            mode,
+        };
+        super::run(
+            &req,
+            &NoTrash,
+            &Progress::default(),
+            &CancelToken::default(),
+        )
+    };
+
+    let out = run(&["budget.csv", "new.txt", "route.pdf"], Mode::Copy);
+    assert_eq!(
+        out.problems,
+        ["2 items weren't replaced: the drive has no Trash, so the versions there would be gone \
+          for good. Everything else was copied."]
+    );
+    assert_eq!(out.failed, [src.join("budget.csv"), src.join("route.pdf")]);
+    assert_eq!(out.placed.len(), 1);
+    assert!(out.replaced.is_empty());
+    for name in ["budget.csv", "route.pdf"] {
+        assert_eq!(fs::read_to_string(dst.join(name)).unwrap(), "old");
+        assert_eq!(fs::read_to_string(src.join(name)).unwrap(), "new");
+    }
+    assert_eq!(fs::read_to_string(dst.join("new.txt")).unwrap(), "new");
+
+    // A move keeps the source, too.
+    let out = run(&["budget.csv"], Mode::Move);
+    assert_eq!(
+        out.problems,
+        [
+            "“budget.csv” wasn't replaced: the drive has no Trash, so the version there would be \
+          gone for good."
+        ]
+    );
+    assert_eq!(fs::read_to_string(src.join("budget.csv")).unwrap(), "new");
+    assert_eq!(fs::read_to_string(dst.join("budget.csv")).unwrap(), "old");
+}

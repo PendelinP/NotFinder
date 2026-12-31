@@ -17,7 +17,7 @@ pub mod path_editor;
 pub mod split;
 pub mod tab;
 mod tab_bar;
-mod toolbar;
+pub mod toolbar;
 pub mod trail;
 mod trash_header;
 
@@ -297,6 +297,23 @@ impl Pane {
         Some(slot.tab)
     }
 
+    /// Put `tab` in the place of the active one and hand that out: two panes
+    /// exchange what they show (Swap Sides, spec 44). The caller moves the
+    /// keyboard.
+    pub fn replace_active(
+        &mut self,
+        tab: Entity<Tab>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<Tab> {
+        self.attach(self.active, tab, window, cx);
+        let old = self.tabs.remove(self.active + 1).tab;
+        self.active_tab().read(cx).reveal_current_crumb();
+        cx.emit(PaneEvent::LocationChanged);
+        cx.notify();
+        old
+    }
+
     /// Move the tab at `from` to position `to` (the position of the chip it
     /// was dropped on) and select it.
     pub fn move_tab(
@@ -407,6 +424,12 @@ impl Pane {
             self.focus_active(window, cx);
         }
     }
+}
+
+/// Height of the tab strip and the path bar, with the line that marks the
+/// active pane of a split canvas: what is above a pane's content.
+pub fn header_height(cx: &App) -> Pixels {
+    split::ACTIVE_LINE + tab_bar::height(cx) + path_bar::HEIGHT
 }
 
 fn set_listing_active(tab: &Entity<Tab>, active: bool, cx: &mut gpui::App) {

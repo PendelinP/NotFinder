@@ -53,6 +53,8 @@ scoring — all pure and unit-tested); app module `filter_bar.rs` (UI) and
   strong border; hover turns its text primary and its border accent. Clicking
   it makes that pane active, opens the filter and focuses it.
 
+While two folders are compared, a filter concerns both lists (spec 44).
+
 ### Keys while the filter is open
 
 | Key | Effect |

@@ -93,7 +93,11 @@ impl Rules {
 }
 
 impl Listing {
+    /// While comparing (spec 44), the view it goes back to.
     fn shown_view(&self) -> FolderView {
+        if let Some(compared) = &self.compared {
+            return compared.before.clone();
+        }
         FolderView {
             view: self.view_mode,
             sort: self.sort,
@@ -198,7 +202,15 @@ impl Listing {
         }
     }
 
-    fn show_view(&mut self, view: FolderView, cx: &mut Context<Self>) {
+    pub(super) fn tab_or_folder_view(&self) -> FolderView {
+        self.shown_view()
+    }
+
+    pub(super) fn show_view(&mut self, view: FolderView, cx: &mut Context<Self>) {
+        if let Some(compared) = &mut self.compared {
+            compared.before = view;
+            return;
+        }
         self.apply_sort(view.sort, cx);
         self.apply_view_mode(view.view, cx);
     }

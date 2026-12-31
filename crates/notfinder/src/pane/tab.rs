@@ -14,6 +14,7 @@ use super::content::{content_for, TabContent};
 use super::history::History;
 use super::location::TabLocation;
 use super::path_editor::PathEditor;
+use super::toolbar::CompareButton;
 use crate::disk_usage::{DiskUsageEvent, DiskUsageView};
 use crate::duplicates::{DuplicatesEvent, DuplicatesView};
 use crate::folder_views::FolderView;
@@ -66,6 +67,8 @@ pub struct Tab {
     /// Frames in which the breadcrumb still scrolls to the current folder
     /// (the first layout of a new path needs a second pass).
     pub(super) crumb_reveal_frames: std::cell::Cell<u8>,
+    /// How wide the breadcrumb was in the last frame.
+    pub(super) crumb_width: std::cell::Cell<Pixels>,
     /// The current folder was listed once (so a later "not found" means it
     /// was deleted or unmounted while shown).
     listed_once: bool,
@@ -73,6 +76,9 @@ pub struct Tab {
     /// turning into the disk usage view or back). The pane moves the focus
     /// to the new content if the old one had it.
     pub(super) replaced_focus: Option<gpui::FocusHandle>,
+    /// The toolbar's Compare Folders button. The workspace sets it before
+    /// each frame: it depends on both panes.
+    pub compare_button: CompareButton,
     _subscription: Option<Subscription>,
 }
 
@@ -91,8 +97,10 @@ impl Tab {
             path_editor: None,
             breadcrumb_scroll: ScrollHandle::new(),
             crumb_reveal_frames: Default::default(),
+            crumb_width: Default::default(),
             listed_once: false,
             replaced_focus: None,
+            compare_button: CompareButton::Hidden,
             _subscription: subscription,
         };
         tab.reveal_current_crumb();
@@ -143,6 +151,8 @@ impl Tab {
                         tab.check_folder_gone(&listing, cx);
                         cx.emit(TabEvent::ContentChanged)
                     }
+                    // The comparison listens itself (spec 44).
+                    ListingEvent::Compare(_) => {}
                 },
             )),
             TabContent::DiskUsage(view) => Some(cx.subscribe(
@@ -501,6 +511,7 @@ impl Render for Tab {
                 d.child(super::path_bar::render(self, window, cx))
             })
             .children(super::trash_header::render(self, cx))
+            .children(crate::compare::strip::render(self, cx))
             .child(div().flex_1().min_h_0().w_full().child(self.content_view()))
     }
 }

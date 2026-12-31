@@ -164,6 +164,16 @@ pub fn is_local_mount(path: &Path) -> bool {
     crate::space::space_info(path).is_ok_and(|info| info.is_local)
 }
 
+/// The name of the drive that holds `path`, `None` for the startup disk or
+/// when it can't be asked. Blocks: call it off the UI thread.
+pub fn drive_name(path: &Path) -> Option<String> {
+    let mounted_at = crate::space::space_info(path).ok()?.mount_point;
+    // The startup disk consists of several volumes: "/", and the one with
+    // the user's files below /System/Volumes.
+    let is_startup_disk = mounted_at == Path::new("/") || mounted_at.starts_with("/System/Volumes");
+    (!is_startup_disk).then(|| crate::entry::display_name(&mounted_at))
+}
+
 /// Split a volume list into Devices (the boot volume and local mounts)
 /// and Servers (network shares), keeping the order (spec 40 F11).
 pub fn split_by_locality(
@@ -234,6 +244,13 @@ mod tests {
     fn root_is_local_and_missing_is_not() {
         assert!(is_local_mount(Path::new("/")));
         assert!(!is_local_mount(Path::new("/Volumes/nf-does-not-exist")));
+    }
+
+    #[test]
+    fn the_startup_disk_is_not_named() {
+        for path in ["/", "/Users", "/private/tmp", "/nf-does-not-exist"] {
+            assert_eq!(drive_name(Path::new(path)), None, "{path}");
+        }
     }
 
     #[test]

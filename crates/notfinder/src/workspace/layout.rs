@@ -9,20 +9,44 @@ use std::time::Instant;
 
 use gpui::{
     div, prelude::*, px, relative, AnyElement, ClickEvent, Context, DragMoveEvent, Entity,
-    IntoElement, KeyContext, MouseDownEvent, Render, Window,
+    IntoElement, KeyContext, MouseDownEvent, Pixels, Render, Window,
 };
 
 use super::panes::Closes;
 use super::Workspace;
 use crate::actions::tabs;
+use crate::compare::{self, Comparison};
 use crate::pane::split::{self, DividerDrag, NoDragView, TabDrag, DIVIDER_WIDTH};
 use crate::pane::Pane;
 use crate::theme::ActiveTheme;
 
+/// How wide the draggable edges of the comparison's results are. The marks
+/// start further in.
+const EDGE_WIDTH: Pixels = px(5.);
+
 impl Render for Workspace {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme().clone();
-        let canvas = self.render_canvas(window, cx);
+        let comparison = self.comparison(cx);
+        if let Some(comparison) = &comparison {
+            comparison.update(cx, |c, cx| c.scroll_together(cx));
+        }
+        let button = self.compare_button(cx);
+        for pane in self.panes.clone() {
+            let tab = pane.read(cx).active_tab().clone();
+            tab.update(cx, |tab, _| tab.compare_button = button);
+        }
+        let toasts_above = comparison
+            .as_ref()
+            .map_or(px(0.), |c| c.read(cx).bar_height());
+        let canvas = div()
+            .flex_1()
+            .min_w_0()
+            .h_full()
+            .flex()
+            .flex_col()
+            .child(self.render_canvas(comparison.as_ref(), window, cx))
+            .children(comparison.map(|c| compare::bar::render(&c, cx)));
 
         let right_panel = self.right_panel.clone().map(|panel| {
             div()
@@ -46,7 +70,7 @@ impl Render for Workspace {
             .child(self.sidebar.clone())
             .child(canvas)
             .children(right_panel)
-            .children(crate::toasts::column(window, cx));
+            .children(crate::toasts::column(toasts_above, window, cx));
 
         let location = self.active_tab(cx).read(cx).location().clone();
         let terminal = crate::terminal_bar::is_enabled(cx).then(|| self.chrome.terminal.clone());
@@ -94,7 +118,14 @@ impl Render for Workspace {
 }
 
 impl Workspace {
-    fn render_canvas(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    /// `comparison`: the results between the panes, which are the divider
+    /// then (spec 44).
+    fn render_canvas(
+        &mut self,
+        comparison: Option<&Entity<Comparison>>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let theme = cx.theme().clone();
         if !cx.has_active_drag() {
             self.chrome.split.tab_drag = false;
@@ -115,7 +146,7 @@ impl Workspace {
                     d.child(
                         div()
                             .flex_none()
-                            .h(px(2.))
+                            .h(split::ACTIVE_LINE)
                             .w_full()
                             .when(active, |d| d.bg(theme.accent)),
                     )
@@ -123,12 +154,14 @@ impl Workspace {
                 .child(div().flex_1().min_h_0().w_full().child(pane.clone()))
         };
 
+        let results_width =
+            comparison.map(|comparison| comparison.update(cx, |c, cx| c.update_width(cx)));
         let mut canvas = div()
             .id("canvas")
             .relative()
             .flex_1()
-            .min_w_0()
-            .h_full()
+            .min_h_0()
+            .w_full()
             .flex()
             .flex_row()
             .overflow_hidden()
@@ -139,19 +172,32 @@ impl Workspace {
                 }
             }))
             .on_drag_move::<DividerDrag>(cx.listener(
-                |ws, event: &DragMoveEvent<DividerDrag>, _, cx| {
+                move |ws, event: &DragMoveEvent<DividerDrag>, _, cx| {
                     let grab = ws.chrome.split.divider_grab.unwrap_or(DIVIDER_WIDTH / 2.);
                     let left = event.event.position.x - grab;
                     ws.chrome.split.ratio = split::ratio_for_divider(
                         f32::from(left),
                         f32::from(event.bounds.left()),
-                        f32::from(event.bounds.size.width),
+                        f32::from(event.bounds.size.width) - results_width.unwrap_or(0.),
                     );
                     cx.notify();
                 },
             ));
 
-        if split {
+        if let (true, Some(comparison), Some(width)) = (split, comparison, results_width) {
+            let share = self.chrome.split.left_share(now);
+            // Both panes share what the results leave.
+            let sized = |index: usize, share: f32| {
+                let mut pane = column(self, index, &self.panes[index]).flex_basis(px(0.));
+                pane.style().flex_grow = Some(share);
+                pane
+            };
+            canvas = canvas
+                .child(sized(0, share))
+                .child(self.render_results(comparison, width, cx))
+                .child(sized(1, 1. - share))
+                .child(compare::scroll_watch(comparison));
+        } else if split {
             let share = self.chrome.split.left_share(now);
             canvas = canvas
                 .child(
@@ -197,6 +243,59 @@ impl Workspace {
         canvas.into_any_element()
     }
 
+    /// The results of a comparison between the panes. Both of its edges can
+    /// be dragged like the divider.
+    fn render_results(
+        &self,
+        comparison: &Entity<Comparison>,
+        width: f32,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let edge = |id: &'static str, from_left: f32, cx: &mut Context<Self>| {
+            let workspace = cx.weak_entity();
+            let tint = cx.theme().accent.opacity(0.13);
+            div()
+                .id(id)
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .left(px(from_left))
+                .w(EDGE_WIDTH)
+                .cursor_col_resize()
+                .hover(move |s| s.bg(tint))
+                .on_drag(DividerDrag, move |_, offset, _, cx| {
+                    workspace
+                        .update(cx, |ws, cx| {
+                            ws.chrome.split.divider_grab = Some(offset.x + px(from_left));
+                            cx.notify();
+                        })
+                        .ok();
+                    cx.new(|_| NoDragView)
+                })
+                .on_click(cx.listener(Self::on_divider_click))
+        };
+        div()
+            .relative()
+            .flex_none()
+            .w(px(width))
+            .h_full()
+            .child(comparison.clone())
+            .child(edge("compare-edge-left", 0., cx))
+            .child(edge(
+                "compare-edge-right",
+                width - f32::from(EDGE_WIDTH),
+                cx,
+            ))
+    }
+
+    fn on_divider_click(&mut self, event: &ClickEvent, _: &mut Window, cx: &mut Context<Self>) {
+        if event.click_count() == 2 {
+            self.chrome.split.ratio = split::DEFAULT_RATIO;
+            self.save_session_soon(cx);
+            cx.notify();
+        }
+    }
+
     /// The 6 px divider: drag to resize (0.2–0.8), double-click to reset.
     fn render_divider(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme().clone();
@@ -232,12 +331,6 @@ impl Workspace {
                     .ok();
                 cx.new(|_| NoDragView)
             })
-            .on_click(cx.listener(|ws, event: &ClickEvent, _, cx| {
-                if event.click_count() == 2 {
-                    ws.chrome.split.ratio = split::DEFAULT_RATIO;
-                    ws.save_session_soon(cx);
-                    cx.notify();
-                }
-            }))
+            .on_click(cx.listener(Self::on_divider_click))
     }
 }

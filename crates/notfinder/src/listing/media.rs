@@ -227,7 +227,7 @@ impl Listing {
     /// with one, every entry is (a filtered-out file may match once read).
     pub(super) fn request_all_media(&mut self, cx: &mut Context<Self>) {
         let all: Vec<u32>;
-        let candidates: &[u32] = if self.filter.spec.needs_media() {
+        let candidates: &[u32] = if self.filter_needs_media() {
             all = (0..self.entries.len() as u32).collect();
             &all
         } else {
@@ -251,7 +251,14 @@ impl Listing {
     /// Whether the order depends on metadata: sorted by a metadata column,
     /// or filtered with a metadata operator.
     fn order_needs_media(&self) -> bool {
-        is_media_key(self.sort.key) || self.filter.spec.needs_media()
+        is_media_key(self.sort.key) || self.filter_needs_media()
+    }
+
+    /// Whether the filter goes by metadata; while comparing (spec 44) also
+    /// the one of the other side, which concerns both.
+    fn filter_needs_media(&self) -> bool {
+        let compared = self.compared.as_ref();
+        self.filter.spec.needs_media() || compared.is_some_and(|c| c.filters_need_media)
     }
 
     /// After the order changed: when it depends on metadata, every file is

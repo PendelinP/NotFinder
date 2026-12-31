@@ -197,6 +197,7 @@ Buttons, left to right (each 24 × 22 px, rounded, dim icon, hover background,
 | Search | Opens the command palette | Search (⌘P) |
 | Icons / List / Columns / Gallery | Switches this pane's active tab to that view | Icon view, List view, Column view, Gallery view |
 | Sort | Opens the Sort By menu at the pointer (spec 12) | Sort By |
+| Compare Folders | Only in a split: compares the folders of the two panes, or ends that (spec 44) | Compare Folders |
 
 - The button for the current view mode has the surface background and primary
   text colour; the others are dim. In a folder with its own view (spec 40 F41)
@@ -218,6 +219,8 @@ Buttons, left to right (each 24 × 22 px, rounded, dim icon, hover background,
     a folder with its own view.
   - Pane narrower than **470 px**: additionally the New Folder and Search
     buttons are hidden.
+  - Pane of a split narrower than **260 px**: additionally Share and Move to
+    Trash are hidden, so that Compare Folders stays in reach.
   - Before the pane has been measured (first frame) the full toolbar is shown.
 - **Remote (SFTP) tabs:** New Folder, Share and Move to Trash are hidden (the
   remote spec covers remote-specific actions).

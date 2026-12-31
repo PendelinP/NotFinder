@@ -188,6 +188,7 @@ Clicking outside the menu closes it.
   or file drags.
 - *Not in the baseline, recommended [nice]:* a command / menu item to split the
   current tab without dragging.
+- **Compare 2 Folders** (spec 44) splits the canvas, too, if it isn't yet.
 
 ---
 
@@ -203,6 +204,8 @@ Clicking outside the menu closes it.
 - While dragging, the line becomes 2 px and accent-coloured and the divider is
   tinted accent (about 13 %).
 - Double-clicking the divider resets the ratio to 0.5.
+- While two folders are compared, the results are between the panes instead, and
+  both edges of that column drag like the divider (spec 44).
 
 ### Details & edge cases
 - The drag keeps tracking when the pointer leaves the divider until the mouse

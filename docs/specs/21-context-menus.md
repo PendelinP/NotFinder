@@ -75,6 +75,8 @@ Groups are separated by separators. Items in the Trash have a shorter menu
 - **Quick Look** / **Quick Look N Items** — the system Quick Look panel for the
   targets; hint shows the fixed Quick Look key (spec 22).
 
+**Compare 2 Folders** — a group of its own, exactly two folders (spec 44).
+
 **Group 2 – cloud, type-specific, scripts**
 - Cloud entries (single target inside a cloud store, and only when the cloud
   helper is installed; spec 23):
@@ -111,7 +113,9 @@ Groups are separated by separators. Items in the Trash have a shorter menu
 - **Get Info** (single; spec 29) — or, when n > 1, **Rename N Items…** (batch
   rename, spec 20).
 - In split view, when the other pane shows a local folder:
-  **Copy to “<folder name>”** and **Move to “<folder name>”** (spec 20).
+  **Copy to “<folder name>”** and **Move to “<folder name>”** (spec 20), or
+  **Copy to Other Pane** and **Move to Other Pane** when both folders have the
+  same name and while they are compared (spec 44).
 - Single target only:
   - **Reveal in Finder** (spec 22).
   - **Add to Bookmarks** / **Remove Bookmark** depending on whether the item is
