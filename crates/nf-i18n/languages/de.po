@@ -4016,8 +4016,8 @@ msgstr "die Installation ließ sich nicht starten"
 msgid "Update"
 msgstr "Aktualisieren"
 
-msgid "NotFinder {} is available (you have v{})."
-msgstr "NotFinder {} ist verfügbar (du hast v{})."
+msgid "NotFinder {} is available.\nYou have v{}."
+msgstr "NotFinder {} ist verfügbar.\nDu hast v{}."
 
 msgid "Later"
 msgstr "Später"
