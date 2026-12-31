@@ -323,7 +323,7 @@ fn inspector_card(cx: &App) -> AnyElement {
         toggle_row(
             "settings-inspector-information",
             tr("Information"),
-            tr("Shows the item's details below the preview (kind, size, dates, dimensions, signature)."),
+            tr("Shows the item's details below the preview (kind, size, dates, dimensions, signature, tags)."),
             p.information,
             |p, v| p.inspector.information = v,
             cx,

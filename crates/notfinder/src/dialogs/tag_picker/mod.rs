@@ -10,10 +10,14 @@
 mod model;
 mod place;
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use gpui::{
     div, linear_color_stop, linear_gradient, prelude::*, px, AnyElement, App, Bounds, Context,
-    DismissEvent, Entity, EventEmitter, FocusHandle, Focusable, IntoElement, KeyDownEvent,
-    MouseButton, MouseDownEvent, Pixels, Render, ScrollHandle, SharedString, Subscription, Window,
+    DismissEvent, Div, ElementId, Entity, EventEmitter, FocusHandle, Focusable, IntoElement,
+    KeyDownEvent, MouseButton, MouseDownEvent, Pixels, Render, ScrollHandle, SharedString,
+    Stateful, Subscription, Window,
 };
 use nf_core::tags::{Choices, Tag, TagChange, COLOR_ORDER};
 use nf_i18n::{tf, tr};
@@ -21,6 +25,7 @@ use nf_i18n::{tf, tr};
 use super::common::tag_swatch;
 use crate::listing::fit_text;
 use crate::theme::{ActiveTheme, Colors};
+use crate::ui::glyphs::{glyph, Glyph};
 use crate::ui::{text_input, TextInput, TextInputEvent};
 use model::{step, Mark, Model, Row};
 
@@ -49,6 +54,10 @@ const SHARE_WIDTH: f32 = 62.0;
 const TARGETS_WIDTH: f32 = 94.0;
 const TARGETS_MORE: f32 = 14.0;
 
+/// Where the cell is that the panel opens at, in window coordinates. Its
+/// owner keeps it up to date while more tags make the cell taller.
+pub type CellBounds = Rc<Cell<Bounds<Pixels>>>;
+
 type OnChange = Box<dyn Fn(Option<TagChange>, &mut App)>;
 type OnClose = Box<dyn FnOnce(Option<TagChange>, &mut App)>;
 
@@ -56,8 +65,9 @@ pub struct TagPicker {
     model: Model,
     /// What the ticks are for: "a.txt" or "3 items".
     targets: SharedString,
-    /// The cell the panel opens at.
-    cell: Bounds<Pixels>,
+    /// The cell the panel opens at, and where it was then.
+    cell: CellBounds,
+    cell_at_open: Bounds<Pixels>,
     /// The list's full height when the picker opened: the panel keeps its
     /// side of the cell while the list gets shorter.
     list_at_open: f32,
@@ -82,6 +92,27 @@ impl Focusable for TagPicker {
     fn focus_handle(&self, cx: &App) -> FocusHandle {
         self.input.focus_handle(cx)
     }
+}
+
+/// The ▾ button that opens the picker, for the owner of the cell to place
+/// and to show while the pointer is in its row.
+pub fn edit_tags_button(id: impl Into<ElementId>, theme: &Colors) -> Stateful<Div> {
+    let hover = theme.border_strong;
+    div()
+        .id(id)
+        .absolute()
+        .w(px(20.))
+        .h(px(18.))
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(px(4.))
+        .bg(theme.surface)
+        .border_1()
+        .border_color(theme.border_strong)
+        .cursor_pointer()
+        .hover(move |s| s.bg(hover))
+        .child(glyph(Glyph::ChevronDown, 12., theme.text_muted))
 }
 
 fn row_height(row: &Row, highlighted: bool) -> f32 {
@@ -128,7 +159,7 @@ impl TagPicker {
         targets: impl Into<SharedString>,
         files: &[Vec<Tag>],
         choices: Choices,
-        cell: Bounds<Pixels>,
+        cell: CellBounds,
         on_change: impl Fn(Option<TagChange>, &mut App) + 'static,
         on_close: impl FnOnce(Option<TagChange>, &mut App) + 'static,
         window: &mut Window,
@@ -154,6 +185,7 @@ impl TagPicker {
         let model = Model::new(files, choices);
         TagPicker {
             targets: targets.into(),
+            cell_at_open: cell.get(),
             cell,
             list_at_open: list_height(&model.rows(""), None),
             model,
@@ -447,12 +479,13 @@ impl Render for TagPicker {
         let rows = self.rows(cx);
         let content = list_height(&rows, self.highlight);
         let place = place::place(
-            self.cell,
+            self.cell_at_open,
             (WIDTH, CHROME),
             self.list_at_open,
             content,
             viewport,
-        );
+        )
+        .clear_of(self.cell_at_open, self.cell.get());
         let goes_on = content + f32::from(self.scroll.offset().y) > place.list_height + 1.0;
         let shown_height = match place.above {
             true => place.list_height,

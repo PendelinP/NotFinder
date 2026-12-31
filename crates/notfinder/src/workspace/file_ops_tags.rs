@@ -1,7 +1,10 @@
 //! Finder tags (spec 21 group 5, spec 40 F38): the Tags submenu, the tag
-//! picker of the Tags column, and changing tags as an undoable job.
+//! picker of the Tags column and the inspector, and changing tags as an
+//! undoable job.
 
+use std::cell::Cell;
 use std::path::PathBuf;
+use std::rc::Rc;
 
 use gpui::{AppContext, Bounds, Context, Entity, Point, Window};
 use nf_core::entry::display_name;
@@ -14,7 +17,7 @@ use super::file_ops::pointer_position;
 use super::file_ops_menu::{command, item, MenuFacts};
 use super::overlays::Placement;
 use super::Workspace;
-use crate::actions::file_ops::Command;
+use crate::actions::file_ops::{Command, TagPlace};
 use crate::dialogs::new_tag::NewTagDialog;
 use crate::dialogs::tag_picker::TagPicker;
 use crate::listing::Listing;
@@ -128,13 +131,14 @@ impl Workspace {
         .detach();
     }
 
-    /// The tag picker for `targets`, at the Tags cell of `at` (the cell's
-    /// button, or ⌃T). The listing shows what the ticks change; the files
+    /// The tag picker for `targets`: at an item's Tags cell (the cell's
+    /// button, or ⌃T) or at the inspector's Tags row (its button). The
+    /// listing and the inspector show what the ticks change; the files
     /// change when the picker closes.
     pub(super) fn edit_tags(
         &mut self,
         targets: Vec<PathBuf>,
-        at: PathBuf,
+        place: TagPlace,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -147,7 +151,9 @@ impl Workspace {
         if let Some(listing) = &listing {
             listing.update(cx, |l, cx| {
                 l.cancel_rename(cx);
-                l.show_for_tag_edit(&at, cx);
+                if let TagPlace::Item(at) = &place {
+                    l.show_for_tag_edit(at, cx);
+                }
                 in_use.extend(l.tags_in_listing());
             });
         }
@@ -161,7 +167,7 @@ impl Workspace {
                 if ws.active_listing(cx) != listing {
                     return; // Another tab came to the front meanwhile.
                 }
-                ws.show_tag_picker(targets, at, facts, listing, window, cx);
+                ws.show_tag_picker(targets, place, facts, listing, window, cx);
             })
             .ok();
         })
@@ -171,36 +177,61 @@ impl Workspace {
     fn show_tag_picker(
         &mut self,
         targets: Vec<PathBuf>,
-        at: PathBuf,
+        place: TagPlace,
         facts: TagFacts,
         listing: Option<Entity<Listing>>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let (mut cell, mut listed) = (None, vec![Vec::new(); targets.len()]);
+        let (at, panel) = match place {
+            TagPlace::Item(at) => (Some(at), None),
+            TagPlace::Information(panel) => (None, panel.upgrade()),
+        };
+        let mut cell = None;
+        if let Some(panel) = &panel {
+            let bounds = targets
+                .first()
+                .and_then(|path| panel.read(cx).tags_bounds(path));
+            if bounds.is_none() {
+                return; // It shows another item meanwhile.
+            }
+            cell = bounds;
+            panel.update(cx, |p, cx| p.set_editing_tags(true, cx));
+        }
+        let mut listed = vec![Vec::new(); targets.len()];
         if let Some(listing) = &listing {
             listing.update(cx, |l, cx| {
-                cell = l.tag_edit_bounds(&at, cx);
+                let bounds = at.as_ref().and_then(|at| l.tag_edit_bounds(at, cx));
+                cell = cell.take().or(bounds.map(|b| Rc::new(Cell::new(b))));
                 if facts.on_targets.is_none() {
                     listed = l.listed_tags(&targets);
                 }
                 l.start_tag_edit(at, &targets, cx);
             });
         }
-        let cell =
-            cell.unwrap_or_else(|| Bounds::new(pointer_position(window), Default::default()));
+        self.inspector.update(cx, |i, _| i.start_tag_edit(&targets));
+        let cell = cell.unwrap_or_else(|| {
+            let pointer = Bounds::new(pointer_position(window), Default::default());
+            Rc::new(Cell::new(pointer))
+        });
         let files = facts.on_targets.unwrap_or(listed);
         let label = match targets.as_slice() {
             [one] => display_name(one),
             _ => items(targets.len()),
         };
         let listing = listing.map(|l| l.downgrade());
+        let inspector = self.inspector.downgrade();
+        let panel = panel.map(|p| p.downgrade());
         let preview = {
-            let listing = listing.clone();
-            move |change, cx: &mut gpui::App| {
+            let (listing, inspector) = (listing.clone(), inspector.clone());
+            move |change: Option<TagChange>, cx: &mut gpui::App| {
                 if let Some(listing) = &listing {
+                    let change = change.clone();
                     listing.update(cx, |l, cx| l.preview_tags(change, cx)).ok();
                 }
+                inspector
+                    .update(cx, |i, cx| i.preview_tags(change, cx))
+                    .ok();
             }
         };
         let ws = cx.entity().downgrade();
@@ -209,6 +240,12 @@ impl Workspace {
                 listing
                     .update(cx, |l, cx| l.end_tag_edit(change.as_ref(), cx))
                     .ok();
+            }
+            inspector
+                .update(cx, |i, cx| i.end_tag_edit(change.as_ref(), cx))
+                .ok();
+            if let Some(panel) = &panel {
+                panel.update(cx, |p, cx| p.set_editing_tags(false, cx)).ok();
             }
             if let Some(change) = change {
                 ws.update(cx, |ws, cx| ws.change_tags(targets, change, cx))

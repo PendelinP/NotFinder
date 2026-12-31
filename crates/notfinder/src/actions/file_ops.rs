@@ -4,10 +4,11 @@
 
 use std::path::PathBuf;
 
-use gpui::{actions, Action};
+use gpui::{actions, Action, WeakEntity};
 use nf_core::tags::TagChange;
 
 use crate::keymap::{Category, KeyAction};
+use crate::preview::info::InfoPanel;
 
 actions!(
     file,
@@ -90,10 +91,8 @@ pub enum Command {
     Tag(TagChange),
     /// Ask for a name and a colour, then add that tag.
     NewTag,
-    /// The tag picker, at the cell of `at`.
-    EditTags {
-        at: PathBuf,
-    },
+    /// The tag picker.
+    EditTags(TagPlace),
     /// Items that are in the Trash already are deleted, after asking.
     MoveToTrash,
     /// Asks, then deletes permanently.
@@ -106,6 +105,15 @@ pub enum Command {
     GetInfo,
     /// Onto the Drop Stack (spec 43).
     AddToDropStack,
+}
+
+/// Where the tag picker opens.
+#[derive(Clone, Debug, PartialEq)]
+pub enum TagPlace {
+    /// At this item's Tags cell in the listing.
+    Item(PathBuf),
+    /// At the Tags row of this Information section.
+    Information(WeakEntity<InfoPanel>),
 }
 
 /// Files dropped onto a folder (from NotFinder or another app).

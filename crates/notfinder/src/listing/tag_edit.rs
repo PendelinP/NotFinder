@@ -19,38 +19,74 @@ use nf_i18n::{tf, tr};
 use super::columns::{Column, Fitted};
 use super::list_view::{row_height, text_cell};
 use super::{Listing, ViewMode};
-use crate::actions::file_ops::{Command, FileCommand};
+use crate::actions::file_ops::{Command, FileCommand, TagPlace};
+use crate::dialogs::tag_picker::edit_tags_button;
 use crate::theme::Colors;
-use crate::ui::glyphs::{glyph, Glyph};
 
 /// The group of a List view row: its button shows while the pointer is in
 /// it.
 pub(super) const ROW_GROUP: &str = "listing-row";
 
-/// The tags being edited in the picker.
+/// The tags being edited in the picker. The files change when it closes;
+/// until then the listing and the inspector show the ticks on their own.
 pub struct TagEdit {
-    /// The item whose cell the picker is at.
-    at: PathBuf,
     paths: HashSet<PathBuf>,
     /// What the ticks change so far.
-    change: Option<TagChange>,
+    pub change: Option<TagChange>,
+}
+
+impl TagEdit {
+    pub fn new(paths: &[PathBuf]) -> Self {
+        TagEdit {
+            paths: paths.iter().cloned().collect(),
+            change: None,
+        }
+    }
+
+    /// What the ticks make of `tags`, the ones of the item at `path`. `None`
+    /// if they leave them alone.
+    pub fn applied(&self, path: &Path, tags: &[Tag]) -> Option<Vec<Tag>> {
+        let change = self.change.as_ref()?;
+        self.paths.contains(path).then(|| change.apply(tags))
+    }
+
+    /// Give `entries` the tags they will have.
+    pub(super) fn apply_to(&self, entries: &mut Arc<Vec<Entry>>) {
+        if !entries.iter().any(|e| self.paths.contains(&e.path)) {
+            return; // Don't copy a listing for nothing.
+        }
+        for entry in Arc::make_mut(entries) {
+            if let Some(tags) = self.applied(&entry.path, &entry.tags) {
+                entry.tags = tags;
+            }
+        }
+    }
+}
+
+/// The open picker, as the listing sees it.
+pub struct OpenPicker {
+    /// The item whose cell it is at; `None` if it is elsewhere.
+    at: Option<PathBuf>,
+    edit: TagEdit,
 }
 
 impl Listing {
-    /// The picker opens for `paths`, at the cell of `at`.
-    pub fn start_tag_edit(&mut self, at: PathBuf, paths: &[PathBuf], cx: &mut Context<Self>) {
-        self.file_ops.tag_edit = Some(TagEdit {
-            at,
-            paths: paths.iter().cloned().collect(),
-            change: None,
-        });
+    /// The picker opens for `paths`, at the cell of `at` if it is here.
+    pub fn start_tag_edit(
+        &mut self,
+        at: Option<PathBuf>,
+        paths: &[PathBuf],
+        cx: &mut Context<Self>,
+    ) {
+        let edit = TagEdit::new(paths);
+        self.file_ops.tag_edit = Some(OpenPicker { at, edit });
         cx.notify();
     }
 
     /// Show the items as they will be after `change`.
     pub fn preview_tags(&mut self, change: Option<TagChange>, cx: &mut Context<Self>) {
-        if let Some(edit) = self.file_ops.tag_edit.as_mut() {
-            edit.change = change;
+        if let Some(open) = self.file_ops.tag_edit.as_mut() {
+            open.edit.change = change;
             cx.notify();
         }
     }
@@ -58,14 +94,14 @@ impl Listing {
     /// The picker closed. What it changes stays on screen while the files
     /// are written; the listing is read again after that.
     pub fn end_tag_edit(&mut self, change: Option<&TagChange>, cx: &mut Context<Self>) {
-        let Some(edit) = self.file_ops.tag_edit.take() else {
+        let Some(OpenPicker { mut edit, .. }) = self.file_ops.tag_edit.take() else {
             return;
         };
-        if let Some(change) = change {
-            for entry in Arc::make_mut(&mut self.entries) {
-                if edit.paths.contains(&entry.path) {
-                    entry.tags = change.apply(&entry.tags);
-                }
+        if change.is_some() {
+            edit.change = change.cloned();
+            edit.apply_to(&mut self.entries);
+            for column in &mut self.views.columns.list {
+                column.apply_tag_edit(&edit);
             }
         }
         cx.notify();
@@ -73,10 +109,10 @@ impl Listing {
 
     /// `entry` with the tags the open picker gives it.
     pub(super) fn with_edited_tags(&self, entry: &Entry) -> Option<Entry> {
-        let edit = self.file_ops.tag_edit.as_ref()?;
-        let change = edit.change.as_ref()?;
-        edit.paths.contains(&entry.path).then(|| Entry {
-            tags: change.apply(&entry.tags),
+        let open = self.file_ops.tag_edit.as_ref()?;
+        let tags = open.edit.applied(&entry.path, &entry.tags)?;
+        Some(Entry {
+            tags,
             ..entry.clone()
         })
     }
@@ -85,7 +121,7 @@ impl Listing {
     /// on a volume it doesn't index.
     pub fn tags_in_listing(&self) -> Vec<Tag> {
         let mut seen = HashSet::new();
-        let tags = self.entries.iter().flat_map(|e| &e.tags);
+        let tags = self.entries_in_every_column().flat_map(|e| &e.tags);
         tags.filter(|t| seen.insert(name_key(&t.name)))
             .cloned()
             .collect()
@@ -94,8 +130,10 @@ impl Listing {
     /// The tags each of `paths` is listed with; none for one that isn't
     /// listed.
     pub fn listed_tags(&self, paths: &[PathBuf]) -> Vec<Vec<Tag>> {
-        let listed: HashMap<&Path, &Entry> =
-            self.entries.iter().map(|e| (e.path.as_path(), e)).collect();
+        let listed: HashMap<&Path, &Entry> = self
+            .entries_in_every_column()
+            .map(|e| (e.path.as_path(), e))
+            .collect();
         paths
             .iter()
             .map(|path| {
@@ -163,33 +201,13 @@ impl Listing {
         if !self.shows_local_items() || self.is_trash() {
             return cell;
         }
-        let edited = self.file_ops.tag_edit.as_ref();
-        let open = self
-            .entry(ix)
-            .zip(edited)
-            .is_some_and(|(entry, edit)| entry.path == edit.at);
-        let button = div()
-            .id(("edit-tags", ix))
-            .absolute()
+        let at = self.file_ops.tag_edit.as_ref().and_then(|p| p.at.as_ref());
+        let open = at.is_some() && self.entry(ix).map(|e| &e.path) == at;
+        let button = edit_tags_button(("edit-tags", ix), theme)
             .right(px(4.))
-            .w(px(20.))
-            .h(px(18.))
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded(px(4.))
-            .bg(theme.surface)
-            .border_1()
-            .border_color(theme.border_strong)
             .when(!open, |d| {
                 d.invisible().group_hover(ROW_GROUP, |s| s.visible())
             })
-            .cursor_pointer()
-            .hover({
-                let hover = theme.border_strong;
-                move |s| s.bg(hover)
-            })
-            .child(glyph(Glyph::ChevronDown, 12., theme.text_muted))
             .tooltip(|window, cx| {
                 let key = crate::keymap::display_binding("file.edit_tags", cx);
                 let text = match key {
@@ -241,11 +259,43 @@ impl Listing {
         window.focus(&self.focus_handle);
         window.dispatch_action(
             Box::new(FileCommand {
-                command: Command::EditTags { at },
+                command: Command::EditTags(TagPlace::Item(at)),
                 targets,
                 anchor: None,
             }),
             cx,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entry(name: &str, tags: &[Tag]) -> Entry {
+        let mut entry = Entry::synthetic(name, false);
+        entry.tags = tags.to_vec();
+        entry
+    }
+
+    #[test]
+    fn ticks_show_on_the_edited_items_only() {
+        let (red, later) = (Tag::new("Red", 6), Tag::new("Later", 0));
+        let mut edit = TagEdit::new(&["/a".into()]);
+        let a = Path::new("/a");
+        assert_eq!(edit.applied(a, &[]), None);
+        edit.change = TagChange::edit(vec![red.clone()], vec!["later".into()]);
+        let tags = std::slice::from_ref(&later);
+        assert_eq!(edit.applied(a, tags), Some(vec![red.clone()]));
+        assert_eq!(edit.applied(Path::new("/b"), tags), None);
+
+        let mut entries = Arc::new(vec![entry("a", tags), entry("b", tags)]);
+        edit.apply_to(&mut entries);
+        assert_eq!(entries[0].tags, [red]);
+        assert_eq!(entries[1].tags, tags);
+        // Nothing to change: the list others hold as well isn't copied.
+        let (mut others, before) = (entries.clone(), entries);
+        TagEdit::new(&["/c".into()]).apply_to(&mut others);
+        assert!(Arc::ptr_eq(&others, &before));
     }
 }
