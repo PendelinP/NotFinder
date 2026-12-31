@@ -159,6 +159,7 @@ Header: "General" — how the explorer behaves and what the side panels show.
 
 | Control | Type | Default | Effect |
 |---|---|---|---|
+| **Set up like Explorer or Finder** | button row | — | **Choose…** asks in the main window what the first start asked: folder tree, shortcuts, double-click and colours in one go (spec 40 F42) |
 | **Language** | segments | Like macOS | "Like macOS (English)" names the language it stands for; then "English", "Deutsch" and every other language there is, in a second line if needed. Changes the whole interface at once (spec 42) |
 | **Open Settings in a tab** | toggle | off | Settings opens as a main-window tab instead of its own window (⌘, switches to an existing Settings tab) |
 | **Show ".." (up one level)** | toggle | on | List view shows a leading ".." row that navigates to the parent folder (never at `/`, never while filtering) |

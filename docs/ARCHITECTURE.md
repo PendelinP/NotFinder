@@ -146,7 +146,10 @@ preview/                   preview types (text, markdown, table, image, PDF, med
                              listings), the preview pane, Information, Quick Look
 dialogs/                   conflict (F10), confirm, batch rename, Get Info, New Tag,
                              the tag picker (F38, tag_picker/), a zip's password,
-                             Connect to Server (+ the first-run SSH choice)
+                             Connect to Server (+ the first-run SSH choice), the
+                             question of the first start (F42, welcome.rs)
+setup.rs                   what that question changes, trying it out and going back,
+                             and whether this is the first start
 remote/                    servers (SFTP) and phones (MTP) in tabs: guard.rs and
   mod.rs  guard.rs  …        intercept.rs route every file command in a remote tab
                              to a remote operation or a refusal; transfer, paste,
@@ -286,6 +289,10 @@ Environment variables (grep the code for `env::var("NF_` to find them):
   `dock-menu:New Window` chooses an item of it. `contrast:on` and
   `contrast:off` turn "Increase contrast" of macOS on and off for this app
   only.
+* `NF_FIRST_START=1` asks what the user is used to, as at the very first
+  start (spec 40 F42), also with settings that exist. A run with
+  `NF_SMOKE_KEYS` doesn't ask otherwise, since the question would take the
+  keys.
 * `NF_INCREASE_CONTRAST=1` (or `0`) starts as if "Increase contrast" were on
   (or off) in macOS, without changing the setting of your Mac.
 * `NF_PASTEBOARD=<name>` copies, cuts and pastes with another pasteboard, so

@@ -44,6 +44,11 @@ const fn custom(section: usize, title: &'static str, keywords: &'static str) -> 
 
 pub const ENTRIES: &[Entry] = &[
     // General › Explorer
+    general(
+        0,
+        "Set up like Explorer or Finder",
+        "welcome first start windows switch setup assistant wizard habits",
+    ),
     general(0, "Language", "english german deutsch sprache translation"),
     general(0, "Open Settings in a tab", "window preferences"),
     general(

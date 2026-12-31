@@ -249,6 +249,24 @@ pub fn set_preset(preset: Preset, cx: &mut App) {
     update_file(cx, |f| f.preset = preset);
 }
 
+/// [`set_preset`] without saving, to try one out: [`save`] keeps it.
+pub fn set_preset_unsaved(preset: Preset, cx: &mut App) {
+    if preset != self::preset(cx) {
+        cx.global_mut::<KeymapGlobal>().file.preset = preset;
+        apply(cx);
+    }
+}
+
+/// The preset in use.
+pub fn preset(cx: &App) -> Preset {
+    cx.global::<KeymapGlobal>().file.preset
+}
+
+/// Save `keymap.json` in the background.
+pub fn save(cx: &App) {
+    cx.global::<KeymapGlobal>().file.save(cx);
+}
+
 /// Bind `id` to `keystroke`, or unbind it with `None`.
 #[allow(dead_code)] // Settings › Keybinds
 pub fn set_override(id: &str, keystroke: Option<String>, cx: &mut App) {

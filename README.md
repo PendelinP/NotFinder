@@ -68,7 +68,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to get going.
 Switching to a Mac is great right up until you open Finder. No cut and paste,
 no folder tree, no "This PC", no way to plug in your Android phone and just
 copy your photos. NotFinder is built to pick up Windows switchers (welcome,
-defectors 👋) right where Explorer left them:
+defectors 👋) right where Explorer left them. At the first start it asks what
+you're used to: pick **Windows Explorer**, and the folder tree and the shortcuts
+you know are there. You can change your mind any time in Settings.
 
 | You're used to… | NotFinder |
 | :-- | :-- |
