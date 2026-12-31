@@ -168,6 +168,15 @@ fn explorer_card(cx: &Context<SettingsView>) -> AnyElement {
         super::folder_views::rows(cx);
     let rows =
         vec![
+        row(
+            tr("Set up like Explorer or Finder"),
+            tr("The question from the first start: folder tree, shortcuts, double-click and \
+             colors in one go."),
+            widgets::button("settings-setup", tr("Choose…"), theme)
+                .on_click(|_, _, cx| cx.dispatch_action(&crate::actions::app::ChooseSetup)),
+            theme,
+        )
+        .into_any_element(),
         super::language::row_element(cx),
         toggle_row(
             "settings-open-in-tab",

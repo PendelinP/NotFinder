@@ -46,6 +46,10 @@
 //! right-click menu, `dock-menu:New Window` chooses one. `contrast:on` and
 //! `contrast:off` turn "Increase contrast" of macOS on and off for this app
 //! only (the setting of the Mac stays as it is).
+//!
+//! The question of the very first start (spec 40 F42) would take the keys of
+//! every test with a new settings folder, so it doesn't come up here. Set
+//! `NF_FIRST_START=1` to see it, also with settings that exist.
 
 use std::time::Duration;
 
@@ -53,6 +57,13 @@ use gpui::{AnyWindowHandle, App, AppContext, Keystroke, WindowHandle};
 use nf_macos::synthetic::FileDrag;
 
 use crate::workspace::Workspace;
+
+/// Whether to ask what the user is used to. `first_start`: nothing is saved
+/// yet.
+pub fn asks_at_first_start(first_start: bool) -> bool {
+    let set = |name| std::env::var_os(name).is_some();
+    set("NF_FIRST_START") || (first_start && !set("NF_SMOKE_KEYS"))
+}
 
 pub fn run_if_requested(cx: &mut App) {
     let Ok(keys) = std::env::var("NF_SMOKE_KEYS") else {

@@ -160,6 +160,7 @@ mod tests {
         assert_eq!(split_name("trailing.", false), ("trailing.", ""));
         assert_eq!(split_name("v1.2", true), ("v1.2", ""));
         assert_eq!(split_name("Tool.app", true), ("Tool", ".app"));
+        assert_eq!(split_name("Poster.pxd", true), ("Poster", ".pxd"));
     }
 
     #[test]

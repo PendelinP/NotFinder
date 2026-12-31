@@ -125,9 +125,7 @@ pub fn build(req: &BuildRequest) -> PreviewContent {
         return PreviewContent::NoPreview;
     };
     let is_dir = meta.is_dir();
-    let is_package = is_dir
-        && nf_core::entry::extension_of(&req.name)
-            .is_some_and(|e| nf_core::kind::is_package_extension(&e));
+    let is_package = is_dir && nf_core::package::is_package_dir(&req.path, &req.name);
     let plan = plan(&req.name, is_dir, is_package, req.pdf_pages);
     if req.remote {
         return match plan {
@@ -138,10 +136,9 @@ pub fn build(req: &BuildRequest) -> PreviewContent {
     let as_text = || super::text::read_text(&req.path);
     match plan {
         Plan::Folder => folder_or_icon(req),
-        Plan::Package => match thumbnail(&req.path, &req.name, THUMBNAIL_PX) {
-            Some(picture) => PreviewContent::Image(picture),
-            None => folder_or_icon(req),
-        },
+        // A package is a file to the user: without a thumbnail there is no
+        // preview, not a look inside.
+        Plan::Package => thumbnail_or_nothing(req),
         Plan::Archive(kind) => PreviewContent::Archive(super::listings::archive(&req.path, kind)),
         Plan::Media { video, playable } => {
             PreviewContent::Media(super::media::build(&req.path, &req.name, video, playable))
@@ -180,6 +177,47 @@ mod tests {
             dark: true,
             remote: false,
         }
+    }
+
+    /// A Pixelmator Pro document, reported in the comments of a video about
+    /// NotFinder: a folder that macOS shows as one file.
+    #[test]
+    fn a_package_never_shows_whats_inside() {
+        nf_core::package::set_probe(nf_macos::is_package);
+        let dir = tempfile::tempdir().unwrap();
+        // macOS knows the second type only by the folder's bundle flag, as
+        // for a document whose app isn't in our list of extensions.
+        for name in ["Poster.pxd", "Poster.newdoc"] {
+            let poster = dir.path().join(name);
+            std::fs::create_dir_all(poster.join("data")).unwrap();
+            std::fs::write(poster.join("metadata.info"), "x").unwrap();
+            set_bundle_flag(&poster);
+            assert!(
+                matches!(
+                    build(&request(&poster)),
+                    PreviewContent::Image(_) | PreviewContent::NoPreview
+                ),
+                "{name}"
+            );
+        }
+        // A plain folder with a dot in its name still lists its contents.
+        let release = dir.path().join("release.v2");
+        std::fs::create_dir_all(release.join("sub")).unwrap();
+        assert!(matches!(
+            build(&request(&release)),
+            PreviewContent::Folder(l) if l.total == 1
+        ));
+    }
+
+    /// Set `kHasBundle` in the Finder info, which makes any folder a package.
+    fn set_bundle_flag(folder: &Path) {
+        let info = format!("{}20{}", "00".repeat(8), "00".repeat(23));
+        let status = std::process::Command::new("/usr/bin/xattr")
+            .args(["-wx", "com.apple.FinderInfo", &info])
+            .arg(folder)
+            .status()
+            .unwrap();
+        assert!(status.success());
     }
 
     #[test]
@@ -232,7 +270,7 @@ mod tests {
         // An app keeps its thumbnail; without one its contents don't show.
         assert!(matches!(
             without_folders("Empty.app"),
-            PreviewContent::Image(_) | PreviewContent::Icon
+            PreviewContent::Image(_) | PreviewContent::NoPreview
         ));
         // Files aren't affected, and a missing folder is still an error.
         assert!(matches!(without_folders("a.rs"), PreviewContent::Text(_)));

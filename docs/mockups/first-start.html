@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>First start mockups</title>
+<!-- The very first start: where do you come from? The folder tree, Explorer's shortcuts, the double-click and
+     Finder's colors are settings that newcomers don't find. Variant A: a question over the window, which
+     changes right behind it. B (a card in the corner) and C (a Welcome tab) are the alternatives.
+     Variant A was chosen and is described in docs/specs/40-extended-features.md, F42. -->
+<link rel="stylesheet" href="app.css">
+<style>
+  /* Finder Light and GitHub Light (nf-theme/src/presets/light.rs) */
+  .window:has(.finder-light) {
+    --bg: #ffffff; --sidebar: #f0f0f0; --surface: #e6e6e6; --hover: #e8e8e8; --selected: #0064e1;
+    --border: #e5e5e5; --strong-border: #d1d1d1; --text: #1d1d1f; --muted: #66666b; --dim: #98989d; --accent: #1f8ff0;
+    color: var(--text);
+  }
+  .window:has(.finder-light)::after { box-shadow: inset 0 0 0 1px #00000026; }
+  .window:has(.finder-light) .row.selected, .window:has(.finder-light) .row.selected .name { color: #fff; }
+
+  /* The folder tree, as in tree-animation.html */
+  .tree .triangle { flex: none; width: 12px; margin-right: -4px; text-align: center; font-size: 10px; line-height: 19px; color: var(--dim); }
+
+  /* The question */
+  .shade { position: absolute; z-index: 20; inset: 34px 0 0 0; background: #0000004d; }
+  .window:has(.finder-light) .shade { background: #00000024; }
+  .welcome {
+    position: absolute; z-index: 30; left: 410px; width: 580px; padding: 26px 28px 20px;
+    background: var(--bg); border: 1px solid var(--strong-border); border-radius: 14px; box-shadow: 0 24px 70px #000a;
+  }
+  .window:has(.finder-light) .welcome { box-shadow: 0 24px 70px #0005; }
+  .welcome h1 { font-size: 21px; line-height: 28px; font-weight: 700; }
+  .welcome .lead { margin-top: 4px; color: var(--muted); }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+  .choice { position: relative; padding: 14px; border: 1px solid var(--strong-border); border-radius: 10px; background: var(--sidebar); }
+  .choice.hovered { background: var(--hover); }
+  .choice.picked { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .choice h2 { margin-top: 12px; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .choice p { margin-top: 2px; font-size: 12px; line-height: 17px; color: var(--muted); }
+  .choice .check {
+    position: absolute; right: 12px; bottom: 12px; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--strong-border);
+    color: #fff; font-size: 11px; line-height: 15px; text-align: center;
+  }
+  .choice.picked .check { background: var(--accent); border-color: var(--accent); }
+
+  /* The small picture in a choice: a sidebar and a list */
+  .sketch { display: flex; height: 92px; overflow: hidden; border: 1px solid var(--strong-border); border-radius: 7px; background: var(--bg); }
+  .sketch .side { width: 92px; padding: 9px 8px; display: flex; flex-direction: column; gap: 6px; border-right: 1px solid var(--border); background: var(--surface); }
+  .sketch .list { flex: 1; padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .sketch .bar { display: flex; align-items: center; gap: 4px; height: 8px; font-size: 7px; line-height: 8px; color: var(--muted); }
+  .sketch .bar::after { content: ""; width: var(--w); height: 5px; border-radius: 3px; background: var(--dim); opacity: .75; }
+  .sketch .bar img { width: 10px; height: 10px; }
+  .sketch .bar.on::after { background: var(--accent); opacity: 1; }
+
+  .switches { margin-top: 14px; border: 1px solid var(--border); border-radius: 10px; }
+  .switches .line { display: flex; align-items: center; gap: 16px; padding: 8px 14px; }
+  .switches .line + .line { border-top: 1px solid var(--border); }
+  .switches .line > div:first-child { flex: 1; }
+  .switches .line p { font-size: 12px; line-height: 16px; color: var(--muted); }
+  .switch { flex: none; width: 38px; height: 20px; padding: 1px; display: flex; border-radius: 10px; background: var(--surface); border: 1px solid var(--strong-border); }
+  .switch::after { content: ""; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0004; }
+  .switch.on { justify-content: flex-end; background: var(--accent); border-color: var(--accent); }
+
+  .welcome footer { margin-top: 18px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .welcome footer span { flex: 1; }
+  .welcome footer .button { flex: none; min-width: 84px; height: 28px; }
+  .button.solid { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .button.plain { background: none; border-color: transparent; color: var(--muted); }
+
+  /* B: the card in the corner, a toast with buttons */
+  .toast.question { display: block; width: 360px; padding: 14px; font-size: 13px; line-height: 18px; }
+  .toast.question p { margin: 3px 0 12px; font-size: 12px; line-height: 17px; color: var(--muted); }
+
+  /* C: the Welcome tab */
+  .welcome-tab { padding: 40px 0 0 90px; width: 760px; }
+  .welcome-tab h1 { font-size: 24px; line-height: 32px; font-weight: 700; }
+  .welcome-tab .lead { margin: 4px 0 24px; color: var(--muted); }
+  .welcome-tab .line { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border: 1px solid var(--border); border-bottom-width: 0; }
+  .welcome-tab .line:first-of-type { border-radius: 10px 10px 0 0; }
+  .welcome-tab .line.last { border-bottom-width: 1px; border-radius: 0 0 10px 10px; }
+  .welcome-tab .line > div:first-child { flex: 1; }
+  .welcome-tab .line p { font-size: 12px; line-height: 17px; color: var(--muted); }
+  .segments { flex: none; display: flex; gap: 2px; padding: 2px; border-radius: 7px; background: var(--surface); border: 1px solid var(--border); font-size: 12px; }
+  .segments b { padding: 3px 12px; border-radius: 5px; font-weight: 400; }
+  .segments b.on { background: var(--accent); color: #fff; }
+
+  /* A5: the Settings window (settings/mod.rs, settings/widgets.rs) */
+  .settings {
+    position: absolute; z-index: 30; left: 300px; top: 90px; width: 760px; height: 560px; overflow: hidden;
+    display: flex; flex-direction: column; background: var(--bg); border-radius: 10px;
+    box-shadow: 0 0 0 1px var(--strong-border), 0 24px 70px #000c;
+  }
+  .settings .title-strip { height: 28px; font-weight: 600; border-bottom: 1px solid var(--border); }
+  .settings .content { flex: 1; min-height: 0; display: flex; }
+  .settings .pages { flex: none; width: 184px; padding: 12px; background: var(--sidebar); border-right: 1px solid var(--border); color: var(--muted); }
+  .settings .pages h1 { padding: 0 8px 10px; font-size: 15px; line-height: 24px; font-weight: 700; color: var(--text); }
+  .settings .search { height: 28px; margin-bottom: 10px; padding: 4px 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--dim); }
+  .settings .page { display: flex; gap: 8px; margin-bottom: 2px; padding: 5px 8px; border-radius: 6px; }
+  .settings .page i { width: 16px; text-align: center; font-style: normal; color: var(--dim); }
+  .settings .page.current { background: var(--surface); color: var(--text); }
+  .settings .page.current i { color: var(--accent); }
+  .settings .section { margin: 0 0 2px 24px; padding: 3px 8px; border-radius: 5px; font-size: 12px; }
+  .settings .cards { flex: 1; min-width: 0; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+  .settings .cards h2 { font-size: 20px; line-height: 26px; font-weight: 700; }
+  .settings .card { flex: none; border: 1px solid var(--border); border-radius: 10px; background: #2f2f3a33; }
+  .settings .card header { padding: 10px 16px; font-weight: 600; }
+  .settings .card header span { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--dim); }
+  .settings .card .line { display: flex; align-items: center; gap: 16px; padding: 11px 16px; border-top: 1px solid var(--border); }
+  .settings .card .line > div:first-child { flex: 1; }
+  .settings .card .line p { margin-top: 1px; font-size: 12px; line-height: 17px; color: var(--muted); }
+  .settings .card .line.new { background: #7aa2f714; }
+  .settings .card .button { flex: none; }
+</style>
+<body>
+<script src="build/glyphs.js"></script>
+<script src="app.js"></script>
+<script>
+  // Anna's home folder, where the first start opens.
+  const files = [
+    file("Desktop", "desktop", "Dec 30, 2026 6:12 PM", "48.3 MB"),
+    file("Documents", "documents", "Dec 29, 2026 9:40 AM", "2.1 GB"),
+    file("Downloads", "downloads", "Dec 31, 2026 8:05 AM", "3.7 GB"),
+    file("Movies", "movies", "Nov 2, 2026 7:30 PM", "18.4 GB"),
+    file("Music", "music", "Oct 14, 2026 5:22 PM", "6.2 GB"),
+    file("Pictures", "pictures", "Dec 26, 2026 11:48 AM", "31.9 GB"),
+    file("packing-list.txt", "txt", "Dec 19, 2026 8:40 PM", "1.4 KB"),
+    file("train-tickets.pdf", "pdf", "Dec 21, 2026 10:03 AM", "212.7 KB"),
+  ];
+  for (const place of ["desktop", "documents", "downloads", "movies", "music", "pictures"]) KINDS[place] = "Directory";
+
+  // The sidebar with the Explorer folder tree: [label, icon, open, subfolders].
+  const sub = (label, ...folders) => [label, "folder", false, folders];
+  const FAVORITES = [
+    ["Applications", "applications", false, [sub("Utilities")]], ["Desktop", "desktop", false, [sub("Screenshots")]],
+    ["Documents", "documents", false, [sub("Invoices")]], ["Downloads", "downloads", false, [sub("Fonts")]],
+    ["Pictures", "pictures", false, [sub("Wallpapers")]],
+  ];
+  const THIS_MAC = [
+    ["anna", "folder", true, ["Desktop", "Documents", "Downloads", "Movies", "Music", "Pictures"].map((n) => [n, n.toLowerCase(), false, n === "Music" ? [] : [sub("")]])],
+    ["Macintosh HD", "hd", false, [sub("Users")]],
+  ];
+  const treeRow = ([label, image, open, folders], depth, current) => `
+    <div class="${classes("sidebar-item", label === current && "current")}" style="padding-left:${8 + depth * 16}px">
+      <span class="triangle">${folders.length ? (open ? "▾" : "▸") : ""}</span>${icon(image)}<span>${label}</span>
+    </div>${open ? each(folders, (f) => treeRow(f, depth + 1, current)) : ""}`;
+  const treeSidebar = `
+    <div class="sidebar tree">
+      <div class="sections">
+        <div class="collapse">«</div>
+        ${sectionHeader("FAVORITES")}
+        ${each(GLYPH_PLACES, ([g, label]) => `<div class="sidebar-item"><span class="triangle"></span>${glyph(g)}${label}</div>`)}
+        ${each(FAVORITES, (f) => treeRow(f, 0))}
+        ${sectionHeader("DEVICES")}<div class="sidebar-item"><span class="triangle"></span>${icon("hd")}Macintosh HD</div>
+        ${sectionHeader("BOOKMARKS", { accessory: '<span class="accessory">+</span>' })}
+        ${sectionHeader("THIS MAC")}${each(THIS_MAC, (f) => treeRow(f, 0, "anna"))}
+        ${sectionHeader("SERVERS")}<div class="sidebar-item"><span class="triangle"></span><span class="emoji">🌐</span>Connect to Server…</div>
+      </div>
+    </div>`;
+
+  /** The app at its first start. `tree`: the folder tree is on. `theme`: "" or "finder-light". */
+  const app = ({ tree, theme = "", over = "", selected = [], toast = "", panes }) => appWindow({
+    title: "/Users/anna",
+    side: tree ? treeSidebar : sidebar({ current: "anna" }),
+    panes: panes || pane({ tabs: ["anna"], path: ["Macintosh HD", "Users", "anna"], files, selected }),
+    status: selected.length ? "1 folder selected of 8" : "8 items", toast,
+    over: `<span class="${theme}"></span>${over}`,
+  });
+
+  const bar = (width, { mark = "", indent = 0, on, image } = {}) =>
+    `<div class="${classes("bar", on && "on")}" style="--w:${width}px;margin-left:${indent}px">${mark}${image ? icon(image) : ""}</div>`;
+  const list = [["folder", 74], ["folder", 52], ["jpg", 88], ["pdf", 64], ["txt", 46]];
+  const sketch = (side) => `
+    <div class="sketch"><div class="side">${side}</div>
+      <div class="list">${each(list, ([image, width], i) => bar(width, { image, on: i === 1 }))}</div></div>`;
+  const EXPLORER_SKETCH = sketch(bar(40, { mark: "▾" }) + bar(34, { mark: "▾", indent: 9 }) + bar(26, { mark: "▸", indent: 18, on: true })
+    + bar(30, { mark: "▸", indent: 18 }) + bar(36, { mark: "▸", indent: 9 }));
+  const FINDER_SKETCH = sketch(bar(24) + bar(50) + bar(42, { on: true }) + bar(54) + bar(46));
+
+  const toggle = (on) => `<div class="${classes("switch", on && "on")}"></div>`;
+  const line = (title, text, control, as) => `<div class="${classes("line", as)}"><div>${title}<p>${text}</p></div>${control}</div>`;
+
+  /** The question. `picked`: "explorer", "finder" or nothing yet. `hovered`: the choice under the pointer. */
+  function welcome({ picked, hovered, top }) {
+    const choice = (key, picture, title, text) => `
+      <div class="${classes("choice", picked === key && "picked", hovered === key && "hovered")}">
+        ${picture}<h2>${title}</h2><p>${text}</p><i class="check">${picked === key ? "✓" : ""}</i>
+      </div>`;
+    const explorer = picked === "explorer";
+    return `<div class="shade"></div>
+      <div class="welcome" style="top:${top}px">
+        <h1>Welcome to NotFinder</h1>
+        <div class="lead">What are you used to? NotFinder sets itself up to match.</div>
+        <div class="choices">
+          ${choice("explorer", EXPLORER_SKETCH, "Windows Explorer", "A folder tree, and the keys<br>you know.")}
+          ${choice("finder", FINDER_SKETCH, "Finder", "The Mac's look and shortcuts,<br>with more to it.")}
+        </div>
+        ${picked ? `<div class="switches">
+          ${line("Folder tree in the sidebar", "Browse every folder and drive without leaving the one you're in.", toggle(explorer))}
+          ${line("Windows shortcuts", "Return opens, F2 renames, Backspace goes back.", toggle(explorer))}
+          ${line("Double-click to open folders", "Off: one click is enough.", toggle(true))}
+          ${line("Finder's colors", "Light or dark, like the rest of your Mac.", toggle(!explorer))}
+        </div>` : ""}
+        <footer><span>You can change all of this later in Settings.</span>
+          ${button("Skip", "plain")}${picked ? button("Start", "solid") : ""}</footer>
+      </div>`;
+  }
+
+  // A5
+  const SECTIONS = ["Explorer", "Inspector", "Command Palette", "Sidebar", "Connections", "Script Actions", "Software Update", "Developer"];
+  const settings = `
+    <div class="settings">
+      <div class="title-strip">
+        <div class="traffic-lights">${each(["#ff5f57", "#febc2e", "#28c840"], (c) => `<i style="background:${c}"></i>`)}</div>Settings
+      </div>
+      <div class="content">
+        <div class="pages">
+          <h1>Settings</h1><div class="search">Search settings</div>
+          ${each([["⚙", "General"], ["⌘", "Keybinds"], ["◐", "Customization"]], ([mark, name]) => `
+            <div class="${classes("page", name === "General" && "current")}"><i>${mark}</i>${name}</div>
+            ${name === "General" ? each(SECTIONS, (s) => `<div class="section">${s}</div>`) : ""}`)}
+        </div>
+        <div class="cards">
+          <h2>General</h2>
+          <div class="card"><header>Explorer<span>Navigation and the file list.</span></header>
+            ${line("Set up like Explorer or Finder", "The question from the first start: folder tree, shortcuts, double-click and colors in one go.", button("Choose…", "hovered"), "new")}
+            ${line("Open folders in NotFinder", "Makes NotFinder the default app for folders, so <b>open .</b> in Terminal and folders opened from other apps show up here.", toggle(false))}
+            ${line('Show ".." (up one level)', 'List view starts with a ".." row that goes to the enclosing folder.', toggle(true))}
+            ${line("Double-click to open folders", "A single click only selects a folder; a double-click opens it, as in Finder.", toggle(true))}
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  // B
+  const corner = `
+    <div class="toast question">Coming from Windows?
+      <p>NotFinder can work like Explorer: with a folder tree in the sidebar, Return to open and F2 to rename.</p>
+      <div class="buttons">${button("Set Up Like Explorer", "primary", "hovered")}${button("No, Thanks")}</div>
+    </div>`;
+
+  // C
+  const segments = (on, ...labels) => `<div class="segments">${each(labels, (l) => `<b class="${l === on ? "on" : ""}">${l}</b>`)}</div>`;
+  const welcomeTab = pane({
+    tabs: ["Welcome", "anna"], path: ["Welcome"], files: [], filter: false,
+    body: `<div class="welcome-tab">
+      <h1>Welcome to NotFinder</h1>
+      <div class="lead">Four questions, then it feels like yours. The other tab is your home folder.</div>
+      ${line("Sidebar", "Your favorite places, or every folder as a tree.", segments("Folder tree", "Favorites", "Folder tree"))}
+      ${line("Shortcuts", "Return renames a file in Finder and opens it in Windows Explorer.", segments("Windows Explorer", "macOS", "Windows Explorer"))}
+      ${line("Open folders with", "Finder and Explorer both take a double-click.", segments("Double-click", "One click", "Double-click"))}
+      ${line("Colors", "More themes are in Settings.", segments("NotFinder", "NotFinder", "Finder"), "last")}
+    </div>`,
+  });
+
+  show({
+    "A1-question": () => app({ over: welcome({ hovered: "explorer", top: 180 }) + pointer(650, 402) }),
+    "A2-explorer": () => app({ tree: true, over: welcome({ picked: "explorer", top: 82 }) + pointer(650, 304) }),
+    "A3-finder": () => app({ theme: "finder-light", over: welcome({ picked: "finder", top: 82 }) + pointer(912, 304) }),
+    "A4-result": () => app({ tree: true, selected: ["Pictures"], toast: toast("All set. To change it, open <b>Settings › General</b> or press F1 for the shortcuts.").replace("↻", "✓") }),
+    "A5-again": () => app({ tree: true, over: settings + pointer(1010, 264) }),
+    "B-corner": () => app({ toast: corner }),
+    "C-tab": () => app({ tree: true, panes: welcomeTab }),
+  });
+</script>
+</body>
+</html>

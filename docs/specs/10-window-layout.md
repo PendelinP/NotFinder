@@ -306,7 +306,8 @@ Drawn above the main layout, in roughly this stacking order:
   pointer, kept inside the window).
 - Modal dialogs (confirm delete, Get Info, batch rename, shortcut reference,
   Connect to Server, New Group, …) on a dimmed full-window backdrop; clicking
-  the backdrop dismisses most of them.
+  the backdrop dismisses most of them. The question of the first start (spec 40
+  F42) stays, on a lighter backdrop that shows what its answers change.
 - Developer frame-rate meter (when enabled in Settings › Developer): a small
   pill at the top-right, 8 px below the titlebar strip and 12 px from the right
   edge, coloured green (≥ 55 fps), yellow (≥ 30) or red.

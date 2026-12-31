@@ -28,6 +28,7 @@ mod remote;
 mod scripts;
 mod search;
 mod settings;
+mod setup;
 mod sidebar;
 mod status_bar;
 mod tags;
