@@ -45,13 +45,14 @@ const file = (name, kind, date, size, tags = []) => ({ name, kind, date, size, t
  * `hovered` (a file name), `tagsColumn`: shows the Tags column after Name;
  * a function gets the file and returns the cell's HTML (nothing: as today).
  * Another view: `view` (its toolbar button) and `body` (HTML for the list's
- * place). `tools`: HTML at the end of the toolbar.
+ * place). `tools`: HTML at the end of the toolbar. `disabled`: greyed out
+ * toolbar buttons. `parentRow: false` hides "..", as in Recents.
  */
 function pane({
   tabs, tab = 0, path, files, selected = [], active, narrow, dropRow, dropBody, filter = true, hovered, tagsColumn,
-  view = "view-list", body, tools = "",
+  view = "view-list", body, tools = "", disabled = [], parentRow = true,
 }) {
-  const tool = (name, state) => `<span class="${classes("tool", state)}">${glyph(name)}</span>`;
+  const tool = (name, state) => `<span class="${classes("tool", state, disabled.includes(name) && "disabled")}">${glyph(name)}</span>`;
   const tagNames = (f) => (f.name === ".." ? "" : f.tags.map((t) => t.name).join(", ") || "--");
   const tagsCell = (f) => (typeof tagsColumn === "function" && tagsColumn(f)) || `<div>${tagNames(f)}</div>`;
   const row = (f) => `
@@ -73,7 +74,7 @@ function pane({
       </div>
       ${body ? "" : `<div class="columns"><span>Name</span>${tagsColumn ? "<span>Tags</span>" : ""}${narrow ? "" : "<span>Kind</span>"}<span>Date Modified</span><span>Size</span></div>`}
       <div class="${classes("listing", dropBody && "drop-target")}">
-        ${body || each([file("..", "folder", "", ""), ...files], row)}
+        ${body || each([...(parentRow ? [file("..", "folder", "", "")] : []), ...files], row)}
         ${filter ? `<div class="filter">${glyph("search", 11)}Filter</div>` : ""}
       </div>
     </div>`;

@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Inspector that stays open mockups</title>
+<!-- Issue #128: the inspector stays open while Preview is on, also when nothing is selected (spec 32 §1). Today it
+     closes with a click into empty space and with every folder that is opened, and the file list changes its width
+     each time; in Icon view the icons then move away from under the pointer (0-today-...).
+     Variant A is recommended: with nothing selected it shows the folder the pane is in, by its icon, never by its
+     contents, which are right beside it. Places that are no folder (Recents, search results) show the hint of B.
+     B: a hint in an empty panel everywhere. -->
+<link rel="stylesheet" href="app.css">
+<style>
+  /* The list beside the inspector */
+  .beside .pane { --columns: minmax(0, 1fr) 108px 160px 82px; }
+
+  /* The inspector (crates/notfinder/src/inspector.rs, preview/info.rs) */
+  .inspector {
+    flex: none; width: 380px; min-height: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    background: var(--sidebar); border-left: 1px solid var(--border);
+  }
+  .item-header { flex: none; display: flex; align-items: center; gap: 10px; }
+  .item-header img { width: 36px; height: 36px; }
+  .item-header div { min-width: 0; }
+  .item-header b, .item-header small { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-header small { font-weight: 400; font-size: 11px; color: var(--muted); }
+  .preview { position: relative; flex: 1; min-height: 160px; overflow: hidden; }
+  .section-title { margin-bottom: 8px; font-size: 10px; line-height: 16px; font-weight: 600; color: var(--muted); }
+  .info { flex: none; }
+  .info-rows { display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 19px; }
+  .info-row { display: flex; gap: 8px; }
+  .info-row > span { flex: none; width: 84px; color: var(--muted); }
+  .info-row > div { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
+
+  /* A PDF */
+  .pdf { padding: 10px; border-radius: 6px; background: #f0f0f40f; }
+  .page { aspect-ratio: 210 / 297; margin-bottom: 10px; background: #fff; box-shadow: 0 1px 4px #0006; }
+  .page svg { width: 100%; height: 100%; }
+  .page-pill {
+    position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 12px; padding: 4px 12px;
+    border-radius: 13px; background: #000000b3; color: #fff; font-size: 11.5px; white-space: nowrap;
+  }
+  /* Only the icon, where "No preview" has it (preview/image.rs) */
+  .only-icon { display: flex; align-items: center; justify-content: center; }
+  .only-icon img { width: 96px; height: 96px; }
+  /* Nothing to show */
+  .hint { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; color: var(--muted); }
+
+  /* Icon view (listing/icon_grid.rs): 108 x 92 cells at the default size */
+  .grid { display: flex; flex-wrap: wrap; align-content: flex-start; padding: 0 8px; }
+  .cell {
+    width: 108px; height: 92px; padding: 8px; border-radius: 6px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .cell img { width: 52px; height: 52px; margin: 2px 0; }
+  .cell > div { max-width: 100%; display: flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; }
+  .cell span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cell .name-dots { position: relative; flex: none; height: 10px; }
+  .cell.selected { background: var(--selected); }
+</style>
+<body>
+<script src="build/glyphs.js"></script>
+<script src="app.js"></script>
+<script>
+  // A project's folder. What the inspector shows also has a `created` date and `opened`.
+  const files = [
+    file("Contracts", "folder", "Dec 3, 2026 10:12 AM", "5.2 MB"),
+    file("Drawings", "folder", "Dec 21, 2026 5:32 PM", "48.2 MB"),
+    file("Invoices", "folder", "Dec 19, 2026 10:12 AM", "1.9 MB"),
+    { ...file("Materials", "folder", "Dec 22, 2026 9:41 AM", "212.0 MB", [{ name: "Active", color: "blue" }]),
+      created: "Nov 24, 2026 8:50 AM", opened: "Dec 28, 2026 8:30 AM" },
+    file("Photos", "folder", "Dec 12, 2026 7:30 PM", "880.8 MB"),
+    file("Site Visits", "folder", "Dec 17, 2026 4:05 PM", "96.4 MB"),
+    file("Videos", "folder", "Dec 17, 2026 7:31 PM", "1.3 GB"),
+    file("Budget.csv", "csv", "Dec 15, 2026 7:58 AM", "2.3 KB"),
+    { ...file("Floor Plan.pdf", "pdf", "Dec 21, 2026 5:30 PM", "2.9 MB", [{ name: "Approved", color: "green" }]),
+      created: "Dec 9, 2026 10:14 AM", opened: "Dec 27, 2026 6:02 PM" },
+    file("Kickoff Notes.md", "md", "Nov 26, 2026 2:03 PM", "4.1 KB"),
+    file("Moodboard.png", "png", "Nov 28, 2026 12:10 PM", "8.8 MB"),
+    file("Offer.pdf", "pdf", "Dec 1, 2026 8:44 AM", "1.2 MB"),
+    file("Permit.pdf", "pdf", "Dec 11, 2026 3:15 PM", "640.2 KB"),
+    file("Planting List.csv", "csv", "Dec 14, 2026 11:20 AM", "3.8 KB"),
+    file("Press Kit.zip", "zip", "Dec 3, 2026 10:20 AM", "43.0 MB"),
+    file("Schedule.csv", "csv", "Dec 20, 2026 9:02 AM", "5.6 KB"),
+    file("Tour.mov", "mov", "Dec 17, 2026 7:31 PM", "251.7 MB"),
+  ];
+
+  // The page in the preview, 210 x 297.
+  const words = (x, y, size, text, rest = "") => `<text x="${x}" y="${y}" font-size="${size}" fill="#2b2b33" ${rest}>${text}</text>`;
+  const FLOOR_PLAN = `
+    ${words(20, 30, 11, "Floor Plan", 'font-weight="600"')}${words(20, 39, 6, "Ground floor, 1:100")}
+    <g fill="none" stroke="#2b2b33" stroke-width="2.4" stroke-linecap="square">
+      <path d="M20 54h170v128H128M112 182H20V54"/><path d="M92 54v44M92 114v22H20M92 136v46M132 54v52h22M170 106h20"/>
+    </g>
+    <g fill="none" stroke="#7d8fb8" stroke-width=".8">
+      <path d="M92 98a16 16 0 0 1 16 16H92M154 106a16 16 0 0 1 16 16v-16M112 182a16 16 0 0 1 16-16v16"/>
+      <rect x="28" y="62" width="34" height="24" rx="2"/><rect x="142" y="60" width="40" height="14" rx="2"/>
+      <circle cx="136" cy="144" r="13"/><rect x="28" y="146" width="16" height="28" rx="2"/>
+    </g>
+    ${words(40, 110, 6, "Office")}${words(102, 84, 6, "Hall")}${words(150, 92, 6, "Kitchen")}${words(152, 164, 6, "Dining")}${words(54, 164, 6, "Storage")}
+    ${each([150, 164, 138, 92], (w, i) => `<rect x="20" y="${202 + 6.5 * i}" width="${w}" height="2.6" rx="1.3" fill="#c9c9cf"/>`)}`;
+
+  // What the inspector shows of an item.
+  const pdf = () => `
+    <div class="preview pdf">
+      ${each([FLOOR_PLAN, ""], (p) => `<div class="page"><svg viewBox="0 0 210 297">${p}</svg></div>`)}
+      <div class="page-pill"><span>1 / 2</span><span>−</span><span>100%</span><span>+</span><span>Fit</span></div>
+    </div>`;
+  const onlyIcon = (f) => `<div class="preview only-icon">${icon(f.kind)}</div>`;
+
+  const infoRow = (label, value) => `<div class="info-row"><span>${label}</span><div>${value}</div></div>`;
+  const inspector = (f, preview, information) => {
+    const isFolder = f.kind === "folder";
+    return `
+      <div class="inspector">
+        <div class="item-header">${icon(f.kind)}<div><b>${f.name}</b>
+          <small>${[KINDS[f.kind], ...(isFolder ? [] : [f.size]), f.date].join(" · ")}</small></div></div>
+        ${preview(f)}
+        ${information ? `<div class="info"><div class="section-title">INFORMATION</div><div class="info-rows">
+          ${infoRow("Kind", KINDS[f.kind])}${infoRow("Size", isFolder ? "--" : f.size)}${infoRow("Created", f.created)}
+          ${infoRow("Modified", f.date)}${infoRow("Last opened", f.opened)}
+          ${infoRow("Tags", each(f.tags, (t) => tagDot(t.color) + t.name))}
+        </div></div>` : ""}
+      </div>`;
+  };
+
+  // Folders the pane is in. Their details are in the inspector while nothing is selected.
+  const GARDEN = { ...file("Garden", "folder", "Dec 22, 2026 9:41 AM", ""), created: "Nov 24, 2026 8:47 AM", opened: "Dec 28, 2026 8:29 AM" };
+  const MATERIALS = files.find((f) => f.name === "Materials");
+  const inMaterials = [
+    file("Stone", "folder", "Dec 11, 2026 2:18 PM", "61.0 MB"),
+    file("Textiles", "folder", "Dec 14, 2026 9:05 AM", "38.7 MB"),
+    file("Wood", "folder", "Dec 22, 2026 9:41 AM", "104.9 MB"),
+    file("Paint Colors.pdf", "pdf", "Dec 2, 2026 1:30 PM", "3.4 MB"),
+    file("Prices.csv", "csv", "Dec 18, 2026 6:12 PM", "4.9 KB"),
+    file("Samples.jpg", "jpg", "Dec 9, 2026 11:47 AM", "4.0 MB"),
+    file("Suppliers.md", "md", "Dec 16, 2026 8:22 AM", "2.1 KB"),
+  ];
+  const recents = ["Floor Plan.pdf", "Schedule.csv", "Tour.mov", "Budget.csv", "Permit.pdf", "Offer.pdf", "Moodboard.png", "Kickoff Notes.md"]
+    .map((name) => files.find((f) => f.name === name));
+  const inGarden = { items: files, path: ["anna", "Documents", "Garden"] };
+
+  const hint = () => '<div class="inspector"><div class="hint">Nothing selected</div></div>';
+
+  /** The window. `panel`: the inspector's HTML, if it shows. `selected`: a file's name. `current`: the sidebar's row.
+   *  `isFolder: false`: Recents, which has no parent. */
+  const appWith = (panel, { items, path, title = `/Users/${path.join("/")}`, selected, icons, over = "", current = path.at(-1), isFolder = true }) => {
+    const f = items.find((item) => item.name === selected);
+    const html = appWindow({
+      title, over,
+      side: sidebar({ bookmarks: ["Garden", "Projects"], current }),
+      panes: pane({
+        tabs: [path.at(-1), "Downloads"], path, files: items, selected: [selected], parentRow: isFolder,
+        disabled: [...(f ? [] : ["share", "trash"]), ...(isFolder ? [] : ["arrow-up"])],
+        ...(icons && {
+          view: "view-icons",
+          body: `<div class="grid">${each(items, (item) => `
+            <div class="${classes("cell", item === f && "selected")}">${icon(item.kind)}<div>${nameDots(item.tags)}<span>${item.name}</span></div></div>`)}</div>`,
+        }),
+      }) + panel,
+      status: f ? `1 file selected (${f.size}) of ${items.length}` : `${items.length} items`,
+    });
+    return panel ? html.replace('class="panes"', 'class="panes beside"') : html;
+  };
+  const garden = (panel, options) => appWith(panel, { ...inGarden, ...options });
+  const floorPlan = () => inspector(files.find((f) => f.name === "Floor Plan.pdf"), pdf, true);
+  const folder = (f, information = true) => inspector(f, onlyIcon, information);
+  // The same place in both frames: Floor Plan.pdf without the panel, Site Visits with it.
+  const click = pointer(284, 226);
+
+  show({
+    "0-today-1-before-the-click": () => garden("", { icons: true, over: click }),
+    "0-today-2-after-the-click": () => garden(floorPlan(), { icons: true, selected: "Floor Plan.pdf", over: click }),
+    "A1-nothing-selected": () => garden(folder(GARDEN), { over: pointer(560, 640) }),
+    "A2-file": () => garden(floorPlan(), { selected: "Floor Plan.pdf", over: pointer(330, 356) }),
+    "A3-other-folder": () => appWith(folder(MATERIALS), { items: inMaterials, path: ["Documents", "Garden", "Materials"], title: "/Users/anna/Documents/Garden/Materials", current: "Garden" }),
+    "A4-without-information": () => garden(folder(GARDEN, false), {}),
+    "A5-icon-view": () => garden(folder(GARDEN), { icons: true, over: pointer(608, 226) }),
+    "A6-recents": () => appWith(hint(), { items: recents, path: ["Recents"], title: "Recents", isFolder: false }),
+    "B-hint": () => garden(hint(), { over: pointer(560, 640) }),
+  });
+</script>
+</body>
+</html>
