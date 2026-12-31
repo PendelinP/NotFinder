@@ -449,6 +449,17 @@ impl Sidebar {
         self.refresh_context(cx);
     }
 
+    /// Close the panel beside the folded Drop Stack, if it is open.
+    pub fn close_drop_stack(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.drop_stack
+            .update(cx, |stack, cx| stack.close_beside(window, cx));
+    }
+
+    /// Whether that panel is open.
+    pub fn shows_drop_stack(&self, cx: &App) -> bool {
+        self.drop_stack.read(cx).is_open_beside()
+    }
+
     /// Rescan volumes and cloud locations now (after an eject).
     pub fn rescan_places(&mut self, cx: &mut Context<Self>) {
         self.places.update(cx, |p, cx| p.rescan(cx));

@@ -13,6 +13,7 @@ use nf_i18n::{tf, tr};
 
 use super::clipboard::{self, Paste};
 use super::transfer::{self, RemoteItems};
+use crate::ops::Contents;
 use crate::pane::location::RemoteLocation;
 use crate::pane::TabLocation;
 use crate::workspace::Workspace;
@@ -57,7 +58,10 @@ pub fn paste_into_remote(dest: RemoteLocation, cx: &mut Context<Workspace>) {
     let mac_files = nf_macos::pasteboard::read_files();
     let remembered = clipboard::remembered(cx).is_some();
     match clipboard::decide(mac_files, remembered, true) {
-        Paste::Upload(files) => upload_into(cx.entity().downgrade(), files, dest, cx),
+        Paste::Upload(files) => {
+            let contents = crate::ops::ops(cx).read(cx).pasted_contents();
+            upload_into(cx.entity().downgrade(), files, contents, dest, cx)
+        }
         Paste::RefuseRemoteToRemote => transfer::refuse_remote_to_remote(cx),
         _ => crate::notices::show(cx, tr("Nothing to paste")),
     }
@@ -86,11 +90,12 @@ pub fn download_into(ws: WeakEntity<Workspace>, items: RemoteItems, folder: Path
 pub fn upload_into(
     ws: WeakEntity<Workspace>,
     files: Vec<PathBuf>,
+    contents: Contents,
     dest: RemoteLocation,
     cx: &mut App,
 ) {
     let (vfs, dir) = (dest.vfs.clone(), dest.path.clone());
-    let task = transfer::upload(files, dest, cx);
+    let task = transfer::upload(files, contents, dest, cx);
     cx.spawn(async move |cx| {
         let placed = task.await;
         cx.update(|cx| {

@@ -3038,6 +3038,11 @@ msgstr "{} auf den Drop Stack gelegt, 1 war schon darauf"
 msgid "Added {} to the Drop Stack, {more} were already on it"
 msgstr "{} auf den Drop Stack gelegt, {more} waren schon darauf"
 
+# ---- notfinder/drop_stack/folded.rs ----
+
+msgid "Empty"
+msgstr "Leer"
+
 # ---- notfinder/drop_stack/panel.rs ----
 
 msgid "Take everything off the Drop Stack. The files stay where they are."
@@ -3806,6 +3811,9 @@ msgstr "{what} auf „{place}“ geladen"
 
 msgid "Upload failed: {}"
 msgstr "Hochladen nicht möglich: {}"
+
+msgid "The other app took too long to provide the files."
+msgstr "Die andere App hat zu lange gebraucht, um die Dateien bereitzustellen."
 
 msgid "Open one of the phone’s storages first."
 msgstr "Öffne zuerst einen der Speicher des Handys."

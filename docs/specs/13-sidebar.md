@@ -23,7 +23,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
   right, scrolls vertically when its content is taller than the window, 12 px
   bottom padding.
 - The **Drop Stack** (spec 43) sits below the scrolling part, behind a hairline,
-  and is always in view.
+  and is always in view. Folded it is one line, which opens its panel while the
+  pointer is over it.
 - The first row is a **collapse / expand chevron**: « right-aligned when
   expanded (tooltip "Collapse sidebar"), » centred when collapsed (tooltip
   "Expand sidebar"). Dim, primary colour on hover.
