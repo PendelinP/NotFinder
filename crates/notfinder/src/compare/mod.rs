@@ -117,6 +117,8 @@ pub struct Comparison {
     /// something new was read.
     layout: Option<Arc<Layout>>,
     shown: Option<Arranged>,
+    /// Nobody has looked into some of the folders that are shown.
+    unread: bool,
     arrange_generation: u64,
     arrange_task: Option<Task<()>>,
     /// Since when the rows are being arranged, and how long it took last.
@@ -163,6 +165,7 @@ impl Comparison {
             paused: true,
             layout: None,
             shown: None,
+            unread: false,
             arrange_generation: 0,
             arrange_task: None,
             arranging: None,
@@ -236,7 +239,7 @@ impl Comparison {
         self.shown = None;
         self.layout = None;
         self.arrange_generation += 1;
-        self.arrange_task = None;
+        (self.arrange_task, self.arranging) = (None, None);
         self.dismiss_error(cx);
         self.subfolders.pause();
         for side in &mut self.sides {
@@ -337,7 +340,8 @@ impl Comparison {
             CompareRequest::Read => self.read(ix, cx),
             CompareRequest::Refresh => {
                 self.subfolders.read_again();
-                self.read(ix, cx);
+                self.read(0, cx);
+                self.read(1, cx);
             }
             CompareRequest::Subfolders => self.toggle_subfolders(cx),
             // The user had enough of reading: changes from outside don't

@@ -234,8 +234,11 @@ fn cancelled_transfers_leave_no_staging() {
         dest: dst.clone(),
         mode: Mode::Copy,
     };
-    let out = run(&req, &f.trash, &Progress::default(), &cancel);
+    let progress = Progress::default();
+    let out = run(&req, &f.trash, &progress, &cancel);
     assert!(out.cancelled);
+    // Nor does it go on asking for sizes: over a network that takes long.
+    assert_eq!(progress.snapshot().total, 0);
     assert!(fs::read_dir(&dst).unwrap().next().is_none());
 }
 

@@ -105,13 +105,16 @@ impl Trees {
 
     fn side_mut(&mut self, side: usize, folder: &str) -> &mut Side {
         let path = PathBuf::from(ROOTS[side]).join(folder);
-        let folder = self.inside.sides[side].get_mut(path.as_path()).unwrap();
+        let folder = self.inside.sides[side]
+            .folders
+            .get_mut(path.as_path())
+            .unwrap();
         Arc::make_mut(&mut folder.read)
     }
 
     fn forget(&mut self, side: usize, folder: &str) {
         let path = PathBuf::from(ROOTS[side]).join(folder);
-        self.inside.forget(side, &path);
+        self.inside.forget(side, [path.as_path()]);
     }
 }
 
@@ -285,6 +288,25 @@ fn what_is_in_a_hidden_folder_is_hidden() {
     assert_eq!(hidden(&layout), expected);
 }
 
+/// "Library" is hidden on the Mac, but the backup drive doesn't keep that.
+/// The folder is in the list then, and so is what the copy lacks of it.
+#[test]
+fn a_folder_that_is_hidden_on_one_side_only_hides_nothing() {
+    let mut trees = trees(
+        &[("Library/a", 1, 1), ("Library/new", 1, 1)],
+        &[("Library/a", 1, 1)],
+    );
+    let library = &mut Arc::make_mut(&mut trees.tops[0].entries)[0];
+    library.is_hidden = true;
+    let layout = trees.lay_out(true);
+    assert_eq!(layout.sides[0].entries.len(), 2);
+    assert!(layout.sides[0].entries.iter().all(|e| !e.is_hidden));
+    let library = &mut Arc::make_mut(&mut trees.tops[1].entries)[0];
+    library.is_hidden = true;
+    let layout = trees.lay_out(true);
+    assert!(layout.sides[0].entries.iter().all(|e| e.is_hidden));
+}
+
 #[test]
 fn system_files_have_no_row_and_do_not_make_a_folder_different() {
     let trees = trees(
@@ -372,17 +394,108 @@ fn swapped_sides() {
     );
 }
 
+/// The folders of `side` that have to be read again.
+fn stale(inside: &Inside, side: usize) -> Vec<&Path> {
+    let folders = inside.sides[side].folders.keys();
+    let stale = |path: &&Arc<Path>| inside.fresh(side, path).is_none();
+    let mut stale: Vec<&Path> = folders.filter(stale).map(|path| path.as_ref()).collect();
+    stale.sort();
+    stale
+}
+
 #[test]
 fn folders_with_something_unread() {
     let mut trees = trip();
-    assert_eq!(trees.inside.unread(0).count(), 0);
+    trees.inside.mark_unread();
+    assert!(!trees.inside.has_stale());
     *trees.side_mut(0, "Maps") = Side::failed(ListError::PermissionDenied);
     let file = &mut Arc::make_mut(&mut trees.side_mut(0, "Videos/Raw").entries)[0];
     (file.size, file.modified, file.mode) = (None, None, 0);
-    let mut unread: Vec<&Path> = trees.inside.unread(0).map(|path| path.as_ref()).collect();
-    unread.sort();
+    trees.inside.mark_unread();
     assert_eq!(
-        unread,
+        stale(&trees.inside, 0),
         [Path::new("/Mac/Maps"), Path::new("/Mac/Videos/Raw")]
     );
+}
+
+/// The old result is shown until the folder was read again. When nobody does
+/// that, it isn't called the same any more.
+#[test]
+fn a_changed_folder_is_stale_until_it_is_read_again() {
+    let mut trees = trip();
+    let maps = |trees: &Trees| {
+        let layout = trees.lay_out(false);
+        let status = rows(&layout)[2];
+        assert_eq!(status.0, "Maps");
+        (status.1, layout.unread)
+    };
+    let path = Path::new("/Backup/Maps");
+    trees.inside.mark(1, [path, Path::new("/Backup/Other")]);
+    assert_eq!(stale(&trees.inside, 1), [path]);
+    assert!(stale(&trees.inside, 0).is_empty());
+    assert!(trees.inside.get(1, path).is_some() && trees.inside.fresh(1, path).is_none());
+    assert_eq!(maps(&trees), (Status::Same, false));
+
+    let mut read_again = trees.inside.clone();
+    let read = read_again.get(1, path).unwrap().clone();
+    read_again.put(1, path.into(), Path::new("/Mac/Maps").into(), read);
+    assert!(read_again.fresh(1, path).is_some());
+    assert!(!read_again.forget_stale());
+
+    assert!(trees.inside.forget_stale());
+    assert_eq!(maps(&trees), (Status::NotChecked, true));
+    trees.inside.mark_all(0);
+    assert_eq!(stale(&trees.inside, 0).len(), 4);
+}
+
+/// FAT and exFAT: macOS reports a change in "Grün" with a composed "ü", and
+/// in "videos" for "Videos".
+#[test]
+fn a_change_is_found_however_the_folder_is_spelled() {
+    let stored = "/Backup/Gru\u{308}n/Videos";
+    let reported = "/Backup/Gr\u{fc}n/videos";
+    let mut inside = Inside::default();
+    for folder in [Path::new(stored), Path::new(stored).parent().unwrap()] {
+        let read = Arc::new(Side::complete(Vec::new()));
+        inside.put(1, folder.into(), folder.into(), read);
+    }
+    assert!(inside.knows(1, Path::new(reported)));
+    assert!(!inside.knows(0, Path::new(reported)));
+    inside.mark(1, [Path::new(reported)]);
+    assert_eq!(stale(&inside, 1), [Path::new(stored)]);
+    let above = Path::new(reported).parent().unwrap();
+    inside.forget(1, [above]);
+    assert!(inside.is_empty() && !inside.knows(1, Path::new(stored)));
+
+    // Two folders on a drive that tells them apart.
+    for folder in ["/Backup/a", "/Backup/A"] {
+        let read = Arc::new(Side::complete(Vec::new()));
+        inside.put(1, Path::new(folder).into(), Path::new(folder).into(), read);
+    }
+    inside.mark(1, [Path::new("/Backup/a")]);
+    assert_eq!(stale(&inside, 1), [Path::new("/Backup/a")]);
+}
+
+/// A drive with many folders goes away: that happens on the main thread.
+#[test]
+fn many_folders_are_forgotten_at_once() {
+    let mut inside = Inside::default();
+    let entries = (0..2_000).map(|n| {
+        let mut entry = Entry::synthetic(&format!("Day {n}"), true);
+        entry.path = Path::new("/Mac").join(&entry.name);
+        entry
+    });
+    let top = Side::complete(entries.collect());
+    for day in top.entries.iter() {
+        for folder in ["", "a", "b", "c", "d"] {
+            let path: Arc<Path> = day.path.join(folder).into();
+            let read = Arc::new(Side::complete(Vec::new()));
+            inside.put(0, path.clone(), path, read);
+        }
+    }
+    let started = std::time::Instant::now();
+    inside.follow(0, &top, &Side::complete(Vec::new()));
+    assert!(inside.is_empty());
+    // It took seconds when each folder was looked for on its own.
+    assert!(started.elapsed() < Duration::from_millis(700));
 }

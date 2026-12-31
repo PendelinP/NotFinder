@@ -54,7 +54,8 @@ fn composed(name: &str) -> String {
     name.nfc().collect()
 }
 
-fn folded(name: &str) -> String {
+/// The same for all spellings that most Mac drives take for one name.
+pub(super) fn folded(name: &str) -> String {
     name.to_lowercase().nfc().collect()
 }
 

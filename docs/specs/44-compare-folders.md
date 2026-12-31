@@ -180,7 +180,7 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
 - The folders that the system and network drives keep for themselves (`@eaDir`,
   `.Trashes`, …) are skipped, as in the compared folders themselves.
 - An empty folder on both sides has no row with Subfolders on.
-- Items in a hidden folder count as hidden.
+- Items in a folder that is hidden on both sides count as hidden.
 - After 500,000 items on one side NotFinder looks no further; the folders that
   are left stay "Not checked".
 
@@ -251,7 +251,8 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
   doesn't answer at all is given up after half a second.
 - **Stop while NotFinder looks inside** keeps the lists and every result so far;
   the other folders stay "Not checked". The column then says "Stopped" and has a
-  **Continue** button, which goes on where it ended.
+  **Continue** button, which goes on where it ended. A folder that was about to be
+  read once more becomes "Not checked", too: its old result may be wrong by now.
 - **Try Again**, above the arrow next to "10 not compared", reads what is
   missing, also in subfolders. Until then changes from outside don't start reading again; what the
   user does in the folder does (New Folder, copying, Refresh, …), or it wouldn't
@@ -284,8 +285,9 @@ What happens when something changes in between:
 | What | Then |
 |---|---|
 | A file changes, in NotFinder or another app | The folder it is in is read again, at any depth, and only on that side (spec 17). Selection and position stay. |
-| A file changes on a shared drive, from another computer | macOS doesn't report that for folders inside. **Refresh** (⌘R) reads everything again. |
+| A file changes on a shared drive, from another computer | macOS doesn't report that for folders inside. Refresh finds it. |
 | Something is copied while NotFinder looks inside | It looks at what changed first, and then goes on. |
+| Refresh (⌘R), on either side | Both folders are read again with everything in them. The results so far stay until then. |
 | A drive goes away | macOS doesn't report that for a folder, so it is checked every 1.5 s. The items become "Unknown", with the toast and Try Again. When the drive is back, the folder is read again by itself. |
 | One side goes elsewhere: another folder, another tab in front | The comparison waits. Both lists are ordinary ones. Going back compares again, with the item that had the focus. The results from before are shown at once, while everything is read again. |
 | Both sides go elsewhere | It is over. |

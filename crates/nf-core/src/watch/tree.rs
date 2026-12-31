@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 use notify::event::ModifyKind;
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 
+use crate::ops::sys::Identity;
+
 /// What changed below a watched folder.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TreeChange {
@@ -42,8 +44,7 @@ impl TreeWatch {
         on_change: impl Fn(TreeChange) + Send + 'static,
     ) -> notify::Result<Self> {
         let given = dir.to_path_buf();
-        // FSEvents reports the real path.
-        let real = std::fs::canonicalize(dir)?;
+        let real = as_reported(std::fs::canonicalize(dir)?);
         let root = real.clone();
         let mut watcher =
             notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
@@ -54,6 +55,19 @@ impl TreeWatch {
             })?;
         watcher.watch(&real, RecursiveMode::Recursive)?;
         Ok(TreeWatch { _watcher: watcher })
+    }
+}
+
+/// The way FSEvents spells the real path `dir`: without the volume that the
+/// startup disk is made of.
+fn as_reported(dir: PathBuf) -> PathBuf {
+    let Ok(below) = dir.strip_prefix("/System/Volumes/Data") else {
+        return dir;
+    };
+    let short = Path::new("/").join(below);
+    match (Identity::of(&short), Identity::of(&dir)) {
+        (Ok(short_one), Ok(long_one)) if short_one == long_one => short,
+        _ => dir,
     }
 }
 
@@ -140,6 +154,19 @@ mod tests {
         let event = notify::Event::new(EventKind::Other).set_flag(Flag::Rescan);
         let found = changed(&event, Path::new("/a"), Path::new("/a")).unwrap();
         assert!(found.everything);
+    }
+
+    #[test]
+    fn the_startup_disk_has_a_short_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let real = fs::canonicalize(dir.path()).unwrap();
+        assert_eq!(as_reported(real.clone()), real);
+        let long = Path::new("/System/Volumes/Data").join(real.strip_prefix("/").unwrap());
+        if long.exists() {
+            assert_eq!(as_reported(long), real);
+        }
+        let other = PathBuf::from("/System/Volumes/Data/there is nothing");
+        assert_eq!(as_reported(other.clone()), other);
     }
 
     #[test]

@@ -30,33 +30,40 @@ impl Trip {
         self.dir.path().join(["Mac", "Backup"][side])
     }
 
-    /// The compared folders, as they were read.
-    fn tops(&self) -> FolderPair {
-        self.pair("", [true, true])
+    /// What was read of a folder, now.
+    fn read(&self, side: usize, folder: &str) -> Arc<Side> {
+        let path = self.root(side).join(folder);
+        Arc::new(Side::read(&path, &Reading::default()))
     }
 
-    /// `read`: which side is known.
-    fn pair(&self, folder: &str, read: [bool; 2]) -> FolderPair {
-        let paths = [0, 1].map(|side| self.root(side).join(folder));
-        let known = [0, 1].map(|side| {
-            let known = || Arc::new(Side::read(&paths[side], &Reading::default()));
-            read[side].then(known)
-        });
-        FolderPair {
-            paths: paths.map(Arc::from),
-            read: known,
+    /// The compared folders.
+    fn tops(&self) -> [Arc<Side>; 2] {
+        [0, 1].map(|side| self.read(side, ""))
+    }
+
+    /// These folders are known on both sides.
+    fn know(&self, folders: &[&str]) -> Inside {
+        let mut known = Inside::default();
+        for folder in folders {
+            let paths = [0, 1].map(|side| self.root(side).join(folder));
+            for side in 0..2 {
+                let [path, other] = [side, 1 - side].map(|side| Arc::from(paths[side].as_path()));
+                known.put(side, path, other, self.read(side, folder));
+            }
         }
+        known
     }
 
-    /// What is found, in order: the side and the path below its root.
-    fn look(&self, folders: FolderPair, known: &Inside, deeper: bool) -> Vec<(usize, String)> {
+    /// What is found, in order: the side and the path below its root. `new`:
+    /// also folders nobody has looked into.
+    fn look(&self, known: &Inside, new: bool) -> Vec<(usize, String)> {
         let reading = [Reading::default(), Reading::default()];
         let how = Looking {
             known,
-            deeper,
+            new,
             reading: &reading,
         };
-        self.names(&collect(folders, how))
+        self.names(&collect(self.tops(), how))
     }
 
     fn names(&self, found: &[Found]) -> Vec<(usize, String)> {
@@ -68,9 +75,13 @@ impl Trip {
     }
 }
 
-fn collect(folders: FolderPair, how: Looking) -> Vec<Found> {
+fn collect(top: [Arc<Side>; 2], how: Looking) -> Vec<Found> {
+    collect_up_to(MAX_ENTRIES, top, how)
+}
+
+fn collect_up_to(limit: usize, top: [Arc<Side>; 2], how: Looking) -> Vec<Found> {
     let found = Mutex::new(Vec::new());
-    look_inside(vec![folders], how, &|folder| {
+    look_up_to(limit, top, how, &|folder| {
         found.lock().unwrap().push(folder);
     });
     found.into_inner().unwrap()
@@ -92,7 +103,7 @@ const FILES: &[&str] = &["Maps/a", "Videos/b", "Videos/Raw/c", "Videos/Raw/Day 1
 #[test]
 fn every_folder_on_both_sides_is_read() {
     let trip = Trip::new(FILES, FILES);
-    let found = trip.look(trip.tops(), &Inside::default(), true);
+    let found = trip.look(&Inside::default(), true);
     // Folders come before those inside them.
     let position = |name: &str| found.iter().position(|(_, folder)| folder == name);
     assert!(position("Videos") < position("Videos/Raw"));
@@ -104,7 +115,7 @@ fn every_folder_on_both_sides_is_read() {
 #[test]
 fn what_is_on_one_side_only_is_not_read() {
     let trip = Trip::new(&["Maps/a", "Videos/Raw/c"], &["Videos/b", "Maps"]);
-    let found = trip.look(trip.tops(), &Inside::default(), true);
+    let found = trip.look(&Inside::default(), true);
     assert_eq!(sorted(found), both(&["Videos"]));
 }
 
@@ -118,37 +129,32 @@ fn links_and_system_folders_are_not_followed() {
         symlink(&videos, videos.join("Again")).unwrap();
         symlink(&videos, trip.root(side).join("Link")).unwrap();
     }
-    let found = trip.look(trip.tops(), &Inside::default(), true);
+    let found = trip.look(&Inside::default(), true);
     assert_eq!(sorted(found), both(&["Videos"]));
 }
 
-#[test]
-fn known_folders_are_not_read_again() {
-    let trip = Trip::new(FILES, FILES);
-    let reading = [Reading::default(), Reading::default()];
-    let mut known = Inside::default();
-    let how = Looking {
-        known: &Inside::default(),
-        deeper: true,
-        reading: &reading,
-    };
-    for found in collect(trip.tops(), how) {
-        known.put(found.side, found.folder, found.other, found.read);
-    }
-    assert_eq!(known.len(), 2 * 6);
-    assert_eq!(trip.look(trip.tops(), &known, true), []);
+const FOLDERS: &[&str] = &["Maps", "Videos", "Videos/Raw", "Videos/Raw/Day 1"];
 
-    // "Videos" changed on the right: a new folder that is on the left, too.
-    fs::create_dir(trip.root(0).join("Videos/New")).unwrap();
-    fs::create_dir(trip.root(1).join("Videos/New")).unwrap();
-    let changed = trip.pair("Videos", [true, false]);
-    let found = trip.look(changed.clone(), &known, true);
-    let mut expected = both(&["Videos/New"]);
-    expected.push((1, "Videos".into()));
-    assert_eq!(sorted(found), sorted(expected));
-    // After Stop only what changed is read.
-    let found = trip.look(changed, &known, false);
-    assert_eq!(found, [(1, "Videos".to_string())]);
+#[test]
+fn only_what_changed_is_read_again() {
+    let trip = Trip::new(FILES, FILES);
+    let mut known = trip.know(FOLDERS);
+    assert_eq!(trip.look(&known, true), []);
+
+    // Something changed on the right, also a new folder that is on both sides.
+    let raw = trip.root(1).join("Videos/Raw");
+    fs::create_dir(trip.root(0).join("Videos/Raw/New")).unwrap();
+    fs::create_dir(raw.join("New")).unwrap();
+    known.mark(1, [raw.as_path()]);
+    let changed = (1, "Videos/Raw".to_string());
+    // The new folder isn't known on the left yet.
+    assert_eq!(trip.look(&known, true), [changed.clone()]);
+    known.mark(0, [trip.root(0).join("Videos/Raw").as_path()]);
+    let mut expected = both(&["Videos/Raw", "Videos/Raw/New"]);
+    assert_eq!(sorted(trip.look(&known, true)), sorted(expected.clone()));
+    // After Stop only what changed is read, and nothing new.
+    expected.retain(|(_, folder)| folder == "Videos/Raw");
+    assert_eq!(sorted(trip.look(&known, false)), expected);
 }
 
 /// It was stopped, or interrupted by a change: a folder is known, but not
@@ -156,33 +162,16 @@ fn known_folders_are_not_read_again() {
 #[test]
 fn going_on_finds_what_is_missing_in_known_folders() {
     let trip = Trip::new(FILES, FILES);
-    let mut known = Inside::default();
-    for side in 0..2 {
-        for folder in ["Maps", "Videos"] {
-            let [folder, other] = [side, 1 - side].map(|side| trip.root(side).join(folder));
-            let read = Arc::new(Side::read(&folder, &Reading::default()));
-            known.put(side, folder.into(), other.into(), read);
-        }
-    }
-    let found = trip.look(trip.tops(), &known, true);
-    assert_eq!(sorted(found), both(&["Videos/Raw", "Videos/Raw/Day 1"]));
+    let mut known = trip.know(&["Maps", "Videos"]);
+    let missing = both(&["Videos/Raw", "Videos/Raw/Day 1"]);
+    assert_eq!(sorted(trip.look(&known, true)), missing);
+    assert_eq!(trip.look(&known, false), []);
 
-    // A folder that has to be read again is looked into only once.
-    let changed = trip.pair("Videos", [true, false]);
-    let reading = [Reading::default(), Reading::default()];
-    let how = Looking {
-        known: &known,
-        deeper: true,
-        reading: &reading,
-    };
-    let found = Mutex::new(Vec::new());
-    look_inside(vec![changed, trip.tops()], how, &|folder| {
-        found.lock().unwrap().push(folder);
-    });
-    let mut expected = both(&["Videos/Raw", "Videos/Raw/Day 1"]);
-    expected.push((1, "Videos".into()));
-    let found = trip.names(&found.into_inner().unwrap());
-    assert_eq!(sorted(found), sorted(expected));
+    // What changed comes first: the user waits for it.
+    known.mark(1, [trip.root(1).join("Videos").as_path()]);
+    let found = trip.look(&known, true);
+    assert_eq!(found[0], (1, "Videos".to_string()));
+    assert_eq!(found.len(), 1 + missing.len());
 }
 
 /// Also when it goes on: what is known counts, too.
@@ -193,26 +182,41 @@ fn it_ends_when_there_are_too_many_items() {
         let reading = [Reading::default(), Reading::default()];
         let how = Looking {
             known,
-            deeper: true,
+            new: true,
             reading: &reading,
         };
-        let found = Mutex::new(Vec::new());
-        look_up_to(limit, vec![trip.tops()], how, &|folder| {
-            found.lock().unwrap().push(folder);
-        });
-        found.into_inner().unwrap()
+        trip.names(&collect_up_to(limit, trip.tops(), how))
     };
     // The top has 2 items, and there are 6 below it.
     assert_eq!(look(&Inside::default(), 8).len(), 2 * 4);
-    assert_eq!(look(&Inside::default(), 1).len(), 0);
-    let mut known = Inside::default();
-    for found in look(&Inside::default(), 8) {
-        if !found.folder.ends_with("Day 1") {
-            known.put(found.side, found.folder, found.other, found.read);
-        }
-    }
-    assert_eq!(look(&known, 8).len(), 2);
-    assert_eq!(look(&known, 5).len(), 0);
+    assert_eq!(look(&Inside::default(), 1), []);
+    let mut known = trip.know(&FOLDERS[..3]);
+    assert_eq!(sorted(look(&known, 8)), both(&["Videos/Raw/Day 1"]));
+    assert_eq!(look(&known, 5), []);
+    // A change is looked at nevertheless, or its old result would stay.
+    known.mark_all(1);
+    let changed = FOLDERS[..3].iter().map(|folder| (1, folder.to_string()));
+    assert_eq!(sorted(look(&known, 5)), changed.collect::<Vec<_>>());
+}
+
+/// A thread that breaks off doesn't leave the others waiting.
+#[test]
+fn a_panic_ends_it() {
+    let trip = Trip::new(FILES, FILES);
+    let (tops, reading) = (trip.tops(), [Reading::default(), Reading::default()]);
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let known = Inside::default();
+        let how = Looking {
+            known: &known,
+            new: true,
+            reading: &reading,
+        };
+        let look = || look_inside(tops, how, &|_| panic!("on purpose"));
+        let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(look));
+        let _ = tx.send(ended.is_err());
+    });
+    assert_eq!(rx.recv_timeout(Duration::from_secs(20)), Ok(true));
 }
 
 /// "videos" was compared with "Videos", but now there is one spelled the
@@ -227,7 +231,7 @@ fn a_folder_with_another_counterpart_is_read_again() {
         let other = trip.root(1 - side).join("maps");
         known.put(side, folder.into(), other.into(), read);
     }
-    let found = trip.look(trip.tops(), &known, true);
+    let found = trip.look(&known, true);
     assert_eq!(sorted(found), both(&["Maps"]));
 }
 
@@ -239,7 +243,7 @@ fn a_folder_that_cannot_be_read_says_so() {
     let reading = [Reading::default(), Reading::default()];
     let how = Looking {
         known: &Inside::default(),
-        deeper: true,
+        new: true,
         reading: &reading,
     };
     let found = collect(trip.tops(), how);
@@ -259,11 +263,11 @@ fn stopping_ends_it_at_once() {
     let reading = [Reading::default(), Reading::default()];
     let how = Looking {
         known: &Inside::default(),
-        deeper: true,
+        new: true,
         reading: &reading,
     };
     let found = Mutex::new(Vec::new());
-    look_inside(vec![trip.tops()], how, &|folder| {
+    look_inside(trip.tops(), how, &|folder| {
         reading[0].stop();
         found.lock().unwrap().push(folder);
     });
@@ -280,5 +284,5 @@ fn stopping_ends_it_at_once() {
 #[test]
 fn nothing_to_look_into() {
     let trip = Trip::new(&["a"], &["a"]);
-    assert_eq!(trip.look(trip.tops(), &Inside::default(), true), []);
+    assert_eq!(trip.look(&Inside::default(), true), []);
 }

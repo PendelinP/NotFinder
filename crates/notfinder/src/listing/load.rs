@@ -451,6 +451,8 @@ impl Listing {
         cx: &mut Context<Self>,
     ) {
         let order = Arc::new(order);
+        let menu_target = self.file_ops.menu_target.and_then(|ix| self.entry(ix));
+        let menu_target = menu_target.map(|entry| entry.path.clone());
         self.selection = match snapshot {
             Some(snapshot) => remap_selection(&snapshot, &entries, &order),
             None => Selection::default(),
@@ -458,10 +460,16 @@ impl Listing {
         self.entries = entries;
         self.order = order;
         self.arranged_with = arrangement;
+        let menu_target = menu_target.and_then(|path| self.find_item(&path));
+        self.file_ops.menu_target = menu_target.filter(|item| item.col == 0).map(|item| item.ix);
         if let Some(name) = self.pending_reveal.take() {
+            // An item in a subfolder is listed once the comparison goes on,
+            // but by then the user can have selected something else.
+            let inside = name.contains('/');
             match self.index_of(&name) {
+                _ if inside && !self.selection.is_empty() => {}
                 Some(ix) => self.select_and_reveal(ix, cx),
-                None if self.loader.loading => self.pending_reveal = Some(name),
+                None if self.loader.loading || inside => self.pending_reveal = Some(name),
                 None => {}
             }
         }

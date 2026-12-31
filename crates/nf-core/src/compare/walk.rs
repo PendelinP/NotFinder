@@ -5,10 +5,9 @@
 //! spent waiting. Each folder is passed on as soon as it was read, so that a
 //! slow drive shows results long before the end.
 
-use std::collections::HashSet;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use rayon::ThreadPool;
@@ -20,15 +19,6 @@ use crate::listing::MAX_ENTRIES;
 
 /// How often waiting threads look whether they should stop.
 const LOOK: Duration = Duration::from_millis(100);
-
-/// Two folders that belong together.
-#[derive(Clone, Debug)]
-pub struct FolderPair {
-    /// Left and right.
-    pub paths: [Arc<Path>; 2],
-    /// What was read of them already. `None`: read it.
-    pub read: [Option<Arc<Side>>; 2],
-}
 
 /// One folder that was read.
 #[derive(Clone, Debug)]
@@ -44,52 +34,55 @@ pub struct Found {
 /// How to look into folders.
 #[derive(Clone, Copy)]
 pub struct Looking<'a> {
-    /// Folders in it aren't read again, but those inside them can be missing:
-    /// it may have been stopped halfway. Empty: read everything.
+    /// What was read before. Its fresh folders aren't read again, but those
+    /// inside them can be missing: it may have been stopped halfway. Stale
+    /// ones come first, whatever the limit.
     pub known: &'a Inside,
-    /// Go on with the folders inside.
-    pub deeper: bool,
+    /// Also read the folders that nobody has looked into.
+    pub new: bool,
     /// The progress of both sides, and the way to stop.
     pub reading: &'a [Reading; 2],
 }
 
-/// Read `folders` and what is in them, and pass each on to `found`, from
-/// any thread, a folder before those inside it. Ends early when one of the
-/// sides is stopped, or has more items than a list can show: what isn't
-/// found then stays "not checked".
+/// Read what is missing in and below `top`, the two compared folders, and
+/// pass each folder on to `found`, from any thread, one before those inside
+/// it. Ends early when one of the sides is stopped, or has more items than a
+/// list can show: what isn't found then stays "not checked".
 ///
 /// Blocking: call it off the UI thread.
-pub fn look_inside(folders: Vec<FolderPair>, how: Looking, found: &(dyn Fn(Found) + Sync)) {
-    look_up_to(MAX_ENTRIES, folders, how, found);
+pub fn look_inside(top: [Arc<Side>; 2], how: Looking, found: &(dyn Fn(Found) + Sync)) {
+    look_up_to(MAX_ENTRIES, top, how, found);
 }
 
-fn look_up_to(
-    limit: usize,
-    folders: Vec<FolderPair>,
-    how: Looking,
-    found: &(dyn Fn(Found) + Sync),
-) {
+fn look_up_to(limit: usize, top: [Arc<Side>; 2], how: Looking, found: &(dyn Fn(Found) + Sync)) {
     let walk = Walk {
         how,
         limit,
         found,
-        given: folders
-            .iter()
-            .map(|folders| folders.paths.clone())
-            .collect(),
         known_items: Default::default(),
         threads: [threads(), threads()],
-        queue: Mutex::new(Queue {
-            open: folders.len(),
-            waiting: folders.into_iter().rev().collect(),
-        }),
+        queue: Mutex::default(),
         more: Condvar::new(),
     };
+    walk.count_known(&top);
+    walk.add(walk.inside(&top));
     std::thread::scope(|scope| {
-        for _ in 0..THREADS {
-            scope.spawn(|| walk.work());
+        for _ in 1..THREADS {
+            // With fewer threads it only takes longer.
+            let _ = std::thread::Builder::new().spawn_scoped(scope, || walk.work());
         }
+        walk.work();
     });
+}
+
+/// Two folders that belong together.
+struct FolderPair {
+    /// Left and right.
+    paths: [Arc<Path>; 2],
+    /// What was read of them already. `None`: read it.
+    read: [Option<Arc<Side>>; 2],
+    /// Nobody has looked into them yet.
+    is_new: bool,
 }
 
 struct Walk<'a> {
@@ -97,8 +90,6 @@ struct Walk<'a> {
     /// The most items of one side.
     limit: usize,
     found: &'a (dyn Fn(Found) + Sync),
-    /// The folders to begin with: one can be inside another one.
-    given: HashSet<[Arc<Path>; 2]>,
     /// The items on each side that didn't have to be read.
     known_items: [AtomicUsize; 2],
     threads: [Option<ThreadPool>; 2],
@@ -106,45 +97,86 @@ struct Walk<'a> {
     more: Condvar,
 }
 
+/// What is left to do. The next one is always the last: the results come from
+/// top to bottom.
+#[derive(Default)]
 struct Queue {
-    /// The next one is the last: the results come from top to bottom.
-    waiting: Vec<FolderPair>,
-    /// How many wait or are being read.
+    /// Folders that someone has looked into before.
+    known: Vec<FolderPair>,
+    new: Vec<FolderPair>,
+    /// How many of both kinds wait or are being read.
     open: usize,
+    /// A thread broke off, so `open` never becomes 0.
+    broken: bool,
 }
 
 impl Walk<'_> {
     fn work(&self) {
+        let _guard = EndOnPanic(self);
         while let Some(folders) = self.next() {
             let inside = self.look_into(&folders);
-            let mut queue = self.queue.lock().unwrap_or_else(PoisonError::into_inner);
-            queue.open = queue.open + inside.len() - 1;
-            queue.waiting.extend(inside.into_iter().rev());
+            self.add(inside);
+            self.queue().open -= 1;
             self.more.notify_all();
+        }
+    }
+
+    fn queue(&self) -> MutexGuard<'_, Queue> {
+        self.queue.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn add(&self, folders: Vec<FolderPair>) {
+        let mut queue = self.queue();
+        for folders in folders.into_iter().rev() {
+            if folders.is_new && !self.how.new {
+                continue;
+            }
+            queue.open += 1;
+            match folders.is_new {
+                true => queue.new.push(folders),
+                false => queue.known.push(folders),
+            }
         }
     }
 
     /// `None`: there is nothing left to do.
     fn next(&self) -> Option<FolderPair> {
-        let mut queue = self.queue.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut queue = self.queue();
         loop {
-            if queue.open == 0 || self.is_over() {
+            if queue.broken || self.how.reading.iter().any(Reading::is_stopped) {
                 return None;
             }
-            if let Some(folders) = queue.waiting.pop() {
+            if let Some(folders) = queue.known.pop() {
                 return Some(folders);
+            }
+            if !queue.new.is_empty() && self.is_full() {
+                queue.open -= queue.new.len();
+                queue.new.clear();
+                self.more.notify_all();
+            }
+            if let Some(folders) = queue.new.pop() {
+                return Some(folders);
+            }
+            if queue.open == 0 {
+                return None;
             }
             let waited = self.more.wait_timeout(queue, LOOK);
             queue = waited.unwrap_or_else(PoisonError::into_inner).0;
         }
     }
 
-    fn is_over(&self) -> bool {
+    /// One side has more items than a list can show.
+    fn is_full(&self) -> bool {
         let mut sides = self.how.reading.iter().zip(&self.known_items);
         sides.any(|(reading, known)| {
-            let items = reading.progress().0 + known.load(Ordering::Relaxed);
-            reading.is_stopped() || items > self.limit
+            reading.progress().0 + known.load(Ordering::Relaxed) > self.limit
         })
+    }
+
+    fn count_known(&self, sides: &[Arc<Side>; 2]) {
+        for (items, side) in self.known_items.iter().zip(sides) {
+            items.fetch_add(side.entries.len(), Ordering::Relaxed);
+        }
     }
 
     /// Read one folder on both sides, and return the folders inside to go on
@@ -168,10 +200,7 @@ impl Walk<'_> {
                 read: sides[side].clone(),
             });
         }
-        match self.how.deeper {
-            true => self.inside(&sides),
-            false => Vec::new(),
-        }
+        self.inside(&sides)
     }
 
     fn read_both(&self, folders: &FolderPair) -> [Arc<Side>; 2] {
@@ -189,11 +218,13 @@ impl Walk<'_> {
             return [read(0), read(1)];
         }
         std::thread::scope(|scope| {
-            let right = scope.spawn(|| read(1));
+            let right = std::thread::Builder::new().spawn_scoped(scope, || read(1));
             let left = read(0);
-            match right.join() {
-                Ok(right) => [left, right],
-                Err(panic) => std::panic::resume_unwind(panic),
+            match right.map(|right| right.join()) {
+                Ok(Ok(right)) => [left, right],
+                Ok(Err(panic)) => std::panic::resume_unwind(panic),
+                // There can't be another thread.
+                Err(_) => [left, read(1)],
             }
         })
     }
@@ -209,10 +240,8 @@ impl Walk<'_> {
                     &left.entries[pair.left?].path,
                     &right.entries[pair.right?].path,
                 ];
-                Some(paths.map(|path| Arc::from(path.as_path())))
+                Some(self.pair(paths.map(|path| Arc::from(path.as_path()))))
             })
-            .filter(|paths| !self.given.contains(paths))
-            .map(|paths| self.pair(paths))
             .collect();
         folders.sort_by(|a, b| {
             let [a, b] = [a, b].map(|folders| folders.paths[0].to_string_lossy());
@@ -224,12 +253,28 @@ impl Walk<'_> {
     /// With what was read of them as each other's counterpart.
     fn pair(&self, paths: [Arc<Path>; 2]) -> FolderPair {
         let known = self.how.known;
-        let read = [0, 1].map(|side| {
+        let is_pair = [0, 1].map(|side| {
             let (path, other) = (&paths[side], &paths[1 - side]);
-            let is_pair = known.counterpart(side, path) == Some(other);
-            known.get(side, path).filter(|_| is_pair).cloned()
+            known.counterpart(side, path) == Some(other)
         });
-        FolderPair { paths, read }
+        let read = |side: usize| known.fresh(side, &paths[side]).filter(|_| is_pair[side]);
+        FolderPair {
+            read: [0, 1].map(|side| read(side).cloned()),
+            is_new: is_pair != [true, true],
+            paths,
+        }
+    }
+}
+
+/// The other threads would wait forever for one that broke off.
+struct EndOnPanic<'a>(&'a Walk<'a>);
+
+impl Drop for EndOnPanic<'_> {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            self.0.queue().broken = true;
+            self.0.more.notify_all();
+        }
     }
 }
 

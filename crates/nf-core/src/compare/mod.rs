@@ -39,4 +39,4 @@ pub use paths::{counterparts, IntoFolder};
 pub use pick::{LeftOut, ToCopy};
 pub use side::{Reading, Side, Unfinished};
 pub use status::{CompareBy, Status, DATE_TOLERANCE};
-pub use walk::{look_inside, FolderPair, Found, Looking};
+pub use walk::{look_inside, Found, Looking};

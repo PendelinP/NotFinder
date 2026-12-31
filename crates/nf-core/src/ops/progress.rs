@@ -76,6 +76,9 @@ impl CancelToken {
 /// Bytes of regular files under `path` (not following symlinks), added to
 /// `progress` as they are found. Stops early when `stop` returns true.
 pub fn walk_size(path: &std::path::Path, progress: &Progress, stop: &dyn Fn() -> bool) {
+    if stop() {
+        return;
+    }
     let Ok(meta) = std::fs::symlink_metadata(path) else {
         return;
     };
@@ -83,7 +86,7 @@ pub fn walk_size(path: &std::path::Path, progress: &Progress, stop: &dyn Fn() ->
         progress.add_total(meta.len());
         return;
     }
-    if !meta.is_dir() || stop() {
+    if !meta.is_dir() {
         return;
     }
     if let Ok(children) = std::fs::read_dir(path) {

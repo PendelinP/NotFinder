@@ -73,6 +73,9 @@ impl Listing {
             self.file_ops.pending_rename = None;
         }
         self.file_ops.pending_select = waiting;
+        if inside {
+            self.pending_reveal = None;
+        }
     }
 
     /// Start renaming `name` as soon as it is listed (New Folder / File).

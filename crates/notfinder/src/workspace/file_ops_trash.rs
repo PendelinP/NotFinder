@@ -485,6 +485,7 @@ impl DeleteRun {
         }
         crate::disk_usage::store::note_removed(&self.deleted, cx);
         crate::duplicates::store::note_removed(&self.deleted, cx);
+        crate::compare::note_changed(self.deleted.clone(), Vec::new(), cx);
         if let Some(first) = self.errors.first() {
             crate::notices::show_error(
                 cx,

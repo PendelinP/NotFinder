@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
 
+use super::names::folded;
 use super::pairs::{match_items, Comparison, Options, Pair, Summary};
 use super::side::Side;
 use super::status::Status;
@@ -12,10 +13,22 @@ use crate::entry::Entry;
 
 /// What was read of the folders that are on both sides, at any depth. The
 /// two compared folders themselves aren't in it.
+///
+/// A folder that changed is *stale* until it was read again: its old result
+/// can still be shown, but it doesn't count as read ([`Inside::fresh`]).
 #[derive(Clone, Debug, Default)]
 pub struct Inside {
-    /// Left and right, by the folder's path.
-    sides: [HashMap<Arc<Path>, Folder>; 2],
+    /// Left and right.
+    sides: [Known; 2],
+}
+
+/// The folders of one side.
+#[derive(Clone, Debug, Default)]
+struct Known {
+    folders: HashMap<Arc<Path>, Folder>,
+    /// The same ones by their [`folded`] path: on FAT and exFAT, macOS
+    /// reports a change with another spelling than the folder has.
+    spelled: HashMap<Arc<str>, Vec<Arc<Path>>>,
 }
 
 #[derive(Clone, Debug)]
@@ -23,26 +36,42 @@ struct Folder {
     read: Arc<Side>,
     /// Its counterpart on the other side.
     other: Arc<Path>,
+    /// It has to be read again.
+    stale: bool,
 }
 
 impl Inside {
-    /// What was read of `folder` on `side` (0 is left, 1 is right).
+    /// What was read of `folder` on `side` (0 is left, 1 is right), even if
+    /// it is stale.
     pub fn get(&self, side: usize, folder: &Path) -> Option<&Arc<Side>> {
-        self.sides[side].get(folder).map(|folder| &folder.read)
+        let folder = self.sides[side].folders.get(folder)?;
+        Some(&folder.read)
+    }
+
+    /// What was read of `folder`, unless it has to be read again.
+    pub fn fresh(&self, side: usize, folder: &Path) -> Option<&Arc<Side>> {
+        let folder = self.sides[side].folders.get(folder)?;
+        (!folder.stale).then_some(&folder.read)
     }
 
     /// The folder that `folder` on `side` is compared with.
     pub fn counterpart(&self, side: usize, folder: &Path) -> Option<&Arc<Path>> {
-        self.sides[side].get(folder).map(|folder| &folder.other)
+        let folder = self.sides[side].folders.get(folder)?;
+        Some(&folder.other)
+    }
+
+    /// Whether `folder` was read, however it is spelled.
+    pub fn knows(&self, side: usize, folder: &Path) -> bool {
+        !self.sides[side].spellings(folder).is_empty()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.sides.iter().all(HashMap::is_empty)
+        self.sides.iter().all(|side| side.folders.is_empty())
     }
 
     /// The number of items that were read.
     pub fn len(&self) -> usize {
-        let folders = self.sides.iter().flat_map(HashMap::values);
+        let folders = self.sides.iter().flat_map(|side| side.folders.values());
         folders.map(|folder| folder.read.entries.len()).sum()
     }
 
@@ -51,7 +80,20 @@ impl Inside {
         if let Some(before) = self.get(side, &folder).cloned() {
             self.follow(side, &before, &read);
         }
-        self.sides[side].insert(folder, Folder { read, other });
+        let known = &mut self.sides[side];
+        let entry = Folder {
+            read,
+            other,
+            stale: false,
+        };
+        if known.folders.insert(folder.clone(), entry).is_none() {
+            let spelling = folded(&folder.to_string_lossy());
+            known
+                .spelled
+                .entry(spelling.into())
+                .or_default()
+                .push(folder);
+        }
     }
 
     /// A folder was read once more. What is known about its subfolders that
@@ -59,28 +101,90 @@ impl Inside {
     /// another one.
     pub fn follow(&mut self, side: usize, before: &Side, now: &Side) {
         let there: HashSet<&Path> = subfolders(now).collect();
-        for folder in subfolders(before).filter(|folder| !there.contains(folder)) {
-            self.forget(side, folder);
+        self.forget(
+            side,
+            subfolders(before).filter(|path| !there.contains(path)),
+        );
+    }
+
+    /// Other folders are at these paths now: forget what was read of them
+    /// and everything below them.
+    pub fn forget<'a>(&mut self, side: usize, folders: impl IntoIterator<Item = &'a Path>) {
+        let known = &mut self.sides[side];
+        let folders = folders.into_iter();
+        let gone: HashSet<Arc<Path>> = folders.flat_map(|path| known.spellings(path)).collect();
+        if !gone.is_empty() {
+            known.retain(|path, _| !path.ancestors().any(|above| gone.contains(above)));
         }
     }
 
-    /// Another folder is at `folder` now: forget what was read of it and
-    /// everything below it.
-    pub fn forget(&mut self, side: usize, folder: &Path) {
-        if self.sides[side].contains_key(folder) {
-            self.sides[side].retain(|path, _| !path.starts_with(folder));
+    /// These folders changed: they have to be read again. Those that nobody
+    /// has looked into don't matter.
+    pub fn mark<'a>(&mut self, side: usize, folders: impl IntoIterator<Item = &'a Path>) {
+        let known = &mut self.sides[side];
+        for path in folders {
+            for path in known.spellings(path) {
+                if let Some(folder) = known.folders.get_mut(&path) {
+                    folder.stale = true;
+                }
+            }
         }
+    }
+
+    /// Everything on `side` has to be read again.
+    pub fn mark_all(&mut self, side: usize) {
+        for folder in self.sides[side].folders.values_mut() {
+            folder.stale = true;
+        }
+    }
+
+    /// Read the folders again that have something that couldn't be read.
+    pub fn mark_unread(&mut self) {
+        for folder in self.sides.iter_mut().flat_map(|s| s.folders.values_mut()) {
+            folder.stale |= folder.read.has_unread();
+        }
+    }
+
+    pub fn has_stale(&self) -> bool {
+        let mut folders = self.sides.iter().flat_map(|side| side.folders.values());
+        folders.any(|folder| folder.stale)
+    }
+
+    /// Nobody reads the stale folders again: then nobody knows what is in
+    /// them. Returns whether there were any.
+    pub fn forget_stale(&mut self) -> bool {
+        let any = self.has_stale();
+        if any {
+            for side in &mut self.sides {
+                side.retain(|_, folder| !folder.stale);
+            }
+        }
+        any
     }
 
     /// The left side becomes the right one.
     pub fn swap(&mut self) {
         self.sides.swap(0, 1);
     }
+}
 
-    /// The folders of `side` with something that couldn't be read.
-    pub fn unread(&self, side: usize) -> impl Iterator<Item = &Arc<Path>> {
-        let folders = self.sides[side].iter();
-        folders.filter_map(|(path, folder)| folder.read.has_unread().then_some(path))
+impl Known {
+    /// The known folders that `path` can stand for: the one with exactly
+    /// this path, or else those that are only spelled differently.
+    fn spellings(&self, path: &Path) -> Vec<Arc<Path>> {
+        if let Some((path, _)) = self.folders.get_key_value(path) {
+            return vec![path.clone()];
+        }
+        let spelling = folded(&path.to_string_lossy());
+        self.spelled.get(&*spelling).cloned().unwrap_or_default()
+    }
+
+    fn retain(&mut self, keep: impl Fn(&Path, &Folder) -> bool) {
+        self.folders.retain(|path, folder| keep(path, folder));
+        self.spelled.retain(|_, paths| {
+            paths.retain(|path| self.folders.contains_key(path));
+            !paths.is_empty()
+        });
     }
 }
 
@@ -109,6 +213,8 @@ pub struct Layout {
     pub sides: [Side; 2],
     /// In no order yet ([`Comparison::sort`]).
     pub comparison: Comparison,
+    /// Nobody has looked into some of the folders that are on both sides.
+    pub unread: bool,
 }
 
 /// Compare two folders, with what was read of the folders inside.
@@ -134,6 +240,7 @@ pub fn lay_out(
         entries: Default::default(),
         pairs: Vec::new(),
         incomplete: left.unfinished.is_some() || right.unfinished.is_some(),
+        unread: false,
     };
     if subfolders {
         rows.add_items(left, right, &Place::default());
@@ -149,6 +256,7 @@ pub fn lay_out(
                 pairs: rows.pairs,
                 incomplete: rows.incomplete,
             },
+            unread: rows.unread,
         };
     }
     let mut pairs = match_items(left, right, options);
@@ -163,6 +271,7 @@ pub fn lay_out(
             pairs,
             incomplete: rows.incomplete,
         },
+        unread: rows.unread,
     }
 }
 
@@ -171,8 +280,9 @@ pub fn lay_out(
 struct Place {
     /// The path of the folder on both sides, with a slash at the end.
     paths: [String; 2],
-    /// Items in a hidden folder are hidden, too.
-    hidden: [bool; 2],
+    /// Items in a hidden folder are hidden, too. A folder that is hidden on
+    /// one side only is in the list, and so are the items in it.
+    hidden: bool,
 }
 
 /// What is in a folder.
@@ -206,21 +316,24 @@ struct Rows<'a> {
     entries: [Vec<Entry>; 2],
     pairs: Vec<Pair>,
     incomplete: bool,
+    unread: bool,
 }
 
 impl Rows<'_> {
     /// What was read of the two folders of `pair`, if they are folders and
     /// someone has looked into both.
-    fn opened(&self, pair: &Pair, left: &Side, right: &Side) -> Option<[Arc<Side>; 2]> {
+    fn opened(&mut self, pair: &Pair, left: &Side, right: &Side) -> Option<[Arc<Side>; 2]> {
         if !is_folder_pair(pair, left, right) {
             return None;
         }
-        let l = self.inside.get(0, &left.entries[pair.left?].path)?;
-        let r = self.inside.get(1, &right.entries[pair.right?].path)?;
-        Some([l.clone(), r.clone()])
+        let l = self.inside.get(0, &left.entries[pair.left?].path);
+        let r = self.inside.get(1, &right.entries[pair.right?].path);
+        let both = l.zip(r).map(|(l, r)| [l.clone(), r.clone()]);
+        self.unread |= both.is_none();
+        both
     }
 
-    fn tally(&self, left: &Side, right: &Side) -> Tally {
+    fn tally(&mut self, left: &Side, right: &Side) -> Tally {
         let mut tally = Tally::default();
         tally.summary.incomplete = left.unfinished.is_some() || right.unfinished.is_some();
         for mut pair in match_items(left, right, self.options) {
@@ -254,7 +367,7 @@ impl Rows<'_> {
             let [l, r] = [0, 1].map(|side| {
                 let mut entry = items[side]?.clone();
                 entry.name.insert_str(0, &place.paths[side]);
-                entry.is_hidden |= place.hidden[side];
+                entry.is_hidden |= place.hidden;
                 self.entries[side].push(entry);
                 Some(self.entries[side].len() - 1)
             });
@@ -272,17 +385,14 @@ fn was_opened(side: &Side) -> bool {
 impl Place {
     /// The place of the items in the folder `folders`, given on both sides.
     fn inside(&self, folders: [Option<&Entry>; 2]) -> Place {
-        let of = |side: usize| match folders[side] {
-            Some(folder) => (
-                format!("{}{}/", self.paths[side], folder.name),
-                self.hidden[side] || folder.is_hidden,
-            ),
-            None => Default::default(),
+        let path = |side: usize| match folders[side] {
+            Some(folder) => format!("{}{}/", self.paths[side], folder.name),
+            None => String::new(),
         };
-        let [(left, hidden_left), (right, hidden_right)] = [0, 1].map(of);
+        let is_hidden = |folder: &Option<&Entry>| folder.is_some_and(|folder| folder.is_hidden);
         Place {
-            paths: [left, right],
-            hidden: [hidden_left, hidden_right],
+            paths: [0, 1].map(path),
+            hidden: self.hidden || folders.iter().all(is_hidden),
         }
     }
 }

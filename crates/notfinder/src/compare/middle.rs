@@ -137,7 +137,7 @@ impl Comparison {
                 .tooltip(tooltip(tr("Read again what couldn't be read")))
                 .on_click(cx.listener(|this, _, _, cx| this.try_again(cx)));
             (text, again)
-        } else if self.subfolders.is_unfinished() && shown.totals.not_checked > 0 {
+        } else if self.subfolders.is_stopped() && self.unread {
             let go_on = small("compare-go-on", tr("Continue"), cx)
                 .tooltip(tooltip(tr(
                     "Look into the folders that weren't checked yet",

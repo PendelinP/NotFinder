@@ -78,6 +78,7 @@ impl Comparison {
 
     /// Filter and sort the items of `layout`, and show them.
     fn arrange_rows(&mut self, layout: &Layout, cx: &mut Context<Self>) {
+        self.unread = layout.unread;
         // Everything else that is known about the items.
         let known = [0, 1].map(|ix| {
             let (side, listing) = (layout.sides[ix].clone(), self.sides[ix].listing.clone());
