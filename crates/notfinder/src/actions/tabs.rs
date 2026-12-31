@@ -14,6 +14,8 @@ actions!(
         NewTab,
         /// Close the active tab; the very last one closes the window.
         CloseTab,
+        /// Keep only the active tab of the active pane.
+        CloseOtherTabs,
         /// Next tab in the active pane, wrapping around.
         NextTab,
         /// Previous tab in the active pane, wrapping around.
@@ -36,6 +38,8 @@ actions!(
         NewWindow,
         /// Close the window with all its tabs.
         CloseWindow,
+        /// Close every window; the main windows come back together.
+        CloseAll,
         /// Open the focused folder in a new window.
         OpenFolderInNewWindow,
     ]
@@ -69,7 +73,7 @@ pub struct CloseTabAt {
 
 #[derive(Clone, Debug, PartialEq, Action)]
 #[action(namespace = tab, no_json)]
-pub struct CloseOtherTabs {
+pub struct CloseOtherTabsAt {
     pub pane: EntityId,
     pub index: usize,
 }
@@ -105,6 +109,10 @@ pub struct ActivateTab {
     pub index: usize,
 }
 
+/// Key context of a window with a single tab, or without tabs (Settings).
+/// ⌥⌘W closes all windows there, as in Finder.
+pub const ONLY_TAB: &str = "OnlyTab";
+
 macro_rules! activate {
     ($index:expr) => {
         || -> Box<dyn Action> { Box::new(ActivateTab { index: $index }) }
@@ -116,8 +124,14 @@ pub fn key_actions() -> Vec<KeyAction> {
     vec![
         KeyAction::new::<NewWindow>("window.new", "New window", C).mac(&["cmd-n"]),
         KeyAction::new::<CloseWindow>("window.close", "Close window", C).mac(&["cmd-shift-w"]),
+        KeyAction::new::<CloseAll>("window.close_all", "Close all windows", C)
+            .mac(&["cmd-alt-shift-w"]),
         KeyAction::new::<NewTab>("tab.new", "New tab", C).mac(&["cmd-t"]),
         KeyAction::new::<CloseTab>("tab.close", "Close tab", C).mac(&["cmd-w"]),
+        KeyAction::new::<CloseOtherTabs>("tab.close_others", "Close other tabs", C)
+            .mac(&["cmd-alt-w"])
+            .instead_in::<CloseAll>(ONLY_TAB)
+            .hint("With a single tab: closes all windows"),
         KeyAction::new::<NextTab>("tab.next", "Next tab", C)
             .mac(&["ctrl-tab"])
             .hint("Also ⌘⇧]"),

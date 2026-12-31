@@ -141,6 +141,8 @@ fn register_tabs(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Statefu
             }),
         )
         .on_action(cx.listener(|ws, _: &tabs::CloseWindow, window, cx| ws.close_window(window, cx)))
+        // Later: it closes this window, too.
+        .on_action(|_: &tabs::CloseAll, _, cx| cx.defer(super::session_store::close_all))
         .on_action(cx.listener(|ws, action: &tabs::OpenInNewTab, window, cx| {
             let location = TabLocation::Local(action.path.clone());
             ws.open_in_new_tab(location, action.reveal.clone(), window, cx);

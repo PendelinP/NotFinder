@@ -1,9 +1,10 @@
-//! Image previews and the "No preview" placeholder (spec 32 §4.1, §4.9),
+//! Image previews, a folder's icon and the "No preview" placeholder (spec 32
+//! §4.1, §4.6, §4.9),
 //! plus the conversion of platform pixels into GPUI images.
 
 use std::sync::Arc;
 
-use gpui::{div, img, prelude::*, px, AnyElement, App, ObjectFit, RenderImage, StyledImage};
+use gpui::{div, img, prelude::*, px, AnyElement, App, Div, ObjectFit, RenderImage, StyledImage};
 use image::{Frame, RgbaImage};
 use nf_i18n::tr;
 use nf_macos::ImagePixels;
@@ -76,8 +77,8 @@ pub fn render(picture: &Picture) -> AnyElement {
         .into_any_element()
 }
 
-/// The item's 96 px icon with the note "No preview".
-pub fn no_preview(icon: Option<Arc<RenderImage>>, theme: &Colors) -> AnyElement {
+/// The item's 96 px icon in the middle.
+fn centered_icon(icon: Option<Arc<RenderImage>>) -> Div {
     div()
         .size_full()
         .flex()
@@ -86,6 +87,16 @@ pub fn no_preview(icon: Option<Arc<RenderImage>>, theme: &Colors) -> AnyElement 
         .justify_center()
         .gap(px(8.))
         .children(icon.map(|icon| img(icon).size(px(96.))))
+}
+
+/// A folder while "Preview folders" is off: its icon and nothing else.
+pub fn only_icon(icon: Option<Arc<RenderImage>>) -> AnyElement {
+    centered_icon(icon).into_any_element()
+}
+
+/// The item's icon with the note "No preview".
+pub fn no_preview(icon: Option<Arc<RenderImage>>, theme: &Colors) -> AnyElement {
+    centered_icon(icon)
         .child(
             div()
                 .text_size(px(12.))
