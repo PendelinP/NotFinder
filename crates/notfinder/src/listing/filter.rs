@@ -7,7 +7,7 @@
 //! on the filtered rows. The box itself is drawn by `filter_bar.rs`.
 
 use std::collections::HashSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use chrono::Local;
@@ -71,6 +71,17 @@ impl FilterSpec {
         self.matcher.needs_media()
     }
 
+    /// The entries that match, whatever their order.
+    pub fn matching(&self, entries: &[Entry]) -> Vec<u32> {
+        let all = (0..entries.len() as u32).collect();
+        self.apply(entries, all, SortKey::Name)
+    }
+
+    #[cfg(test)]
+    pub fn by_name(query: &str) -> FilterSpec {
+        FilterSpec::new(query, ContentMatch::None)
+    }
+
     /// Keep the entries of `order` that match, ranked by name score when
     /// there is free text and no column sort (spec 31 §1 "Ordering").
     pub fn apply(&self, entries: &[Entry], order: Vec<u32>, sort: SortKey) -> Vec<u32> {
@@ -112,6 +123,19 @@ impl FilterSpec {
         }
         kept.into_iter().map(|(i, _)| i).collect()
     }
+}
+
+/// The items below `folder` whose text contains `term`. Blocks.
+fn hits_in(folder: &Path, term: &str) -> Vec<PathBuf> {
+    let canonical = std::fs::canonicalize(folder).unwrap_or_else(|_| folder.to_path_buf());
+    let hits = spotlight::content_search(&canonical, term, usize::MAX).unwrap_or_default();
+    log::debug!(
+        "content:{term:?} in {}: {} hits",
+        canonical.display(),
+        hits.len()
+    );
+    let reroot = |hit| spotlight::reroot(hit, folder, &canonical);
+    hits.into_iter().map(reroot).collect()
 }
 
 /// The filter state of one listing.
@@ -166,7 +190,9 @@ impl Listing {
 
     /// Items in the folder before filtering (the status bar's "N items").
     pub fn folder_len(&self) -> usize {
-        if self.is_filtering() {
+        if let Some(len) = self.compared_len() {
+            len
+        } else if self.is_filtering() {
             self.filter.unfiltered_len
         } else {
             self.order.len()
@@ -273,6 +299,18 @@ impl Listing {
         if term == self.filter.content_term {
             return;
         }
+        self.search_contents(term, cx);
+    }
+
+    /// Ask Spotlight again: the folders to search in are other ones now.
+    pub(super) fn search_contents_again(&mut self, cx: &mut Context<Self>) {
+        if let Some(term) = self.filter.content_term.clone() {
+            self.search_contents(Some(term), cx);
+            self.rebuild_filter(cx);
+        }
+    }
+
+    fn search_contents(&mut self, term: Option<String>, cx: &mut Context<Self>) {
         self.filter.content_term = term.clone();
         self.filter.content_hits = None;
         self.filter.content_generation += 1;
@@ -284,22 +322,16 @@ impl Listing {
             self.filter.content_hits = Some(Arc::default());
             return;
         }
-        let folder = match &self.location {
+        let mut folders = vec![match &self.location {
             TabLocation::Local(path) => path.clone(),
             _ => crate::palette::index_service::index_root(),
-        };
+        }];
+        // The filter concerns both compared folders (spec 44).
+        folders.extend(self.compared.as_ref().map(|c| c.other.clone()));
         let generation = self.filter.content_generation;
         let search = cx.background_executor().spawn(async move {
-            let canonical = std::fs::canonicalize(&folder).unwrap_or_else(|_| folder.clone());
-            let hits = spotlight::content_search(&canonical, &term, usize::MAX).unwrap_or_default();
-            log::debug!(
-                "content:{term:?} in {}: {} hits",
-                canonical.display(),
-                hits.len()
-            );
-            hits.into_iter()
-                .map(|hit| spotlight::reroot(hit, &folder, &canonical))
-                .collect::<HashSet<PathBuf>>()
+            let hits = folders.iter().flat_map(|folder| hits_in(folder, &term));
+            hits.collect::<HashSet<PathBuf>>()
         });
         self.filter.content_task = Some(cx.spawn(async move |this, cx| {
             let hits = search.await;

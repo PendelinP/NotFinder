@@ -153,6 +153,11 @@ fn view_menu() -> Menu {
                 view::ToggleFolderView,
             ),
             MenuItem::separator(),
+            MenuItem::action(
+                tr("Compare Folders"),
+                crate::actions::compare::CompareFolders,
+            ),
+            MenuItem::separator(),
             MenuItem::action(tr("Search…"), crate::actions::search::Search),
             MenuItem::action(tr("Command Palette"), crate::actions::search::TogglePalette),
             MenuItem::action(

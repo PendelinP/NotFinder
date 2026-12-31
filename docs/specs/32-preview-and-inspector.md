@@ -124,7 +124,8 @@ All content building runs off the main thread.
   kind · size · modified line comes from the listing's own entry data, so it
   is filled even when the Information section is off.
 * The folder the tab is in is read together with its contents, so its details
-  and tags change with them. Until it is read, only its name is known.
+  and tags change with them, also while it is compared with another one (spec
+  44). Until it is read, only its name is known.
 * When the shown item itself changes, the old rows stay until the new ones are
   there.
 * **Tags are not in that cache**, because a change of tags changes neither the

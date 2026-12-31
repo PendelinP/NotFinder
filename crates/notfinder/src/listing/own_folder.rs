@@ -1,12 +1,15 @@
 //! The folder a listing is in, as an item: the inspector shows it while no
 //! item is focused (spec 32 §1). A folder on this Mac is read together with
-//! its contents (`load.rs`), so its details are as fresh as they are.
+//! its contents (`load.rs`), so its details are as fresh as they are. While it
+//! is compared, the comparison reads the contents, and only the folder itself
+//! is read here.
 
 use std::path::Path;
 
+use gpui::Context;
 use nf_core::Entry;
 
-use super::{Listing, LoadState};
+use super::{Listing, ListingEvent, LoadState};
 use crate::pane::TabLocation;
 
 impl Listing {
@@ -18,6 +21,34 @@ impl Listing {
             _ => own_folder(&self.location, self.folder.as_ref()),
         }
     }
+
+    /// Read the folder itself again, but not what is in it: something else
+    /// did that.
+    pub(super) fn reread_own_folder(&mut self, cx: &mut Context<Self>) {
+        let Some(path) = self.location.local_path().map(Path::to_path_buf) else {
+            return;
+        };
+        let read = cx
+            .background_executor()
+            .spawn(async move { nf_core::listing::stat_entry(&path).ok() });
+        self.folder_read = Some(cx.spawn(async move |this, cx| {
+            let Some(read) = read.await else { return };
+            this.update(cx, |this, cx| {
+                if is_news(&this.location, this.folder.as_ref(), &read) {
+                    this.folder = Some(read);
+                    cx.emit(ListingEvent::Changed);
+                    cx.notify();
+                }
+            })
+            .ok();
+        }));
+    }
+}
+
+/// Whether `read` says something about the folder at `location` that isn't
+/// `known`: the listing may be elsewhere by now.
+fn is_news(location: &TabLocation, known: Option<&Entry>, read: &Entry) -> bool {
+    location.local_path() == Some(read.path.as_path()) && known != Some(read)
 }
 
 /// The folder at `location`, `read` with its contents. Until then, and on
@@ -52,6 +83,23 @@ fn named(name: &str, path: &Path) -> Entry {
 mod tests {
     use super::*;
     use crate::pane::location::SearchQuery;
+
+    #[test]
+    fn a_folder_read_later_counts_only_while_the_listing_is_in_it() {
+        let garden = named("Garden", Path::new("/Users/me/Garden"));
+        let changed = Entry {
+            modified: Some(std::time::SystemTime::now()),
+            ..garden.clone()
+        };
+        let here = TabLocation::local("/Users/me/Garden");
+        // A comparison can have its results before the folder was ever read.
+        assert!(is_news(&here, None, &garden));
+        assert!(is_news(&here, Some(&garden), &changed));
+        assert!(!is_news(&here, Some(&garden), &garden));
+        let elsewhere = TabLocation::local("/Users/me/Kitchen");
+        assert!(!is_news(&elsewhere, None, &changed));
+        assert!(!is_news(&TabLocation::Trash, None, &changed));
+    }
 
     #[test]
     fn a_mac_folder_is_known_by_name_until_it_is_read() {

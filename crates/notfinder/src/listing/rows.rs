@@ -1,7 +1,9 @@
 //! The rows of the List view: the optional ".." row, then the items, split
 //! into sections when grouping is on (spec 12 "Group by Kind", or by date
 //! in Recents, spec 40 F27). Each section after the first is preceded by an empty spacer row,
-//! then a header row. Pure: maps between display rows and item indices.
+//! then a header row. While two folders are compared (spec 44), gaps stand
+//! where the other folder has an item. Pure: maps between display rows and
+//! item indices.
 
 use nf_core::group::SectionRun;
 
@@ -15,6 +17,69 @@ pub enum Row {
     Spacer,
     /// The item at this display index.
     Item(usize),
+    /// Only the other folder has an item here.
+    Gap(Gap),
+}
+
+/// Why a compared folder has nothing in a row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Gap {
+    Missing,
+    /// It may be there: the folder couldn't be read to its end.
+    Unread,
+    /// It may be there: the user stopped the comparison.
+    Stopped,
+}
+
+/// The rows of a folder that is compared with another one: each row holds
+/// the same item on both sides, or a gap (spec 44).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct AlignedRows {
+    /// The lists start with the ".." row.
+    pub parent: bool,
+    rows: Vec<Row>,
+    /// The row of each item.
+    of_item: Vec<usize>,
+}
+
+impl AlignedRows {
+    /// The rows after ".." from the top: `None` is an item, the next one of
+    /// the display order.
+    pub fn new(parent: bool, rows: impl IntoIterator<Item = Option<Gap>>) -> Self {
+        let mut aligned = AlignedRows {
+            parent,
+            ..Default::default()
+        };
+        for gap in rows {
+            let row = match gap {
+                Some(gap) => Row::Gap(gap),
+                None => {
+                    aligned.of_item.push(aligned.rows.len());
+                    Row::Item(aligned.of_item.len() - 1)
+                }
+            };
+            aligned.rows.push(row);
+        }
+        aligned
+    }
+
+    /// The rows after ".." again, as given to [`AlignedRows::new`].
+    #[cfg(test)]
+    pub fn gaps(&self) -> impl Iterator<Item = Option<Gap>> + '_ {
+        self.rows.iter().map(|row| match row {
+            Row::Gap(gap) => Some(*gap),
+            _ => None,
+        })
+    }
+
+    /// How many rows there are without "..".
+    pub fn len(&self) -> usize {
+        self.rows.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.rows.is_empty()
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -23,6 +88,8 @@ pub struct RowMap<'a> {
     len: usize,
     /// Section runs (contiguous, in display order) when grouped.
     runs: Option<&'a [SectionRun]>,
+    /// The rows while the folder is compared.
+    aligned: Option<&'a AlignedRows>,
 }
 
 impl<'a> RowMap<'a> {
@@ -31,6 +98,14 @@ impl<'a> RowMap<'a> {
             parent,
             len,
             runs: runs.filter(|r| !r.is_empty()),
+            aligned: None,
+        }
+    }
+
+    pub fn aligned(rows: &'a AlignedRows) -> Self {
+        RowMap {
+            aligned: Some(rows),
+            ..RowMap::new(rows.parent, rows.of_item.len(), None)
         }
     }
 
@@ -43,6 +118,9 @@ impl<'a> RowMap<'a> {
     }
 
     pub fn row_count(&self) -> usize {
+        if let Some(aligned) = self.aligned {
+            return self.offset() + aligned.len();
+        }
         match self.runs {
             Some(runs) => self.offset() + self.len + 2 * runs.len() - 1,
             None => self.offset() + self.len,
@@ -52,6 +130,10 @@ impl<'a> RowMap<'a> {
     pub fn row(&self, row: usize) -> Row {
         if row < self.offset() {
             return Row::Parent;
+        }
+        if let Some(aligned) = self.aligned {
+            let row = aligned.rows.get(row - self.offset());
+            return row.copied().unwrap_or(Row::Spacer);
         }
         let Some(runs) = self.runs else {
             return Row::Item(row - self.offset());
@@ -90,6 +172,10 @@ impl<'a> RowMap<'a> {
 
     /// The display row of the item at display index `ix`.
     pub fn row_of_item(&self, ix: usize) -> usize {
+        if let Some(aligned) = self.aligned {
+            let row = aligned.of_item.get(ix).copied();
+            return self.offset() + row.unwrap_or(aligned.len());
+        }
         let Some(runs) = self.runs else {
             return self.offset() + ix;
         };
@@ -209,6 +295,37 @@ mod tests {
             alternate_rows(RowMap::new(false, 5, Some(&runs))),
             vec![2, 7]
         );
+    }
+
+    /// Two compared folders: the second row is only on the other side.
+    #[test]
+    fn aligned_rows_have_gaps() {
+        let rows = [None, Some(Gap::Missing), None, Some(Gap::Unread)];
+        let aligned = AlignedRows::new(true, rows);
+        let map = RowMap::aligned(&aligned);
+        assert_eq!((map.row_count(), aligned.len()), (5, 4));
+        let rows: Vec<Row> = (0..6).map(|r| map.row(r)).collect();
+        assert_eq!(
+            rows,
+            [
+                Row::Parent,
+                Row::Item(0),
+                Row::Gap(Gap::Missing),
+                Row::Item(1),
+                Row::Gap(Gap::Unread),
+                Row::Spacer,
+            ]
+        );
+        for ix in 0..2 {
+            assert_eq!(map.row(map.row_of_item(ix)), Row::Item(ix));
+        }
+        // A rubber band over a gap takes the items around it.
+        assert_eq!(map.items_in_rows(2, 2), None);
+        assert_eq!(map.items_in_rows(1, 4), Some((0, 1)));
+        // Both sides shade the same rows, whatever is a gap on them.
+        assert_eq!(alternate_rows(map), [1, 3]);
+        let without_parent = AlignedRows::new(false, [Some(Gap::Missing), None]);
+        assert_eq!(RowMap::aligned(&without_parent).row(1), Row::Item(0));
     }
 
     #[test]

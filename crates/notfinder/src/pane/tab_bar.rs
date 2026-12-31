@@ -4,14 +4,19 @@
 //! strip, or to the split zone; right-click opens the tab menu.
 
 use gpui::{
-    div, prelude::*, px, Context, IntoElement, MouseButton, MouseDownEvent, ParentElement, Styled,
-    Window,
+    div, prelude::*, px, App, Context, IntoElement, MouseButton, MouseDownEvent, ParentElement,
+    Pixels, Styled, Window,
 };
 use nf_i18n::tr;
 
 use super::split::{TabDrag, TabDragChip};
 use super::{Pane, PaneEvent};
 use crate::theme::ActiveTheme;
+
+/// Height of the strip, which follows the text size.
+pub(super) fn height(cx: &App) -> Pixels {
+    px(crate::prefs::prefs(cx).listing.row_height() + 6.)
+}
 
 pub(super) fn render(
     pane: &Pane,
@@ -116,7 +121,7 @@ pub(super) fn render(
     div()
         .id("tab-strip")
         .flex_none()
-        .h(px(chip_height + 6.))
+        .h(height(cx))
         .flex()
         .flex_row()
         .items_center()

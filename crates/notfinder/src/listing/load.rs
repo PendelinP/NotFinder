@@ -11,7 +11,7 @@ use gpui::{point, px, Context, Task};
 use nf_core::{arrange, Entry, ListError};
 
 use super::selection::Selection;
-use super::{Listing, ListingEvent, LoadState};
+use super::{CompareRequest, Listing, ListingEvent, LoadState};
 use crate::pane::TabLocation;
 
 /// Lists at most this many entries synchronously when arranging; larger
@@ -47,7 +47,7 @@ enum LoadKind {
 }
 
 /// The selection with the listing it refers to, so it can be carried over.
-struct Snapshot {
+pub(super) struct Snapshot {
     selection: Selection,
     entries: Arc<Vec<Entry>>,
     order: Arc<Vec<u32>>,
@@ -142,6 +142,15 @@ impl Loader {
         self.loading
     }
 
+    /// Forget what is being read and arranged: the comparison brings the
+    /// rows now (spec 44).
+    pub(super) fn abandon(&mut self) {
+        self.generation += 1;
+        self.arrange_generation += 1;
+        self.loading = false;
+        self.reload_queued = false;
+    }
+
     /// Whether anything was read yet: not in a new tab.
     pub(super) fn has_started(&self) -> bool {
         self.generation > 0
@@ -158,6 +167,7 @@ impl Listing {
         cx: &mut Context<Self>,
     ) {
         let view_before = self.view_mode;
+        self.drop_comparison();
         self.leave_folder_view(cx);
         self.location = location;
         self.selection.reset();
@@ -187,8 +197,23 @@ impl Listing {
         self.relist(cx);
     }
 
+    /// The folder's watcher noticed a change (spec 17).
+    fn on_folder_changed(&mut self, cx: &mut Context<Self>) {
+        self.refresh_index(cx);
+        self.relist_for(CompareRequest::Changed, cx);
+    }
+
     pub(super) fn relist(&mut self, cx: &mut Context<Self>) {
+        self.relist_for(CompareRequest::Read, cx);
+    }
+
+    /// `why`: what to tell the comparison, if there is one.
+    fn relist_for(&mut self, why: CompareRequest, cx: &mut Context<Self>) {
         self.on_view_reload(cx);
+        // Without results yet, the list goes on by itself, too.
+        if self.ask_comparison(why, cx) && self.aligned_rows().is_some() {
+            return;
+        }
         if self.loader.loading {
             self.loader.reload_queued = true;
         } else {
@@ -247,14 +272,30 @@ impl Listing {
             Ok(result) => self.finish_load(generation, LoadKind::Navigate, result, true, cx),
             Err(full) => {
                 self.await_load(cheap, full, generation, kind, cx);
-                // Show "Loading…" if it takes a while.
-                self.loader.hint_task = Some(cx.spawn(async move |this, cx| {
-                    cx.background_executor()
-                        .timer(Duration::from_millis(320))
-                        .await;
-                    this.update(cx, |_, cx| cx.notify()).ok();
-                }));
+                self.hint_at_loading(cx);
             }
+        }
+    }
+
+    /// Show "Loading…" if it takes a while.
+    fn hint_at_loading(&mut self, cx: &mut Context<Self>) {
+        self.loader.hint_task = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor()
+                .timer(Duration::from_millis(320))
+                .await;
+            this.update(cx, |_, cx| cx.notify()).ok();
+        }));
+    }
+
+    /// Read the folder once more, because the list may lack some of it. An
+    /// empty one says "Loading…" meanwhile: the folder may not be empty.
+    pub(super) fn complete(&mut self, cx: &mut Context<Self>) {
+        self.relist(cx);
+        if self.entries.is_empty() && self.loader.loading {
+            self.state = LoadState::Loading {
+                since: Instant::now(),
+            };
+            self.hint_at_loading(cx);
         }
     }
 
@@ -308,6 +349,7 @@ impl Listing {
             Ok(Listed { entries, folder }) => {
                 self.state = LoadState::Ready;
                 self.folder = folder;
+                self.folder_read = None;
                 let snapshot = (kind != LoadKind::Navigate).then(|| self.snapshot());
                 let entries = Arc::new(entries);
                 self.measure_trash(&entries, cx);
@@ -329,7 +371,7 @@ impl Listing {
         cx.notify();
     }
 
-    fn snapshot(&self) -> Snapshot {
+    pub(super) fn snapshot(&self) -> Snapshot {
         Snapshot {
             selection: self.selection.clone(),
             entries: self.entries.clone(),
@@ -339,6 +381,9 @@ impl Listing {
 
     /// Re-apply sort and filters to the current entries.
     pub(super) fn rearrange(&mut self, cx: &mut Context<Self>) {
+        if self.ask_comparison(CompareRequest::Arrange, cx) && self.aligned_rows().is_some() {
+            return;
+        }
         let snapshot = Some(self.snapshot());
         self.arrange_and_install(self.entries.clone(), snapshot, cx);
     }
@@ -386,7 +431,7 @@ impl Listing {
         }));
     }
 
-    fn install(
+    pub(super) fn install(
         &mut self,
         entries: Arc<Vec<Entry>>,
         order: Vec<u32>,
@@ -445,7 +490,10 @@ impl Listing {
                 // One batch per window, however many events arrive.
                 cx.background_executor().timer(EVENT_BATCH).await;
                 while rx.try_recv().is_ok() {}
-                if this.update(cx, |this, cx| this.reload(cx)).is_err() {
+                if this
+                    .update(cx, |this, cx| this.on_folder_changed(cx))
+                    .is_err()
+                {
                     break;
                 }
             }

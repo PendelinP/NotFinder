@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Compare Folders mockups</title>
+<!-- Issue #52. A was chosen (the results between the panes) and is built: docs/specs/44-compare-folders.md.
+     Built: A1 to A10. Not built: L1 to L3, which show the second part (subfolders, by contents).
+     Not chosen: B marks both lists, C is a table in a tab of its own.
+     The words are those asked for in the issue. They describe the copy; the left pane is the master. -->
+<link rel="stylesheet" href="app.css">
+<style>
+  /* Checked against all 30 themes (text at least 4.5:1) and for color blindness. The marks also
+     differ in their symbol, their words and their fill: none, light, solid. */
+  .window {
+    --same: #89f8cc; --differs: #f7cd3a; --one-side: #f7857f; --on-mark: #17171a;
+    --differs-fill: #f7cd3a24; --differs-border: #f7cd3a99;
+  }
+  .light {
+    /* GitHub Light: crates/nf-theme/src/presets/light.rs */
+    --bg: #ffffff; --sidebar: #f2f2f2; --surface: #e5e5e5; --hover: #ededed; --selected: #cce8ff;
+    --border: #e0e0e0; --strong-border: #cccccc; --text: #24292f; --muted: #5a5e63; --dim: #86898c; --accent: #0969da;
+    --same: #116329; --differs: #6b4300; --one-side: #b3261e; --on-mark: #ffffff;
+    --differs-fill: #ffd873; --differs-border: #b9831f;
+    color: var(--text);
+  }
+
+  /* The marks */
+  .mark-pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 8px; border-radius: 5px;
+    font-size: 12px; line-height: 20px; font-weight: 600; white-space: nowrap; border: 1px solid transparent;
+  }
+  .mark-pill svg { width: 12px; height: 12px; flex: none; }
+  .mark-pill.same { color: var(--same); }
+  .mark-pill.differs {
+    color: var(--differs); border-color: var(--differs-border); background: var(--differs-fill);
+  }
+  .mark-pill.one-side { color: var(--on-mark); background: var(--one-side); }
+  .mark-pill.open { color: var(--muted); border: 1px dashed var(--dim); }
+
+  /* The lists while comparing */
+  .tool.wide { width: auto; padding: 0 4px; gap: 1px; }
+  .comparing .pane { --columns: minmax(0, 1fr) 156px 76px; }
+  .comparing .columns > * { padding-left: 8px; }
+  .comparing .columns > :first-child { padding-left: 38px; }
+  .row.gap > div {
+    grid-column: 1 / -1; height: 18px; margin: 0 8px; padding: 0 10px; border-radius: 4px; text-align: left;
+    font-size: 12px; line-height: 18px; color: var(--muted);
+    background: repeating-linear-gradient(135deg, var(--hover) 0 5px, transparent 5px 10px);
+  }
+  .dates-ignored .row > :nth-child(2), .dates-ignored .columns > :nth-child(2) { opacity: .38; }
+  .path { color: var(--muted); }
+
+  /* Who is the master */
+  .strip {
+    flex: none; height: 32px; padding: 0 8px 0 12px; display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid var(--border); background: var(--sidebar); white-space: nowrap;
+  }
+  .strip.tall { height: 66px; padding-right: 12px; flex-direction: column; align-items: stretch; justify-content: center; gap: 6px; }
+  .strip.tall > div { display: flex; align-items: center; gap: 8px; }
+  .strip.tall .button { margin: 0; }
+  .left-out { min-width: 0; font-size: 11.5px; line-height: 14px; color: var(--muted); white-space: normal; }
+  .role {
+    padding: 0 7px; border-radius: 4px; font-size: 11px; line-height: 18px; font-weight: 700; letter-spacing: .04em;
+    background: var(--accent); color: var(--bg);
+  }
+  .role.copy { background: none; box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--accent); }
+  .strip .place { overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+  .strip .place span { font-weight: 400; color: var(--muted); }
+  .strip .button { flex: none; height: 22px; margin-left: auto; }
+  .button.hovered { background: var(--strong-border); }
+  .button.primary { background: color-mix(in srgb, var(--accent) 20%, transparent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+  .button.primary.hovered { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+
+  /* Variant A: the results between the panes */
+  .middle {
+    flex: none; width: 160px; display: flex; flex-direction: column; background: var(--sidebar);
+    border: solid var(--border); border-width: 0 1px;
+  }
+  .middle .open-work { height: 63px; padding: 9px 10px 0; font-size: 12px; line-height: 17px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .open-work div { display: flex; justify-content: space-between; color: var(--text); font-weight: 600; }
+  .open-work .button { height: 20px; padding: 0 8px; flex: none; justify-content: center; font-weight: 400; }
+  .middle .direction {
+    height: 66px; display: flex; align-items: center; justify-content: center; color: var(--accent);
+    border-bottom: 1px solid var(--border); box-shadow: 0 -1px var(--border);
+  }
+  .middle .direction svg { width: 120px; height: 20px; }
+  .middle .swap { height: 28px; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border); }
+  .middle .swap span { display: flex; align-items: center; gap: 5px; padding: 0 8px; line-height: 20px; border-radius: 5px; }
+  .middle .swap.hovered span { background: var(--surface); color: var(--text); }
+  .middle .result { height: 24px; padding: 2px 6px; display: flex; }
+  .middle .mark-pill { flex: 1; }
+
+  /* Variant B: marks beside the names */
+  .beside .pane { --columns: minmax(0, 1fr) 146px 74px; }
+  .beside .row .name span:not(.mark-pill) { flex: 0 1 auto; min-width: 40px; }
+  .beside .name .mark-pill { margin-left: auto; margin-right: -4px; height: 18px; padding: 0 6px; font-size: 11.5px; line-height: 18px; }
+  .beside .gap b { font-weight: 600; color: var(--one-side); }
+
+  /* Variant C: a table */
+  .table .pane { --columns: minmax(0, 1fr) 160px 158px 82px 158px 82px; }
+  .table .columns > :nth-child(n+3), .table .row > :nth-child(n+3) { text-align: left; }
+  .table .columns > :nth-child(4), .table .columns > :nth-child(6), .table .row > :nth-child(4), .table .row > :nth-child(6) { text-align: right; }
+  .table .row .mark-pill { width: 144px; }
+  .table .row > :nth-child(2) { padding: 0 8px; display: flex; }
+
+  /* The bar at the bottom */
+  .compare-bar {
+    flex: none; height: 42px; padding: 0 12px; display: flex; align-items: center; gap: 12px; white-space: nowrap;
+    background: var(--sidebar); border-top: 1px solid var(--strong-border); font-size: 12.5px;
+  }
+  .compare-bar > b { font-weight: 600; margin-right: -4px; }
+  .compare-bar .button { flex: none; gap: 5px; color: var(--text); }
+  .compare-bar .button.highlighted { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); font-weight: 600; }
+  .totals { display: flex; gap: 12px; }
+  .total { display: flex; align-items: center; gap: 5px; font-weight: 600; }
+  .total svg { width: 13px; height: 13px; }
+  .total.same { color: var(--same); } .total.differs { color: var(--differs); } .total.one-side { color: var(--one-side); } .total.open { color: var(--muted); }
+  .check { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+  .check i { width: 13px; height: 13px; border-radius: 3.5px; border: 1px solid var(--dim); display: flex; align-items: center; justify-content: center; }
+  .check.on { color: var(--text); }
+  .check.on i { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .check svg { width: 10px; height: 10px; }
+  .spacer { flex: 1; }
+  .note { font-weight: 600; margin-right: 4px; }
+  .note i { font-style: normal; color: var(--accent); }
+  .tooltip {
+    position: absolute; z-index: 40; width: 310px; padding: 8px 11px; font-size: 12px; line-height: 17px;
+    background: var(--surface); border: 1px solid var(--strong-border); border-radius: 6px; box-shadow: 0 6px 18px #0007;
+  }
+  .context-menu .check-mark { display: inline-block; width: 18px; color: var(--text); }
+  .context-menu b { font-weight: 400; }
+
+  /* The dialog for taken names (dialogs/conflict.rs) */
+  .backdrop { position: absolute; inset: 0; z-index: 30; background: #00000066; display: flex; align-items: center; justify-content: center; }
+  .dialog { width: 440px; padding: 18px; background: var(--surface); border: 1px solid var(--strong-border); border-radius: 10px; box-shadow: 0 20px 60px #000a; }
+  .dialog b { display: block; font-weight: 600; }
+  .dialog p { margin: 6px 0 16px; font-size: 12px; line-height: 17px; color: var(--muted); }
+  .dialog .buttons { justify-content: flex-end; }
+  .dialog .button { flex: none; padding: 0 14px; background: #ffffff12; }
+  .dialog .button.primary { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+  .dialog .button.destructive { color: #f7768e; }
+
+  /* The macOS menu bar above the window */
+  .desktop { position: absolute; inset: 0; background: linear-gradient(160deg, #35506e, #6d5a78); border-radius: 10px; overflow: hidden; }
+  .menu-bar { height: 26px; padding: 0 14px; display: flex; align-items: center; background: #1c1c21f2; font-size: 13px; }
+  .menu-bar span { padding: 0 9px; line-height: 22px; border-radius: 4px; }
+  .menu-bar .open { background: #ffffff2b; }
+  .desktop .app { position: absolute; left: 18px; right: 18px; top: 42px; height: 740px; display: flex; flex-direction: column; background: var(--bg); border-radius: 10px; box-shadow: 0 0 0 1px #ffffff1c, 0 20px 60px #0008; overflow: hidden; }
+
+  /* The color check */
+  .colors { position: absolute; inset: 0; padding: 20px 24px; background: var(--bg); }
+  .colors h1 { font-size: 15px; line-height: 22px; margin-bottom: 12px; }
+  .colors .grid { display: grid; gap: 14px 16px; align-items: center; }
+  .colors .grid > span { color: var(--muted); }
+  .colors .swatch { padding: 12px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); display: flex; gap: 8px; }
+  </style>
+<body>
+<script src="build/glyphs.js"></script>
+<script src="app.js"></script>
+<script>
+  // The app's own symbols.
+  const SYMBOLS = {
+    same: GLYPHS["mark-same"], differs: GLYPHS["mark-differs"], missing: GLYPHS["mark-missing"],
+    extra: GLYPHS["mark-extra"], unknown: GLYPHS["mark-unknown"], unchecked: GLYPHS["mark-unchecked"],
+    // Not in the app yet: a folder or file being compared.
+    waiting: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 2a6 6 0 1 1-6 6"/></svg>',
+  };
+  const arrow = '<svg viewBox="0 0 120 20" fill="currentColor"><path d="M1 7.5h101V0l17 10-17 10v-7.5H1z"/></svg>';
+
+  // The results: word, symbol, look. The ≠ of "≠ Size" is the symbol.
+  const RESULTS = {
+    same: ["Same", "same", "same"],
+    identical: ["Identical", "same", "same"],
+    outdated: ["Older", "differs", "differs"],
+    newer: ["Newer", "differs", "differs"],
+    size: ["Size", "differs", "differs"],
+    date: ["Date", "differs", "differs"],
+    contents: ["Differs", "differs", "differs"],
+    missing: ["Missing", "missing", "one-side"],
+    extra: ["Extra", "extra", "one-side"],
+    unknown: ["Unknown", "unknown", "open"],
+    checking: ["Comparing…", "waiting", "open"],
+    unchecked: ["Not checked", "unchecked", "open"],
+  };
+  const pill = (result) => {
+    const [words, symbol, look] = RESULTS[result];
+    return `<span class="mark-pill ${look}">${SYMBOLS[symbol]}${words}</span>`;
+  };
+
+  // The rows: [name, kind, result, master's date and size, copy's date and size]. No date: a gap.
+  const at = (date, size) => ({ date, size });
+  const maps = ["Maps", "folder", "unchecked", at("Sep 1, 2026 6:30 PM", "18.4 MB"), at("Sep 1, 2026 6:30 PM", "18.4 MB")];
+  const videos = ["Videos", "folder", "unchecked", at("Sep 14, 2026 8:40 PM", "2.1 GB"), at("Sep 14, 2026 9:12 PM", "1.4 GB")];
+  const boardingPass = ["boarding-pass.pdf", "pdf", "extra", null, at("Sep 1, 2026 7:15 AM", "212 KB")];
+  const budget = ["budget.csv", "csv", "outdated", at("Dec 21, 2026 6:02 PM", "2.4 KB"), at("Dec 14, 2026 9:30 AM", "2.1 KB")];
+  const hotel = ["hotel-booking.pdf", "pdf", "same", at("Aug 28, 2026 1:20 PM", "348 KB"), at("Aug 28, 2026 1:20 PM", "348 KB")];
+  const img1 = ["IMG_3281.jpg", "jpg", "same", at("Sep 12, 2026 10:04 AM", "4.1 MB"), at("Sep 12, 2026 10:04 AM", "4.1 MB")];
+  const img2 = ["IMG_3282.jpg", "jpg", "date", at("Sep 12, 2026 10:05 AM", "3.8 MB"), at("Oct 3, 2026 8:15 PM", "3.8 MB")];
+  const img3 = ["IMG_3283.jpg", "jpg", "missing", at("Sep 13, 2026 5:47 PM", "4.4 MB"), null];
+  const img4 = ["IMG_3284.jpg", "jpg", "missing", at("Sep 13, 2026 5:49 PM", "4.0 MB"), null];
+  const packing = ["packing-list.txt", "txt", "newer", at("Sep 2, 2026 8:11 PM", "1.8 KB"), at("Sep 9, 2026 7:35 PM", "2.0 KB")];
+  const route = ["route.pdf", "pdf", "size", at("Aug 30, 2026 11:00 AM", "1.2 MB"), at("Aug 30, 2026 11:00 AM", "940 KB")];
+  const trip = [maps, videos, boardingPass, budget, hotel, img1, img2, img3, img4, packing, route];
+  const having = (row, result, changes = {}) => [row[0], row[1], result, changes.master ?? row[3], "copy" in changes ? changes.copy : row[4]];
+
+  const nameHtml = (name) => {
+    const cut = name.lastIndexOf("/") + 1;
+    return `<span>${cut ? `<span class="path">${name.slice(0, cut)}</span>` : ""}${name.slice(cut)}</span>`;
+  };
+  const parentRow = `<div class="row"><div class="name">${icon("folder")}<span>..</span></div><div></div><div></div></div>`;
+  /** One side's rows. `side`: 3 (master) or 4 (copy). `beside(row)`: HTML after the name. */
+  const sideRows = (rows, side, { selected = [], beside = () => "", gap = () => "" } = {}) =>
+    parentRow + each(rows, (row) => (row[side]
+      ? `<div class="${classes("row", selected.includes(row[0]) && "selected")}">
+          <div class="name">${icon(row[1])}${nameHtml(row[0])}${beside(row)}</div><div>${row[side].date}</div><div>${row[side].size}</div>
+        </div>`
+      : `<div class="row gap"><div>${gap(row)}</div></div>`));
+
+  // The window around it.
+  const tool = (name, state) => `<span class="${classes("tool", state)}">${glyph(name)}</span>`;
+  /** Below 470 px the toolbar drops New Folder and Search, and on a server also Share and Trash. */
+  const toolbar = ({ small, server } = {}) => `
+    ${each([!small && !server && "new-folder", !server && "share", !server && "trash", !small && "search"].filter(Boolean), (n) => tool(n))}
+    <span class="tool wide on">${glyph("view-list")}${glyph("chevron-down", 9)}</span>${tool("sort")}${tool("compare", "on")}`;
+  const role = (copy) => `<span class="${classes("role", copy && "copy")}">${copy ? "COPY" : "MASTER"}</span>`;
+  const strip = (copy, place, folder, extra = "") =>
+    `<div class="strip">${role(copy)}<span class="place">${folder} <span>on ${place}</span></span>${extra}</div>`;
+  /** Variant A's: `below` is the button and what it leaves out. */
+  const tallStrip = (copy, place, folder, below = "") =>
+    `<div class="strip tall"><div>${role(copy)}<span class="place">${folder} <span>on ${place}</span></span></div>${below && `<div>${below}</div>`}</div>`;
+  const total = (look, symbol, text) => `<span class="total ${look}">${SYMBOLS[symbol]}${text}</span>`;
+  const checkbox = (label, on) => `<span class="${classes("check", on && "on")}"><i>${on ? SYMBOLS.same : ""}</i>${label}</span>`;
+
+  function totalsOf(rows) {
+    const count = (look) => rows.filter((r) => look.includes(r[2])).length;
+    const entries = [
+      ["same", "same", count(["same"]), "same"],
+      ["same", "same", count(["identical"]), "identical"],
+      ["differs", "differs", count(["outdated", "newer", "size", "date", "contents"]), "different"],
+      ["one-side", "missing", count(["missing"]), "missing"],
+      ["one-side", "extra", count(["extra"]), "extra"],
+      ["open", "unchecked", count(["unchecked"]), "folders not checked"],
+      ["open", "unknown", count(["unknown"]), "unknown"],
+    ];
+    return `<span class="totals">${each(entries.filter((e) => e[2]), ([look, symbol, n, label]) => total(look, symbol, `${n} ${label}`))}</span>`;
+  }
+  /** `later`: with the switches of the second part. `by`: the menu button's text. `highlighted`: the mode was
+      chosen for this place. */
+  const compareBar = (rows, { later, by = "Date & Size", highlighted, onlyDifferences, subfolders } = {}) => `
+    <div class="compare-bar">
+      ${later ? `<b>Compare by</b><span class="${classes("button", highlighted && "highlighted")}">${by}${glyph("chevron-down", 9)}</span>` : ""}
+      ${highlighted ? '<span class="note">Dates ignored <i>ⓘ</i></span>' : ""}
+      ${totalsOf(rows)}<span class="spacer"></span>
+      ${checkbox("Only Differences", onlyDifferences)}${later ? checkbox("Subfolders", subfolders) : ""}
+      <span style="color:var(--muted)">✕</span>
+    </div>`;
+
+  const MAC = { place: "this Mac", path: ["anna", "Pictures", "Trip 2026"], full: "/Users/anna/Pictures/Trip 2026" };
+  const DRIVE = { place: "Backup", path: ["Backup", "Photos", "Trip 2026"], full: "/Volumes/Backup/Photos/Trip 2026" };
+  const SHARE = { place: "Home NAS", path: ["Home NAS", "Trip 2026"], network: true };
+  const MINI = { place: "Mac mini", path: ["Mac mini", "Trip 2026"], network: true };
+  const side = (copy = DRIVE) => sidebar({ drives: ["Backup"], servers: copy.network ? [copy.place] : [], bookmarks: ["Trip 2026", "Projects"] });
+  // What nf_core::compare::Comparison::to_copy picks, and what it leaves out.
+  const toCopy = (rows) => rows.filter((r) => ["missing", "outdated", "size"].includes(r[2]));
+  const selectButton = (rows, hovered) =>
+    button(toCopy(rows).length ? `Select ${toCopy(rows).length} to Copy` : "Nothing to Copy", "primary", hovered && "hovered");
+  const leftOut = (rows) => {
+    const count = (look) => rows.filter((r) => r[2] === look).length;
+    const reasons = [
+      [count("newer"), "newer in the copy"], [count("date"), "with another date"],
+      [count("unchecked"), count("unchecked") === 1 ? "folder on both sides" : "folders on both sides"], [count("unknown"), "not compared"],
+    ];
+    const text = reasons.filter(([n]) => n).map(([n, why]) => `${n} ${why}`).join(", ");
+    return text && `<span class="left-out">Left out: ${text}</span>`;
+  };
+  /** What is still open, above the results: the work going on, or how to go on with it. */
+  const working = (text) => `<div>Comparing…${button("Stop")}</div>${text}`;
+
+  /** Variant A. `open`: working() or the like. `waiting`: nothing was compared yet. */
+  function between(rows, {
+    master = MAC, copy = DRIVE, selected, bar, open = "", datesIgnored, swapHovered, selectHovered, waiting, gap, over = "", status, toast: message,
+  } = {}) {
+    const one = (place, ix, isCopy) => pane({
+      narrow: true, active: !isCopy, tabs: ["Trip 2026"], path: place.path, files: [], filter: false,
+      toolbar: toolbar({ small: true, server: place.sftp }),
+      strip: tallStrip(isCopy, place.place, "Trip 2026", isCopy || waiting ? "" : selectButton(rows, selectHovered) + leftOut(rows)),
+      rows: sideRows(waiting ? rows.filter((r) => r[ix]) : rows, ix, { selected: ix === 3 ? selected : [], gap }),
+    });
+    const middle = `
+      <div class="middle">
+        <div class="open-work">${open}</div>
+        <div class="direction">${arrow}</div>
+        <div class="${classes("swap", swapHovered && "hovered")}"><span>${glyph("swap", 13)}Swap Sides</span></div>
+        <div class="result"></div>${each(waiting ? [] : rows, (r) => `<div class="result">${pill(r[2])}</div>`)}
+      </div>`;
+    const html = appWindow({
+      title: master.full, side: side(copy), over, toast: message,
+      status: status ?? `${rows.filter((r) => r[3]).length} items`,
+      panes: one(master, 3, false) + middle + one(copy, 4, true),
+      below: compareBar(waiting ? [] : rows, bar),
+    });
+    return html.replace('class="panes"', `class="${classes("panes", "comparing", datesIgnored && "dates-ignored")}"`);
+  }
+
+  // Swapped: Backup is the master now, so every result reads the other way round.
+  const TURNED = { outdated: "newer", newer: "outdated", missing: "extra", extra: "missing" };
+  const swapped = trip.map((r) => [r[0], r[1], TURNED[r[2]] ?? r[2], r[4], r[3]]);
+
+  const menuCheck = (label, on) => `<b><span class="check-mark">${on ? "✓" : ""}</span>${label}</b>`;
+  /** The macOS menu bar with the View menu open. */
+  const withMenuBar = (html, menu) => `
+    <div class="desktop">
+      <div class="menu-bar"><b style="padding:0 9px">NotFinder</b><span>File</span><span>Edit</span><span class="open">View</span><span>Go</span><span>Window</span><span>Help</span></div>
+      <div class="app">${html}</div>${menu}
+    </div>`;
+
+  const plainPane = (place, ix, active) => pane({
+    narrow: true, active, tabs: ["Trip 2026"], path: place.path, files: [],
+    toolbar: toolbar().replace(/tool on">(?![\s\S]*tool on">)/, 'tool">'),
+    rows: sideRows(trip.filter((r) => r[ix]), ix),
+  });
+
+  /** The marks as people with color blindness see them (Machado et al. 2009, on linear RGB). */
+  const VISION = [
+    ["Normal vision", null],
+    ["Deuteranopia (no green)", ".367322 .860646 -.227968 0 0 .280085 .672501 .047413 0 0 -.011820 .042940 .968881 0 0 0 0 0 1 0"],
+    ["Protanopia (no red)", ".152286 1.052583 -.204868 0 0 .114503 .786281 .099216 0 0 -.003882 -.048116 1.051998 0 0 0 0 0 1 0"],
+    ["Tritanopia (no blue)", "1.255528 -.076749 -.178779 0 0 -.078411 .930809 .147602 0 0 .004733 .691367 .303900 0 0 0 0 0 1 0"],
+    ["Grayscale", ".2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 0 0 0 1 0"],
+  ];
+  const swatches = (light) => `<div class="${classes("swatch", light && "light")}">${pill("same")}${pill("outdated")}${pill("missing")}</div>`;
+  const themed = (colors) => `<div class="swatch" style="${colors}">${pill("same")}${pill("outdated")}${pill("missing")}</div>`;
+  const DARK_MARKS = "--same:#89f8cc;--differs:#f7cd3a;--one-side:#f7857f;--on-mark:#17171a;";
+  const LIGHT_MARKS = "--same:#116329;--differs:#6b4300;--one-side:#b3261e;--on-mark:#fff;--differs-fill:#ffd873;--differs-border:#b9831f;";
+
+  show({
+    // A: the result between the panes
+    "A1-start-from-menu": () => withMenuBar(
+      appWindow({ title: MAC.full, side: side(), panes: split(plainPane(MAC, 3, true), plainPane(DRIVE, 4)), status: "10 items" }),
+      contextMenu(142, 27, [
+        ["as Icons", "⌘1"], ["as List", "⌘2"], ["as Columns", "⌘3"], ["as Gallery", "⌘4"], "-",
+        ["Sort By", "›"], ["Remember/Forget This Folder's View"], "-",
+        ["Compare Folders", "", "hovered"], "-",
+        ["Search…", "⌘F"], ["Command Palette", "⌘P"], ["Filter Current Folder", "/"], "-",
+        ["Show/Hide Hidden Files", "⇧⌘."], ["Hide/Show Sidebar"], ["Show/Hide Preview"], ["Show/Hide Information"], ["Show/Hide Terminal Bar"], "-",
+        ["Refresh", "⌘R"],
+      ]) + pointer(290, 212)),
+    "A2-comparing": () => between(trip, { copy: SHARE, waiting: true, open: working("7 items") }),
+    "A3-result": () => between(trip),
+    "A4-select-and-copy": () => between(trip, {
+      selected: toCopy(trip).map((r) => r[0]), selectHovered: true,
+      status: "4 files selected (9.6 MB) of 10",
+      over: contextMenu(330, 236, [
+        ["Open 4 Items"], ["Quick Look 4 Items", "⌘Y"], "-",
+        ["Copy 4 Items"], ["Add 4 Items to Drop Stack", "⌘S"], ["Copy Paths"], "-",
+        ["Duplicate 4 Items"], ["Make 4 Symlinks in Other Pane"], ["Compress 4 Items"], ["Share…"], ["Rename 4 Items…"],
+        ["Copy to Other Pane", "", "hovered"], ["Move to Other Pane"], "-",
+        ["Tags", "›"], "-",
+        ["Move 4 Items to Trash", "⌦", "destructive"], "-",
+        ["New Folder"], ["New File"],
+      ]) + pointer(480, 526),
+    }),
+    // Nothing is replaced on a drive without a Trash; everything else is copied.
+    "A5-drive-without-trash": () => between(
+      trip.map((r) => (r[2] === "missing" ? having(r, "same", { copy: r[3] }) : r)), {
+        copy: SHARE, selected: toCopy(trip).map((r) => r[0]), status: "4 files selected (9.6 MB) of 10",
+        toast: toast("2 items weren’t replaced: “Home NAS” has no Trash, so the versions there would be gone for good. Everything else was copied.", { error: true }).replace('class="toast error"', 'class="toast error" style="bottom:54px"'),
+      }),
+    "A6-only-differences": () => between(trip.filter((r) => r[2] !== "same"), {
+      status: "10 items",
+      bar: { onlyDifferences: true },
+    }).replace(/<span class="totals">/, `$&${total("same", "same", "2 same (hidden)")}`),
+    "A7-connection-lost": () => between(trip.filter((r) => r[3]).map((r) => having(r, "unknown", { copy: null })), {
+      copy: MINI, open: `<div style="margin-bottom:4px">10 not compared</div>${button("Try Again")}`,
+      gap: () => "? &nbsp;Couldn’t be read",
+      toast: toast("“Trip 2026” on “Mac mini” can’t be reached. Is the drive still connected? 10 items couldn’t be compared. That doesn’t mean that they are missing.", { error: true }).replace('class="toast error"', 'class="toast error" style="bottom:54px"'),
+    }),
+    "A8-swapped": () => between(swapped, {
+      master: DRIVE, copy: MAC, swapHovered: true, over: pointer(720, 180),
+    }),
+    // Without a split: the two folders open side by side.
+    "A9-compare-2-folders": () => appWindow({
+      title: "/Users/anna/Pictures", side: side(), status: "2 folders selected of 4",
+      panes: pane({
+        active: true, tabs: ["Pictures"], path: ["anna", "Pictures"], filter: false,
+        files: [
+          file("Trip 2025", "folder", "Oct 4, 2025 5:12 PM", "3.6 GB"), file("Trip 2026", "folder", "Dec 21, 2026 6:02 PM", "2.1 GB"),
+          file("Trip 2026 Backup", "folder", "Dec 14, 2026 9:30 AM", "1.4 GB"), file("Wallpapers", "folder", "Mar 2, 2026 11:45 AM", "86.4 MB"),
+        ],
+        selected: ["Trip 2026", "Trip 2026 Backup"],
+      }),
+      over: contextMenu(400, 196, [
+        ["Open 2 Items"], ["Quick Look 2 Items", "⌘Y"], "-",
+        ["Compare 2 Folders", "", "hovered"], "-",
+        ["Copy 2 Items"], ["Add 2 Items to Drop Stack", "⌘S"], ["Copy Paths"], "-",
+        ["Duplicate 2 Items"], ["Make 2 Symlinks"], ["Compress 2 Items"], ["Share…"], ["Rename 2 Items…"], "-",
+        ["Tags", "›"], "-",
+        ["Move 2 Items to Trash", "⌦", "destructive"], "-",
+        ["New Folder"], ["New File"],
+      ]) + pointer(520, 280),
+    }),
+    "A10-light-theme": () => `<div class="light" style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)">${between(trip, { selected: toCopy(trip).map((r) => r[0]) })}</div>`,
+    "A11-colors": () => `
+      <svg width="0" height="0" style="position:absolute">${each(VISION.slice(1), ([name, m]) => `<filter id="${name.split(" ")[0]}"><feColorMatrix type="matrix" values="${m}"/></filter>`)}</svg>
+      <div class="colors">
+        <h1>The marks with color blindness</h1>
+        <div class="grid" style="grid-template-columns:190px 1fr 1fr">
+          <span></span><span>NotFinder Dark</span><span>GitHub Light</span>
+          ${each(VISION, ([name, m]) => `<span>${name}</span>${each([false, true], (light) => `<div${m ? ` style="filter:url(#${name.split(" ")[0]})"` : ""}>${swatches(light)}</div>`)}`)}
+        </div>
+        <h1 style="margin-top:22px">In the themes with the least contrast</h1>
+        <div class="grid" style="grid-template-columns:repeat(2, 1fr)">
+          ${each([["Catppuccin Frappé", "#303446", "#414559"], ["Nord", "#2e3440", "#404859"], ["Crimson", "#211315", "#2e1a1d"]], ([n, bg, line], i) => {
+            const [ln, lbg, lline] = [["Catppuccin Latte", "#eff1f5", "#ccd0da"], ["Lavender", "#f6f2fe", "#d8d4df"], ["Solarized Light", "#fdf6e3", "#ded8c7"]][i];
+            return `<div>${themed(`--bg:${bg};--border:${line};${DARK_MARKS}`)}<span style="color:var(--dim)">${n}</span></div><div>${themed(`--bg:${lbg};--border:${lline};${LIGHT_MARKS}`)}<span style="color:var(--dim)">${ln}</span></div>`;
+          })}
+        </div>
+      </div>`,
+
+    // Later, not built: the second part of the issue.
+    "L1-subfolders": () => between([
+      ...trip.slice(2),
+      ["Maps/old-town.pdf", "pdf", "same", at("Sep 1, 2026 6:30 PM", "18.4 MB"), at("Sep 1, 2026 6:30 PM", "18.4 MB")],
+      ["Videos/ferry.mov", "mov", "missing", at("Sep 14, 2026 8:12 PM", "690 MB"), null],
+      ["Videos/harbor.mov", "mov", "same", at("Sep 14, 2026 8:26 PM", "820 MB"), at("Sep 14, 2026 8:26 PM", "820 MB")],
+      ["Videos/sunset.mov", "mov", "outdated", at("Sep 14, 2026 8:40 PM", "598 MB"), at("Sep 14, 2026 8:31 PM", "580 MB")],
+    ].sort((a, b) => a[0].localeCompare(b[0], "en", { sensitivity: "base", numeric: true })), { bar: { later: true, subfolders: true } }),
+    "L2-compare-by": () => between(trip, {
+      bar: { later: true },
+      over: contextMenu(312, 612, [
+        [menuCheck("Date & Size", true)], [menuCheck("Contents"), "reads every file", "hovered"],
+      ]) + pointer(400, 656),
+    }),
+    "L3-by-contents": () => between([
+      ...[maps, videos].map((r) => having(r, "unchecked", { copy: at(r[4].date, "--") })), having(budget, "size"), having(hotel, "identical"),
+      having(img1, "checking"), having(img2, "identical"), img3, img4, having(packing, "size"), route,
+    ], {
+      copy: SHARE, datesIgnored: true, open: working("4.1 of 8.3 MB"),
+      bar: { later: true, by: "Contents", highlighted: true },
+      over: `<div class="tooltip" style="left:330px;top:598px">Copying to a network drive often gives a file a new date. So dates don’t count here: files are identical when their contents are.</div>${pointer(505, 701)}`,
+    }),
+
+    // B: marks beside the names, in both lists
+    "B-beside-the-names": () => {
+      const beside = (r) => pill(r[2]);
+      const one = (place, ix, isCopy) => pane({
+        narrow: true, active: !isCopy, tabs: ["Trip 2026"], path: place.path, files: [], filter: false, toolbar: toolbar(),
+        strip: strip(isCopy, place.place, "Trip 2026", isCopy ? "" : button("⇄ Swap") + selectButton(trip).replace('class="', 'style="margin-left:0" class="')),
+        rows: sideRows(trip, ix, { beside, gap: () => `<b>${isCopy ? "Missing" : "Extra"}</b>` }),
+      });
+      return appWindow({
+        title: MAC.full, side: side(), panes: split(one(MAC, 3), one(DRIVE, 4, true)), status: "10 items", below: compareBar(trip),
+      }).replace('class="panes"', 'class="panes beside"');
+    },
+    // C: a table in a tab of its own
+    "C-table": () => appWindow({
+      title: `${MAC.full} → ${DRIVE.full}`, side: side(), status: "11 items", below: compareBar(trip),
+      panes: pane({
+        tabs: ["Pictures", "Trip 2026 → Backup"], tab: 1, path: ["this Mac", "Trip 2026"], files: [], filter: false, toolbar: tool("search") + tool("sort"),
+        strip: `<div class="strip">${role()}<span class="place">Trip 2026 <span>on this Mac</span></span><span style="color:var(--accent);width:60px;overflow:hidden;display:flex;justify-content:flex-end">${arrow.replace("<svg", '<svg width="60" height="10" style="flex:none"')}</span>${role(true)}<span class="place">Trip 2026 <span>on Backup</span></span>${button("⇄ Swap")}${selectButton(trip).replace('class="', 'style="margin-left:0" class="')}</div>`,
+        rows: each(trip, (r) => `<div class="row"><div class="name">${icon(r[1])}${nameHtml(r[0])}</div><div>${pill(r[2])}</div>
+          ${each([r[3], r[4]], (s) => `<div>${s ? s.date : "—"}</div><div>${s ? s.size : ""}</div>`)}</div>`),
+      }).replace("<span>Name</span><span>Kind</span><span>Date Modified</span><span>Size</span>", "<span>Name</span><span>Result</span><span>Master: Modified</span><span>Size</span><span>Copy: Modified</span><span>Size</span>"),
+    }).replace('class="panes"', 'class="panes table"'),
+  });
+</script>
+</body>
+</html>

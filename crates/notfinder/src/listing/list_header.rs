@@ -145,13 +145,21 @@ pub(super) fn render(
         .relative()
         .flex_none()
         .w_full()
+        // Level with Swap Sides between the lists.
+        .when(this.is_compared(), |d| {
+            d.h(px(crate::compare::HEADER_HEIGHT))
+        })
         .overflow_hidden()
         .border_b_1()
         .border_color(theme.border)
         .on_mouse_down(
             MouseButton::Right,
-            cx.listener(|_, event: &gpui::MouseDownEvent, window, cx| {
+            cx.listener(|this, event: &gpui::MouseDownEvent, window, cx| {
                 cx.stop_propagation();
+                // Compared folders have the columns they are compared by.
+                if this.is_compared() {
+                    return;
+                }
                 window.dispatch_action(
                     Box::new(crate::actions::listing::ShowColumnsMenu {
                         position: event.position,

@@ -45,12 +45,14 @@ const file = (name, kind, date, size, tags = []) => ({ name, kind, date, size, t
  * `hovered` (a file name), `tagsColumn`: shows the Tags column after Name;
  * a function gets the file and returns the cell's HTML (nothing: as today).
  * Another view: `view` (its toolbar button) and `body` (HTML for the list's
- * place). `tools`: HTML at the end of the toolbar. `disabled`: greyed out
- * toolbar buttons. `parentRow: false` hides "..", as in Recents.
+ * place). `tools`: HTML at the end of the toolbar, `toolbar`: HTML instead of
+ * all its buttons. `disabled`: greyed out toolbar buttons. `rows`: HTML for the
+ * rows below the header, `strip`: HTML between the path bar and the header.
+ * `parentRow: false` hides "..", as in Recents.
  */
 function pane({
   tabs, tab = 0, path, files, selected = [], active, narrow, dropRow, dropBody, filter = true, hovered, tagsColumn,
-  view = "view-list", body, tools = "", disabled = [], parentRow = true,
+  view = "view-list", body, tools = "", toolbar, disabled = [], rows, strip = "", parentRow = true,
 }) {
   const tool = (name, state) => `<span class="${classes("tool", state, disabled.includes(name) && "disabled")}">${glyph(name)}</span>`;
   const tagNames = (f) => (f.name === ".." ? "" : f.tags.map((t) => t.name).join(", ") || "--");
@@ -69,12 +71,13 @@ function pane({
       <div class="path-bar">
         ${tool("chevron-left")}${tool("chevron-right")}${tool("arrow-up", "bright")}
         <div class="breadcrumb">${path.slice(0, -1).map((p) => `${p}<i>/</i>`).join("")}<b>${path.at(-1)}</b></div>
-        ${each(["new-folder", "share", "trash", "search"], (n) => tool(n))}
-        ${each(narrow ? [view] : ["view-icons", "view-list", "view-columns", "view-gallery"], (n) => tool(n, n === view && "on"))}${tool("sort")}${tools}
+        ${toolbar ?? `${each(["new-folder", "share", "trash", "search"], (n) => tool(n))}
+        ${each(narrow ? [view] : ["view-icons", "view-list", "view-columns", "view-gallery"], (n) => tool(n, n === view && "on"))}${tool("sort")}${tools}`}
       </div>
+      ${strip}
       ${body ? "" : `<div class="columns"><span>Name</span>${tagsColumn ? "<span>Tags</span>" : ""}${narrow ? "" : "<span>Kind</span>"}<span>Date Modified</span><span>Size</span></div>`}
       <div class="${classes("listing", dropBody && "drop-target")}">
-        ${body || each([...(parentRow ? [file("..", "folder", "", "")] : []), ...files], row)}
+        ${body || (rows ?? each([...(parentRow ? [file("..", "folder", "", "")] : []), ...files], row))}
         ${filter ? `<div class="filter">${glyph("search", 11)}Filter</div>` : ""}
       </div>
     </div>`;
@@ -89,8 +92,11 @@ const sectionHeader = (title, { arrow = "▾", accessory = "" } = {}) =>
 const GLYPH_PLACES = [["disk-usage", "Disk Usage"], ["clock", "Recents"], ["trash", "Trash"]];
 const FOLDER_PLACES = ["Applications", "Desktop", "Documents", "Downloads", "Pictures"];
 
-/** The sidebar. `current`: the highlighted row. `footer`: HTML pinned below the sections. */
-function sidebar({ current, bookmarks = [], footer = "" } = {}) {
+/**
+ * The sidebar. `current`: the highlighted row. `drives`: below Macintosh HD. `servers`: network
+ * drives and servers. `footer`: HTML pinned below the sections.
+ */
+function sidebar({ current, drives = [], servers = [], bookmarks = [], footer = "" } = {}) {
   const item = (image, label) =>
     `<div class="${classes("sidebar-item", label === current && "current")}">${image}${label}</div>`;
   return `
@@ -100,10 +106,10 @@ function sidebar({ current, bookmarks = [], footer = "" } = {}) {
         ${sectionHeader("FAVORITES")}
         ${each(GLYPH_PLACES, ([g, label]) => item(glyph(g), label))}
         ${each(FOLDER_PLACES, (label) => item(icon(label.toLowerCase()), label))}
-        ${sectionHeader("DEVICES")}${item(icon("hd"), "Macintosh HD")}
+        ${sectionHeader("DEVICES")}${each(["Macintosh HD", ...drives], (label) => item(icon("hd"), label))}
         ${sectionHeader("BOOKMARKS", { accessory: '<span class="accessory">+</span>' })}
         ${each(bookmarks, (label) => item(icon("folder"), label))}
-        ${sectionHeader("SERVERS")}${item('<span class="emoji">🌐</span>', "Connect to Server…")}
+        ${sectionHeader("SERVERS")}${each(servers, (label) => item(glyph("network"), label))}${item('<span class="emoji">🌐</span>', "Connect to Server…")}
       </div>
       ${footer}
     </div>`;

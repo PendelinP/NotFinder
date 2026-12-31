@@ -3,6 +3,7 @@
 mod actions;
 mod app;
 mod cloud;
+mod compare;
 mod dialogs;
 mod disk_usage;
 mod drop_stack;

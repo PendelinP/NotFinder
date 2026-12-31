@@ -7,6 +7,7 @@
 use std::path::{Path, PathBuf};
 
 use gpui::{App, AppContext, Context, Window};
+use nf_core::compare::IntoFolder;
 use nf_core::ops::journal::{copy_label, items, move_label};
 use nf_core::ops::plan::{build_request, plan, questions, Answer, Disposition, Planned};
 use nf_core::ops::transfer::{How, Item, NamePolicy, Request};
@@ -24,6 +25,13 @@ pub(super) fn folder_name(path: &Path) -> String {
     nf_core::entry::display_name(path)
 }
 
+/// What goes into one folder.
+struct Group<T> {
+    mode: Mode,
+    dest: PathBuf,
+    items: Vec<T>,
+}
+
 impl Workspace {
     /// Copy or move `sources` into `dest`: plan, ask, run.
     pub(super) fn transfer_into(
@@ -34,18 +42,51 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let plan_dest = dest.clone();
+        let groups = groups.into_iter().map(|(mode, items)| Group {
+            mode,
+            dest: dest.clone(),
+            items,
+        });
+        self.transfer_groups(groups.collect(), contents, window, cx);
+    }
+
+    /// Copy or move items into several folders at once: one round of
+    /// questions, one job, one step to undo (Copy to Other Pane, spec 44).
+    pub(super) fn transfer_into_folders(
+        &mut self,
+        mode: Mode,
+        folders: Vec<IntoFolder>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let groups = folders
+            .into_iter()
+            .map(|(dest, items)| Group { mode, dest, items });
+        self.transfer_groups(groups.collect(), Contents::OnDisk, window, cx);
+    }
+
+    fn transfer_groups(
+        &mut self,
+        groups: Vec<Group<PathBuf>>,
+        contents: Contents,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let planning = cx.background_executor().spawn(async move {
             groups
                 .into_iter()
-                .filter(|(_, sources)| !sources.is_empty())
-                .map(|(mode, sources)| (mode, plan(&sources, &plan_dest, mode)))
+                .filter(|group| !group.items.is_empty())
+                .map(|Group { mode, dest, items }| Group {
+                    items: plan(&items, &dest, mode),
+                    mode,
+                    dest,
+                })
                 .collect::<Vec<_>>()
         });
         cx.spawn_in(window, async move |this, cx| {
             let groups = planning.await;
             this.update_in(cx, |ws, window, cx| {
-                ws.ask_and_run(groups, dest, contents, window, cx)
+                ws.ask_and_run(groups, contents, window, cx)
             })
             .ok();
         })
@@ -92,25 +133,23 @@ impl Workspace {
 
     fn ask_and_run(
         &mut self,
-        groups: Vec<(Mode, Vec<Planned>)>,
-        dest: PathBuf,
+        groups: Vec<Group<Planned>>,
         contents: Contents,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let folder = folder_name(&dest);
         let asked: Vec<Question> = groups
             .iter()
-            .flat_map(|(_, planned)| planned.iter())
-            .filter(|p| p.disposition == Disposition::Taken)
-            .map(|p| Question {
+            .flat_map(|group| group.items.iter().map(|item| (&group.dest, item)))
+            .filter(|(_, p)| p.disposition == Disposition::Taken)
+            .map(|(dest, p)| Question {
                 name: p.name.clone(),
-                folder: folder.clone(),
+                folder: folder_name(dest),
                 rival_from: None,
             })
             .collect();
         if asked.is_empty() {
-            self.run_groups(groups, dest, &[], contents, cx);
+            self.run_groups(groups, &[], contents, cx);
             return;
         }
         let ws = cx.entity().downgrade();
@@ -118,10 +157,8 @@ impl Workspace {
             ConflictDialog::new(
                 asked,
                 move |answers, _window, cx| {
-                    ws.update(cx, |ws, cx| {
-                        ws.run_groups(groups, dest, &answers, contents, cx)
-                    })
-                    .ok();
+                    ws.update(cx, |ws, cx| ws.run_groups(groups, &answers, contents, cx))
+                        .ok();
                 },
                 cx,
             )
@@ -131,19 +168,13 @@ impl Workspace {
 
     fn run_groups(
         &mut self,
-        groups: Vec<(Mode, Vec<Planned>)>,
-        dest: PathBuf,
+        groups: Vec<Group<Planned>>,
         answers: &[Answer],
         contents: Contents,
         cx: &mut Context<Self>,
     ) {
-        let mut offset = 0;
-        for (mode, planned) in groups {
-            let n = questions(&planned);
-            let end = (offset + n).min(answers.len());
-            let request = build_request(&planned, &answers[offset.min(end)..end], &dest, mode);
-            offset += n;
-            self.start_transfer(vec![request], None, contents, cx);
+        for requests in requests_by_mode(&groups, answers) {
+            self.start_transfer(requests, None, contents, cx);
         }
     }
 
@@ -164,8 +195,11 @@ impl Workspace {
         };
         let mode = first.mode;
         let count: usize = requests.iter().map(|r| r.items.len()).sum();
-        let label =
-            label.unwrap_or_else(|| messages::job_label(mode, count, &folder_name(&first.dest)));
+        // Several folders lie below the first one's level: name the top one.
+        let dests = requests.iter().map(|r| &r.dest);
+        let top = dests.min_by_key(|dest| dest.components().count());
+        let into = folder_name(top.unwrap_or(&first.dest));
+        let label = label.unwrap_or_else(|| messages::job_label(mode, count, &into));
         let ws = cx.entity().downgrade();
         run_job(
             cx,
@@ -249,6 +283,24 @@ impl Workspace {
     }
 }
 
+/// The transfers to run, with the user's answers: one job for what is
+/// copied and one for what is moved, in the order of `groups`.
+fn requests_by_mode(groups: &[Group<Planned>], answers: &[Answer]) -> Vec<Vec<Request>> {
+    let mut jobs: Vec<Vec<Request>> = Vec::new();
+    let mut offset = 0;
+    for Group { mode, dest, items } in groups {
+        let n = questions(items);
+        let end = (offset + n).min(answers.len());
+        let request = build_request(items, &answers[offset.min(end)..end], dest, *mode);
+        offset += n;
+        match jobs.iter_mut().find(|job| job[0].mode == *mode) {
+            Some(job) => job.push(request),
+            None => jobs.push(vec![request]),
+        }
+    }
+    jobs
+}
+
 /// What the app keeps and tells about a finished copy or move: the entry for
 /// undo, the sound, the toast, the status bar. Not a method: the window the
 /// transfer was started in may be closed by now.
@@ -291,5 +343,66 @@ fn report_transfer(mode: Mode, outcome: &Outcome, cx: &mut App) {
             messages::flash_label(mode, placed),
             crate::status_bar::FLASH_DURATION,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nf_core::ops::plan::Disposition::{Free, Taken};
+
+    fn group(mode: Mode, dest: &str, items: &[(&str, Disposition)]) -> Group<Planned> {
+        let planned = |(name, disposition): &(&str, Disposition)| Planned {
+            source: PathBuf::from("/Mac/Trip").join(name),
+            name: name.to_string(),
+            disposition: *disposition,
+        };
+        Group {
+            mode,
+            dest: dest.into(),
+            items: items.iter().map(planned).collect(),
+        }
+    }
+
+    /// Copy to Other Pane with files from subfolders: every file goes to its
+    /// folder, with the answer given for it, and it is one step to undo.
+    #[test]
+    fn several_folders_are_one_job() {
+        let groups = [
+            group(Mode::Copy, "/Backup/Trip", &[("a", Free), ("b", Taken)]),
+            group(Mode::Copy, "/Backup/Trip/Videos", &[("c", Taken)]),
+        ];
+        let jobs = requests_by_mode(&groups, &[Answer::Skip, Answer::Replace]);
+        assert_eq!(jobs.len(), 1);
+        let placed: Vec<(&Path, Vec<&Path>)> = jobs[0]
+            .iter()
+            .map(|r| {
+                let items = r.items.iter().map(|i| i.source.as_path());
+                (r.dest.as_path(), items.collect())
+            })
+            .collect();
+        assert_eq!(
+            placed,
+            [
+                (Path::new("/Backup/Trip"), vec![Path::new("/Mac/Trip/a")]),
+                (
+                    Path::new("/Backup/Trip/Videos"),
+                    vec![Path::new("/Mac/Trip/c")]
+                ),
+            ]
+        );
+        assert_eq!(jobs[0][1].items[0].policy, NamePolicy::Replace);
+    }
+
+    /// A drop of files from this drive and another one.
+    #[test]
+    fn copies_and_moves_are_two_jobs() {
+        let groups = [
+            group(Mode::Move, "/D", &[("a", Free)]),
+            group(Mode::Copy, "/D", &[("b", Free)]),
+        ];
+        let jobs = requests_by_mode(&groups, &[]);
+        let modes: Vec<Mode> = jobs.iter().map(|job| job[0].mode).collect();
+        assert_eq!(modes, [Mode::Move, Mode::Copy]);
     }
 }

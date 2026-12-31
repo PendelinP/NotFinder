@@ -70,6 +70,46 @@ pub fn tooltip(
     move |_, cx| cx.new(|_| Tooltip { text: text.clone() }).into()
 }
 
+/// A tooltip of several paragraphs, wrapped to a readable width if one of
+/// them is long.
+pub fn wrapped_tooltip(
+    paragraphs: Vec<String>,
+) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
+    let paragraphs: Vec<SharedString> = paragraphs.into_iter().map(Into::into).collect();
+    move |_, cx| {
+        let paragraphs = paragraphs.clone();
+        cx.new(|_| WrappedTooltip { paragraphs }).into()
+    }
+}
+
+struct WrappedTooltip {
+    paragraphs: Vec<SharedString>,
+}
+
+impl Render for WrappedTooltip {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let theme = cx.theme();
+        // Not `max_w`: the lines would be measured before they are wrapped
+        // and drawn over each other.
+        let long = self.paragraphs.iter().any(|p| p.chars().count() > 48);
+        div()
+            .when(long, |d| d.w(px(320.)))
+            .px(px(10.))
+            .py(px(7.))
+            .flex()
+            .flex_col()
+            .gap(px(6.))
+            .rounded(px(5.))
+            .bg(theme.surface)
+            .border_1()
+            .border_color(theme.border_strong)
+            .shadow_md()
+            .text_size(px(12.))
+            .text_color(theme.text)
+            .children(self.paragraphs.iter().map(|text| div().child(text.clone())))
+    }
+}
+
 struct Tooltip {
     text: SharedString,
 }

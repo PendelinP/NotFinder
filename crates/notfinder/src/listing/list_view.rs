@@ -49,7 +49,9 @@ pub(super) fn render(
 
     let fitted = this.fitted_columns(cx);
     let row_count = this.with_rows(cx, |rows| rows.row_count());
+    let compared_hint = this.compared_hint();
     let hint = match &this.state {
+        LoadState::Ready if compared_hint.is_some() => compared_hint.filter(|h| !h.is_empty()),
         LoadState::Loading { since } if since.elapsed().as_millis() >= 300 => Some(tr("Loading…")),
         LoadState::Ready if this.order.is_empty() => Some(if this.entries.is_empty() {
             this.empty_hint(cx)
@@ -157,7 +159,7 @@ pub(super) fn cell(column: Column, fitted: &Fitted) -> Div {
     match column {
         Column::Name => div()
             .flex_1()
-            .min_w(px(NAME_MIN_WIDTH))
+            .min_w(px(fitted.name.min(NAME_MIN_WIDTH)))
             .pl(name_inset(fitted))
             .overflow_hidden(),
         _ => div()
@@ -219,6 +221,7 @@ impl Listing {
                     render_section_header(run, &fitted, row_h, text, &theme)
                 }
                 Row::Spacer => row_frame(&fitted).h(row_h).into_any_element(),
+                Row::Gap(gap) => crate::compare::gap::render(gap, row_h, &theme),
             })
             .collect()
     }
