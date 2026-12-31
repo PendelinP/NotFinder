@@ -305,6 +305,14 @@ fn inspector_card(cx: &App) -> AnyElement {
             cx,
         ),
         toggle_row(
+            "settings-inspector-preview-folders",
+            tr("Preview folders"),
+            tr("Selecting a folder lists what's in it; off: only its icon."),
+            p.preview_folders,
+            |p, v| p.inspector.preview_folders = v,
+            cx,
+        ),
+        toggle_row(
             "settings-inspector-preview-in-columns",
             tr("Preview in Column view"),
             in_columns,

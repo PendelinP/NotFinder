@@ -47,6 +47,7 @@ pub struct PreviewSubject {
 struct PreviewKey {
     path: PathBuf,
     fingerprint: Fingerprint,
+    folders: bool,
     pdf_pages: bool,
     dark: bool,
     remote: bool,
@@ -127,6 +128,7 @@ impl PreviewPane {
         let key = PreviewKey {
             path: entry.path.clone(),
             fingerprint: Fingerprint::new(entry.size, entry.modified),
+            folders: prefs.preview_folders,
             pdf_pages: prefs.page_controls,
             dark: is_dark(cx.theme()),
             remote: subject.remote.is_some(),
@@ -169,6 +171,7 @@ impl PreviewPane {
         let request = BuildRequest {
             path: key.path.clone(),
             name: subject.entry.name.clone(),
+            folders: key.folders,
             pdf_pages: key.pdf_pages,
             dark: key.dark,
             remote: subject.remote.is_some(),
@@ -343,6 +346,10 @@ impl PreviewPane {
                 // The native player would cover an open overlay (palette, menu).
                 let native = self.native_allowed && !overlay && is_local && !loading;
                 super::media::render(media, &self.player, native, icon, &theme)
+            }
+            PreviewContent::Icon => {
+                let icon = crate::icons::entry_icon_at(&shown.entry, is_local, 96, cx);
+                super::image::only_icon(icon)
             }
             PreviewContent::NoPreview => {
                 let icon = crate::icons::entry_icon_at(&shown.entry, is_local, 96, cx);

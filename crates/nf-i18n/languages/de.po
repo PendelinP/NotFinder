@@ -1426,6 +1426,12 @@ msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau als letzte Spalte. Das Kür
 msgid "Clicking a file shows its preview as the last column."
 msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau als letzte Spalte."
 
+msgid "Preview folders"
+msgstr "Vorschau für Ordner"
+
+msgid "Selecting a folder lists what's in it; off: only its icon."
+msgstr "Ist ein Ordner ausgewählt, siehst du, was darin liegt. Aus: nur sein Symbol."
+
 msgid "Preview in Column view"
 msgstr "Vorschau in der Spaltendarstellung"
 
@@ -1724,6 +1730,9 @@ msgstr "ausgabe befehle historie"
 
 msgid "space quick look inspector panel"
 msgstr "leertaste quick look inspector bereich"
+
+msgid "directory directories contents list"
+msgstr "verzeichnis verzeichnisse inhalt liste"
 
 msgid "last column photo image finder"
 msgstr "letzte spalte foto bild finder"
