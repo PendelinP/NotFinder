@@ -93,8 +93,9 @@ Column widths of the List view are per **pane**, not per tab.
     the tab that slides into its place (or the new last tab);
   - if it is the pane's last tab and the canvas is split, the whole pane closes
     and the split collapses (see "Closing a side");
-  - if it is the last tab of the only pane, nothing happens (the window always
-    keeps one tab; ⌘W never closes the window, ⇧⌘W does, spec 10).
+  - if it is the last tab of the only pane, the window closes with it, as in
+    Finder. That is the same as ⇧⌘W (spec 10): NotFinder keeps running, and
+    the window closed last comes back at the next launch or Dock click.
 - **Close Other Tabs** (tab context menu, only shown when the pane has more
   than one tab): keeps the clicked tab only.
 

@@ -73,8 +73,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
   the focused folder, the context menus the folder clicked on (spec 21). It
   works with folders on servers too.
 - **File › Close Window** (⇧⌘W, rebindable) closes the window with all its
-  tabs, as the red button does. ⌘W still closes tabs only, never the last one.
-  Both close the Settings window.
+  tabs, as the red button does. ⌘W closes the active tab, and with the last one
+  the window (spec 11), as in Finder. Both close the Settings window.
 - There is no limit. Every window has its own tabs, panes, sidebar, inspector,
   terminal bar, palette and dialogs. The Window menu lists them all (macOS adds
   the list).

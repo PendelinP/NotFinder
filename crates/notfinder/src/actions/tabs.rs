@@ -12,7 +12,7 @@ actions!(
     [
         /// New tab in the active pane, on the same folder.
         NewTab,
-        /// Close the active tab (never the very last one).
+        /// Close the active tab; the very last one closes the window.
         CloseTab,
         /// Next tab in the active pane, wrapping around.
         NextTab,
