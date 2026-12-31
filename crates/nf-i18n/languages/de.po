@@ -1727,11 +1727,11 @@ msgstr "Navigation und Dateiliste."
 msgid "Preview"
 msgstr "Vorschau"
 
-msgid "Clicking a file shows its preview in the inspector. {key} toggles it too."
-msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau im Inspector. Das Kürzel {key} blendet sie ebenfalls ein und aus."
+msgid "Shows the inspector with a preview of what you select. {key} toggles it too."
+msgstr "Blendet den Inspector mit einer Vorschau des ausgewählten Objekts ein. Das geht auch mit dem Kürzel {key}."
 
-msgid "Clicking a file shows its preview in the inspector."
-msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau im Inspector."
+msgid "Shows the inspector with a preview of what you select."
+msgstr "Blendet den Inspector mit einer Vorschau des ausgewählten Objekts ein."
 
 msgid "Clicking a file shows its preview as the last column. {key} toggles it in that view."
 msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau als letzte Spalte. Das Kürzel {key} blendet sie in dieser Darstellung ein und aus."
@@ -1763,8 +1763,8 @@ msgstr "Zeigt unter der Vorschau Details zum Objekt (Art, Größe, Datum, Bildma
 msgid "Inspector"
 msgstr "Inspector"
 
-msgid "The side panel shown when you click a file."
-msgstr "Der Bereich an der Seite, der erscheint, wenn du eine Datei anklickst."
+msgid "The side panel that shows what you select."
+msgstr "Der Bereich an der Seite, der zeigt, was du auswählst."
 
 msgid "Search window opacity"
 msgstr "Deckkraft des Suchfensters"
@@ -3903,6 +3903,11 @@ msgstr "Pfad nicht gefunden"
 
 msgid "Run"
 msgstr "Ausführen"
+
+# ---- notfinder/inspector.rs ----
+
+msgid "Nothing selected"
+msgstr "Nichts ausgewählt"
 
 # ---- notfinder/preview/image.rs ----
 

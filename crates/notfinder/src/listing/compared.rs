@@ -158,6 +158,7 @@ impl Listing {
         self.search_contents_again(cx);
         // Without groups.
         self.rearrange(cx);
+        cx.emit(ListingEvent::Changed);
     }
 
     /// Show the comparison's rows.
@@ -173,6 +174,7 @@ impl Listing {
         self.sort = sort;
         self.state = LoadState::Ready;
         self.loader.abandon();
+        self.reread_own_folder(cx);
         let snapshot = Some(self.snapshot());
         let arrangement = self.arrangement(cx);
         self.install(rows.entries, rows.order, arrangement, snapshot, cx);

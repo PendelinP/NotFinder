@@ -107,6 +107,7 @@ impl Listing {
                 Some(PreviewSubject {
                     entry: entry.clone(),
                     remote: None,
+                    only_icon: false,
                 }),
                 cx,
             );

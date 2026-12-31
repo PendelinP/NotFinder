@@ -2,7 +2,7 @@
 //! selection across re-lists, and live refresh (specs 12 and 17).
 
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -55,6 +55,15 @@ pub(super) struct Snapshot {
 
 pub(super) type ListResult = Result<Vec<Entry>, ListError>;
 
+/// What a load found.
+struct Listed {
+    entries: Vec<Entry>,
+    /// The folder itself, if it is one on this Mac.
+    folder: Option<Entry>,
+}
+
+type LoadResult = Result<Listed, ListError>;
+
 /// The blocking read for a location, to run on a background thread.
 /// `cheap` asks for names only (local folders).
 fn reader(location: &TabLocation, cheap: bool) -> Option<Box<dyn FnOnce() -> ListResult + Send>> {
@@ -103,21 +112,29 @@ fn remote_entry(dir: &str, item: &nf_core::vfs::VfsEntry) -> Entry {
 
 fn spawn_read(
     read: Box<dyn FnOnce() -> ListResult + Send>,
+    folder: Option<PathBuf>,
     pass: &'static str,
     cx: &mut Context<Listing>,
-) -> Task<ListResult> {
-    cx.background_executor().spawn(async move {
-        let started = Instant::now();
-        let result = read();
-        if let Ok(entries) = &result {
-            log::debug!(
-                "{pass} pass: {} entries in {:?}",
-                entries.len(),
-                started.elapsed()
-            );
-        }
-        result
-    })
+) -> Task<LoadResult> {
+    cx.background_executor()
+        .spawn(async move { load(read, folder.as_deref(), pass) })
+}
+
+/// What `read` lists, and `folder` itself. Blocking.
+fn load(
+    read: impl FnOnce() -> ListResult,
+    folder: Option<&Path>,
+    pass: &'static str,
+) -> LoadResult {
+    let started = Instant::now();
+    let entries = read()?;
+    log::debug!(
+        "{pass} pass: {} entries in {:?}",
+        entries.len(),
+        started.elapsed()
+    );
+    let folder = folder.and_then(|path| nf_core::listing::stat_entry(path).ok());
+    Ok(Listed { entries, folder })
 }
 
 impl Loader {
@@ -160,6 +177,7 @@ impl Listing {
         self.trash = Default::default();
         self.on_view_navigate();
         self.entries = Arc::default();
+        self.folder = None;
         self.order = Arc::default();
         self.scroll
             .0
@@ -240,7 +258,8 @@ impl Listing {
             return;
         };
         self.loader.loading = true;
-        let full = spawn_read(full, "full", cx);
+        let folder = self.location.local_path().map(Path::to_path_buf);
+        let full = spawn_read(full, folder.clone(), "full", cx);
         if kind != LoadKind::Navigate {
             self.await_load(None, full, generation, kind, cx);
             return;
@@ -251,7 +270,7 @@ impl Listing {
         // Both passes run at once. Small local folders finish the full pass
         // within the wait and appear complete in the same frame (spec 12);
         // otherwise the cheap pass is shown first.
-        let cheap = reader(&self.location, true).map(|read| spawn_read(read, "cheap", cx));
+        let cheap = reader(&self.location, true).map(|read| spawn_read(read, folder, "cheap", cx));
         match cx
             .background_executor()
             .block_with_timeout(NAVIGATION_WAIT, full)
@@ -289,8 +308,8 @@ impl Listing {
     /// Wait for the optional cheap pass, then the full pass.
     fn await_load(
         &mut self,
-        cheap: Option<Task<ListResult>>,
-        full: impl std::future::Future<Output = ListResult> + 'static,
+        cheap: Option<Task<LoadResult>>,
+        full: impl std::future::Future<Output = LoadResult> + 'static,
         generation: u64,
         kind: LoadKind,
         cx: &mut Context<Self>,
@@ -320,7 +339,7 @@ impl Listing {
         &mut self,
         generation: u64,
         kind: LoadKind,
-        result: ListResult,
+        result: LoadResult,
         last: bool,
         cx: &mut Context<Self>,
     ) {
@@ -333,8 +352,10 @@ impl Listing {
             crate::remote::listing_finished(&self.location, result.as_ref().err(), cx);
         }
         match result {
-            Ok(entries) => {
+            Ok(Listed { entries, folder }) => {
                 self.state = LoadState::Ready;
+                self.folder = folder;
+                self.folder_read = None;
                 let snapshot = (kind != LoadKind::Navigate).then(|| self.snapshot());
                 let entries = Arc::new(entries);
                 self.measure_trash(&entries, cx);
@@ -344,6 +365,7 @@ impl Listing {
                 log::debug!("can't list {:?}: {error:?}", self.location);
                 self.state = LoadState::Failed(error);
                 self.entries = Arc::default();
+                self.folder = None;
                 self.order = Arc::default();
                 self.selection.reset();
                 cx.emit(ListingEvent::Changed);
@@ -508,4 +530,35 @@ fn remap_selection(snapshot: &Snapshot, entries: &[Entry], order: &[u32]) -> Sel
     snapshot.selection.remap(snapshot.order.len(), |old_ix| {
         old_path(old_ix).and_then(|p| index.get(p).copied())
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nf_core::tags::{self, Stored, Tag};
+
+    #[test]
+    fn both_passes_read_the_folder_itself() {
+        let dir = tempfile::tempdir().unwrap();
+        let garden = dir.path().join("Garden");
+        std::fs::create_dir(&garden).unwrap();
+        std::fs::write(garden.join("Plan.txt"), "x").unwrap();
+        let red = Tag::new("Red", 6);
+        tags::save(&garden, &Stored::from_tags(std::slice::from_ref(&red))).unwrap();
+
+        let here = TabLocation::local(&garden);
+        for cheap in [true, false] {
+            let read = reader(&here, cheap).unwrap();
+            let listed = load(read, here.local_path(), "test").unwrap();
+            assert_eq!(listed.entries.len(), 1);
+            let folder = listed.folder.unwrap();
+            assert_eq!((folder.name.as_str(), &folder.path), ("Garden", &garden));
+            assert!(folder.is_navigable_dir() && folder.modified.is_some());
+            assert_eq!(folder.tags, std::slice::from_ref(&red));
+        }
+
+        std::fs::remove_dir_all(&garden).unwrap();
+        let read = reader(&here, false).unwrap();
+        assert!(load(read, here.local_path(), "test").is_err());
+    }
 }

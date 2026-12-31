@@ -108,6 +108,9 @@ pub struct Comparison {
     only_differences: bool,
     /// Show the items in the folders instead of the folders.
     with_subfolders: bool,
+    /// Whether the inspector is beside the lists. They need the room, so a
+    /// comparison starts without it, whatever the settings say.
+    shows_inspector: bool,
     /// One of the panes shows something else for now.
     paused: bool,
     /// The items to show, before they are filtered and sorted. `None`:
@@ -156,6 +159,7 @@ impl Comparison {
             sort: usable_sort(sort),
             only_differences: false,
             with_subfolders: crate::prefs::prefs(cx).listing.compare_subfolders,
+            shows_inspector: false,
             paused: true,
             layout: None,
             shown: None,
@@ -292,6 +296,15 @@ impl Comparison {
             other.map(|other| other.to_path_buf())
         };
         nf_core::compare::counterparts(sources, from, to, paired)
+    }
+
+    pub fn shows_inspector(&self) -> bool {
+        self.shows_inspector
+    }
+
+    /// For this comparison only: the settings stay as they are.
+    pub fn set_shows_inspector(&mut self, shows: bool) {
+        self.shows_inspector = shows;
     }
 
     /// How much of the window's bottom the bar takes: the toasts stay above

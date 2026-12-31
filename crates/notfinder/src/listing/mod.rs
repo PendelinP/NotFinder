@@ -24,6 +24,7 @@
 //! * `flat.rs` — flat view (spec 40 F22); `results.rs` — search results
 //!   tabs (spec 40 F19) and the search area's navigation hook
 //! * `folder_view.rs` — folders with a view of their own (spec 40 F41)
+//! * `own_folder.rs` — the folder itself, for the inspector
 //! * `compared.rs` — the listing as one side of a comparison (spec 44)
 
 mod column_preview;
@@ -52,6 +53,7 @@ pub(crate) mod media;
 mod mouse;
 mod name_fit;
 mod ops_state;
+mod own_folder;
 mod recents;
 mod rename;
 mod results;
@@ -134,6 +136,10 @@ pub struct Listing {
     location: TabLocation,
     /// Raw entries as read.
     entries: Arc<Vec<Entry>>,
+    /// The folder on this Mac they are in, read with them.
+    folder: Option<Entry>,
+    /// Reads `folder` alone, without its contents.
+    folder_read: Option<gpui::Task<()>>,
     /// Display order: indices into `entries`.
     order: Arc<Vec<u32>>,
     arranged_with: Arrangement,
@@ -209,6 +215,8 @@ impl Listing {
         let mut listing = Listing {
             location: location.clone(),
             entries: Arc::default(),
+            folder: None,
+            folder_read: None,
             order: Arc::default(),
             arranged_with: Arrangement::default(),
             state: LoadState::Loading {
@@ -244,10 +252,11 @@ impl Listing {
         listing
     }
 
-    /// Whether an item here has a gray tag, which may be another colour's
-    /// in iCloud Drive (spec 40 F38).
+    /// Whether an item here or the folder itself has a gray tag, which may
+    /// be another colour's in iCloud Drive (spec 40 F38).
     fn shows_gray_tag(&self) -> bool {
         self.entries_in_every_column()
+            .chain(&self.folder)
             .any(|e| e.tags.iter().any(|t| t.color == nf_core::tags::GRAY))
     }
 

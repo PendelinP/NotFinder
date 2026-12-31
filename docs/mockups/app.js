@@ -46,14 +46,15 @@ const file = (name, kind, date, size, tags = []) => ({ name, kind, date, size, t
  * a function gets the file and returns the cell's HTML (nothing: as today).
  * Another view: `view` (its toolbar button) and `body` (HTML for the list's
  * place). `tools`: HTML at the end of the toolbar, `toolbar`: HTML instead of
- * all its buttons. `rows`: HTML for the rows below the header, `strip`: HTML
- * between the path bar and the header.
+ * all its buttons. `disabled`: greyed out toolbar buttons. `rows`: HTML for the
+ * rows below the header, `strip`: HTML between the path bar and the header.
+ * `parentRow: false` hides "..", as in Recents.
  */
 function pane({
   tabs, tab = 0, path, files, selected = [], active, narrow, dropRow, dropBody, filter = true, hovered, tagsColumn,
-  view = "view-list", body, tools = "", toolbar, rows, strip = "",
+  view = "view-list", body, tools = "", toolbar, disabled = [], rows, strip = "", parentRow = true,
 }) {
-  const tool = (name, state) => `<span class="${classes("tool", state)}">${glyph(name)}</span>`;
+  const tool = (name, state) => `<span class="${classes("tool", state, disabled.includes(name) && "disabled")}">${glyph(name)}</span>`;
   const tagNames = (f) => (f.name === ".." ? "" : f.tags.map((t) => t.name).join(", ") || "--");
   const tagsCell = (f) => (typeof tagsColumn === "function" && tagsColumn(f)) || `<div>${tagNames(f)}</div>`;
   const row = (f) => `
@@ -76,7 +77,7 @@ function pane({
       ${strip}
       ${body ? "" : `<div class="columns"><span>Name</span>${tagsColumn ? "<span>Tags</span>" : ""}${narrow ? "" : "<span>Kind</span>"}<span>Date Modified</span><span>Size</span></div>`}
       <div class="${classes("listing", dropBody && "drop-target")}">
-        ${body || (rows ?? each([file("..", "folder", "", ""), ...files], row))}
+        ${body || (rows ?? each([...(parentRow ? [file("..", "folder", "", "")] : []), ...files], row))}
         ${filter ? `<div class="filter">${glyph("search", 11)}Filter</div>` : ""}
       </div>
     </div>`;
