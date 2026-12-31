@@ -233,6 +233,7 @@ area's own file plus at most one registration line elsewhere.
 | An extended attribute | `nf_core::xattr` (blocking). For many items ask `names` first: getting an attribute an item hasn't got is several times slower. |
 | Folder totals | `nf_core::dir_size::dir_size(path, DEFAULT_WALK_CAP, &cancel)` (blocking, capped). |
 | Everything below a folder, by size | `nf_core::disk_usage::Scan::start(path)` (its own threads; read `scan.tree()`); in the app, `disk_usage::store::scan_for(path, cx)` shares scans between tabs. |
+| The contents of files another app put on the pasteboard | `nf_macos::coordinate::with_contents(paths, &stop, work)` (blocking): asks the app to fill them and runs `work` while they are there. Pastes do it through `ops::on_request`. |
 | Files with the same contents below a folder | `nf_core::duplicates::Search::start(path)` (its own threads; read `search.sets()`); in the app, `duplicates::store::search_for(path, cx)` shares searches between tabs. Report deleted paths with `duplicates::store::note_removed`. |
 | Free space, local vs. network, drive roots | `nf_core::space::{space_info, is_volume_root}` (blocking statfs). |
 | Work on the disk or a timer | `cx.background_executor().spawn(…)` plus `cx.spawn(async move \|this, cx\| …)`; never block in `render` or a handler. |

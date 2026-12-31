@@ -12,6 +12,7 @@ use std::time::Duration;
 
 use gpui::Context;
 
+use super::on_request::Contents;
 use super::Ops;
 
 /// How often a pending cut checks whether the pasteboard still holds it.
@@ -27,6 +28,7 @@ impl Ops {
     /// Put `paths` on the pasteboard as files; `cut` marks them for a move.
     pub fn put_files(&mut self, paths: Vec<PathBuf>, cut: bool, cx: &mut Context<Self>) {
         let change_count = nf_macos::pasteboard::write_files(&paths);
+        self.own_change = Some(change_count);
         crate::status_bar::set_cut_count(cx, if cut { paths.len() } else { 0 });
         self.cut = cut.then_some(CutState {
             paths,
@@ -36,6 +38,12 @@ impl Ops {
             self.watch_cut(cx);
         }
         cx.notify();
+    }
+
+    /// Whether the files on the pasteboard have their contents already. Files
+    /// that NotFinder put there itself do.
+    pub fn pasted_contents(&self) -> Contents {
+        Contents::of_pasteboard(nf_macos::pasteboard::change_count(), self.own_change)
     }
 
     /// While a cut is pending, notice when another app (or a Copy here)

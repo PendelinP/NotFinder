@@ -3,6 +3,7 @@
 pub mod about;
 pub mod bitmap;
 pub mod cloud_helper;
+pub mod coordinate;
 pub mod default_handler;
 pub mod dock_icon;
 pub mod drag;
@@ -19,6 +20,8 @@ pub mod netfs;
 pub mod open_with;
 pub mod pasteboard;
 pub mod pdf;
+#[cfg(any(test, feature = "test-support"))]
+pub mod provider;
 pub mod quicklook;
 pub mod services;
 pub mod sounds;

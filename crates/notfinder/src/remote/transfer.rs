@@ -28,6 +28,7 @@ use nf_core::format::format_size;
 use nf_core::vfs::{Vfs, VfsKind};
 use nf_i18n::{tf, tr};
 
+use crate::ops::on_request::{self, Contents};
 use crate::ops::sounds::{self, Sound};
 use crate::pane::location::RemoteLocation;
 use crate::pane::TabLocation;
@@ -157,7 +158,12 @@ pub fn download(items: RemoteItems, local_dir: PathBuf, cx: &mut App) -> Task<Ve
 /// Upload Mac files and folders into the remote folder `dest`. Resolves to
 /// the remote paths created.
 #[allow(dead_code)] // phase 2: paste and drag & drop
-pub fn upload(local_paths: Vec<PathBuf>, dest: RemoteLocation, cx: &mut App) -> Task<Vec<String>> {
+pub fn upload(
+    local_paths: Vec<PathBuf>,
+    contents: Contents,
+    dest: RemoteLocation,
+    cx: &mut App,
+) -> Task<Vec<String>> {
     if is_phone_root(&dest) {
         crate::notices::show(cx, tr(PHONE_ROOT));
         return Task::ready(Vec::new());
@@ -172,19 +178,11 @@ pub fn upload(local_paths: Vec<PathBuf>, dest: RemoteLocation, cx: &mut App) -> 
     let bytes = Arc::new(AtomicU64::new(0));
     let counter = bytes.clone();
     let job = cx.background_executor().spawn(async move {
-        let mut placed = Vec::new();
-        let mut done_before = 0u64;
-        for local in &local_paths {
-            let progress = |n: u64| counter.store(done_before + n, Ordering::Relaxed);
-            match dest.vfs.upload(local, &dest.path, &progress) {
-                Ok(remote) => {
-                    done_before = counter.load(Ordering::Relaxed);
-                    placed.push(remote);
-                }
-                Err(e) => return (placed, Some(e)),
-            }
-        }
-        (placed, None)
+        let limit = on_request::UPLOAD_WAIT;
+        on_request::upload(&local_paths, contents, limit, || {
+            upload_all(&*dest.vfs, &local_paths, &dest.path, &counter)
+        })
+        .unwrap_or_else(|e| (Vec::new(), Some(e)))
     });
     let label = tf!("Uploading {what} to \u{201c}{place}\u{201d}");
     run_job(job, bytes, label, cx, move |cx, _, error| match error {
@@ -197,6 +195,29 @@ pub fn upload(local_paths: Vec<PathBuf>, dest: RemoteLocation, cx: &mut App) -> 
             super::errors::show_text(cx, tf!("Upload failed: {}", super::errors::message(e)))
         }
     })
+}
+
+/// Upload one after the other, up to the first failure. Returns the remote
+/// paths created and what failed; `bytes` counts along.
+fn upload_all(
+    vfs: &dyn Vfs,
+    local_paths: &[PathBuf],
+    dest: &str,
+    bytes: &AtomicU64,
+) -> (Vec<String>, Option<std::io::Error>) {
+    let mut placed = Vec::new();
+    let mut done_before = 0u64;
+    for local in local_paths {
+        let progress = |n: u64| bytes.store(done_before + n, Ordering::Relaxed);
+        match vfs.upload(local, dest, &progress) {
+            Ok(remote) => {
+                done_before = bytes.load(Ordering::Relaxed);
+                placed.push(remote);
+            }
+            Err(e) => return (placed, Some(e)),
+        }
+    }
+    (placed, None)
 }
 
 /// Download one remote file into ~/Downloads (keep-both name) and open it

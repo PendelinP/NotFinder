@@ -8,6 +8,10 @@ repository.workspace = true
 rust-version.workspace = true
 publish = false
 
+[features]
+# A stand-in for an app that fills its files on request, for tests.
+test-support = []
+
 [dependencies]
 nf-i18n.workspace = true
 anyhow.workspace = true
@@ -17,7 +21,7 @@ serde.workspace = true
 serde_json.workspace = true
 objc2.workspace = true
 block2.workspace = true
-objc2-foundation = { workspace = true, features = ["NSString", "NSData", "NSURL", "NSArray", "NSError", "NSValue", "NSDictionary", "NSFileManager", "NSUserDefaults", "NSGeometry", "NSDate", "NSMetadata", "NSMetadataAttributes"] }
+objc2-foundation = { workspace = true, features = ["NSString", "NSData", "NSURL", "NSArray", "NSError", "NSValue", "NSDictionary", "NSFileManager", "NSUserDefaults", "NSGeometry", "NSDate", "NSMetadata", "NSMetadataAttributes", "NSFileCoordinator", "NSFilePresenter", "NSOperation", "block2"] }
 objc2-app-kit = { workspace = true, features = ["NSWorkspace", "NSAccessibility", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSGraphics", "NSGraphicsContext", "NSApplication", "NSPasteboard", "NSResponder", "NSMenu", "NSMenuItem", "NSView", "NSEvent", "NSWindow", "NSPanel", "objc2-core-graphics"] }
 # Preview (thumbnails, PDF pages, image headers, Quick Look panel, media player)
 objc2-core-foundation = { workspace = true, features = ["CFURL", "CFString", "CFCGTypes", "CFDictionary"] }
