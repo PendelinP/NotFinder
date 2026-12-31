@@ -67,6 +67,8 @@ pub struct Tab {
     /// Frames in which the breadcrumb still scrolls to the current folder
     /// (the first layout of a new path needs a second pass).
     pub(super) crumb_reveal_frames: std::cell::Cell<u8>,
+    /// How wide the breadcrumb was in the last frame.
+    pub(super) crumb_width: std::cell::Cell<Pixels>,
     /// The current folder was listed once (so a later "not found" means it
     /// was deleted or unmounted while shown).
     listed_once: bool,
@@ -95,6 +97,7 @@ impl Tab {
             path_editor: None,
             breadcrumb_scroll: ScrollHandle::new(),
             crumb_reveal_frames: Default::default(),
+            crumb_width: Default::default(),
             listed_once: false,
             replaced_focus: None,
             compare_button: CompareButton::Hidden,

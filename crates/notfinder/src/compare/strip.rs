@@ -16,13 +16,17 @@ pub const HEIGHT: f32 = 66.0;
 /// Below this pane width the texts get short; the tooltips have the rest.
 const SHORT_BELOW: f32 = 320.0;
 
+fn is_short(width: f32) -> bool {
+    width > 0. && width < SHORT_BELOW
+}
+
 /// The strip of `tab`, while its folder is compared.
 pub fn render(tab: &Tab, cx: &App) -> Option<AnyElement> {
     let (comparison, role) = tab.listing()?.read(cx).comparison()?;
     let comparison = comparison.read(cx);
     let theme = cx.theme();
     let width = f32::from(comparison.listing(role).read(cx).measured_width());
-    let short = width > 0. && width < SHORT_BELOW;
+    let short = is_short(width);
     let name = nf_core::entry::display_name(comparison.folder(role));
     let place_name = match &comparison.side(role).drive {
         Some(Some(drive)) => tf!("on {drive}"),
@@ -44,7 +48,7 @@ pub fn render(tab: &Tab, cx: &App) -> Option<AnyElement> {
     let selecting = (role == Role::Master)
         .then(|| comparison.shown.as_ref())
         .flatten()
-        .map(|_| render_selecting(comparison, short, theme));
+        .map(|_| render_selecting(comparison, width, theme));
     Some(
         div()
             .flex_none()
@@ -88,8 +92,22 @@ fn badge(role: Role, theme: &Colors) -> Div {
     }
 }
 
+/// How many characters have room in two lines next to the button, in a pane
+/// `width` px wide (0: not measured yet). `button` is its text.
+fn room_beside(button: &str, width: f32) -> usize {
+    // 24 for the padding of the strip, 31 for the button's and the gap.
+    let button = 6.4 * button.chars().count() as f32 + 31.0;
+    let line = (width - 24.0 - button).max(0.0);
+    // Wrapped lines aren't filled to their end.
+    match width > 0. {
+        true => (2.0 * line * 0.93 / 5.6) as usize,
+        false => usize::MAX,
+    }
+}
+
 /// The button, and what it leaves out.
-fn render_selecting(comparison: &Comparison, short: bool, theme: &Colors) -> Div {
+fn render_selecting(comparison: &Comparison, width: f32, theme: &Colors) -> Div {
+    let short = is_short(width);
     let to_copy = comparison.shown.as_ref().map(|shown| &shown.to_copy);
     let n = to_copy.map_or(0, |picked| picked.items.len());
     let left_out = to_copy.map_or(&[][..], |picked| &picked.left_out);
@@ -101,6 +119,7 @@ fn render_selecting(comparison: &Comparison, short: bool, theme: &Colors) -> Div
         _ if short => tf!("Select {count}"),
         _ => tf!("Select {count} to Copy"),
     };
+    let room = room_beside(&text, width);
     let button = div()
         .id("compare-select")
         .flex_none()
@@ -133,7 +152,7 @@ fn render_selecting(comparison: &Comparison, short: bool, theme: &Colors) -> Div
         .items_center()
         .gap(px(9.))
         .child(button)
-        .children(left_out_line(left_out, short).map(|line| {
+        .children(left_out_line(left_out, room).map(|line| {
             div()
                 .id("compare-left-out")
                 .flex_1()
@@ -142,7 +161,24 @@ fn render_selecting(comparison: &Comparison, short: bool, theme: &Colors) -> Div
                 .line_height(px(14.))
                 .text_color(theme.text_muted)
                 .line_clamp(2)
+                .text_ellipsis()
                 .child(line)
                 .tooltip(wrapped_tooltip(reasons))
         }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// "Left out: 1 newer in the copy, 1 with another date, 2 folders on
+    /// both sides" has 75 characters. It fits in the panes of a new window,
+    /// but not next to an open inspector.
+    #[test]
+    fn what_is_left_out_fits_or_gets_short() {
+        assert!(room_beside("Select 4 to Copy", 400.) >= 75);
+        assert!(room_beside("Select 4 to Copy", 320.) < 75);
+        assert_eq!(room_beside("Select 4", 60.), 0);
+        assert_eq!(room_beside("Select 4", 0.), usize::MAX);
+    }
 }

@@ -774,10 +774,10 @@ msgid "Left out: {list}"
 msgstr "Ausgelassen: {list}"
 
 msgid "{n} newer in the copy"
-msgstr "{n} in der Kopie neuer"
+msgstr "{n} neuer in der Kopie"
 
-msgid "{n} with only another date"
-msgstr "{n} nur mit anderem Datum"
+msgid "{n} with another date"
+msgstr "{n} mit anderem Datum"
 
 msgid "1 folder on both sides"
 msgstr "1 Ordner auf beiden Seiten"
@@ -872,10 +872,10 @@ msgid "Nothing to Copy"
 msgstr "Nichts zu kopieren"
 
 msgid "Select {count}"
-msgstr "{count} wählen"
+msgstr "{count} auswählen"
 
 msgid "Select {count} to Copy"
-msgstr "{count} zum Kopieren wählen"
+msgstr "{count} auswählen"
 
 msgid "Selects what the copy is missing, what is older there, and what has another size."
 msgstr "Wählt aus, was in der Kopie fehlt, was dort älter ist und was eine andere Größe hat."

@@ -26,7 +26,7 @@ use crate::ui::{tooltip, wrapped_tooltip};
 pub const HEADER_HEIGHT: f32 = 28.0;
 const WIDTH: f32 = 160.0;
 /// The column in a window with little room.
-const NARROW: f32 = 128.0;
+const NARROW: f32 = 134.0;
 /// Below this width of both panes and the column, it is narrow.
 const NARROW_BELOW: f32 = 720.0;
 

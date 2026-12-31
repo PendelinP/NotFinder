@@ -167,22 +167,23 @@ pub fn totals(summary: &Summary, only_differences: bool) -> Vec<Total> {
 
 /// What the button that selects files leaves out, in a few words: "Left
 /// out: 1 newer in the copy, 2 folders on both sides". `None` if it leaves
-/// out nothing. In a narrow pane (`short`) only how many.
-pub fn left_out_line(left_out: &[(LeftOut, usize)], short: bool) -> Option<String> {
+/// out nothing. Without room for `most` characters only how many.
+pub fn left_out_line(left_out: &[(LeftOut, usize)], most: usize) -> Option<String> {
     let n: usize = left_out.iter().map(|(_, n)| n).sum();
     if n == 0 {
         return None;
-    }
-    if short {
-        let n = number(n);
-        return Some(tf!("{n} left out"));
     }
     let parts: Vec<String> = left_out
         .iter()
         .map(|&(why, n)| left_out_count(why, n))
         .collect();
     let list = parts.join(", ");
-    Some(tf!("Left out: {list}"))
+    let line = tf!("Left out: {list}");
+    if line.chars().count() <= most {
+        return Some(line);
+    }
+    let n = number(n);
+    Some(tf!("{n} left out"))
 }
 
 fn left_out_count(why: LeftOut, n: usize) -> String {
@@ -190,7 +191,7 @@ fn left_out_count(why: LeftOut, n: usize) -> String {
     let n = number(n);
     match (why, one) {
         (LeftOut::NewerInCopy, _) => tf!("{n} newer in the copy"),
-        (LeftOut::OnlyDateDiffers, _) => tf!("{n} with only another date"),
+        (LeftOut::OnlyDateDiffers, _) => tf!("{n} with another date"),
         (LeftOut::FolderOnBothSides, true) => tr("1 folder on both sides").to_string(),
         (LeftOut::FolderOnBothSides, _) => tf!("{n} folders on both sides"),
         (LeftOut::FolderAndFile, _) => tf!("{n} both folder and file"),
@@ -317,13 +318,13 @@ mod tests {
 
     #[test]
     fn what_is_left_out_is_listed_with_its_reason() {
-        assert_eq!(left_out_line(&[], false), None);
+        assert_eq!(left_out_line(&[], 90), None);
         let left_out = [(LeftOut::NewerInCopy, 1), (LeftOut::FolderOnBothSides, 2)];
         assert_eq!(
-            left_out_line(&left_out, false).unwrap(),
+            left_out_line(&left_out, 90).unwrap(),
             "Left out: 1 newer in the copy, 2 folders on both sides"
         );
-        assert_eq!(left_out_line(&left_out, true).unwrap(), "3 left out");
+        assert_eq!(left_out_line(&left_out, 40).unwrap(), "3 left out");
         let reasons = left_out_reasons(&left_out);
         assert_eq!(reasons.len(), 2);
         assert!(reasons[0].starts_with("1 newer in the copy: copying would replace"));
