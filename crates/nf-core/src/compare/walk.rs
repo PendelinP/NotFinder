@@ -5,7 +5,9 @@
 //! spent waiting. Each folder is passed on as soon as it was read, so that a
 //! slow drive shows results long before the end.
 
+use std::collections::HashSet;
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::Duration;
 
@@ -42,9 +44,10 @@ pub struct Found {
 /// How to look into folders.
 #[derive(Clone, Copy)]
 pub struct Looking<'a> {
-    /// Folders in it aren't read again. Empty: read everything.
+    /// Folders in it aren't read again, but those inside them can be missing:
+    /// it may have been stopped halfway. Empty: read everything.
     pub known: &'a Inside,
-    /// Go on with the folders inside that aren't `known`.
+    /// Go on with the folders inside.
     pub deeper: bool,
     /// The progress of both sides, and the way to stop.
     pub reading: &'a [Reading; 2],
@@ -57,9 +60,24 @@ pub struct Looking<'a> {
 ///
 /// Blocking: call it off the UI thread.
 pub fn look_inside(folders: Vec<FolderPair>, how: Looking, found: &(dyn Fn(Found) + Sync)) {
+    look_up_to(MAX_ENTRIES, folders, how, found);
+}
+
+fn look_up_to(
+    limit: usize,
+    folders: Vec<FolderPair>,
+    how: Looking,
+    found: &(dyn Fn(Found) + Sync),
+) {
     let walk = Walk {
         how,
+        limit,
         found,
+        given: folders
+            .iter()
+            .map(|folders| folders.paths.clone())
+            .collect(),
+        known_items: Default::default(),
         threads: [threads(), threads()],
         queue: Mutex::new(Queue {
             open: folders.len(),
@@ -76,7 +94,13 @@ pub fn look_inside(folders: Vec<FolderPair>, how: Looking, found: &(dyn Fn(Found
 
 struct Walk<'a> {
     how: Looking<'a>,
+    /// The most items of one side.
+    limit: usize,
     found: &'a (dyn Fn(Found) + Sync),
+    /// The folders to begin with: one can be inside another one.
+    given: HashSet<[Arc<Path>; 2]>,
+    /// The items on each side that didn't have to be read.
+    known_items: [AtomicUsize; 2],
     threads: [Option<ThreadPool>; 2],
     queue: Mutex<Queue>,
     more: Condvar,
@@ -116,9 +140,11 @@ impl Walk<'_> {
     }
 
     fn is_over(&self) -> bool {
-        let is_full = |reading: &Reading| reading.progress().0 > MAX_ENTRIES;
-        let mut sides = self.how.reading.iter();
-        sides.any(|reading| reading.is_stopped() || is_full(reading))
+        let mut sides = self.how.reading.iter().zip(&self.known_items);
+        sides.any(|(reading, known)| {
+            let items = reading.progress().0 + known.load(Ordering::Relaxed);
+            reading.is_stopped() || items > self.limit
+        })
     }
 
     /// Read one folder on both sides, and return the folders inside to go on
@@ -130,14 +156,17 @@ impl Walk<'_> {
             return Vec::new();
         }
         for side in 0..2 {
-            if folders.read[side].is_none() {
-                (self.found)(Found {
-                    side,
-                    folder: folders.paths[side].clone(),
-                    other: folders.paths[1 - side].clone(),
-                    read: sides[side].clone(),
-                });
+            if folders.read[side].is_some() {
+                let items = sides[side].entries.len();
+                self.known_items[side].fetch_add(items, Ordering::Relaxed);
+                continue;
             }
+            (self.found)(Found {
+                side,
+                folder: folders.paths[side].clone(),
+                other: folders.paths[1 - side].clone(),
+                read: sides[side].clone(),
+            });
         }
         match self.how.deeper {
             true => self.inside(&sides),
@@ -169,8 +198,7 @@ impl Walk<'_> {
         })
     }
 
-    /// The folders on both sides in these two, in the order of their names,
-    /// without those that are known.
+    /// The folders on both sides in these two, in the order of their names.
     fn inside(&self, sides: &[Arc<Side>; 2]) -> Vec<FolderPair> {
         let [left, right] = sides;
         let mut folders: Vec<FolderPair> = match_items(left, right, &Options::default())
@@ -181,8 +209,10 @@ impl Walk<'_> {
                     &left.entries[pair.left?].path,
                     &right.entries[pair.right?].path,
                 ];
-                self.unknown(paths.map(|path| Arc::from(path.as_path())))
+                Some(paths.map(|path| Arc::from(path.as_path())))
             })
+            .filter(|paths| !self.given.contains(paths))
+            .map(|paths| self.pair(paths))
             .collect();
         folders.sort_by(|a, b| {
             let [a, b] = [a, b].map(|folders| folders.paths[0].to_string_lossy());
@@ -191,16 +221,15 @@ impl Walk<'_> {
         folders
     }
 
-    /// `None` if both were read as each other's counterpart.
-    fn unknown(&self, paths: [Arc<Path>; 2]) -> Option<FolderPair> {
+    /// With what was read of them as each other's counterpart.
+    fn pair(&self, paths: [Arc<Path>; 2]) -> FolderPair {
         let known = self.how.known;
         let read = [0, 1].map(|side| {
             let (path, other) = (&paths[side], &paths[1 - side]);
             let is_pair = known.counterpart(side, path) == Some(other);
             known.get(side, path).filter(|_| is_pair).cloned()
         });
-        let both = read.iter().all(Option::is_some);
-        (!both).then_some(FolderPair { paths, read })
+        FolderPair { paths, read }
     }
 }
 

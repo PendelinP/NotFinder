@@ -151,6 +151,70 @@ fn known_folders_are_not_read_again() {
     assert_eq!(found, [(1, "Videos".to_string())]);
 }
 
+/// It was stopped, or interrupted by a change: a folder is known, but not
+/// those inside it.
+#[test]
+fn going_on_finds_what_is_missing_in_known_folders() {
+    let trip = Trip::new(FILES, FILES);
+    let mut known = Inside::default();
+    for side in 0..2 {
+        for folder in ["Maps", "Videos"] {
+            let [folder, other] = [side, 1 - side].map(|side| trip.root(side).join(folder));
+            let read = Arc::new(Side::read(&folder, &Reading::default()));
+            known.put(side, folder.into(), other.into(), read);
+        }
+    }
+    let found = trip.look(trip.tops(), &known, true);
+    assert_eq!(sorted(found), both(&["Videos/Raw", "Videos/Raw/Day 1"]));
+
+    // A folder that has to be read again is looked into only once.
+    let changed = trip.pair("Videos", [true, false]);
+    let reading = [Reading::default(), Reading::default()];
+    let how = Looking {
+        known: &known,
+        deeper: true,
+        reading: &reading,
+    };
+    let found = Mutex::new(Vec::new());
+    look_inside(vec![changed, trip.tops()], how, &|folder| {
+        found.lock().unwrap().push(folder);
+    });
+    let mut expected = both(&["Videos/Raw", "Videos/Raw/Day 1"]);
+    expected.push((1, "Videos".into()));
+    let found = trip.names(&found.into_inner().unwrap());
+    assert_eq!(sorted(found), sorted(expected));
+}
+
+/// Also when it goes on: what is known counts, too.
+#[test]
+fn it_ends_when_there_are_too_many_items() {
+    let trip = Trip::new(FILES, FILES);
+    let look = |known: &Inside, limit: usize| {
+        let reading = [Reading::default(), Reading::default()];
+        let how = Looking {
+            known,
+            deeper: true,
+            reading: &reading,
+        };
+        let found = Mutex::new(Vec::new());
+        look_up_to(limit, vec![trip.tops()], how, &|folder| {
+            found.lock().unwrap().push(folder);
+        });
+        found.into_inner().unwrap()
+    };
+    // The top has 2 items, and there are 6 below it.
+    assert_eq!(look(&Inside::default(), 8).len(), 2 * 4);
+    assert_eq!(look(&Inside::default(), 1).len(), 0);
+    let mut known = Inside::default();
+    for found in look(&Inside::default(), 8) {
+        if !found.folder.ends_with("Day 1") {
+            known.put(found.side, found.folder, found.other, found.read);
+        }
+    }
+    assert_eq!(look(&known, 8).len(), 2);
+    assert_eq!(look(&known, 5).len(), 0);
+}
+
 /// "videos" was compared with "Videos", but now there is one spelled the
 /// same.
 #[test]
