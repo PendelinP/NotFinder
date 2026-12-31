@@ -193,11 +193,11 @@ Header: "General" — how the explorer behaves and what the side panels show.
   (error N)" and the switch keeps its old state.
 * Not affected by "Reset General to Default".
 
-### 4.2 Inspector — "The side panel shown when you click a file."
+### 4.2 Inspector — "The side panel that shows what you select."
 
 | Control | Type | Default | Effect |
 |---|---|---|---|
-| **Preview** | toggle | off | Clicking/focusing a file shows the inspector with its preview (32). Also toggled by ⇧⌘P and ⇧Space in the file list; the description names the current shortcut, and none when there is none |
+| **Preview** | toggle | off | Shows the inspector with a preview of the focused item; without one it stays open and shows the current folder (32 §1). Also toggled by ⇧⌘P and ⇧Space in the file list; the description names the current shortcut, and none when there is none |
 | **Preview folders** | toggle | on | Selecting a folder lists what is in it (32 §4.6); off: the inspector stays and shows only the folder's icon and its details. Column view and Gallery don't list folders anyway |
 | **Preview in Column view** | toggle | on | Clicking/focusing a file in Column view shows its preview as the last column (32 §9). Also toggled by the same shortcut while the active tab is in Column view; the description names it likewise |
 | **Preview page controls** | toggle | on | PDFs show every page in a continuous, zoomable scroll (local) or with ‹ › page arrows (remote); off: first page as a thumbnail |

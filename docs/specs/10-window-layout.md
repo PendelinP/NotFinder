@@ -197,6 +197,7 @@ Buttons, left to right (each 24 × 22 px, rounded, dim icon, hover background,
 | Search | Opens the command palette | Search (⌘P) |
 | Icons / List / Columns / Gallery | Switches this pane's active tab to that view | Icon view, List view, Column view, Gallery view |
 | Sort | Opens the Sort By menu at the pointer (spec 12) | Sort By |
+| Compare Folders | Only in a split: compares the folders of the two panes, or ends that (spec 44) | Compare Folders |
 
 - The button for the current view mode has the surface background and primary
   text colour; the others are dim. In a folder with its own view (spec 40 F41)
@@ -218,6 +219,8 @@ Buttons, left to right (each 24 × 22 px, rounded, dim icon, hover background,
     a folder with its own view.
   - Pane narrower than **470 px**: additionally the New Folder and Search
     buttons are hidden.
+  - Pane of a split narrower than **260 px**: additionally Share and Move to
+    Trash are hidden, so that Compare Folders stays in reach.
   - Before the pane has been measured (first frame) the full toolbar is shown.
 - **Remote (SFTP) tabs:** New Folder, Share and Move to Trash are hidden (the
   remote spec covers remote-specific actions).
@@ -266,11 +269,15 @@ preview/inspector spec; this feature covers placement and sizing.
 - Shown only when **all** of these hold:
   - the Preview feature is enabled (off by default); the Information feature
     only adds the details below the preview, and
-  - the active pane's active tab has a focused item, and
+  - the active pane's active tab shows files (not Settings), and
   - the view does not already show the preview itself: in **Gallery** view the
     preview part is suppressed (only Information can show), and in **Column**
     view the inspector is hidden entirely because the preview becomes the last
-    column (spec 12).
+    column (spec 12), and
+  - the folder isn't being compared: a comparison needs the room, so there
+    ⇧⌘P shows the inspector for that comparison only (spec 44).
+- It doesn't come and go with the focused item, so the canvas keeps its width.
+  Without one it shows the folder the tab is in (spec 32 §1).
 - Default width **380 px**. Drag the 6 px grip on its left edge (it overlaps
   the border, cursor shows resize-left-right, tinted accent on hover and while
   dragging) to resize: dragging left widens. Width is clamped to

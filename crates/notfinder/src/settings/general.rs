@@ -294,9 +294,9 @@ fn inspector_card(cx: &App) -> AnyElement {
     let p = &prefs::prefs(cx).inspector;
     let preview = match crate::keymap::display_binding("preview.toggle", cx) {
         Some(key) => {
-            tf!("Clicking a file shows its preview in the inspector. {key} toggles it too.")
+            tf!("Shows the inspector with a preview of what you select. {key} toggles it too.")
         }
-        None => tr("Clicking a file shows its preview in the inspector.").to_string(),
+        None => tr("Shows the inspector with a preview of what you select.").to_string(),
     };
     let in_columns = match crate::keymap::display_binding("preview.toggle", cx) {
         Some(key) => {
@@ -348,7 +348,7 @@ fn inspector_card(cx: &App) -> AnyElement {
     ];
     card(
         tr("Inspector"),
-        Some(tr("The side panel shown when you click a file.")),
+        Some(tr("The side panel that shows what you select.")),
         rows,
         cx.theme(),
     )

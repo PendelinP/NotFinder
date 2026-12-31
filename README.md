@@ -199,6 +199,10 @@ installer and the bloated `node_modules` stand out at a glance.
   at once (`⇧⌘V`) or group after group (`⌃⌘V`), or drag each one to where it
   belongs. One `⌘Z` takes back a whole delivery. Folded, it is a single line that
   shows its files when you point at it.
+* **Compare Folders:** show two folders side by side, such as your photos and
+  their backup, and see what is missing, newer or different (**View › Compare
+  Folders**, or select two folders and right-click). One click selects what the
+  copy lacks, and Copy to Other Pane brings it over.
 * Pasting a copy into the same folder names it "name copy", the way it should.
 * **The sounds you know from Finder** when files go to the Trash, are deleted,
   or are done copying. One switch in Settings turns them off.

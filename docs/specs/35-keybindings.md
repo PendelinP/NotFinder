@@ -168,6 +168,10 @@ Keybinds page groups rows under the category headings in this order.
 | `view.hidden` | Show / hide hidden files | ⇧⌘. | Toggles the preference, re-lists all panes, shows a transient notice "Showing hidden files" / "Hiding hidden files" |
 | `view.sidebar` | Hide / show sidebar | ⌃⌘S | As in Finder; same as View › Hide/Show Sidebar |
 | `view.folder_view` | Remember / forget this folder's view | — | Spec 40 F41 |
+| `compare.folders` | Compare folders | — | Compares the folders of a split, or ends that (spec 44) |
+| `compare.swap` | Compare folders: swap sides | — | The copy becomes the master |
+| `compare.only_differences` | Compare folders: only differences | — | Hides what is the same |
+| `compare.select` | Compare folders: select to copy | — | What the copy lacks, in the master's list |
 
 ### Preview
 
@@ -451,6 +455,8 @@ shortcuts and act on the focused main window's active pane.
 | | as Columns | `view.columns` | ⌘3 |
 | | as Gallery | `view.gallery` | ⌘4 |
 | | Remember/Forget This Folder's View | `view.folder_view` | — |
+| | — separator — | | |
+| | Compare Folders | `compare.folders` | — |
 | | — separator — | | |
 | | Zoom In | `preview.zoom_in` | ⌘= |
 | | Zoom Out | `preview.zoom_out` | ⌘- |

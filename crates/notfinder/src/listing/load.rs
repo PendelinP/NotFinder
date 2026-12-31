@@ -2,7 +2,7 @@
 //! selection across re-lists, and live refresh (specs 12 and 17).
 
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -11,7 +11,7 @@ use gpui::{point, px, Context, Task};
 use nf_core::{arrange, Entry, ListError};
 
 use super::selection::Selection;
-use super::{Listing, ListingEvent, LoadState};
+use super::{CompareRequest, Listing, ListingEvent, LoadState};
 use crate::pane::TabLocation;
 
 /// Lists at most this many entries synchronously when arranging; larger
@@ -47,13 +47,22 @@ enum LoadKind {
 }
 
 /// The selection with the listing it refers to, so it can be carried over.
-struct Snapshot {
+pub(super) struct Snapshot {
     selection: Selection,
     entries: Arc<Vec<Entry>>,
     order: Arc<Vec<u32>>,
 }
 
 pub(super) type ListResult = Result<Vec<Entry>, ListError>;
+
+/// What a load found.
+struct Listed {
+    entries: Vec<Entry>,
+    /// The folder itself, if it is one on this Mac.
+    folder: Option<Entry>,
+}
+
+type LoadResult = Result<Listed, ListError>;
 
 /// The blocking read for a location, to run on a background thread.
 /// `cheap` asks for names only (local folders).
@@ -104,26 +113,43 @@ fn remote_entry(dir: &str, item: &nf_core::vfs::VfsEntry) -> Entry {
 
 fn spawn_read(
     read: Box<dyn FnOnce() -> ListResult + Send>,
+    folder: Option<PathBuf>,
     pass: &'static str,
     cx: &mut Context<Listing>,
-) -> Task<ListResult> {
-    cx.background_executor().spawn(async move {
-        let started = Instant::now();
-        let result = read();
-        if let Ok(entries) = &result {
-            log::debug!(
-                "{pass} pass: {} entries in {:?}",
-                entries.len(),
-                started.elapsed()
-            );
-        }
-        result
-    })
+) -> Task<LoadResult> {
+    cx.background_executor()
+        .spawn(async move { load(read, folder.as_deref(), pass) })
+}
+
+/// What `read` lists, and `folder` itself. Blocking.
+fn load(
+    read: impl FnOnce() -> ListResult,
+    folder: Option<&Path>,
+    pass: &'static str,
+) -> LoadResult {
+    let started = Instant::now();
+    let entries = read()?;
+    log::debug!(
+        "{pass} pass: {} entries in {:?}",
+        entries.len(),
+        started.elapsed()
+    );
+    let folder = folder.and_then(|path| nf_core::listing::stat_entry(path).ok());
+    Ok(Listed { entries, folder })
 }
 
 impl Loader {
     pub(super) fn is_loading(&self) -> bool {
         self.loading
+    }
+
+    /// Forget what is being read and arranged: the comparison brings the
+    /// rows now (spec 44).
+    pub(super) fn abandon(&mut self) {
+        self.generation += 1;
+        self.arrange_generation += 1;
+        self.loading = false;
+        self.reload_queued = false;
     }
 
     /// Whether anything was read yet: not in a new tab.
@@ -142,6 +168,7 @@ impl Listing {
         cx: &mut Context<Self>,
     ) {
         let view_before = self.view_mode;
+        self.drop_comparison();
         self.leave_folder_view(cx);
         self.location = location;
         self.selection.reset();
@@ -152,6 +179,7 @@ impl Listing {
         self.smart_folder_places = Default::default();
         self.on_view_navigate();
         self.entries = Arc::default();
+        self.folder = None;
         self.order = Arc::default();
         self.scroll
             .0
@@ -171,8 +199,23 @@ impl Listing {
         self.relist(cx);
     }
 
+    /// The folder's watcher noticed a change (spec 17).
+    fn on_folder_changed(&mut self, cx: &mut Context<Self>) {
+        self.refresh_index(cx);
+        self.relist_for(CompareRequest::Changed, cx);
+    }
+
     pub(super) fn relist(&mut self, cx: &mut Context<Self>) {
+        self.relist_for(CompareRequest::Read, cx);
+    }
+
+    /// `why`: what to tell the comparison, if there is one.
+    fn relist_for(&mut self, why: CompareRequest, cx: &mut Context<Self>) {
         self.on_view_reload(cx);
+        // Without results yet, the list goes on by itself, too.
+        if self.ask_comparison(why, cx) && self.aligned_rows().is_some() {
+            return;
+        }
         if self.loader.loading {
             self.loader.reload_queued = true;
         } else {
@@ -211,7 +254,8 @@ impl Listing {
             return;
         };
         self.loader.loading = true;
-        let full = spawn_read(full, "full", cx);
+        let folder = self.location.local_path().map(Path::to_path_buf);
+        let full = spawn_read(full, folder.clone(), "full", cx);
         if kind != LoadKind::Navigate {
             self.await_load(None, full, generation, kind, cx);
             return;
@@ -222,7 +266,7 @@ impl Listing {
         // Both passes run at once. Small local folders finish the full pass
         // within the wait and appear complete in the same frame (spec 12);
         // otherwise the cheap pass is shown first.
-        let cheap = reader(&self.location, true).map(|read| spawn_read(read, "cheap", cx));
+        let cheap = reader(&self.location, true).map(|read| spawn_read(read, folder, "cheap", cx));
         match cx
             .background_executor()
             .block_with_timeout(NAVIGATION_WAIT, full)
@@ -230,22 +274,38 @@ impl Listing {
             Ok(result) => self.finish_load(generation, LoadKind::Navigate, result, true, cx),
             Err(full) => {
                 self.await_load(cheap, full, generation, kind, cx);
-                // Show "Loading…" if it takes a while.
-                self.loader.hint_task = Some(cx.spawn(async move |this, cx| {
-                    cx.background_executor()
-                        .timer(Duration::from_millis(320))
-                        .await;
-                    this.update(cx, |_, cx| cx.notify()).ok();
-                }));
+                self.hint_at_loading(cx);
             }
+        }
+    }
+
+    /// Show "Loading…" if it takes a while.
+    fn hint_at_loading(&mut self, cx: &mut Context<Self>) {
+        self.loader.hint_task = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor()
+                .timer(Duration::from_millis(320))
+                .await;
+            this.update(cx, |_, cx| cx.notify()).ok();
+        }));
+    }
+
+    /// Read the folder once more, because the list may lack some of it. An
+    /// empty one says "Loading…" meanwhile: the folder may not be empty.
+    pub(super) fn complete(&mut self, cx: &mut Context<Self>) {
+        self.relist(cx);
+        if self.entries.is_empty() && self.loader.loading {
+            self.state = LoadState::Loading {
+                since: Instant::now(),
+            };
+            self.hint_at_loading(cx);
         }
     }
 
     /// Wait for the optional cheap pass, then the full pass.
     fn await_load(
         &mut self,
-        cheap: Option<Task<ListResult>>,
-        full: impl std::future::Future<Output = ListResult> + 'static,
+        cheap: Option<Task<LoadResult>>,
+        full: impl std::future::Future<Output = LoadResult> + 'static,
         generation: u64,
         kind: LoadKind,
         cx: &mut Context<Self>,
@@ -275,7 +335,7 @@ impl Listing {
         &mut self,
         generation: u64,
         kind: LoadKind,
-        result: ListResult,
+        result: LoadResult,
         last: bool,
         cx: &mut Context<Self>,
     ) {
@@ -288,8 +348,10 @@ impl Listing {
             crate::remote::listing_finished(&self.location, result.as_ref().err(), cx);
         }
         match result {
-            Ok(entries) => {
+            Ok(Listed { entries, folder }) => {
                 self.state = LoadState::Ready;
+                self.folder = folder;
+                self.folder_read = None;
                 let snapshot = (kind != LoadKind::Navigate).then(|| self.snapshot());
                 let entries = Arc::new(entries);
                 self.measure_trash(&entries, cx);
@@ -299,6 +361,7 @@ impl Listing {
                 log::debug!("can't list {:?}: {error:?}", self.location);
                 self.state = LoadState::Failed(error);
                 self.entries = Arc::default();
+                self.folder = None;
                 self.order = Arc::default();
                 self.selection.reset();
                 cx.emit(ListingEvent::Changed);
@@ -310,7 +373,7 @@ impl Listing {
         cx.notify();
     }
 
-    fn snapshot(&self) -> Snapshot {
+    pub(super) fn snapshot(&self) -> Snapshot {
         Snapshot {
             selection: self.selection.clone(),
             entries: self.entries.clone(),
@@ -320,6 +383,9 @@ impl Listing {
 
     /// Re-apply sort and filters to the current entries.
     pub(super) fn rearrange(&mut self, cx: &mut Context<Self>) {
+        if self.ask_comparison(CompareRequest::Arrange, cx) && self.aligned_rows().is_some() {
+            return;
+        }
         let snapshot = Some(self.snapshot());
         self.arrange_and_install(self.entries.clone(), snapshot, cx);
     }
@@ -367,7 +433,7 @@ impl Listing {
         }));
     }
 
-    fn install(
+    pub(super) fn install(
         &mut self,
         entries: Arc<Vec<Entry>>,
         order: Vec<u32>,
@@ -442,7 +508,10 @@ impl Listing {
                     continue;
                 }
                 last = now;
-                if this.update(cx, |this, cx| this.reload(cx)).is_err() {
+                if this
+                    .update(cx, |this, cx| this.on_folder_changed(cx))
+                    .is_err()
+                {
                     break;
                 }
             }
@@ -468,4 +537,35 @@ fn remap_selection(snapshot: &Snapshot, entries: &[Entry], order: &[u32]) -> Sel
     snapshot.selection.remap(snapshot.order.len(), |old_ix| {
         old_path(old_ix).and_then(|p| index.get(p).copied())
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nf_core::tags::{self, Stored, Tag};
+
+    #[test]
+    fn both_passes_read_the_folder_itself() {
+        let dir = tempfile::tempdir().unwrap();
+        let garden = dir.path().join("Garden");
+        std::fs::create_dir(&garden).unwrap();
+        std::fs::write(garden.join("Plan.txt"), "x").unwrap();
+        let red = Tag::new("Red", 6);
+        tags::save(&garden, &Stored::from_tags(std::slice::from_ref(&red))).unwrap();
+
+        let here = TabLocation::local(&garden);
+        for cheap in [true, false] {
+            let read = reader(&here, cheap).unwrap();
+            let listed = load(read, here.local_path(), "test").unwrap();
+            assert_eq!(listed.entries.len(), 1);
+            let folder = listed.folder.unwrap();
+            assert_eq!((folder.name.as_str(), &folder.path), ("Garden", &garden));
+            assert!(folder.is_navigable_dir() && folder.modified.is_some());
+            assert_eq!(folder.tags, std::slice::from_ref(&red));
+        }
+
+        std::fs::remove_dir_all(&garden).unwrap();
+        let read = reader(&here, false).unwrap();
+        assert!(load(read, here.local_path(), "test").is_err());
+    }
 }

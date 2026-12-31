@@ -87,7 +87,8 @@ pub(super) fn render_bar(
     theme: &Colors,
     cx: &mut Context<Listing>,
 ) -> Option<AnyElement> {
-    if overflow <= 0.0 {
+    // Compared lists are equally high, so that they scroll together.
+    if overflow <= 0.0 || this.is_compared() {
         this.views.hscroll_drag = None;
         return None;
     }

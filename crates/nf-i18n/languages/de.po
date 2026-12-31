@@ -351,6 +351,9 @@ msgstr "Vorherigen Tab anzeigen"
 msgid "Move Tab to Split View"
 msgstr "Tab in die geteilte Ansicht verschieben"
 
+msgid "Compare Folders"
+msgstr "Ordner vergleichen"
+
 # ---- notfinder/workspace/actions.rs ----
 
 msgid "Showing hidden files"
@@ -363,6 +366,26 @@ msgstr "Unsichtbare Dateien sind ausgeblendet"
 
 msgid "Path copied"
 msgstr "Pfad kopiert"
+
+# ---- notfinder/workspace/compare.rs ----
+
+msgid "To compare two folders, show them side by side first: drag a tab to the right. Or select two folders and choose Compare 2 Folders in the right-click menu."
+msgstr "Um zwei Ordner zu vergleichen, zeig sie zuerst nebeneinander an: Zieh einen Tab nach rechts. Oder wähl zwei Ordner aus und klick im Kontextmenü auf „2 Ordner vergleichen“."
+
+msgid "Folders on servers and phones can't be compared yet"
+msgstr "Ordner auf Servern und Handys lassen sich noch nicht vergleichen"
+
+msgid "To compare them, both sides must show a folder"
+msgstr "Zum Vergleichen müssen beide Seiten einen Ordner zeigen"
+
+msgid "Both sides show the same folder"
+msgstr "Beide Seiten zeigen denselben Ordner"
+
+msgid "Compare 2 Folders"
+msgstr "2 Ordner vergleichen"
+
+msgid "Compare two folders first"
+msgstr "Vergleich zuerst zwei Ordner"
 
 # ---- notfinder/workspace/drop_stack.rs ----
 
@@ -507,6 +530,12 @@ msgstr "1 Objekt einfügen"
 msgid "Paste {n} Items"
 msgstr "{n} Objekte einfügen"
 
+msgid "Copy to Other Pane"
+msgstr "Auf die andere Seite kopieren"
+
+msgid "Move to Other Pane"
+msgstr "Auf die andere Seite verschieben"
+
 # ---- notfinder/workspace/file_ops_tags.rs ----
 
 msgid "New Tag…"
@@ -627,6 +656,244 @@ msgstr "Nach „{}“ verschieben"
 
 msgid "Delete {n} Items Immediately…"
 msgstr "{n} Objekte sofort löschen …"
+
+# ---- notfinder/compare/bar.rs ----
+
+msgid "1 hidden item differs"
+msgstr "1 unsichtbares Objekt unterscheidet sich"
+
+msgid "{n} hidden items differ"
+msgstr "{n} unsichtbare Objekte unterscheiden sich"
+
+msgid "Show hidden files to see them"
+msgstr "Blende unsichtbare Dateien ein, um sie zu sehen"
+
+msgid "Only Differences"
+msgstr "Nur Unterschiede"
+
+msgid "Hide what is the same on both sides"
+msgstr "Ausblenden, was auf beiden Seiten gleich ist"
+
+msgid "Stop comparing"
+msgstr "Vergleich beenden"
+
+# ---- notfinder/compare/gap.rs ----
+
+msgid "Couldn't be read"
+msgstr "Nicht lesbar"
+
+msgid "Not read"
+msgstr "Nicht gelesen"
+
+# ---- notfinder/compare/labels.rs ----
+
+msgid "Same"
+msgstr "Gleich"
+
+msgid "date and size match"
+msgstr "Datum und Größe stimmen überein"
+
+msgid "Missing"
+msgstr "Fehlt"
+
+msgid "in the master, but not in the copy"
+msgstr "im Master, aber nicht in der Kopie"
+
+msgid "Extra"
+msgstr "Zusätzlich"
+
+msgid "in the copy, but not in the master"
+msgstr "in der Kopie, aber nicht im Master"
+
+msgid "Newer"
+msgstr "Neuer"
+
+msgid "the copy is newer than the master"
+msgstr "die Kopie ist neuer als der Master"
+
+msgid "Older"
+msgstr "Älter"
+
+msgid "the copy is older than the master"
+msgstr "die Kopie ist älter als der Master"
+
+msgid "≠ Size"
+msgstr "≠ Größe"
+
+msgid "the sizes are different"
+msgstr "die Größen sind verschieden"
+
+msgid "≠ Date"
+msgstr "≠ Datum"
+
+msgid "only the dates are different"
+msgstr "nur das Datum ist verschieden"
+
+msgid "Differs"
+msgstr "Anders"
+
+msgid "something inside is different"
+msgstr "im Inneren ist etwas anders"
+
+msgid "a folder on one side, a file on the other"
+msgstr "auf einer Seite ein Ordner, auf der anderen eine Datei"
+
+msgid "Not checked"
+msgstr "Nicht geprüft"
+
+msgid "the folder is on both sides, but nobody has looked inside"
+msgstr "den Ordner gibt es auf beiden Seiten, aber hineingesehen hat noch niemand"
+
+msgid "Unknown"
+msgstr "Unbekannt"
+
+msgid "couldn't be read, so not compared"
+msgstr "nicht lesbar, daher nicht verglichen"
+
+msgid "{n} same (hidden)"
+msgstr "{n} gleich (ausgeblendet)"
+
+msgid "{n} same"
+msgstr "{n} gleich"
+
+msgid "{n} different"
+msgstr "{n} anders"
+
+msgid "newer, older, or with another size or date"
+msgstr "neuer, älter oder mit anderer Größe oder anderem Datum"
+
+#. Files that are in the master, but not in the copy.
+msgctxt "compared folders"
+msgid "{n} missing"
+msgstr "{n} fehlen"
+
+msgid "{n} extra"
+msgstr "{n} zusätzlich"
+
+msgid "1 folder not checked"
+msgstr "1 Ordner nicht geprüft"
+
+msgid "{n} folders not checked"
+msgstr "{n} Ordner nicht geprüft"
+
+msgid "{n} unknown"
+msgstr "{n} unbekannt"
+
+msgid "{n} left out"
+msgstr "{n} ausgelassen"
+
+msgid "Left out: {list}"
+msgstr "Ausgelassen: {list}"
+
+msgid "{n} newer in the copy"
+msgstr "{n} neuer in der Kopie"
+
+msgid "{n} with another date"
+msgstr "{n} mit anderem Datum"
+
+msgid "1 folder on both sides"
+msgstr "1 Ordner auf beiden Seiten"
+
+msgid "{n} folders on both sides"
+msgstr "{n} Ordner auf beiden Seiten"
+
+msgid "{n} both folder and file"
+msgstr "{n} sowohl Ordner als auch Datei"
+
+msgid "{n} not compared"
+msgstr "{n} nicht verglichen"
+
+msgid "{n} not in the list"
+msgstr "{n} nicht in der Liste"
+
+msgid "copying would replace the newer version with the older one."
+msgstr "Beim Kopieren würde die ältere Version die neuere ersetzen."
+
+msgid "the size is the same, so it is probably the same file."
+msgstr "Die Größe ist gleich, also ist es wahrscheinlich dieselbe Datei."
+
+msgid "a folder is replaced as a whole, together with what is only in the copy. To copy single files, open the folder on both sides and compare again."
+msgstr "Ein Ordner wird als Ganzes ersetzt, samt allem, was es nur in der Kopie gibt. Um einzelne Dateien zu kopieren, öffne den Ordner auf beiden Seiten und vergleich noch einmal."
+
+msgid "the name belongs to a folder on one side and to a file on the other."
+msgstr "Der Name gehört auf einer Seite zu einem Ordner und auf der anderen zu einer Datei."
+
+msgid "it couldn't be read, so nobody knows whether it is the same."
+msgstr "Es war nicht lesbar, daher weiß niemand, ob es gleich ist."
+
+msgid "it is hidden, or the filter leaves it out."
+msgstr "Es ist unsichtbar, oder der Filter blendet es aus."
+
+# ---- notfinder/compare/middle.rs ----
+
+msgid "{n} found"
+msgstr "{n} gefunden"
+
+msgid "Waiting for"
+msgstr "Warten auf"
+
+msgid "Comparing…"
+msgstr "Vergleichen …"
+
+msgid "Stop, and show what was compared so far"
+msgstr "Stoppen und zeigen, was bis jetzt verglichen wurde"
+
+msgid "Not compared"
+msgstr "Nicht verglichen"
+
+msgid "Read again what couldn't be read"
+msgstr "Noch einmal lesen, was nicht lesbar war"
+
+msgid "Swap Sides"
+msgstr "Seiten tauschen"
+
+msgid "The copy becomes the master"
+msgstr "Die Kopie wird zum Master"
+
+# ---- notfinder/compare/mod.rs ----
+
+msgid "“{name}” on “{drive}” can't be reached. Is the drive still connected?"
+msgstr "„{name}“ auf „{drive}“ ist nicht erreichbar. Ist das Laufwerk noch verbunden?"
+
+msgid "{reason} 1 item couldn't be compared. That doesn't mean that it is missing."
+msgstr "{reason} 1 Objekt konnte nicht verglichen werden. Das heißt nicht, dass es fehlt."
+
+msgid "{reason} {n} items couldn't be compared. That doesn't mean that they are missing."
+msgstr "{reason} {n} Objekte konnten nicht verglichen werden. Das heißt nicht, dass sie fehlen."
+
+# ---- notfinder/compare/rows.rs ----
+
+msgid "No differences"
+msgstr "Keine Unterschiede"
+
+# ---- notfinder/compare/strip.rs ----
+
+msgid "on {drive}"
+msgstr "auf {drive}"
+
+msgid "on this Mac"
+msgstr "auf diesem Mac"
+
+msgid "MASTER"
+msgstr "MASTER"
+
+msgid "COPY"
+msgstr "KOPIE"
+
+msgid "Nothing to Copy"
+msgstr "Nichts zu kopieren"
+
+msgid "Select {count}"
+msgstr "{count} auswählen"
+
+msgid "Select {count} to Copy"
+msgstr "{count} auswählen"
+
+msgid "Selects what the copy is missing, what is older there, and what has another size."
+msgstr "Wählt aus, was in der Kopie fehlt, was dort älter ist und was eine andere Größe hat."
+
+msgid "Then right-click one of them and choose Copy to Other Pane."
+msgstr "Klick danach mit der rechten Maustaste darauf und wähl „Auf die andere Seite kopieren“."
 
 # ---- notfinder/listing/columns.rs ----
 
@@ -1468,11 +1735,11 @@ msgstr "Navigation und Dateiliste."
 msgid "Preview"
 msgstr "Vorschau"
 
-msgid "Clicking a file shows its preview in the inspector. {key} toggles it too."
-msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau im Inspector. Das Kürzel {key} blendet sie ebenfalls ein und aus."
+msgid "Shows the inspector with a preview of what you select. {key} toggles it too."
+msgstr "Blendet den Inspector mit einer Vorschau des ausgewählten Objekts ein. Das geht auch mit dem Kürzel {key}."
 
-msgid "Clicking a file shows its preview in the inspector."
-msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau im Inspector."
+msgid "Shows the inspector with a preview of what you select."
+msgstr "Blendet den Inspector mit einer Vorschau des ausgewählten Objekts ein."
 
 msgid "Clicking a file shows its preview as the last column. {key} toggles it in that view."
 msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau als letzte Spalte. Das Kürzel {key} blendet sie in dieser Darstellung ein und aus."
@@ -1504,8 +1771,8 @@ msgstr "Zeigt unter der Vorschau Details zum Objekt (Art, Größe, Datum, Bildma
 msgid "Inspector"
 msgstr "Inspector"
 
-msgid "The side panel shown when you click a file."
-msgstr "Der Bereich an der Seite, der erscheint, wenn du eine Datei anklickst."
+msgid "The side panel that shows what you select."
+msgstr "Der Bereich an der Seite, der zeigt, was du auswählst."
 
 msgid "Search window opacity"
 msgstr "Deckkraft des Suchfensters"
@@ -2004,6 +2271,20 @@ msgstr "Terminalleiste ein-/ausblenden"
 
 msgid "Focus terminal bar"
 msgstr "In die Terminalleiste wechseln"
+
+# ---- notfinder/actions/compare.rs ----
+
+msgid "Compare folders"
+msgstr "Ordner vergleichen"
+
+msgid "Compare folders: swap sides"
+msgstr "Ordner vergleichen: Seiten tauschen"
+
+msgid "Compare folders: only differences"
+msgstr "Ordner vergleichen: Nur Unterschiede"
+
+msgid "Compare folders: select to copy"
+msgstr "Ordner vergleichen: Zum Kopieren auswählen"
 
 # ---- notfinder/actions/drop_stack.rs ----
 
@@ -3628,6 +3909,11 @@ msgstr "Pfad nicht gefunden"
 msgid "Run"
 msgstr "Ausführen"
 
+# ---- notfinder/inspector.rs ----
+
+msgid "Nothing selected"
+msgstr "Nichts ausgewählt"
+
 # ---- notfinder/preview/image.rs ----
 
 msgid "No preview"
@@ -4596,6 +4882,11 @@ msgstr "Mitwachsendes Bundle-Image"
 msgid "{} Package"
 msgstr "{}-Paket"
 
+# ---- nf-core/compare/side.rs ----
+
+msgid "it has more than {limit} items"
+msgstr "der Ordner hat mehr als {limit} Objekte"
+
 # ---- nf-core/listing.rs ----
 
 msgid "No Permission"
@@ -4939,6 +5230,21 @@ msgstr "Fehler"
 
 msgid "errors"
 msgstr "Fehler"
+
+msgid "the drive"
+msgstr "das Laufwerk"
+
+msgid "{} wasn't replaced: {drive} has no Trash, so the version there would be gone for good."
+msgstr "{} wurde nicht ersetzt: {drive} hat keinen Papierkorb, die Version dort wäre also endgültig weg."
+
+msgid "{} weren't replaced: {drive} has no Trash, so the versions there would be gone for good."
+msgstr "{} wurden nicht ersetzt: {drive} hat keinen Papierkorb, die Versionen dort wären also endgültig weg."
+
+msgid "Everything else was copied."
+msgstr "Alles andere wurde kopiert."
+
+msgid "Everything else was moved."
+msgstr "Alles andere wurde verschoben."
 
 # ---- nf-core/ops/trash.rs ----
 

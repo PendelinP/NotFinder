@@ -17,7 +17,7 @@ use super::overlays::Placement;
 use super::Workspace;
 use crate::actions::file_ops::{self as fa, Command, DropFiles, FileCommand, TagPlace, TrashFiles};
 use crate::dialogs::batch_rename::BatchRenameDialog;
-use crate::ops::{history, messages, run_job, Contents};
+use crate::ops::{history, messages, run_job};
 use crate::pane::TabLocation;
 
 pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful<Div> {
@@ -532,8 +532,8 @@ impl Workspace {
                     Mode::Move
                 };
                 if let Some(folder) = self.other_pane_folder(cx) {
-                    let groups = vec![(mode, targets)];
-                    self.transfer_into(groups, folder, Contents::OnDisk, window, cx);
+                    let folders = self.folders_across(targets, &folder, cx);
+                    self.transfer_into_folders(mode, folders, window, cx);
                 }
             }
             Command::RevealInFinder => reveal(targets, cx),
