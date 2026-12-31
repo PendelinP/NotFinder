@@ -2976,6 +2976,11 @@ msgstr "{} auf den Drop Stack gelegt, 1 war schon darauf"
 msgid "Added {} to the Drop Stack, {more} were already on it"
 msgstr "{} auf den Drop Stack gelegt, {more} waren schon darauf"
 
+# ---- notfinder/drop_stack/folded.rs ----
+
+msgid "Empty"
+msgstr "Leer"
+
 # ---- notfinder/drop_stack/panel.rs ----
 
 msgid "Take everything off the Drop Stack. The files stay where they are."
