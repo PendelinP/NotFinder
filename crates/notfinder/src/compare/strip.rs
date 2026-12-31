@@ -5,7 +5,7 @@
 use gpui::{div, prelude::*, px, AnyElement, App, Div, FontWeight, MouseButton};
 use nf_i18n::{tf, tr};
 
-use super::labels::{left_out_line, left_out_reasons};
+use super::labels::{left_out_line, left_out_reasons, number};
 use super::{Comparison, Role};
 use crate::actions::compare::SelectToCopy;
 use crate::pane::tab::Tab;
@@ -95,10 +95,11 @@ fn render_selecting(comparison: &Comparison, short: bool, theme: &Colors) -> Div
     let left_out = to_copy.map_or(&[][..], |picked| &picked.left_out);
     let enabled = n > 0;
     let (accent, hover) = (theme.accent, theme.accent.opacity(0.32));
+    let count = number(n);
     let text = match n {
         0 => tr("Nothing to Copy").to_string(),
-        _ if short => tf!("Select {n}"),
-        _ => tf!("Select {n} to Copy"),
+        _ if short => tf!("Select {count}"),
+        _ => tf!("Select {count} to Copy"),
     };
     let button = div()
         .id("compare-select")

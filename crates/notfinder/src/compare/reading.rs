@@ -39,7 +39,8 @@ impl Drop for Job {
 /// What the column between the lists says while the folders are read.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Progress {
-    /// Items read so far in both folders.
+    /// Items found and items read so far, in both folders.
+    pub found: usize,
     pub read: usize,
     /// The name of a drive or folder that brings nothing new.
     pub waiting_for: Option<String>,
@@ -144,8 +145,15 @@ impl Comparison {
         let jobs = || self.sides.iter().filter_map(|s| Some((s, s.job.as_ref()?)));
         jobs().find(|(_, job)| job.started.elapsed() >= SHOW_AFTER)?;
         let stalled = jobs().find(|(_, job)| job.seen_at.elapsed() >= STALLED_AFTER);
+        let seen = |side: &OneSide| match (&side.job, &side.read) {
+            (Some(job), _) => job.seen,
+            (None, Some(read)) => (read.entries.len(), read.entries.len()),
+            (None, None) => (0, 0),
+        };
+        let [master, copy] = [0, 1].map(|ix| seen(&self.sides[ix]));
         Some(Progress {
-            read: jobs().map(|(_, job)| job.seen.1).sum(),
+            found: master.0 + copy.0,
+            read: master.1 + copy.1,
             waiting_for: stalled.map(|(side, _)| match &side.drive {
                 Some(Some(drive)) => drive.clone(),
                 _ => nf_core::entry::display_name(&side.folder),

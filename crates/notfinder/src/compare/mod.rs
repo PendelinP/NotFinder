@@ -40,7 +40,7 @@ use gpui::{
     UniformListScrollHandle,
 };
 use nf_core::compare::{Side, Unfinished};
-use nf_core::{SortKey, SortSpec};
+use nf_core::{ListError, SortKey, SortSpec};
 use nf_i18n::tf;
 
 use crate::listing::{CompareRequest, ComparedRows, Instead, Listing, ListingEvent};
@@ -378,14 +378,21 @@ impl Comparison {
             return; // Said already.
         }
         let name = nf_core::entry::display_name(&side.folder);
-        let reason = error.message(&name);
+        let reason = match (error, &side.drive) {
+            // It probably isn't connected any more.
+            (ListError::NotFound, Some(Some(drive))) => {
+                tf!("“{name}” on “{drive}” can't be reached. Is the drive still connected?")
+            }
+            _ => error.message(&name),
+        };
         let n = self.shown.as_ref().map_or(0, |s| s.not_compared);
         let text = match n {
             0 => reason,
             1 => tf!("{reason} 1 item couldn't be compared. That doesn't mean that it is missing."),
-            _ => tf!(
-                "{reason} {n} items couldn't be compared. That doesn't mean that they are missing."
-            ),
+            _ => {
+                let n = labels::number(n);
+                tf!("{reason} {n} items couldn't be compared. That doesn't mean that they are missing.")
+            }
         };
         self.error = Some(notices::show_owned_error(cx, text));
     }

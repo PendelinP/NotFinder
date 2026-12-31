@@ -70,7 +70,8 @@ pub fn tooltip(
     move |_, cx| cx.new(|_| Tooltip { text: text.clone() }).into()
 }
 
-/// A tooltip of several paragraphs, wrapped to a readable width.
+/// A tooltip of several paragraphs, wrapped to a readable width if one of
+/// them is long.
 pub fn wrapped_tooltip(
     paragraphs: Vec<String>,
 ) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
@@ -88,8 +89,11 @@ struct WrappedTooltip {
 impl Render for WrappedTooltip {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme();
+        // Not `max_w`: the lines would be measured before they are wrapped
+        // and drawn over each other.
+        let long = self.paragraphs.iter().any(|p| p.chars().count() > 48);
         div()
-            .max_w(px(320.))
+            .when(long, |d| d.w(px(320.)))
             .px(px(10.))
             .py(px(7.))
             .flex()

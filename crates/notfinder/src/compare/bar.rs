@@ -5,7 +5,7 @@ use gpui::{canvas, div, prelude::*, px, AnyElement, App, Entity, FontWeight, Mou
 use nf_i18n::{tf, tr};
 
 use super::colors::tone_colors;
-use super::labels::{totals, Total};
+use super::labels::{number, totals, Total};
 use super::Comparison;
 use crate::actions::compare::{CompareFolders, ToggleOnlyDifferences};
 use crate::theme::{ActiveTheme, Colors};
@@ -27,7 +27,10 @@ pub fn render(comparison: &Entity<Comparison>, cx: &App) -> AnyElement {
             .text_color(theme.text_muted)
             .child(match hidden {
                 1 => tr("1 hidden item differs").to_string(),
-                n => tf!("{n} hidden items differ"),
+                n => {
+                    let n = number(n);
+                    tf!("{n} hidden items differ")
+                }
             })
             .tooltip(tooltip(tr("Show hidden files to see them")))
     });

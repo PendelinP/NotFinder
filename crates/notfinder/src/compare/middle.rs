@@ -9,11 +9,11 @@ use gpui::{
     FontWeight, Hsla, MouseButton, PathBuilder, Pixels, Window,
 };
 use nf_core::compare::Status;
-use nf_core::format::group_thousands;
 use nf_i18n::{tf, tr};
 
 use super::colors::tone_colors;
-use super::labels::label;
+use super::labels::{label, number};
+use super::reading::Progress;
 use super::{scroll, strip, Comparison};
 use crate::actions::compare::SwapSides;
 use crate::dialogs::common::{button, ButtonKind};
@@ -35,6 +35,21 @@ pub(super) fn width_for(canvas: f32) -> f32 {
     match canvas > 0. && canvas < NARROW_BELOW {
         true => NARROW,
         false => WIDTH,
+    }
+}
+
+/// How far reading has come. First come the names, then what is compared.
+fn counted(progress: &Progress) -> String {
+    match (progress.read, progress.found) {
+        (0, found) if found > 0 => {
+            let n = number(found);
+            tf!("{n} found")
+        }
+        (1, _) => tr("1 item").to_string(),
+        (read, _) => {
+            let n = number(read);
+            tf!("{n} items")
+        }
     }
 }
 
@@ -79,13 +94,9 @@ impl Comparison {
                 .child(text)
         };
         if let Some(progress) = self.progress() {
-            let details = match progress.waiting_for {
-                Some(name) => tf!("Waiting for “{name}”…"),
-                None if progress.read == 1 => tr("1 item").to_string(),
-                None => {
-                    let n = group_thousands(progress.read as u64);
-                    tf!("{n} items")
-                }
+            let (title, details) = match progress.waiting_for {
+                Some(name) => (tr("Waiting for"), name),
+                None => (tr("Comparing…"), counted(&progress)),
             };
             let stop = small("compare-stop", tr("Stop"), cx)
                 .tooltip(tooltip(tr("Stop, and show what was compared so far")))
@@ -96,12 +107,13 @@ impl Comparison {
                         .flex()
                         .items_center()
                         .gap(px(6.))
-                        .child(strong(tr("Comparing…").into()))
+                        .child(strong(title.into()))
                         .child(stop),
                 )
                 .child(
                     div()
                         .id("compare-progress")
+                        .w_full()
                         .text_size(px(12.))
                         .text_color(theme.text_muted)
                         .truncate()
@@ -116,9 +128,12 @@ impl Comparison {
         };
         let text = match shown.not_compared {
             0 => tr("Not compared").to_string(),
-            n => tf!("{n} not compared"),
+            n => {
+                let n = number(n);
+                tf!("{n} not compared")
+            }
         };
-        area.child(strong(text).flex_none())
+        area.child(div().w_full().flex().child(strong(text)))
             .child(
                 small("compare-again", tr("Try Again"), cx)
                     .w_full()

@@ -3,6 +3,7 @@
 //! a mark and a word, so that nobody has to tell colors apart.
 
 use nf_core::compare::{LeftOut, Status, Summary};
+use nf_core::format::group_thousands;
 use nf_i18n::{tf, tr};
 
 use crate::ui::glyphs::Glyph;
@@ -121,19 +122,24 @@ pub struct Total {
     pub meaning: &'static str,
 }
 
+/// "51,428": the folders can be large.
+pub fn number(n: usize) -> String {
+    group_thousands(n as u64)
+}
+
 /// The totals below the lists, without those that are zero. While
 /// `only_differences` hides what is the same, its total says so.
 pub fn totals(summary: &Summary, only_differences: bool) -> Vec<Total> {
-    let total = |n: usize, status: Status, text: fn(usize) -> String| {
+    let total = |n: usize, status: Status, text: fn(String) -> String| {
         let label = label(status).filter(|_| n > 0)?;
         Some(Total {
             mark: label.mark,
             tone: label.tone,
-            text: text(n),
+            text: text(number(n)),
             meaning: label.meaning,
         })
     };
-    let same: fn(usize) -> String = match only_differences {
+    let same: fn(String) -> String = match only_differences {
         true => |n| tf!("{n} same (hidden)"),
         false => |n| tf!("{n} same"),
     };
@@ -146,8 +152,8 @@ pub fn totals(summary: &Summary, only_differences: bool) -> Vec<Total> {
         }),
         total(summary.only_left, Status::OnlyLeft, |n| tf!("{n} missing")),
         total(summary.only_right, Status::OnlyRight, |n| tf!("{n} extra")),
-        total(summary.not_checked, Status::NotChecked, |n| match n {
-            1 => tr("1 folder not checked").to_string(),
+        total(summary.not_checked, Status::NotChecked, |n| match &*n {
+            "1" => tr("1 folder not checked").to_string(),
             _ => tf!("{n} folders not checked"),
         }),
         total(summary.unknown, Status::Unknown, |n| tf!("{n} unknown")),
@@ -166,6 +172,7 @@ pub fn left_out_line(left_out: &[(LeftOut, usize)], short: bool) -> Option<Strin
         return None;
     }
     if short {
+        let n = number(n);
         return Some(tf!("{n} left out"));
     }
     let parts: Vec<String> = left_out
@@ -177,10 +184,12 @@ pub fn left_out_line(left_out: &[(LeftOut, usize)], short: bool) -> Option<Strin
 }
 
 fn left_out_count(why: LeftOut, n: usize) -> String {
-    match (why, n) {
+    let one = n == 1;
+    let n = number(n);
+    match (why, one) {
         (LeftOut::NewerInCopy, _) => tf!("{n} newer in the copy"),
         (LeftOut::OnlyDateDiffers, _) => tf!("{n} with only another date"),
-        (LeftOut::FolderOnBothSides, 1) => tr("1 folder on both sides").to_string(),
+        (LeftOut::FolderOnBothSides, true) => tr("1 folder on both sides").to_string(),
         (LeftOut::FolderOnBothSides, _) => tf!("{n} folders on both sides"),
         (LeftOut::FolderAndFile, _) => tf!("{n} folder against file"),
         (LeftOut::NotCompared, _) => tf!("{n} not compared"),
@@ -296,6 +305,11 @@ mod tests {
             ]
         );
         assert_eq!(texts(true)[0], "3 same (hidden)");
+        let large = Summary {
+            unknown: 51_428,
+            ..Default::default()
+        };
+        assert_eq!(totals(&large, false)[0].text, "51,428 unknown");
         assert!(totals(&Summary::default(), false).is_empty());
     }
 

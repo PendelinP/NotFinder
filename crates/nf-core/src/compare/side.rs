@@ -14,6 +14,9 @@ use crate::format::group_thousands;
 use crate::listing::{stat_entry, ListError, MAX_ENTRIES};
 use crate::ops::sys::{case_sensitive, Identity};
 
+/// Items read at once in each of the two folders.
+const THREADS: usize = 8;
+
 /// What a folder holds, as far as it could be read.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Side {
@@ -164,23 +167,27 @@ fn names_in(dir: &Path, reading: &Reading) -> io::Result<Names> {
 }
 
 fn with_details(dir: &Path, names: Names, reading: &Reading) -> Side {
-    let entries = names
-        .found
-        .into_par_iter()
-        .filter_map(|(path, is_dir)| {
-            if reading.is_stopped() {
-                return Some(unread_entry(path, is_dir));
-            }
-            let entry = stat_entry(&path);
-            reading.read.fetch_add(1, Ordering::Relaxed);
-            match entry {
-                Ok(entry) => Some(entry),
-                // Deleted since the folder was listed.
-                Err(err) if err.kind() == io::ErrorKind::NotFound => None,
-                Err(_) => Some(unread_entry(path, is_dir)),
-            }
-        })
-        .collect();
+    let details = |(path, is_dir): (PathBuf, bool)| {
+        if reading.is_stopped() {
+            return Some(unread_entry(path, is_dir));
+        }
+        let entry = stat_entry(&path);
+        reading.read.fetch_add(1, Ordering::Relaxed);
+        match entry {
+            Ok(entry) => Some(entry),
+            // Deleted since the folder was listed.
+            Err(err) if err.kind() == io::ErrorKind::NotFound => None,
+            Err(_) => Some(unread_entry(path, is_dir)),
+        }
+    };
+    // Threads of its own: a drive that doesn't answer takes them all, and
+    // the other folder must not wait for that.
+    let threads = rayon::ThreadPoolBuilder::new().num_threads(THREADS).build();
+    let found = names.found;
+    let entries: Vec<Entry> = match threads {
+        Ok(threads) => threads.install(|| found.into_par_iter().filter_map(details).collect()),
+        Err(_) => found.into_iter().filter_map(details).collect(),
+    };
     let mut unfinished = names.unfinished;
     if reading.is_stopped() {
         unfinished = Some(Unfinished::Stopped);
