@@ -1333,6 +1333,12 @@ msgstr "Alle vergessen"
 
 # ---- notfinder/settings/general.rs ----
 
+msgid "Set up like Explorer or Finder"
+msgstr "Wie Explorer oder Finder einrichten"
+
+msgid "The question from the first start: folder tree, shortcuts, double-click and colors in one go."
+msgstr "Die Frage vom ersten Start: Ordnerbaum, Tastenkürzel, Doppelklick und Farben in einem Schritt."
+
 msgid "The size of file and folder names in List and Column view, the sidebar and the tabs, 11–20 px."
 msgstr "Die Größe der Datei- und Ordnernamen in der Listen- und Spaltendarstellung, der Seitenleiste und den Tabs, 11–20 px."
 
@@ -1667,6 +1673,9 @@ msgid "Settings"
 msgstr "Einstellungen"
 
 # ---- notfinder/settings/search.rs ----
+
+msgid "welcome first start windows switch setup assistant wizard habits"
+msgstr "willkommen erster start windows umstieg einrichtung assistent gewohnheit"
 
 msgid "No settings match."
 msgstr "Keine passende Einstellung gefunden."
@@ -2668,6 +2677,59 @@ msgstr "← → Farbe"
 
 msgid "Esc Cancel"
 msgstr "Esc Abbrechen"
+
+# ---- notfinder/dialogs/welcome.rs ----
+
+msgid "All set. You can change it in Settings › General, and {key} shows all shortcuts."
+msgstr "Fertig. Ändern kannst du das in Einstellungen › Allgemein, und {key} zeigt alle Tastenkürzel."
+
+msgid "All set. You can change it in Settings › General."
+msgstr "Fertig. Ändern kannst du das in Einstellungen › Allgemein."
+
+msgid "A folder tree, and the keys you know."
+msgstr "Ein Ordnerbaum und die Tasten, die du kennst."
+
+msgid "The Mac's look and shortcuts, with more to it."
+msgstr "Aussehen und Tastenkürzel vom Mac, nur mit mehr dahinter."
+
+msgid "Folder tree in the sidebar"
+msgstr "Ordnerbaum in der Seitenleiste"
+
+msgid "Browse every folder and drive without leaving the one you're in."
+msgstr "Alle Ordner und Laufwerke durchsehen, ohne den geöffneten zu verlassen."
+
+msgid "Windows shortcuts"
+msgstr "Tastenkürzel wie in Windows"
+
+msgid "Return opens, F2 renames, Backspace goes back."
+msgstr "Return öffnet, F2 benennt um, die Rücktaste geht zurück."
+
+msgid "Off: one click is enough."
+msgstr "Aus: Ein Klick genügt."
+
+msgid "Finder's colors"
+msgstr "Farben des Finders"
+
+msgid "Light or dark, like the rest of your Mac."
+msgstr "Hell oder dunkel, wie der Rest deines Mac."
+
+msgid "Welcome to NotFinder"
+msgstr "Willkommen bei NotFinder"
+
+msgid "What are you used to? NotFinder sets itself up to match."
+msgstr "Was bist du gewohnt? NotFinder richtet sich danach ein."
+
+msgid "What are you used to?"
+msgstr "Was bist du gewohnt?"
+
+msgid "NotFinder sets itself up to match."
+msgstr "NotFinder richtet sich danach ein."
+
+msgid "Start"
+msgstr "Los geht’s"
+
+msgid "You can change all of this later in Settings."
+msgstr "Du kannst alles später in den Einstellungen ändern."
 
 # ---- notfinder/ops/history.rs ----
 

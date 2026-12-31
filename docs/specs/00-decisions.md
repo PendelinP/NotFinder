@@ -88,3 +88,7 @@ and [41-android-phones.md](41-android-phones.md) are based on.
     New items get a German name ("Neuer Ordner"), the file list shows the
     real names of folders. Every other language is one file that anyone can
     add without code. `42-languages.md` has the details.
+16. **The first start asks "What are you used to?"** Windows Explorer or Finder
+    sets the folder tree, the shortcuts, the double-click and the colours at
+    once (40 F42). Skipping leaves the defaults of these specs, and nobody is
+    asked after an update.

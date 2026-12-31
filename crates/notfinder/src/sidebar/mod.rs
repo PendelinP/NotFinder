@@ -394,6 +394,11 @@ impl Sidebar {
                     self.reveal(&path, cx);
                 }
             }
+            if !self.context.explorer_tree && tree_was_on {
+                // The row it scrolled to is gone, back to the Favorites.
+                self.reveal_frames = 0;
+                self.scroll.set_offset(point(px(0.), px(0.)));
+            }
             self.push_context(cx);
         }
     }

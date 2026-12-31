@@ -19,6 +19,9 @@ use crate::theme::ActiveTheme;
 pub enum Placement {
     /// Centered on a dimmed backdrop (dialogs).
     Modal,
+    /// Centered on a light backdrop, since its answers change what is behind
+    /// it. A click beside it doesn't close it.
+    Question,
     /// Near the top on a light backdrop (command palette).
     Top,
     /// At a point, kept inside the window, no dimming (context menus).
@@ -127,7 +130,7 @@ impl Workspace {
         let theme = cx.theme();
         let backdrop = match overlay.placement {
             Placement::Modal => Some(theme.modal_backdrop),
-            Placement::Top => Some(theme.palette_backdrop),
+            Placement::Top | Placement::Question => Some(theme.palette_backdrop),
             Placement::At(_) => None,
         };
         let content = div().occlude().child(overlay.view.clone());
@@ -141,17 +144,23 @@ impl Workspace {
                 if matches!(event.button, MouseButton::Navigate(_)) {
                     cx.stop_propagation();
                 }
-            })
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(|this, _, window, cx| this.dismiss_overlay(window, cx)),
-            )
-            .on_mouse_down(
-                MouseButton::Right,
-                cx.listener(|this, _, window, cx| this.dismiss_overlay(window, cx)),
-            );
+            });
         let layer = match overlay.placement {
-            Placement::Modal => layer.flex().items_center().justify_center().child(content),
+            Placement::Question => layer.occlude(),
+            _ => layer
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(|this, _, window, cx| this.dismiss_overlay(window, cx)),
+                )
+                .on_mouse_down(
+                    MouseButton::Right,
+                    cx.listener(|this, _, window, cx| this.dismiss_overlay(window, cx)),
+                ),
+        };
+        let layer = match overlay.placement {
+            Placement::Modal | Placement::Question => {
+                layer.flex().items_center().justify_center().child(content)
+            }
             Placement::Top => layer
                 .flex()
                 .flex_col()
