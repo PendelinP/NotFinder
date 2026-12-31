@@ -126,7 +126,9 @@ Rules applied in order to the focused path:
 
 1. Metadata unreadable → **No preview** placeholder.
 2. Folder:
-   * an application bundle (`.app`) → its QuickLook thumbnail (as an image);
+   * an app or another package (spec 40 F23), such as a Pixelmator Pro
+     document → its QuickLook thumbnail (as an image), and rule 10 if there
+     is none: what's inside a package is never listed;
    * any other folder → **folder listing** (4.6).
 3. Name ends with a supported **archive** suffix → **archive listing** (4.7).
 4. Extension is a known **video or audio** type → **media preview** (4.8).

@@ -1315,6 +1315,11 @@ one shared icon, and a click went inside them.
   packages practically always have one.
 * Package detection applies in both the fast first listing pass and the full
   metadata pass, so a package never flickers as a folder.
+* The preview, Get Info, flat view, the sidebar's folder tree, Find Files,
+  Find Duplicates and Open in the context menu ask macOS, too. Only where
+  there is just a name, or where asking for each folder takes too long (the
+  command palette, the Disk Usage scan, naming copies), a list of known
+  extensions decides (`nf_core::kind`).
 * Remote tabs (SFTP, phones) don't detect packages; their folders stay
   folders.
 * Any code path that opens a path after a plain "is it a folder?" check must

@@ -20,7 +20,7 @@ use rayon::prelude::*;
 
 use crate::disk_usage::bulk::{self, BulkEntry, ObjKind, SF_DATALESS};
 use crate::disk_usage::category::is_developer_dir;
-use crate::kind::is_package_extension;
+use crate::package::is_package_dir;
 
 /// Files smaller than this (in bytes) aren't compared.
 pub const MIN_SIZE: u64 = 1024;
@@ -113,11 +113,11 @@ impl<'a> Walker<'a> {
             }
             match entry.kind {
                 ObjKind::Dir => {
-                    if entry.is_mount || is_developer_dir(&entry.name) || is_package(&entry.name) {
+                    if entry.is_mount || is_developer_dir(&entry.name) {
                         continue;
                     }
                     let path = folder.join(&entry.name);
-                    if !self.is_system_folder(&path) {
+                    if !is_package_dir(&path, &entry.name) && !self.is_system_folder(&path) {
                         subdirs.push(path);
                     }
                 }
@@ -173,10 +173,6 @@ impl<'a> Walker<'a> {
 
 fn is_hidden(entry: &BulkEntry) -> bool {
     entry.name.starts_with('.') || entry.flags & UF_HIDDEN != 0
-}
-
-fn is_package(name: &str) -> bool {
-    crate::entry::extension_of(name).is_some_and(|ext| is_package_extension(&ext))
 }
 
 /// A file's data length. File systems that don't report it in bulk (but
@@ -249,6 +245,18 @@ mod tests {
         assert_eq!(rest, vec!["Photos/2024/b.jpg", "project/e.js"]);
         assert!(found.iter().all(|c| c.len == 2048));
         assert!(found.iter().all(|c| c.modified > 0));
+    }
+
+    #[test]
+    fn whats_inside_a_package_only_macos_knows_is_left_alone() {
+        crate::package::probe_for_tests();
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        for folder in ["Poster.newdoc", "release.v2"] {
+            fs::create_dir(root.join(folder)).unwrap();
+            fs::write(root.join(folder).join("layer.png"), vec![1u8; 2048]).unwrap();
+        }
+        assert_eq!(names(&walk(&root), &root), vec!["release.v2/layer.png"]);
     }
 
     #[test]

@@ -165,9 +165,7 @@ impl ItemInfo {
         };
         let link = link.unwrap_or_else(|| meta.clone());
         let is_dir = meta.is_dir();
-        let is_package = is_dir
-            && crate::entry::extension_of(&name)
-                .is_some_and(|ext| crate::kind::is_package_extension(&ext));
+        let is_package = is_dir && crate::package::is_package_dir(path, &name);
         ItemInfo {
             path: path.to_path_buf(),
             kind: crate::kind::describe(&name, is_dir, is_package),
@@ -427,6 +425,18 @@ mod tests {
         let rows = info.get_info_rows(Some(Some((1_200_000, 3456))), None, None);
         assert_eq!(rows[1], ("Size", "1.2 MB on disk · 3,456 items".into()));
         assert!(text(&rows, "Permissions").starts_with('d'));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_package_only_macos_knows_is_no_folder() {
+        crate::package::probe_for_tests();
+        let dir = tmp("package");
+        let poster = dir.join("Poster.newdoc");
+        std::fs::create_dir_all(&poster).unwrap();
+        let info = ItemInfo::basic(&poster);
+        assert!(info.is_package);
+        assert_eq!(info.kind, "NEWDOC Package");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

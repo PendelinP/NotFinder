@@ -216,7 +216,7 @@ pub fn services(path: &Path, is_dir: bool, cx: &mut App) -> Vec<MenuEntry> {
         ));
         out.push(MenuEntry::Separator);
     }
-    let folder = if is_dir && !is_package(&name) {
+    let folder = if is_dir && !nf_core::package::is_package_dir(path, &name) {
         Some(path.to_path_buf())
     } else {
         path.parent().map(Path::to_path_buf)
@@ -239,10 +239,6 @@ pub fn services(path: &Path, is_dir: bool, cx: &mut App) -> Vec<MenuEntry> {
     } else {
         out
     }
-}
-
-fn is_package(name: &str) -> bool {
-    nf_core::entry::extension_of(name).is_some_and(|ext| nf_core::kind::is_package_extension(&ext))
 }
 
 fn disabled(label: &'static str) -> MenuEntry {

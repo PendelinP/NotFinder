@@ -23,6 +23,16 @@ pub fn set_probe(probe: Probe) {
     let _ = PROBE.set(probe);
 }
 
+/// What macOS says in this crate's tests: besides the known extensions it
+/// knows `.newdoc`, the document type of an app this crate never heard of.
+#[cfg(test)]
+pub(crate) fn probe_for_tests() {
+    set_probe(|path| {
+        extension_of(&crate::entry::display_name(path))
+            .is_some_and(|ext| ext == "newdoc" || is_package_extension(&ext))
+    });
+}
+
 /// Whether the folder `name` at `path` is a package. Folders without an
 /// extension skip the system call: packages practically always have one,
 /// and a plain folder such as `release.v2` stays a folder because the
