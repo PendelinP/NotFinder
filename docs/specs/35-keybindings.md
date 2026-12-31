@@ -90,9 +90,11 @@ Keybinds page groups rows under the category headings in this order.
 |---|---|---|---|
 | `window.new` | New window | ⌘N | Another main window on the same folder (10) |
 | `window.close` | Close window | ⇧⌘W | With all its tabs, as the red button (10) |
+| `window.close_all` | Close all windows | ⌥⇧⌘W | They come back together (10) |
 | `window.open_folder` | Open folder in new window | ⇧⌘↩ | Focused item, if it is a folder |
 | `tab.new` | New tab | ⌘T | New tab in the active pane, same folder |
 | `tab.close` | Close tab | ⌘W | Closing a pane's last tab removes the pane; the very last tab closes the window |
+| `tab.close_others` | Close other tabs | ⌥⌘W | Those of the active pane (11). Hint: "With a single tab: closes all windows": in a window with a single tab and in the Settings window its key runs `window.close_all`, as in Finder |
 | `tab.next` | Next tab | ⌃⇥ | Cycles within the active pane, wraps |
 | `tab.prev` | Previous tab | ⌃⇧⇥ | Cycles backwards, wraps |
 | `pane.switch` | Switch split pane | ⌥⇥ | Activates the other pane when split |
@@ -433,7 +435,9 @@ shortcuts and act on the focused main window's active pane.
 | | New Folder | `file.new_folder` | ⇧⌘N |
 | | — separator — | | |
 | | Close Tab | `tab.close` | ⌘W |
+| | with ⌥: Close Other Tabs | `tab.close_others` | ⌥⌘W |
 | | Close Window | `window.close` | ⇧⌘W |
+| | with ⌥: Close All | `window.close_all` | ⌥⇧⌘W |
 | | Move to Trash | `file.trash` | ⌘⌫ |
 | | Empty Trash… | `file.empty_trash` | ⇧⌘⌫ |
 | **Edit** | Add to Drop Stack | `stack.add` | ⌘S |
@@ -470,7 +474,13 @@ shortcuts and act on the focused main window's active pane.
   when the user rebinds or switches preset; nothing shown when unbound); the
   key press itself is still dispatched by the keymap (section 6), so a menu
   key equivalent must not also fire the action a second time.
-* Clicking the Dock icon when no window is open reopens the main window.
+* **Items with ⌥**: while ⌥ is held in the open menu, Close Other Tabs takes the
+  place of Close Tab, and Close All that of Close Window, as in Finder. AppKit
+  does this for an item whose shortcut is that of the item above plus ⌥, or if
+  neither has one. When the user changes one of the shortcuts so that they no
+  longer match, the item is always shown below the other.
+* Clicking the Dock icon when no window is open reopens the main window, or all
+  windows after Close All (10).
 * The Dock icon's right-click menu has **New Window** (`window.new`). It works
   from any Space and app, and brings NotFinder to the front once the window
   is open.

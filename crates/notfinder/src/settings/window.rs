@@ -140,7 +140,7 @@ pub(super) fn current_view(cx: &App) -> Option<(Entity<SettingsView>, AnyWindowH
 }
 
 /// Close the Settings window, if it is open.
-pub(super) fn close_window(cx: &mut App) {
+pub fn close_window(cx: &mut App) {
     if let Some(handle) = cx.try_global::<SettingsWindow>().and_then(|g| g.0) {
         handle
             .update(cx, |_, window, _| window.remove_window())
