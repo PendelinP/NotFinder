@@ -22,6 +22,7 @@ pub fn install(cx: &mut App) {
     ]);
     // GPUI knows the Window menu only by its English title.
     nf_macos::menus::mark_window_and_help_menu(tr("Window"), tr("Help"));
+    nf_macos::menus::show_with_option(tr("File"), &[tr("Close Other Tabs"), tr("Close All")]);
     cx.set_dock_menu(dock_menu());
 }
 
@@ -77,7 +78,9 @@ fn file_menu() -> Menu {
             MenuItem::action(tr("Quick Look"), crate::actions::preview::QuickLook),
             MenuItem::separator(),
             MenuItem::action(tr("Close Tab"), tabs::CloseTab),
+            MenuItem::action(tr("Close Other Tabs"), tabs::CloseOtherTabs),
             MenuItem::action(tr("Close Window"), tabs::CloseWindow),
+            MenuItem::action(tr("Close All"), tabs::CloseAll),
             MenuItem::action(tr("Move to Trash"), file_ops::MoveToTrash),
             MenuItem::action(tr("Delete Immediately…"), file_ops::DeleteImmediately),
             MenuItem::action(tr("Empty Trash…"), file_ops::EmptyTrash),

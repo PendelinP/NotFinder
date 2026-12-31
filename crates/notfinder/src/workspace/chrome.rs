@@ -227,7 +227,7 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
                 ws.close_tab_at(ix, a.index, window, cx);
             }
         }))
-        .on_action(cx.listener(|ws, a: &tabs::CloseOtherTabs, window, cx| {
+        .on_action(cx.listener(|ws, a: &tabs::CloseOtherTabsAt, window, cx| {
             let index = a.index;
             ws.with_pane_id(a.pane, window, cx, |pane, window, cx| {
                 pane.close_other_tabs(index, window, cx)

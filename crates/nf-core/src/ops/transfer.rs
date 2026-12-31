@@ -110,6 +110,16 @@ pub struct Outcome {
 }
 
 impl Outcome {
+    /// Of a transfer that couldn't start because `source` can't be read.
+    pub fn failure(mode: Mode, source: &Path, reason: String) -> Outcome {
+        let (action, name) = (verb(mode), crate::entry::display_name(source));
+        Outcome {
+            problems: vec![tf!("Couldn't {action} {}: {reason}", quoted(&name))],
+            failed: vec![source.to_path_buf()],
+            ..Outcome::default()
+        }
+    }
+
     /// Add what the next transfer of the same operation did.
     pub fn append(&mut self, next: Outcome) {
         self.placed.extend(next.placed);

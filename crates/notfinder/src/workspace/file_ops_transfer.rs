@@ -10,7 +10,7 @@ use gpui::{App, AppContext, Context, Window};
 use nf_core::compare::IntoFolder;
 use nf_core::ops::journal::{copy_label, items, move_label};
 use nf_core::ops::plan::{build_request, plan, questions, Answer, Disposition, Planned};
-use nf_core::ops::transfer::{self, How, Item, NamePolicy, Request};
+use nf_core::ops::transfer::{How, Item, NamePolicy, Request};
 use nf_core::ops::{Mode, Outcome, Record};
 use nf_core::volumes::same_volume;
 use nf_i18n::{tf, tr};
@@ -18,7 +18,7 @@ use nf_i18n::{tf, tr};
 use super::overlays::Placement;
 use super::Workspace;
 use crate::dialogs::conflict::{ConflictDialog, Question};
-use crate::ops::{history, messages, run_job, sounds, SystemTrash};
+use crate::ops::{history, messages, on_request, run_job, sounds, Contents, SystemTrash};
 
 /// The display name of a folder for labels.
 pub(super) fn folder_name(path: &Path) -> String {
@@ -38,6 +38,7 @@ impl Workspace {
         &mut self,
         groups: Vec<(Mode, Vec<PathBuf>)>,
         dest: PathBuf,
+        contents: Contents,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -46,7 +47,7 @@ impl Workspace {
             dest: dest.clone(),
             items,
         });
-        self.transfer_groups(groups.collect(), window, cx);
+        self.transfer_groups(groups.collect(), contents, window, cx);
     }
 
     /// Copy or move items into several folders at once: one round of
@@ -61,12 +62,13 @@ impl Workspace {
         let groups = folders
             .into_iter()
             .map(|(dest, items)| Group { mode, dest, items });
-        self.transfer_groups(groups.collect(), window, cx);
+        self.transfer_groups(groups.collect(), Contents::OnDisk, window, cx);
     }
 
     fn transfer_groups(
         &mut self,
         groups: Vec<Group<PathBuf>>,
+        contents: Contents,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -83,8 +85,10 @@ impl Workspace {
         });
         cx.spawn_in(window, async move |this, cx| {
             let groups = planning.await;
-            this.update_in(cx, |ws, window, cx| ws.ask_and_run(groups, window, cx))
-                .ok();
+            this.update_in(cx, |ws, window, cx| {
+                ws.ask_and_run(groups, contents, window, cx)
+            })
+            .ok();
         })
         .detach();
     }
@@ -120,7 +124,7 @@ impl Workspace {
         cx.spawn_in(window, async move |this, cx| {
             let groups = grouping.await;
             this.update_in(cx, |ws, window, cx| {
-                ws.transfer_into(groups, dest, window, cx)
+                ws.transfer_into(groups, dest, Contents::OnDisk, window, cx)
             })
             .ok();
         })
@@ -130,6 +134,7 @@ impl Workspace {
     fn ask_and_run(
         &mut self,
         groups: Vec<Group<Planned>>,
+        contents: Contents,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -144,7 +149,7 @@ impl Workspace {
             })
             .collect();
         if asked.is_empty() {
-            self.run_groups(groups, &[], cx);
+            self.run_groups(groups, &[], contents, cx);
             return;
         }
         let ws = cx.entity().downgrade();
@@ -152,7 +157,7 @@ impl Workspace {
             ConflictDialog::new(
                 asked,
                 move |answers, _window, cx| {
-                    ws.update(cx, |ws, cx| ws.run_groups(groups, &answers, cx))
+                    ws.update(cx, |ws, cx| ws.run_groups(groups, &answers, contents, cx))
                         .ok();
                 },
                 cx,
@@ -165,10 +170,11 @@ impl Workspace {
         &mut self,
         groups: Vec<Group<Planned>>,
         answers: &[Answer],
+        contents: Contents,
         cx: &mut Context<Self>,
     ) {
         for requests in requests_by_mode(&groups, answers) {
-            self.start_transfer(requests, None, cx);
+            self.start_transfer(requests, None, contents, cx);
         }
     }
 
@@ -177,6 +183,7 @@ impl Workspace {
         &mut self,
         requests: Vec<Request>,
         label: Option<String>,
+        contents: Contents,
         cx: &mut Context<Self>,
     ) {
         let requests: Vec<Request> = requests
@@ -198,14 +205,7 @@ impl Workspace {
             cx,
             label,
             move |progress, cancel| {
-                let mut merged = Outcome::default();
-                for request in &requests {
-                    merged.append(transfer::run(request, &SystemTrash, progress, cancel));
-                    if merged.cancelled {
-                        break;
-                    }
-                }
-                merged
+                on_request::transfer(&requests, contents, &SystemTrash, progress, cancel)
             },
             move |outcome, cx| {
                 report_transfer(mode, &outcome, cx);
@@ -243,6 +243,7 @@ impl Workspace {
             return;
         }
         let change_count = nf_macos::pasteboard::change_count();
+        let contents = crate::ops::ops(cx).read(cx).pasted_contents();
         let was_cut =
             crate::ops::ops(cx).update(cx, |ops, cx| ops.take_cut_for(&sources, change_count, cx));
         let mode = if force_move || was_cut {
@@ -250,7 +251,7 @@ impl Workspace {
         } else {
             Mode::Copy
         };
-        self.transfer_into(vec![(mode, sources)], dest, window, cx);
+        self.transfer_into(vec![(mode, sources)], dest, contents, window, cx);
     }
 
     /// Duplicate each target beside itself ("name copy").
@@ -277,7 +278,8 @@ impl Workspace {
                 }),
             }
         }
-        self.start_transfer(requests, Some(messages::duplicate_label(&names)), cx);
+        let label = messages::duplicate_label(&names);
+        self.start_transfer(requests, Some(label), Contents::OnDisk, cx);
     }
 }
 

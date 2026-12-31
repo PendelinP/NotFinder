@@ -24,6 +24,11 @@ All content building runs off the main thread.
   * **Information** — add the focused item's details below the preview. It
     never shows the panel on its own
     ([#100](https://github.com/PendelinP/NotFinder/issues/100)).
+* **Preview folders** (on by default) decides what the preview of a folder is:
+  a list of its contents, or only its icon (4.6). The panel stays either way,
+  so the file list keeps its width between files and folders, ⇧⌘P always has
+  something to show or hide, and a folder's details and tags stay in reach
+  ([#128](https://github.com/PendelinP/NotFinder/issues/128)).
 * **View › Show/Hide Information** hides the details if they show. Otherwise it
   shows them, and turns Preview on as well if that is off, so that the command
   always does something.
@@ -55,12 +60,11 @@ All content building runs off the main thread.
 
 ### Settings/persistence
 
-* The Preview, Preview in Column view and Information toggles: persisted
-  preferences (34). Up to 0.1.32
-  Information showed the panel without Preview, too. Settings from then with
-  only Information on get Preview turned on once, so that the panel doesn't
-  disappear with the update (`inspector.information_needs_preview` marks
-  settings that are past this).
+* The Preview, Preview folders, Preview in Column view and Information
+  toggles: persisted preferences (34). Up to 0.1.32 Information showed the
+  panel without Preview, too. Settings from then with only Information on get
+  Preview turned on once, so that the panel doesn't disappear with the update
+  (`inspector.information_needs_preview` marks settings that are past this).
 * Inspector width: persisted with the window session (restored on launch,
   clamped to 260–1,100).
 
@@ -127,7 +131,8 @@ Rules applied in order to the focused path:
 1. Metadata unreadable → **No preview** placeholder.
 2. Folder:
    * an application bundle (`.app`) → its QuickLook thumbnail (as an image);
-   * any other folder → **folder listing** (4.6).
+   * any other folder → **folder listing**, or only its icon while "Preview
+     folders" is off (4.6).
 3. Name ends with a supported **archive** suffix → **archive listing** (4.7).
 4. Extension is a known **video or audio** type → **media preview** (4.8).
 5. Extension `md`, `markdown`, `mdown`, `mkd` → **Markdown** (4.4), if the file
@@ -262,6 +267,9 @@ Used for local PDFs when Settings › Inspector › "Preview page controls" is o
 * Up to **300** entries, hidden (dot) entries skipped, **folders first**, then
   case-insensitive name order. Each row 22 px: 16 px icon + name. If more
   exist: "…and N more".
+* With Settings › Inspector › **"Preview folders"** off: only the folder's
+  96 px icon, centred, without a note. The folder isn't read then. The same
+  goes for an app without a thumbnail. The header and Information don't change.
 
 ### 4.7 Archive listing [important]
 

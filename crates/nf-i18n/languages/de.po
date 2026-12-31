@@ -132,8 +132,14 @@ msgstr "Quick Look"
 msgid "Close Tab"
 msgstr "Tab schließen"
 
+msgid "Close Other Tabs"
+msgstr "Andere Tabs schließen"
+
 msgid "Close Window"
 msgstr "Fenster schließen"
+
+msgid "Close All"
+msgstr "Alle schließen"
 
 msgid "Move to Trash"
 msgstr "In den Papierkorb legen"
@@ -1097,9 +1103,6 @@ msgstr "Duplikate: {}"
 msgid "Duplicate Tab"
 msgstr "Tab duplizieren"
 
-msgid "Close Other Tabs"
-msgstr "Andere Tabs schließen"
-
 # ---- notfinder/pane/path_bar.rs ----
 
 msgid "Up to “{}”"
@@ -1693,6 +1696,12 @@ msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau als letzte Spalte. Das Kür
 msgid "Clicking a file shows its preview as the last column."
 msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau als letzte Spalte."
 
+msgid "Preview folders"
+msgstr "Vorschau für Ordner"
+
+msgid "Selecting a folder lists what's in it; off: only its icon."
+msgstr "Ist ein Ordner ausgewählt, siehst du, was darin liegt. Aus: nur sein Symbol."
+
 msgid "Preview in Column view"
 msgstr "Vorschau in der Spaltendarstellung"
 
@@ -1991,6 +2000,9 @@ msgstr "ausgabe befehle historie"
 
 msgid "space quick look inspector panel"
 msgstr "leertaste quick look inspector bereich"
+
+msgid "directory directories contents list"
+msgstr "verzeichnis verzeichnisse inhalt liste"
 
 msgid "last column photo image finder"
 msgstr "letzte spalte foto bild finder"
@@ -2400,6 +2412,9 @@ msgstr "Neues Fenster"
 msgid "Close window"
 msgstr "Fenster schließen"
 
+msgid "Close all windows"
+msgstr "Alle Fenster schließen"
+
 msgid "Open folder in new window"
 msgstr "Ordner in neuem Fenster öffnen"
 
@@ -2408,6 +2423,12 @@ msgstr "Neuer Tab"
 
 msgid "Close tab"
 msgstr "Tab schließen"
+
+msgid "Close other tabs"
+msgstr "Andere Tabs schließen"
+
+msgid "With a single tab: closes all windows"
+msgstr "Bei nur einem Tab: schließt alle Fenster"
 
 msgid "Next tab"
 msgstr "Nächster Tab"
@@ -3236,6 +3257,11 @@ msgstr "{} auf den Drop Stack gelegt, 1 war schon darauf"
 msgid "Added {} to the Drop Stack, {more} were already on it"
 msgstr "{} auf den Drop Stack gelegt, {more} waren schon darauf"
 
+# ---- notfinder/drop_stack/folded.rs ----
+
+msgid "Empty"
+msgstr "Leer"
+
 # ---- notfinder/drop_stack/panel.rs ----
 
 msgid "Take everything off the Drop Stack. The files stay where they are."
@@ -4004,6 +4030,9 @@ msgstr "{what} auf „{place}“ geladen"
 
 msgid "Upload failed: {}"
 msgstr "Hochladen nicht möglich: {}"
+
+msgid "The other app took too long to provide the files."
+msgstr "Die andere App hat zu lange gebraucht, um die Dateien bereitzustellen."
 
 msgid "Open one of the phone’s storages first."
 msgstr "Öffne zuerst einen der Speicher des Handys."

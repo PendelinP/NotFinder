@@ -9,10 +9,12 @@ use std::time::Instant;
 
 use gpui::{
     div, prelude::*, px, relative, AnyElement, ClickEvent, Context, DragMoveEvent, Entity,
-    IntoElement, MouseDownEvent, Pixels, Render, Window,
+    IntoElement, KeyContext, MouseDownEvent, Pixels, Render, Window,
 };
 
+use super::panes::Closes;
 use super::Workspace;
+use crate::actions::tabs;
 use crate::compare::{self, Comparison};
 use crate::pane::split::{self, DividerDrag, NoDragView, TabDrag, DIVIDER_WIDTH};
 use crate::pane::Pane;
@@ -74,9 +76,16 @@ impl Render for Workspace {
         let terminal = crate::terminal_bar::is_enabled(cx).then(|| self.chrome.terminal.clone());
         let fps = super::fps::render(&mut self.chrome.fps, window, cx);
 
+        let closes = self.active_tab_closes(cx);
+        let mut key_context = KeyContext::default();
+        key_context.add("Workspace");
+        if closes == Closes::Window {
+            key_context.add(tabs::ONLY_TAB);
+        }
+
         let root = div()
             .id("workspace")
-            .key_context("Workspace")
+            .key_context(key_context)
             .track_focus(&self.focus_handle)
             .relative()
             .size_full()
@@ -92,6 +101,12 @@ impl Render for Workspace {
                     .clone()
                     .update(cx, |pane, cx| pane.on_history_button(event, window, cx));
             }))
+            // Only then, so that the menu item is grey without other tabs.
+            .when(closes == Closes::Tab, |root| {
+                root.on_action(cx.listener(|ws, _: &tabs::CloseOtherTabs, window, cx| {
+                    ws.close_other_tabs(window, cx)
+                }))
+            })
             .child(crate::title_strip::render(&location, window, cx))
             .child(main_row)
             .child(self.status_bar.clone())

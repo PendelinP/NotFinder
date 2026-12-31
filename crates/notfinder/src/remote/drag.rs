@@ -22,6 +22,7 @@ use nf_i18n::tr;
 
 use super::transfer::{self, RemoteItems};
 use crate::listing::Listing;
+use crate::ops::Contents;
 use crate::pane::location::RemoteLocation;
 use crate::pane::TabLocation;
 use crate::theme::ActiveTheme;
@@ -179,7 +180,7 @@ fn upload(paths: Vec<PathBuf>, dest: RemoteLocation, window: &mut Window, cx: &m
         return;
     }
     if let Some(ws) = workspace(window) {
-        super::paste::upload_into(ws, paths, dest, cx);
+        super::paste::upload_into(ws, paths, Contents::OnDisk, dest, cx);
     }
 }
 

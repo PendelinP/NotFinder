@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Preview folders mockups</title>
+<!-- Issue #128: a switch for the preview of folders in the inspector (spec 32). Variant A was chosen: the panel
+     stays and shows the folder's icon instead of its contents. B: the panel hides while a folder is focused, so the
+     list changes its width; in Icon view ↑ and ↓ no longer lead back to the same file (B2, B3).
+     By default a click opens a folder, so it gets into the inspector by the arrow keys, ⌘-click or ⌘↑. -->
+<link rel="stylesheet" href="app.css">
+<style>
+  /* The list beside the inspector */
+  .beside .pane { --columns: minmax(0, 1fr) 108px 160px 82px; }
+
+  /* The inspector (crates/notfinder/src/inspector.rs, preview/info.rs) */
+  .inspector {
+    flex: none; width: 380px; min-height: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    background: var(--sidebar); border-left: 1px solid var(--border);
+  }
+  .item-header { flex: none; display: flex; align-items: center; gap: 10px; }
+  .item-header img { width: 36px; height: 36px; }
+  .item-header div { min-width: 0; }
+  .item-header b, .item-header small { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-header small { font-weight: 400; font-size: 11px; color: var(--muted); }
+  .preview { position: relative; flex: 1; min-height: 160px; overflow: hidden; }
+  .section-title { margin-bottom: 8px; font-size: 10px; line-height: 16px; font-weight: 600; color: var(--muted); }
+  .info { flex: none; }
+  .info-rows { display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 19px; }
+  .info-row { display: flex; gap: 8px; }
+  .info-row > span { flex: none; width: 84px; color: var(--muted); }
+  .info-row > div { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
+
+  /* A PDF */
+  .pdf { padding: 10px; border-radius: 6px; background: #f0f0f40f; }
+  .page { aspect-ratio: 210 / 297; margin-bottom: 10px; background: #fff; box-shadow: 0 1px 4px #0006; }
+  .page svg { width: 100%; height: 100%; }
+  .page-pill {
+    position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 12px; padding: 4px 12px;
+    border-radius: 13px; background: #000000b3; color: #fff; font-size: 11.5px; white-space: nowrap;
+  }
+  /* What is in a folder, as today (preview/listings.rs) */
+  .contents { font-size: 12px; }
+  .contents p { padding-bottom: 6px; color: var(--muted); }
+  .contents div { height: 22px; display: flex; align-items: center; gap: 6px; }
+  .contents img { width: 16px; height: 16px; }
+  /* Only the icon, where "No preview" has it (preview/image.rs) */
+  .only-icon { display: flex; align-items: center; justify-content: center; }
+  .only-icon img { width: 96px; height: 96px; }
+
+  /* Icon view (listing/icon_grid.rs): 108 x 92 cells at the default size */
+  .grid { display: flex; flex-wrap: wrap; align-content: flex-start; padding: 0 8px; }
+  .cell {
+    width: 108px; height: 92px; padding: 8px; border-radius: 6px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .cell img { width: 52px; height: 52px; margin: 2px 0; }
+  .cell > div { max-width: 100%; display: flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; }
+  .cell span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cell .name-dots { position: relative; flex: none; height: 10px; }
+  .cell.selected { background: var(--selected); }
+
+  /* Only the Settings window (settings/window.rs, mod.rs, widgets.rs), one and a half times its size. */
+  .window:has(.settings) { background: none; border-radius: 15px; }
+  .window:has(.settings)::after { border-radius: 15px; }
+  .settings {
+    zoom: 1.5; position: relative; width: 786.67px; height: 493.33px; overflow: hidden;
+    display: flex; flex-direction: column; background: var(--bg); line-height: 21px;
+    font-family: system-ui, sans-serif;
+  }
+  .settings .title-strip { height: 32px; justify-content: flex-start; padding-left: 84px; border-bottom: 1px solid var(--border); color: #b9b9bf; font-size: 13px; font-weight: 600; }
+  .settings .traffic-lights { left: 9px; }
+  .settings .traffic-lights i { width: 14px; height: 14px; }
+  .settings .content { flex: 1; min-height: 0; display: flex; }
+  .pages { flex: none; width: 184px; padding: 12px; background: var(--sidebar); border-right: 1px solid var(--border); color: var(--muted); }
+  .pages h1 { padding: 0 8px 10px; font-size: 15px; line-height: 24px; font-weight: 700; color: var(--text); }
+  .pages .search { height: 24px; margin: 2px 0 10px; padding: 0 8px; line-height: 22px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--dim); }
+  .pages .place { display: flex; gap: 8px; margin-bottom: 2px; padding: 5px 8px; border-radius: 6px; }
+  .pages .place i { width: 16px; text-align: center; font-style: normal; color: var(--dim); }
+  .pages .place.current { background: var(--surface); color: var(--text); }
+  .pages .place.current i { color: var(--accent); }
+  .pages .section { margin: 0 0 2px 24px; padding: 3px 8px; font-size: 12px; line-height: 19px; }
+  .page-content { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+  .blocks { position: absolute; left: 0; right: 0; bottom: -36px; padding: 0 20px; display: flex; flex-direction: column; gap: 16px; }
+  .scrollbar { position: absolute; right: 3px; width: 6px; border-radius: 3px; background: #ffffff2e; }
+  .card { flex: none; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: #2f2f3a33; }
+  .card header { padding: 10px 16px; display: flex; gap: 8px; align-items: baseline; font-weight: 600; }
+  .card header span { font-size: 12px; font-weight: 400; color: var(--muted); }
+  .card .line { display: flex; align-items: center; gap: 16px; padding: 12px 16px; border-top: 1px solid var(--border); }
+  .card .line > div { flex: 1; min-width: 0; }
+  .card .line p { margin-top: 2px; font-size: 12px; line-height: 19px; color: var(--muted); }
+  .switch { flex: none; width: 38px; height: 20px; padding: 1px; display: flex; border-radius: 10px; background: var(--surface); border: 1px solid var(--strong-border); }
+  .switch::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+  .switch.on { justify-content: flex-end; background: var(--accent); border-color: var(--accent); }
+</style>
+<body>
+<script src="build/glyphs.js"></script>
+<script src="app.js"></script>
+<script>
+  // A project's folder. What the inspector shows also has a `created` date and `opened`.
+  const files = [
+    file("Contracts", "folder", "Dec 3, 2026 10:12 AM", "5.2 MB"),
+    file("Drawings", "folder", "Dec 21, 2026 5:32 PM", "48.2 MB"),
+    file("Invoices", "folder", "Dec 19, 2026 10:12 AM", "1.9 MB"),
+    { ...file("Materials", "folder", "Dec 22, 2026 9:41 AM", "212.0 MB", [{ name: "Active", color: "blue" }]),
+      created: "Nov 24, 2026 8:50 AM", opened: "Dec 28, 2026 8:30 AM" },
+    file("Photos", "folder", "Dec 12, 2026 7:30 PM", "880.8 MB"),
+    file("Site Visits", "folder", "Dec 17, 2026 4:05 PM", "96.4 MB"),
+    file("Videos", "folder", "Dec 17, 2026 7:31 PM", "1.3 GB"),
+    file("Budget.csv", "csv", "Dec 15, 2026 7:58 AM", "2.3 KB"),
+    { ...file("Floor Plan.pdf", "pdf", "Dec 21, 2026 5:30 PM", "2.9 MB", [{ name: "Approved", color: "green" }]),
+      created: "Dec 9, 2026 10:14 AM", opened: "Dec 27, 2026 6:02 PM" },
+    file("Kickoff Notes.md", "md", "Nov 26, 2026 2:03 PM", "4.1 KB"),
+    file("Moodboard.png", "png", "Nov 28, 2026 12:10 PM", "8.8 MB"),
+    file("Offer.pdf", "pdf", "Dec 1, 2026 8:44 AM", "1.2 MB"),
+    file("Permit.pdf", "pdf", "Dec 11, 2026 3:15 PM", "640.2 KB"),
+    file("Planting List.csv", "csv", "Dec 14, 2026 11:20 AM", "3.8 KB"),
+    file("Press Kit.zip", "zip", "Dec 3, 2026 10:20 AM", "43.0 MB"),
+    file("Schedule.csv", "csv", "Dec 20, 2026 9:02 AM", "5.6 KB"),
+    file("Tour.mov", "mov", "Dec 17, 2026 7:31 PM", "251.7 MB"),
+  ];
+  const inMaterials = [
+    ["Stone", "folder"], ["Textiles", "folder"], ["Wood", "folder"], ["Paint Colors.pdf", "pdf"], ["Prices.csv", "csv"],
+    ["Samples 01.jpg", "jpg"], ["Samples 02.jpg", "jpg"], ["Suppliers.md", "md"],
+  ];
+
+  // The page in the preview, 210 x 297.
+  const words = (x, y, size, text, rest = "") => `<text x="${x}" y="${y}" font-size="${size}" fill="#2b2b33" ${rest}>${text}</text>`;
+  const FLOOR_PLAN = `
+    ${words(20, 30, 11, "Floor Plan", 'font-weight="600"')}${words(20, 39, 6, "Ground floor, 1:100")}
+    <g fill="none" stroke="#2b2b33" stroke-width="2.4" stroke-linecap="square">
+      <path d="M20 54h170v128H128M112 182H20V54"/><path d="M92 54v44M92 114v22H20M92 136v46M132 54v52h22M170 106h20"/>
+    </g>
+    <g fill="none" stroke="#7d8fb8" stroke-width=".8">
+      <path d="M92 98a16 16 0 0 1 16 16H92M154 106a16 16 0 0 1 16 16v-16M112 182a16 16 0 0 1 16-16v16"/>
+      <rect x="28" y="62" width="34" height="24" rx="2"/><rect x="142" y="60" width="40" height="14" rx="2"/>
+      <circle cx="136" cy="144" r="13"/><rect x="28" y="146" width="16" height="28" rx="2"/>
+    </g>
+    ${words(40, 110, 6, "Office")}${words(102, 84, 6, "Hall")}${words(150, 92, 6, "Kitchen")}${words(152, 164, 6, "Dining")}${words(54, 164, 6, "Storage")}
+    ${each([150, 164, 138, 92], (w, i) => `<rect x="20" y="${202 + 6.5 * i}" width="${w}" height="2.6" rx="1.3" fill="#c9c9cf"/>`)}`;
+
+  // What the inspector shows of an item.
+  const pdf = () => `
+    <div class="preview pdf">
+      ${each([FLOOR_PLAN, ""], (p) => `<div class="page"><svg viewBox="0 0 210 297">${p}</svg></div>`)}
+      <div class="page-pill"><span>1 / 2</span><span>−</span><span>100%</span><span>+</span><span>Fit</span></div>
+    </div>`;
+  const contents = () => `
+    <div class="preview contents">
+      <p>${inMaterials.length} items</p>${each(inMaterials, ([name, kind]) => `<div>${icon(kind)}${name}</div>`)}
+    </div>`;
+  const onlyIcon = (f) => `<div class="preview only-icon">${icon(f.kind)}</div>`;
+
+  const infoRow = (label, value) => `<div class="info-row"><span>${label}</span><div>${value}</div></div>`;
+  const inspector = (f, preview, information) => {
+    const isFolder = f.kind === "folder";
+    return `
+      <div class="inspector">
+        <div class="item-header">${icon(f.kind)}<div><b>${f.name}</b>
+          <small>${[KINDS[f.kind], ...(isFolder ? [] : [f.size]), f.date].join(" · ")}</small></div></div>
+        ${preview(f)}
+        ${information ? `<div class="info"><div class="section-title">INFORMATION</div><div class="info-rows">
+          ${infoRow("Kind", KINDS[f.kind])}${infoRow("Size", isFolder ? "--" : f.size)}${infoRow("Created", f.created)}
+          ${infoRow("Modified", f.date)}${infoRow("Last opened", f.opened)}
+          ${infoRow("Tags", each(f.tags, (t) => tagDot(t.color) + t.name))}
+        </div></div>` : ""}
+      </div>`;
+  };
+
+  /** The window with one item selected. `preview`: pdf, contents or onlyIcon; without it there is no panel. */
+  const project = (name, preview, { information = true, icons } = {}) => {
+    const selected = files.find((f) => f.name === name);
+    const html = appWindow({
+      title: "/Users/anna/Documents/Garden",
+      side: sidebar({ bookmarks: ["Garden", "Projects"], current: "Garden" }),
+      panes: pane({
+        tabs: ["Garden", "Downloads"], path: ["anna", "Documents", "Garden"], files, selected: [name],
+        ...(icons && {
+          view: "view-icons",
+          body: `<div class="grid">${each(files, (f) => `
+            <div class="${classes("cell", f === selected && "selected")}">${icon(f.kind)}<div>${nameDots(f.tags)}<span>${f.name}</span></div></div>`)}</div>`,
+        }),
+      }) + (preview ? inspector(selected, preview, information) : ""),
+      status: `1 ${selected.kind === "folder" ? "folder" : "file"} selected (${selected.size}) of ${files.length}`,
+    });
+    return preview ? html.replace('class="panes"', 'class="panes beside"') : html;
+  };
+
+  // Settings › General, scrolled to the inspector's card.
+  const SECTIONS = ["Explorer", "Inspector", "Command Palette", "Sidebar", "Connections", "Script Actions", "Software Update", "Developer"];
+  const line = (title, text, on) => `<div class="line"><div>${title}<p>${text}</p></div><span class="${classes("switch", on && "on")}"></span></div>`;
+  const card = (title, subtitle, rows) => `<div class="card"><header>${title}<span>${subtitle}</span></header>${rows.join("")}</div>`;
+  const settings = () => `
+    <div class="settings">
+      <div class="title-strip">
+        <div class="traffic-lights">${each(["#ff5f57", "#febc2e", "#28c840"], (c) => `<i style="background:${c}"></i>`)}</div>Settings
+      </div>
+      <div class="content">
+        <div class="pages">
+          <h1>Settings</h1>
+          <div class="search">Search settings</div>
+          <div class="place current"><i>⚙</i>General</div>${each(SECTIONS, (s) => `<div class="section">${s}</div>`)}
+          <div class="place"><i>⌘</i>Keybinds</div><div class="place"><i>◐</i>Customization</div>
+        </div>
+        <div class="page-content">
+          <div class="blocks">
+            ${card("Explorer", "Navigation and the file list.", [
+              line("Terminal history", "Shows typed commands and their output above the terminal input.", true),
+            ])}
+            ${card("Inspector", "The side panel shown when you click a file.", [
+              line("Preview", "Clicking a file shows its preview in the inspector. ⌘⇧P toggles it too.", true),
+              line("Preview folders", "Selecting a folder lists what's in it; off: only its icon.", false),
+              line("Preview in Column view", "Clicking a file shows its preview as the last column. ⌘⇧P toggles it in that view.", true),
+              line("Preview page controls", "PDFs scroll through every page and can be zoomed; off: the first page only.", true),
+              line("Information", "Shows the item's details below the preview (kind, size, dates, dimensions, signature, tags).", true),
+            ])}
+            ${card("Command Palette", "The ⌘P search and actions.", [])}
+          </div>
+          <div class="scrollbar" style="top:118px;height:104px"></div>
+        </div>
+      </div>
+      ${pointer(731, 217)}
+    </div>`;
+
+  show({
+    "0-today": () => project("Materials", contents),
+    "1-setting": settings,
+    "A1-file": () => project("Floor Plan.pdf", pdf),
+    "A2-folder": () => project("Materials", onlyIcon),
+    "A3-folder-without-information": () => project("Materials", onlyIcon, { information: false }),
+    "A4-folder-in-icon-view": () => project("Materials", onlyIcon, { icons: true }),
+    "B1-folder": () => project("Materials"),
+    "B2-file-in-icon-view": () => project("Floor Plan.pdf", pdf, { icons: true }),
+    "B3-folder-in-icon-view": () => project("Materials", undefined, { icons: true }),
+  });
+</script>
+</body>
+</html>

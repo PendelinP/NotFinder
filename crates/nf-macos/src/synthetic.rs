@@ -19,10 +19,15 @@ use objc2::rc::Retained;
 use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass, MainThreadMarker};
 use objc2_app_kit::{
     NSApplication, NSDragOperation, NSEvent, NSEventModifierFlags, NSEventType, NSMenu,
-    NSPasteboard, NSView, NSWorkspace, NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
+    NSPasteboard, NSView, NSWindowButton, NSWorkspace,
+    NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
 };
-use objc2_core_graphics::{CGDisplayBounds, CGEvent, CGEventType, CGMainDisplayID, CGMouseButton};
+use objc2_core_graphics::{
+    CGDisplayBounds, CGEvent, CGEventFlags, CGEventType, CGMainDisplayID, CGMouseButton,
+};
 use objc2_foundation::{NSArray, NSObject, NSPoint, NSString};
+
+pub use objc2_app_kit::NSEventModifierFlags as Modifiers;
 
 use crate::drag;
 
@@ -173,9 +178,72 @@ pub unsafe fn close(ns_view: *mut c_void) {
     }
 }
 
+/// Click the red button of the view's window with ⌥ held. The click waits in
+/// the app's event queue, because the button takes over the mouse until it
+/// is let go.
+///
+/// # Safety
+/// As for [`click`].
+pub unsafe fn option_close(ns_view: *mut c_void) {
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    // SAFETY: the caller passes a live NSView.
+    let view: &NSView = unsafe { &*(ns_view as *const NSView) };
+    let Some(window) = view.window() else {
+        return;
+    };
+    let Some(button) = window.standardWindowButton(NSWindowButton::CloseButton) else {
+        return;
+    };
+    let frame = button.convertRect_toView(button.bounds(), None);
+    let middle = NSPoint::new(
+        frame.origin.x + frame.size.width / 2.0,
+        frame.origin.y + frame.size.height / 2.0,
+    );
+    let app = NSApplication::sharedApplication(mtm);
+    for kind in [NSEventType::LeftMouseDown, NSEventType::LeftMouseUp] {
+        let event = NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
+            kind,
+            middle,
+            NSEventModifierFlags::Option,
+            0.0,
+            window.windowNumber(),
+            None,
+            0,
+            1,
+            1.0,
+        );
+        if let Some(event) = event {
+            app.postEvent_atStart(&event, false);
+        }
+    }
+}
+
+/// Press and release the key with the hardware `code` (13 is W) and these
+/// modifiers. The key travels as a real one does: the key window first, then
+/// the menu bar.
+pub fn press_key(code: u16, modifiers: Modifiers) {
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    let app = NSApplication::sharedApplication(mtm);
+    for down in [true, false] {
+        let Some(event) = CGEvent::new_keyboard_event(None, code, down) else {
+            return;
+        };
+        // The device-independent bits are the same in both frameworks.
+        CGEvent::set_flags(Some(&event), CGEventFlags(modifiers.0 as u64));
+        if let Some(event) = NSEvent::eventWithCGEvent(&event) {
+            app.postEvent_atStart(&event, false);
+        }
+    }
+}
+
 /// The items of the menu bar's menu `title`, checked for whether they can
-/// be used right now, as when the user opens it: `New Tab ⌘t`, with `(off)`
-/// behind a greyed one. Call it outside any GPUI update.
+/// be used right now, as when the user opens it: `New Tab [⌘t]`, with `(off)`
+/// behind a greyed one and `(with ⌥)` behind one that shows only then, in
+/// place of the item before it. Call it outside any GPUI update.
 pub fn menu_items(title: &str) -> Vec<String> {
     let Some(mtm) = MainThreadMarker::new() else {
         return Vec::new();
@@ -197,7 +265,20 @@ fn describe_items(menu: &NSMenu) -> Vec<String> {
             let mut text = item.title().to_string();
             let key = item.keyEquivalent().to_string();
             if !key.is_empty() {
-                text.push_str(&format!(" [{key}]"));
+                let mask = item.keyEquivalentModifierMask();
+                let modifiers: String = [
+                    (NSEventModifierFlags::Control, '⌃'),
+                    (NSEventModifierFlags::Option, '⌥'),
+                    (NSEventModifierFlags::Shift, '⇧'),
+                    (NSEventModifierFlags::Command, '⌘'),
+                ]
+                .into_iter()
+                .filter_map(|(flag, sign)| mask.contains(flag).then_some(sign))
+                .collect();
+                text.push_str(&format!(" [{modifiers}{key}]"));
+            }
+            if item.isAlternate() {
+                text.push_str(" (with ⌥)");
             }
             if !item.isEnabled() {
                 text.push_str(" (off)");

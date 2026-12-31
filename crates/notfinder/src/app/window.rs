@@ -48,7 +48,7 @@ pub fn restore_windows(mut location: Option<TabLocation>, cx: &mut App) {
 
 /// File › New Window: another window on the front window's folder, a step
 /// down and to the right of it. Without an open window the last one comes
-/// back, as with a click on the Dock icon.
+/// back, or all that Close All closed, as with a click on the Dock icon.
 pub fn new_window(cx: &mut App) {
     let location = windows::front(cx).and_then(|front| {
         front

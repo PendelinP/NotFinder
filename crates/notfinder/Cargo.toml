@@ -45,4 +45,5 @@ pulldown-cmark.workspace = true
 raw-window-handle.workspace = true
 
 [dev-dependencies]
+nf-macos = { workspace = true, features = ["test-support"] }
 tempfile.workspace = true

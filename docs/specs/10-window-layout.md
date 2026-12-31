@@ -33,7 +33,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
   work at once without a click.
 - Closing the window with the red traffic light does not quit the app. Clicking
   the Dock icon while no main window is open opens a fresh one, which
-  restores the last saved tab and split layout (see spec 11, session restore).
+  restores the last saved tab and split layout (see spec 11, session restore);
+  after Close All, all windows come back.
 - ⌘Q quits.
 
 ### Details & edge cases
@@ -67,7 +68,7 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
   display it starts over at the left or top; next to a window that fills the
   display it is smaller instead.
 - Without an open main window, New Window does what a click on the Dock icon
-  does: the last window comes back.
+  does: the last window comes back, or all that Close All closed.
 - **Open in New Window** opens a folder in a window of its own, with the same
   size and place as New Window: **File › Open in New Window** (⇧⌘↩, rebindable)
   the focused folder, the context menus the folder clicked on (spec 21). It
@@ -75,6 +76,14 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 - **File › Close Window** (⇧⌘W, rebindable) closes the window with all its
   tabs, as the red button does. ⌘W closes the active tab, and with the last one
   the window (spec 11), as in Finder. Both close the Settings window.
+- **File › Close All** (⌥⇧⌘W, rebindable) closes every window: the main windows,
+  minimized ones and those in other Spaces too, the Settings window and Quick
+  Look. NotFinder keeps running and remembers **all** main windows with their
+  tabs, splits, sizes and places. They come back together with a click on the
+  Dock icon, with New Window or at the next launch. Finder's ways in work as
+  well: ⌥⌘W in a window with a single tab (spec 11) or in the Settings window,
+  and a click on the red button with ⌥ held.
+- Windows that are closed one by one are forgotten, except the last one.
 - There is no limit. Every window has its own tabs, panes, sidebar, inspector,
   terminal bar, palette and dialogs. The Window menu lists them all (macOS adds
   the list).
@@ -88,8 +97,21 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 
 ### Details & edge cases
 - Files can be dragged from one window to another. Tabs can't.
-- A running copy or move goes on when its window is closed; its result shows in
-  the front window and can be undone there.
+- A running copy or move goes on when its window is closed, also after Close
+  All; its result shows in the front window and can be undone there. Without a
+  window an error waits for the next one. Questions about existing files don't
+  come up in between: they are asked before a copy starts.
+- Close All doesn't ask. Like the red button, it cancels an open dialog in any
+  window.
+- Close All writes the session with all windows before it closes the first one,
+  and nothing shorter until a window is open again. So no window is lost when
+  the app is ended in between.
+- Close All is grey while no window is open.
+- A folder that macOS asks NotFinder to open after Close All (spec 11, "Opening
+  folders from outside") brings all windows back and opens in a new tab of the
+  front one. A window for the folder alone would make NotFinder forget the
+  others.
+- The Settings window isn't remembered and doesn't come back.
 - Restored windows all open in the current Space. macOS puts windows back into
   their Spaces only through its own window restoration, which GPUI doesn't
   offer.

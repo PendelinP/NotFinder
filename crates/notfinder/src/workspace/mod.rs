@@ -226,6 +226,9 @@ impl Workspace {
             let state = comparison.read(cx).debug_state();
             out.push_str(&format!(" compare=[{state}]"));
         }
+        if self.sidebar.read(cx).shows_drop_stack(cx) {
+            out.push_str(" drop_stack=open");
+        }
         if crate::terminal_bar::is_enabled(cx) {
             let terminal = self.chrome.terminal.read(cx).debug_state();
             out.push_str(&format!(" terminal=[{terminal}]"));

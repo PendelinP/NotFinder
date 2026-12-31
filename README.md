@@ -193,7 +193,8 @@ installer and the bloated `node_modules` stand out at a glance.
 * **Drop Stack** at the bottom of the sidebar: collect files from many folders
   (`⌘S`, or drag them there), open the destination, and move or copy everything
   at once (`⇧⌘V`) or group after group (`⌃⌘V`), or drag each one to where it
-  belongs. One `⌘Z` takes back a whole delivery.
+  belongs. One `⌘Z` takes back a whole delivery. Folded, it is a single line that
+  shows its files when you point at it.
 * **Compare Folders:** show two folders side by side, such as your photos and
   their backup, and see what is missing, newer or different (**View › Compare
   Folders**, or select two folders and right-click). One click selects what the
@@ -302,6 +303,7 @@ explains the layout.
 | Edit the path | `⌘L` or `⇧⌘G` | `⌘L` or `⇧⌘G` |
 | New tab / Close tab | `⌘T` / `⌘W` | `⌘T` / `⌘W` |
 | New window / Close window | `⌘N` / `⇧⌘W` | `⌘N` / `⇧⌘W` |
+| Close other tabs / Close all windows | `⌥⌘W` / `⌥⇧⌘W` | `⌥⌘W` / `⌥⇧⌘W` |
 | Add to Drop Stack | `⌘S` | `⌘S` |
 | Move the Drop Stack here / only its next group | `⇧⌘V` / `⌃⌘V` | `⇧⌘V` / `⌃⌘V` |
 | Show hidden files | `⇧⌘.` | `⇧⌘.` |

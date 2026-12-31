@@ -31,6 +31,7 @@ fn request(path: PathBuf, name: &str) -> BuildRequest {
     BuildRequest {
         path,
         name: name.into(),
+        folders: true,
         pdf_pages: false,
         dark: false,
         remote: false,
