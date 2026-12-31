@@ -23,6 +23,8 @@ use crate::ui::MenuEntry;
 
 pub struct ChromeState {
     pub split: SplitState,
+    /// Compare Folders (`compare.rs`, spec 44).
+    pub(super) compared: Option<super::compare::Compared>,
     pub(super) pane_subscriptions: Vec<(EntityId, Subscription)>,
     pub terminal: Entity<TerminalBar>,
     /// The last local folder the active tab showed (fallback at launch).
@@ -41,6 +43,7 @@ impl ChromeState {
         let terminal_events = cx.subscribe_in(&terminal, window, Workspace::on_terminal_event);
         ChromeState {
             split: SplitState::default(),
+            compared: None,
             pane_subscriptions: Vec::new(),
             terminal,
             last_folder: None,

@@ -207,15 +207,15 @@ fn rows_for_room(height: Pixels, row_height: Pixels) -> usize {
 /// corner. Only the front main window has it. Render it as a child of the
 /// workspace's main row (the row above the status bar, which must be
 /// `relative`), so it keeps clear of the status bar and the terminal bar
-/// below it.
-pub fn column(window: &Window, cx: &mut App) -> Option<impl IntoElement> {
+/// below it, and `above` the bottom of that row.
+pub fn column(above: Pixels, window: &Window, cx: &mut App) -> Option<impl IntoElement> {
     if !windows::is_front(window, cx) {
         return None;
     }
     let column = div()
         .absolute()
         .right(card::INSET)
-        .bottom(card::INSET)
+        .bottom(card::INSET + above)
         .w(card::WIDTH)
         .flex()
         .flex_col()

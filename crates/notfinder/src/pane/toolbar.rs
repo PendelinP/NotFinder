@@ -1,6 +1,6 @@
 //! The pane toolbar at the right end of the path bar (spec 10 "Pane
-//! toolbar"): New Folder, Share, Move to Trash, Search, the four views and
-//! Sort. Buttons dispatch actions, so the same handlers serve the keyboard,
+//! toolbar"): New Folder, Share, Move to Trash, Search, the four views,
+//! Sort, and Compare Folders while the canvas is split. Buttons dispatch actions, so the same handlers serve the keyboard,
 //! the menu bar and the toolbar.
 //!
 //! New Folder, Share, Move to Trash and Search dispatch whatever action
@@ -17,6 +17,7 @@ use nf_i18n::{tf, tr};
 
 use super::location::TabLocation;
 use super::tab::Tab;
+use crate::actions::compare::CompareFolders;
 use crate::actions::listing::{ShowSortMenu, ShowViewMenu};
 use crate::actions::view::{ViewAsColumns, ViewAsGallery, ViewAsIcons, ViewAsList};
 use crate::listing::ViewMode;
@@ -45,6 +46,18 @@ pub fn layout_for(width: f32) -> Layout {
         fold_views: measured && width < FOLD_VIEWS_BELOW,
         hide_extras: measured && width < HIDE_EXTRAS_BELOW,
     }
+}
+
+/// The Compare Folders button, last in the toolbar (spec 44).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CompareButton {
+    /// There is only one pane.
+    Hidden,
+    /// Dimmed; the tooltip says why.
+    Unavailable(&'static str),
+    Off,
+    /// A click stops comparing.
+    On,
 }
 
 /// What the toolbar needs to know about the tab's listing.
@@ -221,6 +234,27 @@ pub(super) fn render(tab: &Tab, _window: &mut Window, cx: &mut Context<Tab>) -> 
         .children(search)
         .children(views)
         .child(sort)
+        .children(compare_button(tab.compare_button, &theme, cx))
+}
+
+fn compare_button(state: CompareButton, theme: &Colors, cx: &App) -> Option<Stateful<gpui::Div>> {
+    let (enabled, tip) = match state {
+        CompareButton::Hidden => return None,
+        CompareButton::Unavailable(why) => (false, why.to_string()),
+        CompareButton::Off => {
+            let tip = with_shortcut(tr("Compare Folders"), "compare.folders", cx);
+            (true, tip)
+        }
+        CompareButton::On => (true, tr("Stop comparing").to_string()),
+    };
+    let on = state == CompareButton::On;
+    Some(
+        button("toolbar-compare", Glyph::Compare, enabled, on, theme)
+            .tooltip(tooltip(tip))
+            .when(enabled, |d| {
+                d.on_click(|_, window, cx| window.dispatch_action(Box::new(CompareFolders), cx))
+            }),
+    )
 }
 
 /// A 24 × 22 rounded icon button: a monochrome icon (`ui::glyphs`) in the

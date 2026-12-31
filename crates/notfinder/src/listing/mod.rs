@@ -24,6 +24,7 @@
 //! * `flat.rs` — flat view (spec 40 F22); `results.rs` — search results
 //!   tabs (spec 40 F19) and the search area's navigation hook
 //! * `folder_view.rs` — folders with a view of their own (spec 40 F41)
+//! * `compared.rs` — the listing as one side of a comparison (spec 44)
 
 mod column_preview;
 mod column_resize;
@@ -31,6 +32,7 @@ mod column_state;
 mod column_view;
 mod column_widths;
 pub(crate) mod columns;
+mod compared;
 mod drag_drop;
 mod filter;
 mod filter_bar;
@@ -79,11 +81,16 @@ use nf_core::{Arrangement, Entry, ListError, SortSpec};
 use nf_i18n::tr;
 
 use crate::pane::TabLocation;
+pub use compared::{CompareRequest, ComparedRows, Instead};
 pub use drag_drop::drop_into;
+pub use filter::FilterSpec;
+pub use list_view::row_height;
 pub use marquee::autoscroll_step;
 pub use name_fit::fit_name;
 pub use results::refuse_in_results;
+pub use rows::{AlignedRows, Gap};
 use selection::Selection;
+pub use toast_room::{row_count as with_toast_rows, rows as rows_and_toast_rows};
 pub use view_mode::ViewMode;
 pub use views::fit_text;
 
@@ -118,6 +125,8 @@ pub enum ListingEvent {
     },
     /// Contents or selection changed (status bar, inspector).
     Changed,
+    /// The folder is being compared, and this concerns both sides.
+    Compare(CompareRequest),
 }
 
 pub struct Listing {
@@ -162,6 +171,8 @@ pub struct Listing {
     folder_view: folder_view::FolderViewState,
     /// How much the Trash holds (spec 40 F33).
     trash: trash::TrashState,
+    /// The folder is one side of a comparison (spec 44).
+    compared: Option<compared::Compared>,
 }
 
 impl EventEmitter<ListingEvent> for Listing {}
@@ -224,6 +235,7 @@ impl Listing {
             index_wait: Default::default(),
             folder_view: Default::default(),
             trash: Default::default(),
+            compared: None,
         };
         listing.sync_icon_size(cx);
         listing.start_folder_view(cx);
@@ -259,6 +271,12 @@ impl Listing {
 
     /// The user chose a view mode.
     pub fn set_view_mode(&mut self, mode: ViewMode, cx: &mut Context<Self>) {
+        if self.is_compared() {
+            if mode != ViewMode::List {
+                self.ask_comparison(CompareRequest::EndWith(Instead::View(mode)), cx);
+            }
+            return;
+        }
         self.change_view(|this, cx| this.apply_view_mode(mode, cx), cx);
     }
 
@@ -346,6 +364,9 @@ impl Listing {
 
     /// The user chose a sort.
     pub fn set_sort(&mut self, sort: SortSpec, cx: &mut Context<Self>) {
+        if self.ask_comparison(CompareRequest::Sort(sort), cx) {
+            return;
+        }
         self.change_view(|this, cx| this.apply_sort(sort, cx), cx);
     }
 
@@ -358,6 +379,9 @@ impl Listing {
 
     /// Rows before the first item: the ".." row when it is shown.
     fn row_offset(&self, cx: &App) -> usize {
+        if let Some(rows) = self.aligned_rows() {
+            return usize::from(rows.parent);
+        }
         let show = crate::prefs::prefs(cx).explorer.show_parent_row
             && self.view_mode == ViewMode::List
             && self.location.parent().is_some()

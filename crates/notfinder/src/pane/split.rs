@@ -16,6 +16,8 @@ use crate::theme::ActiveTheme;
 
 /// Width of the divider between two panes.
 pub const DIVIDER_WIDTH: Pixels = px(6.);
+/// Height of the line above the active pane.
+pub const ACTIVE_LINE: Pixels = px(2.);
 /// The left pane's share of the canvas is kept within these bounds.
 pub const MIN_RATIO: f32 = 0.2;
 pub const MAX_RATIO: f32 = 0.8;

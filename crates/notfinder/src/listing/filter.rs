@@ -71,6 +71,17 @@ impl FilterSpec {
         self.matcher.needs_media()
     }
 
+    /// The entries that match, whatever their order.
+    pub fn matching(&self, entries: &[Entry]) -> Vec<u32> {
+        let all = (0..entries.len() as u32).collect();
+        self.apply(entries, all, SortKey::Name)
+    }
+
+    #[cfg(test)]
+    pub fn by_name(query: &str) -> FilterSpec {
+        FilterSpec::new(query, ContentMatch::None)
+    }
+
     /// Keep the entries of `order` that match, ranked by name score when
     /// there is free text and no column sort (spec 31 §1 "Ordering").
     pub fn apply(&self, entries: &[Entry], order: Vec<u32>, sort: SortKey) -> Vec<u32> {
@@ -166,7 +177,9 @@ impl Listing {
 
     /// Items in the folder before filtering (the status bar's "N items").
     pub fn folder_len(&self) -> usize {
-        if self.is_filtering() {
+        if let Some(len) = self.compared_len() {
+            len
+        } else if self.is_filtering() {
             self.filter.unfiltered_len
         } else {
             self.order.len()

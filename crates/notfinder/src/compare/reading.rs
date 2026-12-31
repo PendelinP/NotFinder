@@ -1,0 +1,268 @@
+//! Reading the two folders (spec 44 "Reading"): off the main thread, with
+//! the number of items read so far, and with a way out when a drive doesn't
+//! answer.
+
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use gpui::Context;
+use nf_core::compare::{Reading, Side, Unfinished};
+
+use super::{Comparison, ComparisonEvent, OneSide, STOP_WAIT};
+
+/// Quick comparisons show no progress.
+const SHOW_AFTER: Duration = Duration::from_millis(300);
+/// A drive that brings nothing new for this long is waited for.
+const STALLED_AFTER: Duration = Duration::from_secs(3);
+const TICK: Duration = Duration::from_millis(150);
+/// How often to look whether the folders are still there.
+const LOOK: Duration = Duration::from_millis(1500);
+
+/// A folder being read.
+pub(super) struct Job {
+    id: u64,
+    reading: Arc<Reading>,
+    started: Instant,
+    /// The progress seen last, and since when.
+    seen: (usize, usize),
+    seen_at: Instant,
+    stopped: bool,
+}
+
+impl Drop for Job {
+    /// Nobody waits for it any more.
+    fn drop(&mut self) {
+        self.reading.stop();
+    }
+}
+
+/// What the column between the lists says while the folders are read.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct Progress {
+    /// Items read so far in both folders.
+    pub read: usize,
+    /// The name of a drive or folder that brings nothing new.
+    pub waiting_for: Option<String>,
+}
+
+impl Comparison {
+    /// Read the folder of side `ix`, once more if it is being read.
+    pub(super) fn read(&mut self, ix: usize, cx: &mut Context<Self>) {
+        let side = &mut self.sides[ix];
+        if let Some(job) = &side.job {
+            // After Stop only "Try Again" reads.
+            side.again = !job.stopped;
+            return;
+        }
+        let reading = Arc::new(Reading::default());
+        let task = {
+            let (folder, reading) = (side.folder.clone(), reading.clone());
+            cx.background_executor()
+                .spawn(async move { Side::read(&folder, &reading) })
+        };
+        self.last_job += 1;
+        let (id, now) = (self.last_job, Instant::now());
+        side.job = Some(Job {
+            id,
+            reading,
+            started: now,
+            seen: (0, 0),
+            seen_at: now,
+            stopped: false,
+        });
+        cx.spawn(async move |this, cx| {
+            let read = task.await;
+            this.update(cx, |this, cx| {
+                // Swap Sides may have moved it, and Stop given up on it.
+                let is_it = |side: &OneSide| side.job.as_ref().is_some_and(|job| job.id == id);
+                if let Some(ix) = this.sides.iter().position(is_it) {
+                    this.finish_read(ix, read, cx);
+                }
+            })
+            .ok();
+        })
+        .detach();
+        self.tick(cx);
+    }
+
+    fn finish_read(&mut self, ix: usize, read: Side, cx: &mut Context<Self>) {
+        let side = &mut self.sides[ix];
+        log::debug!(
+            "compared folder: {} items, unfinished: {:?}",
+            read.entries.len(),
+            read.unfinished
+        );
+        side.job = None;
+        side.read = Some(Arc::new(read));
+        if std::mem::take(&mut side.again) {
+            self.read(ix, cx);
+        }
+        if let [Some(master), Some(copy)] = [0, 1].map(|ix| self.sides[ix].read.as_ref()) {
+            if master.is_same_folder(copy) {
+                cx.emit(ComparisonEvent::SameFolder);
+                return;
+            }
+        }
+        // With one of them still being read again, its last state stays.
+        self.arrange(cx);
+        cx.notify();
+    }
+
+    /// Update the progress while something is read.
+    fn tick(&mut self, cx: &mut Context<Self>) {
+        if std::mem::replace(&mut self.ticking, true) {
+            return;
+        }
+        cx.spawn(async move |this, cx| loop {
+            cx.background_executor().timer(TICK).await;
+            let more = this.update(cx, |this, cx| {
+                let now = Instant::now();
+                for job in this.sides.iter_mut().filter_map(|side| side.job.as_mut()) {
+                    let progress = job.reading.progress();
+                    if progress != job.seen {
+                        (job.seen, job.seen_at) = (progress, now);
+                    }
+                }
+                cx.notify();
+                this.ticking = this.is_reading();
+                this.ticking
+            });
+            if !more.unwrap_or(false) {
+                break;
+            }
+        })
+        .detach();
+    }
+
+    fn is_reading(&self) -> bool {
+        self.sides.iter().any(|side| side.job.is_some())
+    }
+
+    /// `None` while there is nothing to say: everything was read, or it
+    /// won't take long.
+    pub(super) fn progress(&self) -> Option<Progress> {
+        let jobs = || self.sides.iter().filter_map(|s| Some((s, s.job.as_ref()?)));
+        jobs().find(|(_, job)| job.started.elapsed() >= SHOW_AFTER)?;
+        let stalled = jobs().find(|(_, job)| job.seen_at.elapsed() >= STALLED_AFTER);
+        Some(Progress {
+            read: jobs().map(|(_, job)| job.seen.1).sum(),
+            waiting_for: stalled.map(|(side, _)| match &side.drive {
+                Some(Some(drive)) => drive.clone(),
+                _ => nf_core::entry::display_name(&side.folder),
+            }),
+        })
+    }
+
+    /// Stop reading. What was read is compared, the rest is unknown.
+    pub(super) fn stop(&mut self, cx: &mut Context<Self>) {
+        for side in &mut self.sides {
+            side.again = false;
+            if let Some(job) = &mut side.job {
+                job.stopped = true;
+                job.reading.stop();
+            }
+        }
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(STOP_WAIT).await;
+            this.update(cx, |this, cx| this.give_up(cx)).ok();
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Go on without the drives that didn't react to Stop.
+    fn give_up(&mut self, cx: &mut Context<Self>) {
+        let mut gave_up = false;
+        for side in &mut self.sides {
+            if side.job.as_ref().is_some_and(|job| job.stopped) {
+                side.job = None;
+                side.read = Some(Arc::new(Side::unread(Unfinished::Stopped)));
+                gave_up = true;
+            }
+        }
+        if gave_up {
+            self.arrange(cx);
+            cx.notify();
+        }
+    }
+
+    /// Read what couldn't be read, or wasn't because of Stop. An item can be
+    /// unreadable in a folder that was read to its end: then both.
+    pub(super) fn try_again(&mut self, cx: &mut Context<Self>) {
+        self.dismiss_error(cx);
+        let unfinished = |side: &OneSide| {
+            let read = side.read.as_ref();
+            read.is_none_or(|read| read.unfinished.is_some())
+        };
+        let which: Vec<usize> = (0..2).filter(|&ix| unfinished(&self.sides[ix])).collect();
+        for ix in if which.is_empty() { vec![0, 1] } else { which } {
+            self.read(ix, cx);
+        }
+        cx.notify();
+    }
+
+    /// Read a folder again when its drive goes away or comes back: macOS
+    /// doesn't report that as a change of the folder. Until then the old
+    /// result would stay. Runs as long as the comparison.
+    pub(super) fn watch_drives(&mut self, cx: &mut Context<Self>) {
+        for ix in 0..self.sides.len() {
+            let listing = self.sides[ix].listing.clone();
+            cx.spawn(async move |this, cx| loop {
+                cx.background_executor().timer(LOOK).await;
+                // Swap Sides may have moved it.
+                let position = |this: &Self| this.sides.iter().position(|s| s.listing == listing);
+                let look = this.update(cx, |this, _| {
+                    let side = &this.sides[position(this)?];
+                    let idle = !this.paused && side.job.is_none() && !side.is_stopped();
+                    let read = side.read.clone().filter(|_| idle)?;
+                    Some((side.folder.clone(), read))
+                });
+                let Ok(look) = look else { break };
+                let Some((folder, read)) = look else { continue };
+                // A drive that doesn't answer holds up only this.
+                let changed = cx
+                    .background_executor()
+                    .spawn({
+                        let read = read.clone();
+                        async move { read.drive_changed(&folder) }
+                    })
+                    .await;
+                if !changed {
+                    continue;
+                }
+                this.update(cx, |this, cx| {
+                    let Some(ix) = position(this) else { return };
+                    let side = &this.sides[ix];
+                    let same = side.read.as_ref().is_some_and(|r| Arc::ptr_eq(r, &read));
+                    if same && !this.paused && side.job.is_none() {
+                        this.read(ix, cx);
+                    }
+                })
+                .ok();
+            })
+            .detach();
+        }
+    }
+
+    /// Find out where the folders are: "on this Mac", "on Backup".
+    pub(super) fn find_drives(&mut self, cx: &mut Context<Self>) {
+        for side in &self.sides {
+            let (folder, listing) = (side.folder.clone(), side.listing.clone());
+            let ask = cx
+                .background_executor()
+                .spawn(async move { nf_core::volumes::drive_name(&folder) });
+            cx.spawn(async move |this, cx| {
+                let drive = ask.await;
+                this.update(cx, |this, cx| {
+                    let mut sides = this.sides.iter_mut();
+                    if let Some(side) = sides.find(|side| side.listing == listing) {
+                        side.drive = Some(drive);
+                        cx.notify();
+                    }
+                })
+                .ok();
+            })
+            .detach();
+        }
+    }
+}

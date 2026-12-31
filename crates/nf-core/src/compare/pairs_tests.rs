@@ -144,9 +144,8 @@ fn a_read_error_never_looks_like_missing_files() {
     // The connection dropped halfway: what arrived is compared, the rest is
     // unknown. What is only on the right really isn't on the left.
     let partial = Side {
-        entries: right.entries[..3].to_vec(),
         unfinished: Some(Unfinished::Failed(lost)),
-        case_sensitive: false,
+        ..Side::complete(right.entries[..3].to_vec())
     };
     let rows = rows(&left, &partial, &Options::default());
     assert!(rows.iter().all(|r| r.2 != Status::OnlyLeft));
@@ -159,8 +158,8 @@ fn a_read_error_never_looks_like_missing_files() {
 #[test]
 fn an_unreadable_item_is_unknown_and_the_others_are_not() {
     let (left, mut right) = trip();
-    right.entries[2].size = None;
-    right.entries[2].modified = None;
+    let unreadable = &mut std::sync::Arc::make_mut(&mut right.entries)[2];
+    (unreadable.size, unreadable.modified) = (None, None);
     let summary = compare(&left, &right, &Options::default()).summary();
     assert_eq!((summary.unknown, summary.only_left), (1, 1));
 }

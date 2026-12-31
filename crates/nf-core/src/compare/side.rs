@@ -4,6 +4,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::Arc;
 
 use nf_i18n::tf;
 use rayon::prelude::*;
@@ -18,12 +19,14 @@ use crate::ops::sys::{case_sensitive, Identity};
 pub struct Side {
     /// Hidden items included. An item whose size and date couldn't be read
     /// has neither.
-    pub entries: Vec<Entry>,
+    pub entries: Arc<Vec<Entry>>,
     /// Why `entries` isn't everything. `None`: the folder was read to its
     /// end.
     pub unfinished: Option<Unfinished>,
     /// The drive tells names apart by case.
     pub case_sensitive: bool,
+    /// Which folder it is, whatever path or link led there.
+    pub folder: Option<Identity>,
 }
 
 /// Why a folder wasn't read to its end.
@@ -76,9 +79,10 @@ impl Side {
     /// A folder that was read to its end.
     pub fn complete(entries: Vec<Entry>) -> Self {
         Side {
-            entries,
+            entries: Arc::new(entries),
             unfinished: None,
             case_sensitive: false,
+            folder: None,
         }
     }
 
@@ -95,6 +99,12 @@ impl Side {
         }
     }
 
+    /// Both are one folder, reached over two paths. There is nothing to
+    /// compare then.
+    pub fn is_same_folder(&self, other: &Side) -> bool {
+        self.folder.is_some() && self.folder == other.folder
+    }
+
     /// Read a folder of this Mac or a mounted drive. Unlike
     /// [`crate::list_dir`] it leaves nothing out silently: a listing that
     /// breaks off is reported in `unfinished`, and an item that can't be
@@ -104,8 +114,20 @@ impl Side {
     pub fn read(dir: &Path, reading: &Reading) -> Self {
         match names_in(dir, reading) {
             Ok(names) => with_details(dir, names, reading),
-            Err(err) => Side::failed(ListError::from_io(&err)),
+            Err(err) => Side {
+                folder: folder_identity(dir),
+                ..Side::failed(ListError::from_io(&err))
+            },
         }
+    }
+
+    /// Whether `dir`, which was read, is on another drive by now: on none
+    /// since it was unplugged, or on the one that came back. macOS doesn't
+    /// report that as a change of the folder.
+    ///
+    /// Blocking: call it off the UI thread.
+    pub fn drive_changed(&self, dir: &Path) -> bool {
+        folder_identity(dir).map(|f| f.dev) != self.folder.map(|f| f.dev)
     }
 }
 
@@ -169,9 +191,10 @@ fn with_details(dir: &Path, names: Names, reading: &Reading) -> Side {
         unfinished.get_or_insert(Unfinished::Failed(ListError::NotFound));
     }
     Side {
-        entries,
+        entries: Arc::new(entries),
         unfinished,
         case_sensitive: case_sensitive(dir),
+        folder: names.folder,
     }
 }
 
@@ -280,6 +303,37 @@ mod tests {
     }
 
     #[test]
+    fn a_drive_that_goes_and_comes_back_is_noticed() {
+        let dir = tempfile::tempdir().unwrap();
+        let (drive, away) = (dir.path().join("drive"), dir.path().join("away"));
+        fs::create_dir(&drive).unwrap();
+        let read = || Side::read(&drive, &Reading::default());
+        let there = read();
+        assert!(!there.drive_changed(&drive));
+        fs::rename(&drive, &away).unwrap();
+        assert!(there.drive_changed(&drive));
+        // Read again, there is nothing new until it is back.
+        let gone = read();
+        assert!(!gone.drive_changed(&drive));
+        fs::rename(&away, &drive).unwrap();
+        assert!(gone.drive_changed(&drive));
+        assert!(!read().drive_changed(&drive));
+    }
+
+    /// Otherwise it would be read again and again.
+    #[test]
+    fn a_folder_that_cannot_be_read_is_not_a_new_drive() {
+        let dir = tempfile::tempdir().unwrap();
+        let private = dir.path().join("private");
+        fs::create_dir(&private).unwrap();
+        fs::set_permissions(&private, fs::Permissions::from_mode(0o000)).unwrap();
+        let side = Side::read(&private, &Reading::default());
+        fs::set_permissions(&private, fs::Permissions::from_mode(0o700)).unwrap();
+        assert!(side.unfinished.is_some());
+        assert!(!side.drive_changed(&private));
+    }
+
+    #[test]
     fn stopping_keeps_the_names_and_says_so() {
         let dir = tempfile::tempdir().unwrap();
         fs::write(dir.path().join("a.txt"), "hello").unwrap();
@@ -316,11 +370,24 @@ mod tests {
 
         assert!(listed.is_empty());
         assert_eq!(names(&side), ["Sub", "a.txt"]);
-        for entry in &side.entries {
+        for entry in side.entries.iter() {
             assert_eq!((entry.size, entry.modified), (None, None));
             assert_eq!(entry.is_dir, entry.name == "Sub");
             assert_eq!(entry.path, locked.join(&entry.name));
         }
+    }
+
+    #[test]
+    fn a_link_leads_to_the_same_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let (folder, link) = (dir.path().join("Trip"), dir.path().join("Link"));
+        fs::create_dir(&folder).unwrap();
+        std::os::unix::fs::symlink(&folder, &link).unwrap();
+        let read = |dir: &Path| Side::read(dir, &Reading::default());
+        assert!(read(&folder).is_same_folder(&read(&link)));
+        assert!(!read(&folder).is_same_folder(&read(dir.path())));
+        let gone = dir.path().join("Gone");
+        assert!(!read(&gone).is_same_folder(&read(&gone)));
     }
 
     #[test]

@@ -531,7 +531,8 @@ impl Workspace {
                     Mode::Move
                 };
                 if let Some(folder) = self.other_pane_folder(cx) {
-                    self.transfer_into(vec![(mode, targets)], folder, window, cx);
+                    let folders = self.into_other_pane(targets, &folder, cx);
+                    self.transfer_into_folders(mode, folders, window, cx);
                 }
             }
             Command::RevealInFinder => reveal(targets, cx),

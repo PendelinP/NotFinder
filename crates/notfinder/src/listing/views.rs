@@ -191,7 +191,7 @@ impl Listing {
     /// last opened is grouped by that date (spec 40 F27); otherwise Group
     /// by Kind when it is on.
     pub(super) fn view_grouping(&self, cx: &App) -> Grouping {
-        if self.view_mode != ViewMode::List {
+        if self.view_mode != ViewMode::List || self.is_compared() {
             Grouping::None
         } else if matches!(self.location, TabLocation::Recents)
             && self.sort.key == SortKey::DateLastOpened
@@ -291,6 +291,9 @@ impl Listing {
 
     /// The List view's row model.
     pub(super) fn with_rows<R>(&mut self, cx: &App, f: impl FnOnce(RowMap) -> R) -> R {
+        if let Some(rows) = self.aligned_rows() {
+            return f(RowMap::aligned(rows));
+        }
         let parent = self.row_offset(cx) > 0;
         let runs = self.section_runs();
         f(RowMap::new(
@@ -312,6 +315,18 @@ impl Listing {
 
     /// Column widths on screen for the measured width.
     pub(super) fn fitted_columns(&self, cx: &App) -> Fitted {
+        if self.is_compared() {
+            let order = &crate::prefs::prefs(cx).listing.column_order;
+            let width = f32::from(self.measured_width());
+            let mut columns = columns::compared_columns(width);
+            header_order::arrange(&mut columns, order);
+            return columns::fit_to(
+                self.views.widths,
+                columns,
+                width,
+                columns::COMPARED_NAME_MIN,
+            );
+        }
         let columns = self.visible_columns(cx);
         let mut width = f32::from(self.measured_width());
         if width <= 0.0 {

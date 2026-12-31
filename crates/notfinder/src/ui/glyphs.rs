@@ -41,6 +41,20 @@ pub enum Glyph {
     Disclosure,
     /// The Drop Stack in the collapsed sidebar (spec 43): stacked sheets.
     Stack,
+    /// Compare Folders (spec 44): two panes, one with a minus, one with a
+    /// plus.
+    Compare,
+    /// Swap Sides (spec 44).
+    Swap,
+    /// The results of a comparison (spec 44), bolder than the other icons.
+    MarkSame,
+    MarkDiffers,
+    MarkMissing,
+    MarkExtra,
+    MarkUnknown,
+    MarkUnchecked,
+    /// ✕ at the end of a bar (spec 44).
+    Close,
 }
 
 macro_rules! icon {
@@ -53,7 +67,7 @@ macro_rules! icon {
 }
 
 impl Glyph {
-    pub const ALL: [Glyph; 20] = [
+    pub const ALL: [Glyph; 29] = [
         Glyph::NewFolder,
         Glyph::Share,
         Glyph::Trash,
@@ -74,6 +88,15 @@ impl Glyph {
         Glyph::Network,
         Glyph::Disclosure,
         Glyph::Stack,
+        Glyph::Compare,
+        Glyph::Swap,
+        Glyph::MarkSame,
+        Glyph::MarkDiffers,
+        Glyph::MarkMissing,
+        Glyph::MarkExtra,
+        Glyph::MarkUnknown,
+        Glyph::MarkUnchecked,
+        Glyph::Close,
     ];
 
     /// The asset path and the SVG source.
@@ -99,6 +122,15 @@ impl Glyph {
             Glyph::Network => icon!("network.svg"),
             Glyph::Disclosure => icon!("disclosure.svg"),
             Glyph::Stack => icon!("stack.svg"),
+            Glyph::Compare => icon!("compare.svg"),
+            Glyph::Swap => icon!("swap.svg"),
+            Glyph::MarkSame => icon!("mark-same.svg"),
+            Glyph::MarkDiffers => icon!("mark-differs.svg"),
+            Glyph::MarkMissing => icon!("mark-missing.svg"),
+            Glyph::MarkExtra => icon!("mark-extra.svg"),
+            Glyph::MarkUnknown => icon!("mark-unknown.svg"),
+            Glyph::MarkUnchecked => icon!("mark-unchecked.svg"),
+            Glyph::Close => icon!("close.svg"),
         }
     }
 

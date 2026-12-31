@@ -106,7 +106,7 @@ pub struct Outcome {
     pub cancelled: bool,
     /// Names whose existing item wasn't replaced, because its drive has no
     /// Trash. [`run`] turns them into one of the `problems`.
-    kept: Vec<String>,
+    pub kept: Vec<String>,
 }
 
 impl Outcome {

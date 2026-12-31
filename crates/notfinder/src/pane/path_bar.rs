@@ -5,7 +5,7 @@
 
 use gpui::{
     div, prelude::*, px, Context, Div, IntoElement, MouseButton, MouseDownEvent, ParentElement,
-    SharedString, Stateful, Styled, Window,
+    Pixels, SharedString, Stateful, Styled, Window,
 };
 use nf_i18n::{tf, tr};
 
@@ -17,6 +17,9 @@ use crate::search::saved;
 use crate::theme::ActiveTheme;
 use crate::ui::glyphs::Glyph;
 use crate::ui::{icon_button, tooltip};
+
+/// Height of the path bar with the line below it.
+pub(super) const HEIGHT: Pixels = px(31.);
 
 pub(super) fn render(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> impl IntoElement {
     let theme = cx.theme().clone();
@@ -62,6 +65,7 @@ pub(super) fn render(tab: &Tab, window: &mut Window, cx: &mut Context<Tab>) -> i
     div()
         .id("path-bar")
         .flex_none()
+        .h(HEIGHT)
         .flex()
         .flex_row()
         .items_center()

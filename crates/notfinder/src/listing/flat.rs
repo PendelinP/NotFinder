@@ -11,7 +11,7 @@ use nf_core::format::group_thousands;
 use nf_i18n::{tf, tr};
 
 use super::load::ListResult;
-use super::Listing;
+use super::{CompareRequest, Instead, Listing};
 use crate::pane::TabLocation;
 
 #[derive(Default)]
@@ -56,6 +56,9 @@ impl Listing {
                 cx,
                 tr("Files in subfolders can only be shown for folders on this Mac"),
             );
+            return;
+        }
+        if self.ask_comparison(CompareRequest::EndWith(Instead::Flat), cx) {
             return;
         }
         self.flat.on = !self.flat.on;
