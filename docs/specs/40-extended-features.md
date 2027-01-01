@@ -3186,10 +3186,11 @@ other and handed it to Finder.
 
 ### How it searches
 
-* The file has the search as a raw Spotlight query (`RawQueryDict` › `RawQuery`,
-  `SearchScopes`; older files `RawQuery` and `SearchCriteria` ›
-  `FXScopeArrayOfPaths`). `mdfind` runs it as it is, so NotFinder finds what
+* The file has the search as a raw Spotlight query (`RawQueryDict` › `RawQuery`;
+  older files `RawQuery`). `mdfind` runs it as it is, so NotFinder finds what
   Spotlight finds, and nothing Spotlight doesn't know.
+* **Where it looks** is in `SearchCriteria` › `FXScopeArrayOfPaths`, which Finder
+  goes by. `RawQueryDict` › `SearchScopes` counts only if that is missing.
 * **`-literal` is needed.** Without it `mdfind` reads the query as if it was
   typed, and dates such as `InRange(…)` find nothing, without an error.
 * `mdfind` doesn't know `UserFilesOnly` and `FinderFilesOnly`. The first one adds

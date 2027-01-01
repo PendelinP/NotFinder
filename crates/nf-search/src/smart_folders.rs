@@ -146,10 +146,11 @@ impl SmartFolder {
                 .collect();
             (!places.is_empty()).then_some(places)
         };
-        // Files of older versions of macOS have no details.
+        // Finder goes by the criteria, whatever the details say. Files of
+        // older versions of macOS have no details.
         let criteria = file.get("SearchCriteria").and_then(Value::as_dictionary);
-        let places = scopes(details, "SearchScopes")
-            .or_else(|| scopes(criteria, "FXScopeArrayOfPaths"))
+        let places = scopes(criteria, "FXScopeArrayOfPaths")
+            .or_else(|| scopes(details, "SearchScopes"))
             .unwrap_or_else(|| vec![Place::ThisMac]);
         Some(SmartFolder {
             query: text(details).or_else(|| text(Some(file)))?,
@@ -370,6 +371,20 @@ mod tests {
             assert!(folder.places.contains(&Place::ThisMac));
             assert!(!arguments(&folder).contains(&"-onlyin".to_string()));
         }
+    }
+
+    /// Seen in Finder on macOS 27: with two different answers in the file,
+    /// it searches the places of the criteria.
+    #[test]
+    fn the_criteria_say_where_finder_looks() {
+        let criteria = "</dict><key>SearchCriteria</key><dict>
+            <key>CurrentFolderPath</key><array><string>/nowhere/Current</string></array>
+            <key>FXScopeArrayOfPaths</key><array><string>/nowhere/Tax</string></array>";
+        let folder = SmartFolder::parse(&file(PDFS, &["/nowhere/Old"], criteria)).unwrap();
+        assert_eq!(folder.places, [Place::Folder("/nowhere/Tax".into())]);
+        let empty = criteria.replace("<string>/nowhere/Tax</string>", "");
+        let folder = SmartFolder::parse(&file(PDFS, &["/nowhere/Old"], &empty)).unwrap();
+        assert_eq!(folder.places, [Place::Folder("/nowhere/Old".into())]);
     }
 
     #[test]
