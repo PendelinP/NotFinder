@@ -290,7 +290,10 @@ Environment variables (grep the code for `env::var("NF_` to find them):
   never is right, more is a flicker. Keep the real pointer still
   meanwhile, its moves count too. `file-drop:x:y` lets go and really moves
   or copies the files, so use it with throwaway folders only;
-  `NF_SMOKE_FILES` names files that come from another app. `f19` is
+  `NF_SMOKE_FILES` names files that come from another app, and
+  `NF_SMOKE_PROMISES=Hello.eml:Bye.eml` files that another app only
+  promises, as Mail does with a message (names that start with `broken`
+  can't be delivered). `f19` is
   bound to nothing, so it works as a pause (for example to take a
   screenshot between steps); `pause:3000` waits without touching the window,
   to measure the app at rest. With several main windows, `window:2` sends

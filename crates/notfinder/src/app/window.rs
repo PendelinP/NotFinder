@@ -194,7 +194,10 @@ fn open_window(
     let result = cx.open_window(options, |window, cx| {
         if let Some(view) = crate::ops::ns_view(window) {
             // SAFETY: the window's own content view, on the main thread.
-            unsafe { nf_macos::drag::install_drop_badge_hook(view) };
+            unsafe {
+                nf_macos::drag::install_drop_badge_hook(view);
+                nf_macos::promises::accept(view);
+            }
         }
         let workspace = cx.new(|cx| Workspace::new(start, location, window, cx));
         workspace

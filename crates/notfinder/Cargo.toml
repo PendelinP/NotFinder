@@ -29,6 +29,8 @@ nf-remote.workspace = true
 nf-mtp.workspace = true
 nf-discovery.workspace = true
 nf-i18n.workspace = true
+# Where other apps write files that are dropped before they exist (spec 15).
+tempfile.workspace = true
 
 gpui.workspace = true
 anyhow.workspace = true
@@ -46,4 +48,3 @@ raw-window-handle.workspace = true
 
 [dev-dependencies]
 nf-macos = { workspace = true, features = ["test-support"] }
-tempfile.workspace = true

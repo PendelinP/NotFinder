@@ -5677,3 +5677,12 @@ msgstr "NotFinder findet die Macs, Dateiserver, NAS-Laufwerke und Windows-PCs in
 
 msgid "Folder"
 msgstr "Ordner"
+
+msgid "This can only be dropped into a folder on this Mac"
+msgstr "Das lässt sich nur in einem Ordner auf diesem Mac ablegen"
+
+msgid "Receiving files from another app"
+msgstr "Dateien aus einer anderen App empfangen"
+
+msgid "Couldn't receive the files: {e}"
+msgstr "Die Dateien konnten nicht empfangen werden: {e}"

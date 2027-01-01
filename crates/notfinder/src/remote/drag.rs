@@ -163,7 +163,7 @@ fn workspace(window: &Window) -> Option<gpui::WeakEntity<Workspace>> {
 }
 
 fn upload(paths: Vec<PathBuf>, dest: RemoteLocation, window: &mut Window, cx: &mut App) {
-    if paths.is_empty() {
+    if paths.is_empty() || crate::listing::refuse_promised(cx) {
         return;
     }
     if crate::drop_stack::store::drag(cx).is_some() {
