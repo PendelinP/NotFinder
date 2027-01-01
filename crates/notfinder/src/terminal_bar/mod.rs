@@ -422,7 +422,7 @@ impl Render for TerminalBar {
             .w_full()
             .flex()
             .flex_col()
-            .bg(theme.sidebar)
+            .bg(theme.panel)
             .font_family("Menlo")
             .border_t_1()
             .border_color(if focused { theme.accent } else { theme.border })

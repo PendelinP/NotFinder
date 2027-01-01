@@ -59,6 +59,9 @@ impl Customization {
         let mut colors = self.theme.colors();
         if let Some(color) = self.sidebar_color.picked(&self.theme) {
             colors.set_sidebar(color);
+            if !self.sidebar_color.only_sidebar {
+                colors.set_panels(color);
+            }
         }
         colors
     }
@@ -140,6 +143,7 @@ mod tests {
         let mut c = Customization::default();
         c.set_theme(presets::by_name("Finder Light").unwrap());
         c.sidebar_color.light = Some(Rgba::hex(0xffffff));
+        c.sidebar_color.only_sidebar = true;
         c.row_colors.light.alternate = Some(Rgba::hex(0xe0f0ff));
         c.menu.set_background(Rgba::hex(0x101010));
         c.menu.step_font_size(2);
@@ -166,6 +170,44 @@ mod tests {
             // The preset itself stays as it is, and stays the selected one.
             assert_eq!(presets::matching(&c.theme), Some(name));
         }
+    }
+
+    /// #107: a white folder tree next to grey tabs and a grey path bar.
+    #[test]
+    fn a_picked_colour_can_be_for_the_sidebar_alone() {
+        let white = Rgba::hex(0xffffff);
+        let github = presets::by_name("GitHub Light").unwrap();
+        let grey = github.palette.sidebar;
+        let mut c = Customization::default();
+        c.set_theme(github);
+        c.sidebar_color.light = Some(white);
+        let all = c.colors();
+        assert_eq!([all.sidebar, all.panel, all.tab_bar], [white; 3]);
+
+        c.sidebar_color.only_sidebar = true;
+        let only = c.colors();
+        assert_eq!(only.sidebar, white);
+        assert_eq!([only.panel, only.tab_bar], [grey; 2]);
+
+        // Without a picked colour there is nothing to keep apart.
+        c.sidebar_color.light = None;
+        assert_eq!(c.colors(), c.theme.colors());
+    }
+
+    /// A highlight gets a shade of its own only where it would vanish.
+    #[test]
+    fn the_panels_keep_their_highlights_when_only_the_sidebar_is_picked() {
+        let theme = presets::by_name("GitHub Light").unwrap();
+        let mut c = Customization::default();
+        c.set_theme(theme.clone());
+        c.sidebar_color.light = Some(theme.palette.hover);
+        c.sidebar_color.only_sidebar = true;
+        let (shown, own) = (c.colors(), theme.colors());
+        assert_ne!(shown.sidebar_hover, own.sidebar_hover);
+        assert_eq!(shown.panel_hover, own.panel_hover);
+        assert_eq!(shown.panel_current, own.panel_current);
+        assert_eq!(shown.tab_hover, own.tab_hover);
+        assert_eq!(shown.tab_active, own.tab_active);
     }
 
     #[test]

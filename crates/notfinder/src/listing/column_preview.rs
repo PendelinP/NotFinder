@@ -130,7 +130,7 @@ impl Listing {
                 .h_full()
                 .p(px(PADDING))
                 .pb(px(bottom))
-                .bg(theme.sidebar)
+                .bg(theme.panel)
                 .flex()
                 .flex_col()
                 .gap(px(12.))

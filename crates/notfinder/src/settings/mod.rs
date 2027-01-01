@@ -311,7 +311,7 @@ impl SettingsView {
             .flex_col()
             .gap(px(2.))
             .p(px(12.))
-            .bg(theme.sidebar)
+            .bg(theme.panel)
             .border_r_1()
             .border_color(theme.border)
             .child(
@@ -337,7 +337,7 @@ impl SettingsView {
             );
         for page in Page::ALL {
             let active = page == self.page;
-            let hover = theme.sidebar_hover;
+            let hover = theme.panel_hover;
             rail = rail.child(
                 div()
                     .id(SharedString::from(format!(
@@ -352,9 +352,7 @@ impl SettingsView {
                     .gap(px(8.))
                     .rounded(px(6.))
                     .cursor_pointer()
-                    .when(active, |d| {
-                        d.bg(theme.sidebar_current).text_color(theme.text)
-                    })
+                    .when(active, |d| d.bg(theme.panel_current).text_color(theme.text))
                     .when(!active, |d| {
                         d.text_color(theme.text_muted).hover(move |s| s.bg(hover))
                     })
@@ -385,7 +383,7 @@ impl SettingsView {
                             } else {
                                 theme.text_muted
                             })
-                            .when(selected, |d| d.bg(theme.sidebar_hover))
+                            .when(selected, |d| d.bg(theme.panel_hover))
                             .hover(move |s| s.bg(hover))
                             .child(tr(name))
                             .on_click(cx.listener(move |this, _, _, cx| this.show_section(i, cx))),

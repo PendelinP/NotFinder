@@ -1428,8 +1428,14 @@ msgstr "Hintergrund"
 msgid "The main window and the file list."
 msgstr "Das Hauptfenster und die Dateiliste."
 
-msgid "The sidebar, tabs, path bar and inspector. Light and dark themes each keep their own."
-msgstr "Seitenleiste, Tabs, Pfadleiste und Inspector. Helle und dunkle Themes merken sich jeweils ihre eigene Farbe."
+msgid "Light and dark themes each keep their own."
+msgstr "Helle und dunkle Themes merken sich jeweils ihre eigene Farbe."
+
+msgid "Tabs, path bar and inspector too"
+msgstr "Auch Tabs, Pfadleiste und Inspector"
+
+msgid "Off: only the sidebar has this color."
+msgstr "Aus: Nur die Seitenleiste hat diese Farbe."
 
 msgid "Text"
 msgstr "Text"
@@ -2158,8 +2164,8 @@ msgstr "dunkelmodus dunkel hell system folgen"
 msgid "color colour window file list"
 msgstr "farbe fenster dateiliste"
 
-msgid "color colour background white tabs path bar inspector folder tree"
-msgstr "farbe hintergrund weiß tabs pfadleiste inspector ordnerbaum"
+msgid "color colour background white only tabs path bar inspector folder tree"
+msgstr "farbe hintergrund weiß nur tabs pfadleiste inspector ordnerbaum"
 
 msgid "color colour letters"
 msgstr "farbe schrift buchstaben"

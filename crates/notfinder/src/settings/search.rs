@@ -197,7 +197,7 @@ pub const ENTRIES: &[Entry] = &[
     custom(
         1,
         "Sidebar",
-        "color colour background white tabs path bar inspector folder tree",
+        "color colour background white only tabs path bar inspector folder tree",
     ),
     custom(1, "Text", "color colour letters"),
     custom(1, "Mouseover", "color colour hover highlight"),

@@ -63,7 +63,7 @@ ARCHITECTURE "Shared state"). Every control applies **immediately and live**
 
 ### Structure
 
-* Left **rail** (184 px, sidebar colour, hairline right border): bold title
+* Left **rail** (184 px, panel colour (33 §3), hairline right border): bold title
   "Settings", the **search field** (see Search below), then the pages, each
   with a glyph:
   * **General** (⚙)

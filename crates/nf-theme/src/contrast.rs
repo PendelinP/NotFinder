@@ -83,11 +83,14 @@ impl Customization {
         // Then the lines, which don't have to stand out as much as text.
         // They start at the background: a picked one can be so far from the
         // theme's own lines that those would be brighter than text.
+        // `p.sidebar` is the colour of the panels then, which is the theme's
+        // if the picked one is for the sidebar alone.
+        let sidebar = shown.sidebar_color.shown(&shown.theme);
         let p = &mut shown.theme.palette;
-        if let Some(picked) = shown.sidebar_color.picked(&self.theme) {
-            p.sidebar = picked;
+        if !shown.sidebar_color.only_sidebar {
+            p.sidebar = sidebar;
         }
-        let areas = [p.background, p.sidebar, p.surface];
+        let areas = [p.background, p.sidebar, p.surface, sidebar];
         p.border = p.background.toward(ink, &areas, HAIRLINE);
         p.strong_border = p.background.toward(ink, &areas, OUTLINE);
 
@@ -99,6 +102,7 @@ impl Customization {
         let grounds = [
             p.background,
             p.sidebar,
+            sidebar,
             p.surface,
             p.hover,
             p.background.mix(p.border, GROUP_BAND),
@@ -179,6 +183,7 @@ mod tests {
             c.title_strip,
             c.status_bar,
             c.sidebar,
+            c.panel,
             c.tab_bar,
             c.surface,
             c.hover,
@@ -217,6 +222,8 @@ mod tests {
             c.pressed,
             c.sidebar_hover,
             c.sidebar_current,
+            c.panel_hover,
+            c.panel_current,
             c.tab_hover,
             c.tab_active,
             // The band of a group in List view.
@@ -250,6 +257,8 @@ mod tests {
                 let mut custom = with(theme.clone());
                 *custom.sidebar_color.picked_mut(&theme) = Some(color);
                 assert_readable(&custom, &format!("{name}, sidebar {hex}"));
+                custom.sidebar_color.only_sidebar = true;
+                assert_readable(&custom, &format!("{name}, only the sidebar {hex}"));
 
                 let mut custom = with(theme.clone());
                 custom.row_colors.picked_mut(&theme).plain = Some(color);
@@ -325,6 +334,18 @@ mod tests {
                 assert!(step >= crate::color::VISIBLE_STEP, "{}", theme.name);
             }
         }
+    }
+
+    #[test]
+    fn the_panels_keep_their_colour_when_only_the_sidebar_is_picked() {
+        let theme = presets::by_name("GitHub Light").unwrap();
+        let mut custom = with(theme.clone());
+        custom.sidebar_color.light = Some(WHITE);
+        custom.sidebar_color.only_sidebar = true;
+        let c = custom.look(true).colors;
+        assert_eq!(c.sidebar, WHITE);
+        // The backgrounds of the presets leave enough room.
+        assert_eq!([c.panel, c.tab_bar], [theme.palette.sidebar; 2]);
     }
 
     #[test]
