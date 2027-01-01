@@ -3508,6 +3508,7 @@ dependencies = [
 name = "nf-process"
 version = "0.1.34"
 dependencies = [
+ "libc",
  "parking_lot",
 ]
 

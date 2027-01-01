@@ -63,22 +63,30 @@ mod tests {
         done
         exit 0"#;
 
+    /// The tests can have inherited pipes themselves, as on GitHub's
+    /// machines. Keeps those from the programs they start.
+    fn keep_inherited_pipes() {
+        for fd in std::fs::read_dir("/dev/fd").unwrap().flatten() {
+            let fd: i32 = fd.file_name().to_str().unwrap().parse().unwrap();
+            if fd > 2 {
+                // SAFETY: a plain syscall. It fails for the folder that was
+                // just read and is closed again.
+                unsafe { libc::fcntl(fd, libc::F_SETFD, libc::FD_CLOEXEC) };
+            }
+        }
+    }
+
     #[test]
     fn programs_started_together_get_only_their_own_pipes() {
+        keep_inherited_pipes();
+        let inherits = |_: &i32| {
+            let out = output(Command::new("/bin/sh").args(["-c", FOREIGN_PIPES])).unwrap();
+            assert!(out.status.success() && out.stderr.is_empty(), "{out:?}");
+            !out.stdout.is_empty()
+        };
         let foreign: usize = std::thread::scope(|scope| {
-            let threads: Vec<_> = (0..16)
-                .map(|_| {
-                    scope.spawn(|| {
-                        let inherits = |_: &i32| {
-                            let mut sh = Command::new("/bin/sh");
-                            let out = output(sh.args(["-c", FOREIGN_PIPES])).unwrap();
-                            assert!(out.status.success() && out.stderr.is_empty(), "{out:?}");
-                            !out.stdout.is_empty()
-                        };
-                        (0..40).filter(inherits).count()
-                    })
-                })
-                .collect();
+            let count = || (0..40).filter(inherits).count();
+            let threads: Vec<_> = (0..16).map(|_| scope.spawn(count)).collect();
             threads.into_iter().map(|t| t.join().unwrap()).sum()
         });
         assert_eq!(foreign, 0, "of 640 programs got the pipes of others");
