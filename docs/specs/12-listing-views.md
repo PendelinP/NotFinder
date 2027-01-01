@@ -666,7 +666,7 @@ keyboard:
   extracting fails (a read-only folder), the archive goes to its default
   app after all. Another default
   app (Keka, The Unarchiver, …) opens it as before. File › Open in the
-  menu bar is the same as ⌘↓; Context menu › Open always uses the default
+  menu bar is the same as ⌘O or ⌘↓; Context menu › Open always uses the default
   app. Opening the same archive again while it is extracted, or within a
   second after (the third click of a triple-click, key repeat), does
   nothing. An archive extracted this way doesn't count as opened for
@@ -678,7 +678,7 @@ keyboard:
   - **Click** a folder (single click by default; double-click when "Double-click
     to open folders" is on). In Column view a single click opens a column
     instead and a double-click navigates.
-  - **⌘↓** opens the focused item.
+  - **⌘O** or **⌘↓** opens the focused item.
   - **Return**, only when the setting "Return opens items" is on: opens the
     focused item (never the item under the pointer). With the setting off,
     Return renames (see Inline rename).
@@ -693,7 +693,7 @@ keyboard:
   item's preview when turned on. The Windows Explorer preset has other keys for both (35 §4).
 
 ### Details & edge cases
-- ⌘↓ / Return-open act on the focused item only, not on a multi-selection.
+- ⌘O / ⌘↓ / Return-open act on the focused item only, not on a multi-selection.
 - Opening a folder that no longer exists does nothing.
 
 ### Settings/persistence
@@ -878,7 +878,7 @@ text field, dialog or menu has the keyboard. "Focused item" = the anchor item.
 | ⌫ | Enclosing folder (same as ⌘↑) |
 | ⇧⌘G *(R)* | Go to folder (edit the path) |
 | ⇧⌘H / ⇧⌘D / ⌥⌘L / ⇧⌘O / ⇧⌘A *(R)* | Home / Desktop / Downloads / Documents / Applications |
-| ⌘↓ *(R)* | Open focused item |
+| ⌘O, ⌘↓ *(R)* | Open focused item |
 | ⌘↩ / ⇧⌘↩ *(R)* | Open focused folder in a new tab / window |
 | Return | Rename item under pointer, else focused item (or open, with "Return opens items") |
 

@@ -291,7 +291,7 @@ explains the layout.
 | :-- | :-- | :-- |
 | Command palette / search | `⌘P` / `⌘F` | `⌘P` / `⌘F` or `F3` |
 | Filter this folder | `/` or just start typing | `/` or just start typing |
-| Open | `⌘↓` | `Return` |
+| Open | `⌘O` or `⌘↓` | `Return` or `⌘O` |
 | Rename | `Return` or `F2` | `F2` |
 | Go up | `⌘↑` or `⌫` | `⌥↑` |
 | Back / Forward | `⌘[` / `⌘]` | `⌫` or `⌥←` / `⌥→` |

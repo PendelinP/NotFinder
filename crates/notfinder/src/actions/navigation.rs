@@ -38,9 +38,13 @@ actions!(
 pub fn key_actions() -> Vec<KeyAction> {
     use Category::Navigation as C;
     vec![
+        // ⌘O is Finder's key for it. It came later, so it gives way.
         KeyAction::new::<Open>("nav.open", "Open", C)
-            .mac(&["cmd-down"])
-            .windows(&["enter", "cmd-down"]),
+            .mac(&["cmd-o"])
+            .mac_extra("cmd-down")
+            .windows(&["enter", "cmd-down"])
+            .windows_extra("cmd-o")
+            .gives_way(),
         KeyAction::new::<GoToParent>("nav.parent", "Enclosing folder", C)
             .mac(&["cmd-up"])
             .windows(&["alt-up"])
