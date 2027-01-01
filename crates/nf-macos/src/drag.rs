@@ -385,7 +385,7 @@ pub(crate) fn pasteboard_with(paths: &[PathBuf]) -> Retained<NSPasteboard> {
         .collect();
     let names = NSArray::from_retained_slice(&names);
     let kind = NSString::from_str(promises::FILENAMES);
-    let pasteboard = NSPasteboard::pasteboardWithUniqueName();
+    let pasteboard = crate::pasteboard::own_pasteboard();
     // SAFETY: an array of strings is a property list, and what this type holds.
     unsafe {
         pasteboard.declareTypes_owner(&NSArray::from_slice(&[&*kind]), None);

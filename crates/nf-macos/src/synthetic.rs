@@ -362,8 +362,7 @@ pub enum FileDrag {
 
 /// A pasteboard of its own with promises of files with these names.
 pub(crate) fn promising(names: &[String]) -> Retained<NSPasteboard> {
-    let pasteboard = NSPasteboard::pasteboardWithUniqueName();
-    pasteboard.clearContents();
+    let pasteboard = crate::pasteboard::own_pasteboard();
     let writers: Vec<Retained<ProtocolObject<dyn NSPasteboardWriting>>> = names
         .iter()
         .map(|_| {
