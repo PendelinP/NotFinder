@@ -321,6 +321,26 @@ impl Comparison {
         self.shown.as_ref().map_or(&[], |s| &s.to_copy.items)
     }
 
+    /// What is selected in the master and isn't the same in the copy, as
+    /// positions in the master's list, in no order.
+    fn selected_to_copy<'a>(&'a self, cx: &'a App) -> impl Iterator<Item = usize> + 'a {
+        let selection = self.listing(Role::Master).read(cx).selection();
+        let copied = self.shown.as_ref().map_or(&[][..], |s| &s.copied);
+        selection
+            .iter()
+            .filter(|&ix| copied.get(ix) == Some(&false))
+    }
+
+    /// The files and folders that the button copies, in the order of the
+    /// list.
+    pub fn items_to_copy(&self, cx: &App) -> Vec<PathBuf> {
+        let mut selected: Vec<usize> = self.selected_to_copy(cx).collect();
+        selected.sort_unstable();
+        let listing = self.listing(Role::Master).read(cx);
+        let entries = selected.into_iter().filter_map(|ix| listing.entry(ix));
+        entries.map(|entry| entry.path.clone()).collect()
+    }
+
     fn on_listing_event(
         &mut self,
         listing: Entity<Listing>,

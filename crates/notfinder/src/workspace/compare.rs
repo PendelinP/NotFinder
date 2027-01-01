@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use gpui::{prelude::*, App, Context, Div, Entity, Stateful, Subscription, Window};
+use nf_core::ops::Mode;
 use nf_core::Entry;
 use nf_i18n::tr;
 
@@ -40,6 +41,7 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
         .on_action(
             cx.listener(|ws, _: &act::SelectToCopy, window, cx| ws.select_to_copy(window, cx)),
         )
+        .on_action(cx.listener(|ws, _: &act::CopyAcross, window, cx| ws.copy_across(window, cx)))
         .on_action(
             cx.listener(|ws, action: &act::CompareTwoFolders, window, cx| {
                 let folders = [action.master.clone(), action.copy.clone()];
@@ -283,6 +285,27 @@ impl Workspace {
         self.activate_pane(0, window, cx);
         self.active_pane().read(cx).focus_active(window, cx);
         listing.update(cx, |l, cx| l.select_entries(&items, cx));
+    }
+
+    /// Copy what is selected in the master, each item into the folder it
+    /// belongs to. What the copy has already is left out.
+    fn copy_across(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(comparison) = self.comparison_or_hint(cx) else {
+            return;
+        };
+        let (items, folders) = {
+            let comparison = comparison.read(cx);
+            let items = comparison.items_to_copy(cx);
+            (items.len(), comparison.folders_across(Role::Master, items))
+        };
+        if items == 0 {
+            crate::notices::show(cx, tr("Select on the left what you want to copy"));
+            return;
+        }
+        // The copies are selected in the other pane, as with Copy to Other
+        // Pane.
+        self.activate_pane(0, window, cx);
+        self.transfer_into_folders(Mode::Copy, folders, window, cx);
     }
 
     /// Open two folders side by side in new tabs and compare them.

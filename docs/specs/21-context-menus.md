@@ -115,7 +115,7 @@ Groups are separated by separators. Items in the Trash have a shorter menu
 - In split view, when the other pane shows a local folder:
   **Copy to “<folder name>”** and **Move to “<folder name>”** (spec 20), or
   **Copy to Other Pane** and **Move to Other Pane** when both folders have the
-  same name and while they are compared (spec 44).
+  same name and while they are compared (spec 44; then without the move).
 - Single target only:
   - **Reveal in Finder** (spec 22).
   - **Add to Bookmarks** / **Remove Bookmark** depending on whether the item is
