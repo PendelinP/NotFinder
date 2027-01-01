@@ -5,6 +5,8 @@
 //! developer folder (`node_modules`, `target`, `.git`, `DerivedData`, …)
 //! counts as Developer: those are the folders that grow quietly and can be
 //! rebuilt.
+//!
+//! The app also uses it to tell which copied documents are images.
 
 use nf_i18n::{tr, tr_in};
 
@@ -65,7 +67,7 @@ const VIDEO: &[&str] = &[
 const IMAGE: &[&str] = &[
     "jpg", "jpeg", "png", "gif", "heic", "heif", "tif", "tiff", "bmp", "webp", "raw", "cr2", "cr3",
     "nef", "arw", "dng", "orf", "raf", "psd", "psb", "ai", "svg", "ico", "icns", "sketch", "fig",
-    "xcf", "afphoto", "afdesign", "pxd",
+    "xcf", "afphoto", "afdesign", "pxd", "pxm",
 ];
 const AUDIO: &[&str] = &[
     "mp3", "m4a", "aac", "wav", "aif", "aiff", "flac", "alac", "ogg", "opus", "caf", "mid", "midi",
@@ -269,6 +271,7 @@ mod tests {
     fn files_by_extension() {
         assert_eq!(of_file("Urlaub.MOV", false), Category::Video);
         assert_eq!(of_file("shot.heic", false), Category::Image);
+        assert_eq!(of_file("Poster.pxd", false), Category::Image);
         assert_eq!(of_file("song.flac", false), Category::Audio);
         assert_eq!(of_file("Steuer.pdf", false), Category::Document);
         assert_eq!(of_file("macOS.dmg", false), Category::Archive);

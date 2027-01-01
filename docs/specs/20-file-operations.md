@@ -107,6 +107,15 @@ in the app crate.
   dropped, and only paths that currently exist are kept. Plain text, images or
   other pasteboard content are ignored by file paste (NotFinder does not create
   files from pasteboard text or image data).
+- **A picture of a copied document:** apps that ask the pasteboard for a
+  picture, such as Pixelmator Pro with "New from Clipboard", get one from macOS
+  if the copied file is an image it can read. Documents of image editors
+  (`.pxd`, `.ai`, `.sketch`, …) aren't, so NotFinder adds Quick Look's picture
+  of them (PNG, up to 4096 px) next to the file URL. It follows a moment later,
+  doesn't void a pending cut, and is dropped if something else was copied
+  meanwhile. Only for a single item, and not for other files: an app that takes
+  both would paste a picture of a text document instead of the file. Finder
+  adds the file's icon here, also to images.
 - Files copied in Finder (⌘C) paste into NotFinder; Finder's "Move Item Here"
   (⌥⌘V) works on files copied in NotFinder, because the same pasteboard type
   is used.

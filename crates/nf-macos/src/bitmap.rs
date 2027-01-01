@@ -4,11 +4,15 @@
 
 use std::ffi::c_void;
 
+use objc2::rc::autoreleasepool;
+use objc2::AllocAnyThread;
+use objc2_app_kit::{NSBitmapImageFileType, NSBitmapImageRep};
 use objc2_core_foundation::{CFRetained, CGPoint, CGRect, CGSize};
 use objc2_core_graphics::{
     CGBitmapContextCreate, CGColorSpace, CGContext, CGImage, CGImageAlphaInfo,
     CGInterpolationQuality,
 };
+use objc2_foundation::NSDictionary;
 
 /// Largest side accepted for any bitmap (spec 32 §4.1).
 pub const MAX_SIDE: u32 = 8192;
@@ -134,6 +138,18 @@ pub(crate) fn rasterize(image: &CGImage, on_white: bool) -> Option<ImagePixels> 
     }
     CGContext::draw_image(Some(&bitmap.context), bitmap.rect(), Some(image));
     Some(bitmap.into_pixels(on_white))
+}
+
+/// `image` as a PNG file, with its colours and transparency.
+pub(crate) fn png(image: &CGImage) -> Option<Vec<u8>> {
+    autoreleasepool(|_| {
+        let rep = NSBitmapImageRep::initWithCGImage(NSBitmapImageRep::alloc(), image);
+        // SAFETY: no properties need no particular types.
+        let data = unsafe {
+            rep.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new())
+        };
+        data.map(|data| data.to_vec())
+    })
 }
 
 /// Premultiplied BGRA to straight alpha, in place.
