@@ -524,10 +524,7 @@ mod tests {
     use std::process::Command;
 
     fn chflags(flags: &str, path: &Path) {
-        let ok = Command::new("chflags")
-            .arg(flags)
-            .arg(path)
-            .status()
+        let ok = nf_process::status(Command::new("chflags").arg(flags).arg(path))
             .is_ok_and(|s| s.success());
         assert!(ok, "chflags {flags} {}", path.display());
     }

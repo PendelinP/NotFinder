@@ -12,7 +12,7 @@ use crate::space::split_off_drives;
 
 /// `chflags uchg` locks an item the way Finder's Get Info › Locked does.
 fn chflags(flags: &str, path: &Path) {
-    let status = Command::new("chflags").arg(flags).arg(path).status();
+    let status = nf_process::status(Command::new("chflags").arg(flags).arg(path));
     assert!(status.unwrap().success());
 }
 
@@ -113,11 +113,8 @@ impl Drop for DiskImage {
 fn hdiutil(args: &[&str], path: &Path) -> Result<String, String> {
     let give_up = Instant::now() + Duration::from_secs(15);
     loop {
-        let output = Command::new("/usr/bin/hdiutil")
-            .args(args)
-            .arg(path)
-            .output()
-            .unwrap();
+        let mut hdiutil = Command::new("/usr/bin/hdiutil");
+        let output = nf_process::output(hdiutil.args(args).arg(path)).unwrap();
         if output.status.success() {
             return Ok(String::from_utf8_lossy(&output.stdout).into_owned());
         }

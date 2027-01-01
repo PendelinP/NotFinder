@@ -1,0 +1,15 @@
+[package]
+name = "nf-process"
+description = "Starting other programs without handing them the pipes of one that starts at the same moment."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+parking_lot.workspace = true
+
+[dev-dependencies]
+libc.workspace = true

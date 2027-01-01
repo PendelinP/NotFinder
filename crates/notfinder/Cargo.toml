@@ -29,6 +29,7 @@ nf-remote.workspace = true
 nf-mtp.workspace = true
 nf-discovery.workspace = true
 nf-i18n.workspace = true
+nf-process.workspace = true
 # Where other apps write files that are dropped before they exist (spec 15).
 tempfile.workspace = true
 

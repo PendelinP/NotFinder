@@ -10,6 +10,7 @@ publish = false
 
 [dependencies]
 nf-core.workspace = true
+nf-process.workspace = true
 serde.workspace = true
 rayon.workspace = true
 nucleo-matcher.workspace = true

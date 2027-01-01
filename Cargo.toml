@@ -11,6 +11,7 @@ members = [
     "crates/nf-discovery",
     "crates/nf-i18n",
     "crates/nf-i18n-macros",
+    "crates/nf-process",
 ]
 default-members = ["crates/notfinder"]
 # Vendored third-party crates are patched in below, not workspace members.
@@ -36,6 +37,7 @@ nf-mtp = { path = "crates/nf-mtp" }
 nf-discovery = { path = "crates/nf-discovery" }
 nf-i18n = { path = "crates/nf-i18n" }
 nf-i18n-macros = { path = "crates/nf-i18n-macros" }
+nf-process = { path = "crates/nf-process" }
 
 # UI
 gpui = "0.2.2"

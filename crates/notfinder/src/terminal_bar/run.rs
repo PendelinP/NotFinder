@@ -45,7 +45,8 @@ impl Cancel {
 /// background thread. `Err` when the shell can't be started.
 pub fn run(command: &str, cwd: &Path, cancel: &Cancel) -> std::io::Result<Output> {
     use std::os::unix::process::CommandExt;
-    let child = Command::new("/bin/sh")
+    let mut shell = Command::new("/bin/sh");
+    shell
         .arg("-l")
         .arg("-c")
         .arg(command)
@@ -53,8 +54,8 @@ pub fn run(command: &str, cwd: &Path, cancel: &Cancel) -> std::io::Result<Output
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .process_group(0)
-        .spawn()?;
+        .process_group(0);
+    let child = nf_process::spawn(&mut shell)?;
     cancel.pid.store(child.id() as i32, Ordering::SeqCst);
     if cancel.is_cancelled() {
         cancel.cancel();
