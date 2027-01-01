@@ -656,6 +656,12 @@ keyboard:
 - **Folder:** navigates the same tab into it (history entry).
 - **File:** opened with its default application through Launch Services
   (equivalent to `open <path>`).
+- **Finder alias of a folder:** NotFinder goes to that folder, as with a
+  symlink, wherever it is now ([#143](https://github.com/PendelinP/NotFinder/issues/143)).
+  In the list it stays a file: it takes a double-click, and "Open folder in
+  new tab" doesn't know it. Aliases of files and packages open in their app.
+  If the folder is gone or on a drive that isn't connected, macOS takes over
+  as before: it connects to the server or says that the original is missing.
 - **Archive** (a suffix Extract Here understands, spec 20) on this Mac,
   when its default app is Archive Utility (or it has none): extracted in
   place with Extract Here instead; ⌘Z undoes it. The new folder is

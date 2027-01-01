@@ -15,6 +15,8 @@ NotFinder.
   default, a double click with "Double-click to open folders").
 - **Files** open with their default application through LaunchServices
   (NSWorkspace open), exactly like a double-click in Finder.
+- A **Finder alias of a folder** opens like that folder, in the pane, and as a
+  new tab when several items are opened together (spec 12 "Opening items").
 - **App bundles** (`.app`) are launched, not browsed: opening one (double-click,
   ⌘↓, Return-open, context menu Open) starts the app. A single click only
   selects it. Browsing inside is available through the context menu's **Show
