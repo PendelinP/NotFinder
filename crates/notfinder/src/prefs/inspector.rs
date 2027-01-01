@@ -10,6 +10,9 @@ pub struct InspectorPrefs {
     /// Show the inspector with a preview of the focused item (⇧⌘P toggles).
     /// Column view has its own switch.
     pub preview: bool,
+    /// Without a focused item the inspector stays and shows the folder the
+    /// tab is in; off closes it until an item is focused again.
+    pub keep_open: bool,
     /// The preview of a folder lists what is in it; off shows only the
     /// folder's icon.
     pub preview_folders: bool,
@@ -32,6 +35,7 @@ impl Default for InspectorPrefs {
     fn default() -> Self {
         InspectorPrefs {
             preview: false,
+            keep_open: true,
             preview_folders: true,
             preview_in_columns: true,
             page_controls: true,
@@ -99,6 +103,7 @@ mod tests {
     fn defaults_match_the_spec() {
         let p = InspectorPrefs::default();
         assert!(!p.preview);
+        assert!(p.keep_open);
         assert!(p.preview_folders);
         assert!(p.preview_in_columns);
         assert!(p.page_controls);
@@ -122,6 +127,12 @@ mod tests {
     fn column_view_shows_the_preview_with_an_old_file() {
         let p: InspectorPrefs = serde_json::from_str(r#"{ "preview": false }"#).unwrap();
         assert!(p.preview_in_columns);
+    }
+
+    #[test]
+    fn the_inspector_stays_open_with_an_old_file() {
+        let p: InspectorPrefs = serde_json::from_str(r#"{ "preview": true }"#).unwrap();
+        assert!(p.keep_open);
     }
 
     #[test]

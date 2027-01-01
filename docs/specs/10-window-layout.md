@@ -275,15 +275,17 @@ preview/inspector spec; this feature covers placement and sizing.
     view the inspector is hidden entirely because the preview becomes the last
     column (spec 12), and
   - the folder isn't being compared: a comparison needs the room, so there
-    ⇧⌘P shows the inspector for that comparison only (spec 44).
-- It doesn't come and go with the focused item, so the canvas keeps its width.
-  Without one it shows the folder the tab is in (spec 32 §1).
+    ⇧⌘P shows the inspector for that comparison only (spec 44), and
+  - an item is focused, or **Keep open without a selection** is on.
+- That setting is on by default: the inspector doesn't come and go with the
+  focused item, so the canvas keeps its width. Without one it shows the folder
+  the tab is in (spec 32 §1).
 - Default width **380 px**. Drag the 6 px grip on its left edge (it overlaps
   the border, cursor shows resize-left-right, tinted accent on hover and while
   dragging) to resize: dragging left widens. Width is clamped to
   **260–1100 px**. Double-clicking the grip resets it to 380 px.
 - ⇧⌘P (rebindable) toggles the Preview feature on and off (spec 12, keyboard),
-  which always shows or hides the whole inspector. In Column view it shows or
+  which shows or hides the whole inspector. In Column view it shows or
   hides the preview column instead (spec 32 §9).
 
 ### Details & edge cases

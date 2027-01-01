@@ -314,6 +314,14 @@ fn inspector_card(cx: &App) -> AnyElement {
             cx,
         ),
         toggle_row(
+            "settings-inspector-keep-open",
+            tr("Keep open without a selection"),
+            tr("With nothing selected, it shows the current folder; off: it closes."),
+            p.keep_open,
+            |p, v| p.inspector.keep_open = v,
+            cx,
+        ),
+        toggle_row(
             "settings-inspector-preview-folders",
             tr("Preview folders"),
             tr("Selecting a folder lists what's in it; off: only its icon."),

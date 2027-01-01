@@ -1739,6 +1739,12 @@ msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau als letzte Spalte. Das Kür
 msgid "Clicking a file shows its preview as the last column."
 msgstr "Ein Klick auf eine Datei zeigt ihre Vorschau als letzte Spalte."
 
+msgid "Keep open without a selection"
+msgstr "Ohne Auswahl offen lassen"
+
+msgid "With nothing selected, it shows the current folder; off: it closes."
+msgstr "Ist nichts ausgewählt, zeigt er den aktuellen Ordner. Aus: Er schließt sich."
+
 msgid "Preview folders"
 msgstr "Vorschau für Ordner"
 
@@ -2046,6 +2052,9 @@ msgstr "ausgabe befehle historie"
 
 msgid "space quick look inspector panel"
 msgstr "leertaste quick look inspector bereich"
+
+msgid "pin auto hide close automatically stay preview panel"
+msgstr "anheften anpinnen automatisch ausblenden schließen vorschau bereich"
 
 msgid "directory directories contents list"
 msgstr "verzeichnis verzeichnisse inhalt liste"
@@ -3908,6 +3917,14 @@ msgstr "Ausführen"
 
 msgid "Nothing selected"
 msgstr "Nichts ausgewählt"
+
+# ---- notfinder/preview/actions.rs ----
+
+msgid "The preview is on. Select a file to see it."
+msgstr "Die Vorschau ist eingeschaltet. Wähle eine Datei aus, um sie zu sehen."
+
+msgid "The preview is off."
+msgstr "Die Vorschau ist ausgeschaltet."
 
 # ---- notfinder/preview/image.rs ----
 
