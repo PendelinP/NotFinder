@@ -61,6 +61,7 @@ mod rows;
 mod scrollbar;
 pub mod selection;
 mod sizes;
+mod smart_folder;
 mod states;
 pub mod swipe;
 mod tag_dots;
@@ -179,6 +180,8 @@ pub struct Listing {
     folder_view: folder_view::FolderViewState,
     /// How much the Trash holds (spec 40 F33).
     trash: trash::TrashState,
+    smart_folder_places: smart_folder::Places,
+    sort_before_smart: smart_folder::SortBefore,
     /// The folder is one side of a comparison (spec 44).
     compared: Option<compared::Compared>,
 }
@@ -245,6 +248,8 @@ impl Listing {
             index_wait: Default::default(),
             folder_view: Default::default(),
             trash: Default::default(),
+            smart_folder_places: Default::default(),
+            sort_before_smart: Default::default(),
             compared: None,
         };
         listing.sync_icon_size(cx);
@@ -442,6 +447,13 @@ impl Listing {
             }
             return;
         }
+        if let Some(location) = opens_as_smart_folder(&self.location, &entry) {
+            cx.emit(ListingEvent::Navigate {
+                location,
+                reveal: None,
+            });
+            return;
+        }
         match &self.location {
             location if opens_as_archive(location, &entry) => {
                 cx.emit(ListingEvent::OpenArchive(entry.path.clone()));
@@ -513,6 +525,15 @@ fn opens_as_archive(location: &TabLocation, entry: &Entry) -> bool {
         && nf_core::ops::archive::archive_kind(&entry.name).is_some()
 }
 
+/// Opening `entry` at `location` shows what the Smart Folder finds: a
+/// `.savedSearch` file on this Mac (spec 40 F43).
+fn opens_as_smart_folder(location: &TabLocation, entry: &Entry) -> Option<TabLocation> {
+    if entry.is_dir || !location.has_mac_items() {
+        return None;
+    }
+    crate::smart_folders::location(&entry.path)
+}
+
 impl Render for Listing {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.prepare_rename(window, cx);
@@ -543,6 +564,22 @@ impl Render for Listing {
 mod tests {
     use super::*;
     use crate::pane::location::SearchQuery;
+
+    #[test]
+    fn a_smart_folder_opens_wherever_it_is_stored() {
+        let here = TabLocation::local("/Work");
+        let mut entry = Entry::synthetic("Unpaid.savedSearch", false);
+        entry.path = "/Work/Unpaid.savedSearch".into();
+        let smart = TabLocation::SmartFolder(entry.path.clone());
+        for location in [&here, &TabLocation::Recents, &smart] {
+            assert_eq!(opens_as_smart_folder(location, &entry), Some(smart.clone()));
+        }
+        // On a phone or server it is just a file.
+        assert_eq!(opens_as_smart_folder(&TabLocation::Settings, &entry), None);
+        let mut folder = Entry::synthetic("Unpaid.savedSearch", true);
+        folder.path = entry.path;
+        assert_eq!(opens_as_smart_folder(&here, &folder), None);
+    }
 
     #[test]
     fn local_archive_files_open_as_archives() {

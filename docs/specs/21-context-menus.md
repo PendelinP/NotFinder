@@ -221,6 +221,9 @@ single disabled "No actions" row is shown.
   a folder), separator, **Remove from Drop Stack**.
 - **Saved search row** (spec 40 F14): **Open in New Tab**, separator,
   **Edit Saved Search…**, **Rename Saved Search…**, **Remove Saved Search**.
+- **Smart Folder row** (spec 40 F43): **Open in New Tab**, separator,
+  **Edit in Finder…**, **Reveal in Finder**. The empty-area menu of its tab has
+  **Edit in Finder…**, too.
 - Recent Folders and Cloud rows have no menu of their own.
 
 ---

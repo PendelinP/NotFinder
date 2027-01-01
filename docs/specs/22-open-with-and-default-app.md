@@ -15,6 +15,8 @@ NotFinder.
   default, a double click with "Double-click to open folders").
 - **Files** open with their default application through LaunchServices
   (NSWorkspace open), exactly like a double-click in Finder.
+- **Smart Folders** (`.savedSearch`) show what they find in the tab (spec 40
+  F43); Open With › Finder opens them in Finder.
 - A **Finder alias of a folder** opens like that folder, in the pane, and as a
   new tab when several items are opened together (spec 12 "Opening items").
 - **App bundles** (`.app`) are launched, not browsed: opening one (double-click,

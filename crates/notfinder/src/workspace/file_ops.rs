@@ -599,23 +599,27 @@ impl Workspace {
     fn open_targets(&mut self, targets: Vec<PathBuf>, window: &mut Window, cx: &mut Context<Self>) {
         let alone = targets.len() == 1;
         if let [only] = targets.as_slice() {
-            if opens_as_folder(only) {
-                let location = TabLocation::Local(only.clone());
+            if let Some(location) = opens_here(only) {
                 self.active_tab(cx)
                     .update(cx, |tab, cx| tab.navigate(location, None, cx));
                 return;
             }
         }
-        let (folders, files): (Vec<PathBuf>, Vec<PathBuf>) =
-            targets.into_iter().partition(|p| opens_as_folder(p));
+        let (mut locations, mut files) = (Vec::new(), Vec::new());
+        for target in targets {
+            match opens_here(&target) {
+                Some(location) => locations.push(location),
+                None => files.push(target),
+            }
+        }
         if !files.is_empty() {
             self.open_files(files, alone, window, cx);
         }
         let pane = self.active_pane().clone();
-        for folder in folders {
+        for location in locations {
             pane.update(cx, |pane, cx| {
                 let index = pane.tab_count();
-                pane.insert_tab(index, TabLocation::Local(folder), window, cx)
+                pane.insert_tab(index, location, window, cx)
             });
         }
     }
@@ -623,6 +627,15 @@ impl Workspace {
 
 fn folder_display(path: &Path) -> String {
     nf_core::entry::display_name(path)
+}
+
+/// Where Open leads if NotFinder shows `path` itself: a folder, or what a
+/// Smart Folder finds (spec 40 F43).
+fn opens_here(path: &Path) -> Option<TabLocation> {
+    if opens_as_folder(path) {
+        return Some(TabLocation::Local(path.to_path_buf()));
+    }
+    crate::smart_folders::location(path).filter(|_| path.is_file())
 }
 
 /// Whether Open goes into `path`. Packages open in their app (F23).
@@ -633,6 +646,21 @@ fn opens_as_folder(path: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn open_shows_what_a_smart_folder_finds() {
+        let dir = tempfile::tempdir().unwrap();
+        let smart = dir.path().join("Unpaid.savedSearch");
+        assert_eq!(opens_here(&smart), None);
+        std::fs::write(&smart, b"").unwrap();
+        assert_eq!(opens_here(&smart), Some(TabLocation::SmartFolder(smart)));
+        let folder = dir.path().to_path_buf();
+        assert_eq!(
+            opens_here(&folder),
+            Some(TabLocation::Local(folder.clone()))
+        );
+        assert_eq!(opens_here(&folder.join("notes.txt")), None);
+    }
 
     #[test]
     fn open_goes_into_folders_but_not_into_packages() {

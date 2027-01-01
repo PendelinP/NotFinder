@@ -43,7 +43,7 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 > order, F02 a resizable sidebar, F34 a Network section below Servers. The
 > combined order is listed in spec 40 ("Combined sidebar order") and wins over
 > the baseline order below. F40 lets the user drag the sections into an order
-> of their own.
+> of their own. F43 adds Finder's Smart Folders below Saved Searches.
 
 ### Behaviour
 Baseline order, top to bottom:

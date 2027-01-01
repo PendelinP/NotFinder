@@ -16,6 +16,7 @@ nucleo-matcher.workspace = true
 unicode-normalization.workspace = true
 unicode-segmentation.workspace = true
 chrono.workspace = true
+plist.workspace = true
 log.workspace = true
 
 [dev-dependencies]

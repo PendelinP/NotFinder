@@ -28,6 +28,7 @@ pub mod scripts;
 pub mod search;
 pub mod selection;
 pub mod sidebar;
+pub mod smart_folders;
 pub mod tabs;
 pub mod view;
 

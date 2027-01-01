@@ -4,9 +4,13 @@
 //! thread. At most `max` result lines are read; the child process is
 //! killed afterwards so a huge result set never keeps running.
 
-use std::io::{self, BufRead, BufReader};
+use std::io::{self, BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::mpsc;
+use std::time::{Duration, SystemTime};
+
+use chrono::DateTime;
 
 use crate::fold::fold;
 use crate::text_score::spotlight_score;
@@ -27,21 +31,68 @@ pub(crate) fn run_mdfind_records(
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()?;
-    let mut records = Vec::new();
-    if let Some(stdout) = child.stdout.take() {
-        for record in BufReader::new(stdout).split(separator) {
-            let Ok(record) = record else { break };
-            if !record.is_empty() {
-                records.push(record);
-            }
-            if records.len() >= max {
-                break;
-            }
-        }
-    }
+    let stdout = child.stdout.take();
+    let records = stdout.map(|out| read_records(out, max, separator));
     let _ = child.kill();
     let _ = child.wait();
-    Ok(records)
+    Ok(records.unwrap_or_default())
+}
+
+/// At most `max` non-empty records of `output`.
+fn read_records(output: impl Read, max: usize, separator: u8) -> Vec<Vec<u8>> {
+    BufReader::new(output)
+        .split(separator)
+        .map_while(Result::ok)
+        .filter(|record| !record.is_empty())
+        .take(max)
+        .collect()
+}
+
+/// How a command ended that has only so much time.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum Answer {
+    Records(Vec<Vec<u8>>),
+    /// It ended with an error: `mdfind` can't make a query of its text.
+    Refused,
+    /// It wasn't done in time.
+    TooSlow,
+}
+
+/// Run `command` like [`run_mdfind_records`], but wait for `limit` at most.
+///
+/// Spotlight can stop answering for minutes, and `mdfind` then hangs with
+/// it. So a thread of its own waits for it, and the caller goes on when the
+/// time is up. The command is left to finish: a killed `mdfind` doesn't end
+/// before Spotlight is back either, and Spotlight may well stumble over a
+/// client that goes away in the middle of an answer.
+pub(crate) fn run_within(
+    mut command: Command,
+    max: usize,
+    separator: u8,
+    limit: Duration,
+) -> io::Result<Answer> {
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()?;
+    let (done, answer) = mpsc::channel();
+    std::thread::Builder::new()
+        .name("nf-spotlight".into())
+        .spawn(move || {
+            let mut records = Vec::new();
+            if let Some(mut stdout) = child.stdout.take() {
+                records = read_records(&mut stdout, max, separator);
+                let _ = io::copy(&mut stdout, &mut io::sink());
+            }
+            let failed = child.wait().is_ok_and(|status| !status.success());
+            // Nobody listens when the time is up.
+            let _ = done.send(match failed {
+                true => Answer::Refused,
+                false => Answer::Records(records),
+            });
+        })?;
+    Ok(answer.recv_timeout(limit).unwrap_or(Answer::TooSlow))
 }
 
 fn run_mdfind(args: &[&std::ffi::OsStr], max: usize) -> io::Result<Vec<PathBuf>> {
@@ -55,6 +106,26 @@ fn run_mdfind(args: &[&std::ffi::OsStr], max: usize) -> io::Result<Vec<PathBuf>>
 pub(crate) fn path_from_bytes(bytes: Vec<u8>) -> PathBuf {
     use std::os::unix::ffi::OsStringExt;
     PathBuf::from(std::ffi::OsString::from_vec(bytes))
+}
+
+/// A path and its date from one record of `mdfind -0 -attr <attribute>`:
+/// `<path>   <attribute> = 2026-12-08 13:06:03 +0000`. No date if it is
+/// `(null)` or can't be read.
+pub(crate) fn parse_dated(record: &[u8], attribute: &str) -> Option<(PathBuf, Option<SystemTime>)> {
+    let marker = format!("{attribute} = ").into_bytes();
+    let at = record
+        .windows(marker.len())
+        .rposition(|window| window == marker)?;
+    let path = &record[..at];
+    // mdfind separates the path from the attribute with three spaces.
+    let path = path.strip_suffix(b"   ").unwrap_or(path);
+    if path.is_empty() {
+        return None;
+    }
+    let date = std::str::from_utf8(&record[at + marker.len()..])
+        .ok()
+        .and_then(|value| DateTime::parse_from_str(value.trim(), "%Y-%m-%d %H:%M:%S %z").ok());
+    Some((path_from_bytes(path.to_vec()), date.map(Into::into)))
 }
 
 /// `mdfind -name <query>` across all indexed volumes.
@@ -146,6 +217,42 @@ mod tests {
                 PathBuf::from("/Users/me/plan-final.pdf"),
             ]
         );
+    }
+
+    fn sh(script: &str, max: usize, limit: Duration) -> Answer {
+        let mut command = Command::new("/bin/sh");
+        command.args(["-c", script]);
+        run_within(command, max, 0, limit).unwrap()
+    }
+
+    fn records(texts: &[&str]) -> Answer {
+        Answer::Records(texts.iter().map(|t| t.as_bytes().to_vec()).collect())
+    }
+
+    const LONG: Duration = Duration::from_secs(20);
+
+    #[test]
+    fn an_answer_in_time_is_read_up_to_the_maximum() {
+        let two = r"printf 'a b\0\0c\0'";
+        assert_eq!(sh(two, 10, LONG), records(&["a b", "c"]));
+        assert_eq!(sh(two, 1, LONG), records(&["a b"]));
+        assert_eq!(sh("true", 10, LONG), records(&[]));
+        // The rest of a long one doesn't stop it halfway, which is an error.
+        let long = r"i=0; while [ $i -lt 20000 ]; do printf 'x\0' || exit 1; i=$((i+1)); done";
+        assert_eq!(sh(long, 3, LONG), records(&["x", "x", "x"]));
+    }
+
+    #[test]
+    fn a_refused_query_is_not_an_empty_answer() {
+        assert_eq!(sh("echo broken >&2; exit 1", 10, LONG), Answer::Refused);
+    }
+
+    #[test]
+    fn who_does_not_answer_is_not_waited_for() {
+        let started = std::time::Instant::now();
+        let slow = sh(r"printf 'a\0'; sleep 5", 10, Duration::from_millis(200));
+        assert_eq!(slow, Answer::TooSlow);
+        assert!(started.elapsed() < Duration::from_secs(4));
     }
 
     #[test]

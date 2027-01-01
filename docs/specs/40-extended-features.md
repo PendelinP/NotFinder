@@ -106,6 +106,7 @@ design work of [marcelkb](https://github.com/marcelkb).
 | F38 | Finder tags: several per item, own names, undo, dots, a column | P1 | context menu, file operations, listing views, sorting, Spotlight |
 | F40 | Reorder the sidebar's sections | P1 | sidebar, folder picker, prefs |
 | F41 | Folders with their own view | P1 | tabs, listing views, sorting, toolbar, menus, keymap, session |
+| F43 | Finder's Smart Folders | P1 | sidebar, tabs, list view, path bar, Spotlight, opening files, menus |
 
 ### Combined sidebar order
 
@@ -122,11 +123,12 @@ reads top to bottom, unless the user dragged the sections into another order
 5. **Groups** (when that feature is on)
 6. **Recent Folders** (spec 13; titled "Recents" before F27)
 7. **Saved Searches** (only once one exists, F14)
-8. **Cloud** (only when a provider is present)
-9. **This Mac** (only while the Explorer folder tree is on, F01)
-10. **Servers**: mounted network shares, saved SFTP servers, Connect to Server…
-11. **Network**: the computers on the local network (F34; on by default)
-12. the optional bottom-of-sidebar folder tree, if that preference is on
+8. **Smart Folders** (only once Finder saved one, F43)
+9. **Cloud** (only when a provider is present)
+10. **This Mac** (only while the Explorer folder tree is on, F01)
+11. **Servers**: mounted network shares, saved SFTP servers, Connect to Server…
+12. **Network**: the computers on the local network (F34; on by default)
+13. the optional bottom-of-sidebar folder tree, if that preference is on
 
 Below all of these, outside the scrolling part, sits the **Drop Stack** (doc 43).
 
@@ -819,7 +821,7 @@ search used often had to be typed again each time.
 * The same query for the same place exists once. Saving it again keeps its
   place in the list and takes the new name, if one was typed.
 * A **Saved Searches** sidebar section appears once at least one search
-  exists, after Recent Folders and before Cloud. Rows are listed in the order
+  exists, after Recent Folders and before Smart Folders (F43). Rows are listed in the order
   they were saved. Each shows its name, or else "query" in Folder, "query" in
   all of Folder, or "query" in Home (query in curly quotes, folder by display
   name). A Find Files search without a name goes by its file name field, or
@@ -3052,14 +3054,14 @@ Four rows in Settings › General › Explorer (spec 34 §4.1):
   status flash). Search-results tabs refuse pastes (F19); phone and SFTP tabs
   route pastes to upload/download (doc 41).
 * **Status bar text** with nothing selected, in priority order: Settings tab →
-  search-results tab (Searching… / N items found, F19) → Recents, the Trash
+  search-results tab or Smart Folder (Searching… / N items found, F19, F43) → Recents, the Trash
   and remote tabs (count only, F27, F33) → drive root (F13) → local folder (F12).
 * **Selection colours:** F06 (unselected names in normal text) + F15
   (selected-row background and optional text colour) + F16 (blue fallback);
   F24 picks among presets using the same brightness rule as F16. F39 never
   paints selected rows.
 * **Sidebar:** F01 tree slots appear on F11 drives, F25 favorites, bookmarks,
-  groups, recent folders, cloud, shares; F02 lets the tree grow; F14 adds a section;
+  groups, recent folders, cloud, shares; F02 lets the tree grow; F14 and F43 add a section each;
   F34 adds Network below Servers, and its shares mount into Servers; F37
   reorders the rows of Favorites, F40 the sections;
   phones (doc 41) sit in F11's Devices section.
@@ -3141,3 +3143,102 @@ mockups in `docs/mockups/first-start.html`.)
   own setting; own colours stay, and Finder's give way to the defaults
   (`setup.rs`).
 * It is only asked while none of the four files exists (same file).
+
+---
+
+## F43 · Finder's Smart Folders
+
+**Priority:** P1
+
+**Origin:** [issue #110](https://github.com/PendelinP/NotFinder/issues/110)
+(mockups in `docs/mockups/smart-folders.html`).
+
+**Baseline.** Finder saves a search as a Smart Folder, a `.savedSearch` file,
+usually in `~/Library/Saved Searches`. NotFinder showed such a file as any
+other and handed it to Finder.
+
+### Behaviour
+
+* A **Smart Folders** sidebar section appears once Finder saved one, after Saved
+  Searches (F14) and before Cloud. Rows are sorted by name, as in Finder, and
+  have the icon macOS gives the file. The tooltip is the name.
+* **At most six rows**, then **Show All N**. It shows them all, with **Show
+  Fewer** below; the choice is remembered.
+* **Clicking a row** shows what the Smart Folder finds in the active tab, like
+  any sidebar navigation. The row is highlighted while the tab shows it; clicking
+  it again searches again.
+* **The results** look like a results tab (F19): Name, Found in, Date Modified,
+  Size, but the **newest first**. At most 2,000 items (00-decisions #10), those
+  changed last; the status bar says "6 items found", or "First 2,000 items found".
+* **Path bar:** the name and, dimmed, where it looks: "Tax receipts · Smart
+  Folder, searches Documents and Downloads" ("this Mac", "your home folder",
+  "Documents and 2 more folders"). At the right **Edit in Finder…**, called
+  Edit… below 640 px; a narrow pane has it only in the empty-area menu.
+* **Edit in Finder…** opens the Smart Folder in Finder, and a notice says how to
+  go on there: Show Search Criteria in the ⋯ menu. `search.edit` (F14) does the
+  same. NotFinder never changes, renames or deletes the file, and doesn't turn it
+  into a search of its own: Finder's criteria have no equal among the operators.
+* **Right-click** on a row: **Open in New Tab**, separator, **Edit in Finder…**,
+  **Reveal in Finder**.
+* **A `.savedSearch` file anywhere else** opens the same way: double-click, Open
+  in the menu, ↩ in the palette, a bookmark. Open With › Finder still opens it in
+  Finder. Its kind is "Smart Folder".
+
+### How it searches
+
+* The file has the search as a raw Spotlight query (`RawQueryDict` › `RawQuery`;
+  older files `RawQuery`). `mdfind` runs it as it is, so NotFinder finds what
+  Spotlight finds, and nothing Spotlight doesn't know.
+* **Where it looks** is in `SearchCriteria` › `FXScopeArrayOfPaths`, which Finder
+  goes by. `RawQueryDict` › `SearchScopes` counts only if that is missing.
+* **`-literal` is needed.** Without it `mdfind` reads the query as if it was
+  typed, and dates such as `InRange(…)` find nothing, without an error.
+* `mdfind` doesn't know `UserFilesOnly` and `FinderFilesOnly`. The first one adds
+  `kMDItemSupportFileType != "MDSystemFile"`, Spotlight's own mark for the files
+  of macOS; the second leaves out hidden files and the insides of packages. Both
+  count as on when the file doesn't say.
+* **When it searches:** when the tab opens or comes back to the front, on
+  Refresh, and when the Smart Folder's file changes. Not every few seconds like
+  Recents: it may search the whole Mac.
+* **Spotlight can hang**, for every app on the Mac and for minutes. So the tab
+  waits 20 seconds and then says so, and doesn't try again by itself. `mdfind` is
+  never stopped halfway through its answer.
+* A Smart Folder without criteria (the query is `true`) finds nothing, without
+  asking Spotlight: every file on the Mac is no help.
+
+### Details & edge cases
+
+* What can go wrong, each with the buttons that help:
+
+  | | Says | Buttons |
+  | :-- | :-- | :-- |
+  | Spotlight refuses the query, or the file has none | Can't Run This Smart Folder | Edit in Finder…, Try Again |
+  | The file may not be read | No Permission | Reveal in Finder, Try Again |
+  | macOS keeps NotFinder out | as for a folder (00-decisions #14) | Open Privacy Settings, Try Again |
+  | The file is gone | Smart Folder Not Found | Try Again |
+  | No answer in time | Spotlight Doesn't Answer | Try Again |
+  | Nothing found, and the startup disk isn't indexed | Spotlight Is Turned Off | Open Spotlight Settings, Try Again |
+  | Nothing found, and one of its places is on a drive that isn't indexed | “Photo Drive” Isn't Indexed | Open Find Files (in that place), Open Spotlight Settings |
+
+* Spotlight answers for a drive it doesn't index as if it was empty, so
+  `mdutil -s` is asked when nothing was found. If it found something elsewhere,
+  the drive isn't mentioned.
+* A place that no longer exists, or is on a drive that isn't connected, finds
+  nothing.
+* New, renamed and deleted Smart Folders show within two seconds, also when
+  `~/Library/Saved Searches` didn't exist before.
+* The results aren't a folder: pasting and new items are refused (F19).
+* Tabs of a Smart Folder aren't restored at the next start, like results tabs.
+
+### Settings/persistence
+
+* `prefs.json`, `sidebar.all_smart_folders`: all are shown (default off).
+
+### Tests
+
+* Reading files of today's and of older versions of Finder, broken ones, and
+  ones without criteria; the arguments for `mdfind`.
+* The newest are kept; hidden files and the insides of packages go.
+* A command that doesn't end isn't waited for; an error isn't an empty answer.
+* Order and number of the rows; what the path bar says; which files open as a
+  Smart Folder; which buttons an error has.

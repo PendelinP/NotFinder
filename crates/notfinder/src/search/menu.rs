@@ -13,8 +13,9 @@ use crate::pane::TabLocation;
 use crate::ui::{MenuEntry, MenuItem};
 
 /// "Save Search…" while a local tab's filter has a query and in a results
-/// tab, or Edit, Rename and Remove once that search is saved; "Show / Hide
-/// Files in Subfolders" for local folders.
+/// tab, or Edit, Rename and Remove once that search is saved; "Edit in
+/// Finder…" in a Smart Folder; "Show / Hide Files in Subfolders" for local
+/// folders.
 pub fn background_menu_entries(listing: &Listing, cx: &App) -> Vec<MenuEntry> {
     let mut entries = Vec::new();
     let location = listing.location();
@@ -38,6 +39,9 @@ pub fn background_menu_entries(listing: &Listing, cx: &App) -> Vec<MenuEntry> {
             }
             (None, _) => {}
         }
+    }
+    if let Some(path) = listing.smart_folder() {
+        entries.push(crate::smart_folders::edit_entry(path));
     }
     if matches!(listing.location(), TabLocation::Local(_)) {
         let label = if listing.lists_subfolders() {

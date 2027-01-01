@@ -44,14 +44,14 @@ fn rows_max_height(height: f32) -> f32 {
 }
 
 /// The item Get Info describes: the selection's first item by path, else
-/// the focused item, else the folder itself (not for search results,
-/// Recents or the Trash).
+/// the focused item, else the folder itself (not for results such as
+/// Recents).
 fn target(ws: &Workspace, cx: &App) -> Option<Entry> {
     let listing = ws.active_listing(cx)?;
     let listing = listing.read(cx);
     let folder = match listing.location() {
         TabLocation::Local(folder) => Some(folder),
-        TabLocation::SearchResults(_) | TabLocation::Recents | TabLocation::Trash => None,
+        location if location.is_results() => None,
         _ => return None,
     };
     let mut selected: Vec<&Entry> = listing.selected_entries();

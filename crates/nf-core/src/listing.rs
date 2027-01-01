@@ -15,6 +15,7 @@ use rayon::prelude::*;
 
 use crate::entry::Entry;
 use crate::kind;
+use crate::smart_folder::SmartFolderProblem;
 
 /// Why a folder could not be listed, in user-facing terms.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -27,6 +28,8 @@ pub enum ListError {
     BlockedByPrivacy,
     NotFound,
     NotADirectory,
+    /// A Smart Folder that can't show what it finds (spec 40 F43).
+    SmartFolder(SmartFolderProblem),
     Other(String),
 }
 
@@ -44,13 +47,14 @@ impl ListError {
     }
 
     /// A short headline for the error state of a listing.
-    pub fn title(&self) -> &'static str {
+    pub fn title(&self) -> String {
         match self {
-            ListError::PermissionDenied => tr("No Permission"),
-            ListError::BlockedByPrivacy => tr("macOS Blocked Access"),
-            ListError::NotFound => tr("Folder Not Found"),
-            ListError::NotADirectory => tr("Not a Folder"),
-            ListError::Other(_) => tr("Can't Open Folder"),
+            ListError::PermissionDenied => tr("No Permission").into(),
+            ListError::BlockedByPrivacy => tr("macOS Blocked Access").into(),
+            ListError::NotFound => tr("Folder Not Found").into(),
+            ListError::NotADirectory => tr("Not a Folder").into(),
+            ListError::SmartFolder(problem) => problem.title(),
+            ListError::Other(_) => tr("Can't Open Folder").into(),
         }
     }
 
@@ -69,6 +73,7 @@ impl ListError {
                 tf!("“{folder}” can't be found. It may have been moved, renamed or deleted.")
             }
             ListError::NotADirectory => tf!("“{folder}” is not a folder."),
+            ListError::SmartFolder(problem) => problem.message(folder),
             ListError::Other(detail) => tf!("“{folder}” can't be opened: {detail}"),
         }
     }

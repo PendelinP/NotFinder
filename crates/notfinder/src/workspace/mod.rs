@@ -265,6 +265,12 @@ impl Workspace {
                     .update(cx, |tab, cx| tab.navigate(location, None, cx));
                 self.active_pane().read(cx).focus_active(window, cx);
             }
+            SidebarEvent::OpenFile(path) if crate::smart_folders::location(path).is_some() => {
+                self.active_tab(cx).update(cx, |tab, cx| {
+                    tab.navigate(TabLocation::SmartFolder(path.clone()), None, cx)
+                });
+                self.active_pane().read(cx).focus_active(window, cx);
+            }
             SidebarEvent::OpenFile(path) => {
                 self.open_files(vec![path.clone()], true, window, cx);
             }

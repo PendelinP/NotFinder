@@ -31,6 +31,9 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
             }
         }))
         .on_action(cx.listener(|ws, _: &act::EditSearch, window, cx| {
+            if let TabLocation::SmartFolder(path) = ws.active_tab(cx).read(cx).location() {
+                return crate::smart_folders::edit(path.clone(), cx);
+            }
             match active_search(ws, cx) {
                 Some(ToSave::Query(draft)) => {
                     let known = saved::find(&draft.current(), cx);

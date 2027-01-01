@@ -30,6 +30,6 @@ for (name, path) in places {
     try save(NSWorkspace.shared.icon(forFile: path), as: name)
 }
 // Another file type in a mockup: add its extension here and to KINDS in app.js.
-for ext in ["pdf", "jpg", "png", "csv", "zip", "txt", "dmg", "md", "mov"] {
+for ext in ["pdf", "jpg", "png", "csv", "zip", "txt", "dmg", "md", "mov", "savedSearch"] {
     try save(NSWorkspace.shared.icon(for: UTType(filenameExtension: ext) ?? .data), as: ext)
 }

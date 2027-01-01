@@ -23,6 +23,9 @@ pub enum TabLocation {
     Recents,
     /// Everything in the Trash, of every drive (spec 40 F33).
     Trash,
+    /// What one of Finder's Smart Folders finds, by its `.savedSearch` file
+    /// (spec 40 F43).
+    SmartFolder(PathBuf),
     /// Settings shown as a tab (spec 34 §2).
     Settings,
     /// What takes up the space below a folder (spec 40 F28).
@@ -143,17 +146,20 @@ impl TabLocation {
     }
 
     /// True for lists of Mac files from many folders that are not a folder
-    /// themselves: search results (F19), Recents (F27) and the Trash (F33).
-    /// Nothing can be pasted or created in them.
+    /// themselves: search results (F19), Recents (F27), the Trash (F33) and
+    /// Smart Folders (F43). Nothing can be pasted or created in them.
     pub fn is_results(&self) -> bool {
         matches!(
             self,
-            TabLocation::SearchResults(_) | TabLocation::Recents | TabLocation::Trash
+            TabLocation::SearchResults(_)
+                | TabLocation::Recents
+                | TabLocation::Trash
+                | TabLocation::SmartFolder(_)
         )
     }
 
     /// True when the listed items are files on this Mac with their real
-    /// paths: local folders, search results, Recents and the Trash.
+    /// paths: local folders and [results](Self::is_results).
     pub fn has_mac_items(&self) -> bool {
         matches!(self, TabLocation::Local(_)) || self.is_results()
     }
@@ -175,6 +181,7 @@ impl TabLocation {
             TabLocation::SearchResults(query) => tf!("Search: {}", query.text),
             TabLocation::Recents => tr("Recents").to_string(),
             TabLocation::Trash => tr(nf_core::trash::TRASH_LABEL).to_string(),
+            TabLocation::SmartFolder(path) => nf_search::smart_folders::name(path),
             TabLocation::Settings => tr("⚙ Settings").to_string(),
             TabLocation::DiskUsage(place) => {
                 tf!("Disk Usage: {}", place.name(boot_volume_name))
@@ -260,6 +267,7 @@ impl PartialEq for TabLocation {
             (TabLocation::SearchResults(a), TabLocation::SearchResults(b)) => a == b,
             (TabLocation::Recents, TabLocation::Recents) => true,
             (TabLocation::Trash, TabLocation::Trash) => true,
+            (TabLocation::SmartFolder(a), TabLocation::SmartFolder(b)) => a == b,
             (TabLocation::Settings, TabLocation::Settings) => true,
             (TabLocation::DiskUsage(a), TabLocation::DiskUsage(b)) => a == b,
             (TabLocation::Duplicates(a), TabLocation::Duplicates(b)) => a == b,
@@ -278,6 +286,7 @@ impl fmt::Debug for TabLocation {
             TabLocation::SearchResults(query) => write!(f, "SearchResults({:?})", query.text),
             TabLocation::Recents => write!(f, "Recents"),
             TabLocation::Trash => write!(f, "Trash"),
+            TabLocation::SmartFolder(path) => write!(f, "SmartFolder({})", path.display()),
             TabLocation::Settings => write!(f, "Settings"),
             TabLocation::DiskUsage(place) => {
                 write!(
@@ -355,6 +364,18 @@ mod tests {
         assert!(TabLocation::local("/").has_mac_items());
         assert!(!TabLocation::local("/").is_results());
         assert!(!TabLocation::Settings.has_mac_items());
+    }
+
+    #[test]
+    fn a_smart_folder_is_a_list_and_not_the_file_it_comes_from() {
+        let path = "/Users/me/Library/Saved Searches/Tax receipts.savedSearch";
+        let smart = TabLocation::SmartFolder(path.into());
+        assert_eq!(smart.title("HD"), "Tax receipts");
+        assert!(smart.is_results() && smart.has_mac_items() && !smart.is_folder());
+        assert_eq!((smart.parent(), smart.child("a")), (None, None));
+        assert_eq!(smart.local_path(), None);
+        assert_ne!(smart, TabLocation::local(path));
+        assert_eq!(smart, TabLocation::SmartFolder(path.into()));
     }
 
     #[test]

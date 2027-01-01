@@ -124,7 +124,8 @@ mod tests {
             scope: Some("/Users/me/Garden".into()),
             find: None,
         });
-        for place in [results, TabLocation::Recents, TabLocation::Trash] {
+        let smart = TabLocation::SmartFolder("/Work/Tax.savedSearch".into());
+        for place in [results, TabLocation::Recents, TabLocation::Trash, smart] {
             assert_eq!(own_folder(&place, None), None, "{place:?}");
         }
     }

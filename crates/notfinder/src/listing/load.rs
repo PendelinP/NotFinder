@@ -93,6 +93,7 @@ fn reader(location: &TabLocation, cheap: bool) -> Option<Box<dyn FnOnce() -> Lis
         TabLocation::Trash if cheap => None,
         TabLocation::Trash => Some(Box::new(super::trash::read)),
         TabLocation::SearchResults(_)
+        | TabLocation::SmartFolder(_)
         | TabLocation::Settings
         | TabLocation::DiskUsage(_)
         | TabLocation::Duplicates(_) => None,
@@ -175,6 +176,7 @@ impl Listing {
         self.enter_folder_view(view_before, cx);
         self.pending_reveal = reveal;
         self.trash = Default::default();
+        self.smart_folder_places = Default::default();
         self.on_view_navigate();
         self.entries = Arc::default();
         self.folder = None;
@@ -485,6 +487,10 @@ impl Listing {
         self.restart_column_watches(cx);
         self.loader.watch_task = self.recents_poll(cx);
         let path = self.location.local_path().map(|p| p.to_path_buf());
+        let (smart_folder, path) = match self.smart_folder_watched() {
+            Some((file, folder)) => (Some(file), Some(folder)),
+            None => (None, path),
+        };
         if !self.active || (path.is_none() && !self.is_trash()) {
             return;
         }
@@ -504,11 +510,23 @@ impl Listing {
             folders.iter().map(watch).collect::<Vec<_>>()
         });
         self.loader.watch_task = Some(cx.spawn(async move |this, cx| {
+            // Of a Smart Folder only its own file counts, not its neighbours.
+            let changed = async |cx: &gpui::AsyncApp| {
+                let file = smart_folder.clone()?;
+                let read = async move { super::smart_folder::changed(&file) };
+                Some(cx.background_executor().spawn(read).await)
+            };
+            let mut last = changed(cx).await;
             let _watchers = create.await;
             while rx.next().await.is_some() {
                 // One batch per window, however many events arrive.
                 cx.background_executor().timer(EVENT_BATCH).await;
                 while rx.try_recv().is_ok() {}
+                let now = changed(cx).await;
+                if now.is_some() && now == last {
+                    continue;
+                }
+                last = now;
                 if this
                     .update(cx, |this, cx| this.on_folder_changed(cx))
                     .is_err()

@@ -32,6 +32,7 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
     let element = super::drop_stack::register(element, cx);
     let element = super::compare::register(element, cx);
     let element = crate::search::register(element, cx);
+    let element = crate::smart_folders::register(element, cx);
     let element = crate::scripts::register(element, cx);
     let element = crate::image_tools::register(element, cx);
     register_window(element, cx)
