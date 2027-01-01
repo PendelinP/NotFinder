@@ -49,6 +49,8 @@ crates/
   nf-i18n/                 the language of the interface: tr, tf!, formats, and the
                            translations (languages/*.po, one file per language);
                            nf-i18n-macros/ has the tf! macro
+  nf-process/              starts other programs so that none of them gets the
+                           pipes of another
   nf-discovery/            computers on the local network (F34): Bonjour (dns_sd)
                            and WS-Discovery (Windows PCs) on background threads,
                            merged into one list of hosts
@@ -62,8 +64,9 @@ docs/specs/                behavioural feature specs (what to build, not how)
 ```
 
 Dependency direction: `notfinder` → (`nf-*`). Library crates never depend on
-`notfinder` or on `gpui`. `nf-remote` and `nf-mtp` depend on `nf-core` and
-`nf-i18n` only; `nf-i18n` and `nf-discovery` on none of ours (but the macro).
+`notfinder` or on `gpui`. `nf-remote` and `nf-mtp` depend on `nf-core`,
+`nf-i18n` and `nf-process` only; `nf-i18n`, `nf-process` and `nf-discovery` on
+none of ours (but the macro).
 
 ## The app crate (`crates/notfinder/src`)
 
@@ -349,6 +352,14 @@ Screenshots of your own window: find it by the app's PID with
 101 with `NF_DEV_ON_TOP`; the app also owns small offscreen helper windows)
 and capture it with `screencapture -l <window id>`. Other NotFinder
 processes may be running; never capture or kill those.
+
+## Starting other programs
+
+Use `nf_process::spawn`, `output` and `status`, not the methods of `Command`
+with the same names. macOS has no way to create a pipe that other programs
+don't inherit right away: one that starts at the same moment on another thread
+keeps the pipe open until it ends, and whoever reads it waits for a stranger.
+So only one program starts at a time, also those without pipes.
 
 ## Shared state
 

@@ -116,7 +116,7 @@ pub fn run(spec: &Spec, cancel: &AtomicBool) -> Outcome {
     for (key, value) in &spec.env {
         command.env(key, value);
     }
-    let mut child = match command.spawn() {
+    let mut child = match nf_process::spawn(&mut command) {
         Ok(child) => child,
         Err(e) => return Outcome::NotStarted(e),
     };

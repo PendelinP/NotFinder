@@ -80,7 +80,7 @@ fn not_started(command: &Command, e: std::io::Error) -> String {
 }
 
 fn run(command: &mut Command) -> Result<(), String> {
-    let output = command.output().map_err(|e| not_started(command, e))?;
+    let output = nf_process::output(command).map_err(|e| not_started(command, e))?;
     if output.status.success() {
         return Ok(());
     }
@@ -121,7 +121,7 @@ fn run_with_password(archive: &Path, into: &Path, password: &str) -> Result<(), 
             Ok(())
         });
     }
-    let mut child = command.spawn().map_err(|e| not_started(&command, e))?;
+    let mut child = nf_process::spawn(&mut command).map_err(|e| not_started(&command, e))?;
     // Kept open until the end: `tar` then waits when it asks again.
     let mut stdin = child.stdin.take().expect("stdin is piped");
     let mut stderr = child.stderr.take().expect("stderr is piped");
@@ -312,7 +312,7 @@ mod tests {
     }
 
     fn tool(program: &str, dir: &Path, args: &[&str]) {
-        let status = Command::new(program).current_dir(dir).args(args).status();
+        let status = nf_process::status(Command::new(program).current_dir(dir).args(args));
         assert!(status.unwrap().success(), "{program} {args:?}");
     }
 

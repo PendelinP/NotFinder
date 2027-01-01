@@ -3,7 +3,7 @@
 //! `zipinfo -1` and `tar -tf`.
 
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Command;
 
 /// Which tool lists an archive.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -81,7 +81,7 @@ pub fn list_archive(path: &Path, kind: ArchiveKind, cap: usize) -> ArchiveListin
             c
         }
     };
-    let output = command.stdin(Stdio::null()).stderr(Stdio::null()).output();
+    let output = nf_process::output(&mut command);
     match output {
         Ok(output) => parse_listing(&String::from_utf8_lossy(&output.stdout), cap),
         Err(e) => {
@@ -135,10 +135,9 @@ mod tests {
         std::fs::create_dir_all(dir.join("inner")).unwrap();
         std::fs::write(dir.join("inner/a.txt"), b"a").unwrap();
         let zip = dir.join("t.zip");
-        let status = Command::new("/usr/bin/zip")
-            .current_dir(&dir)
-            .args(["-qr", "t.zip", "inner"])
-            .status();
+        let mut pack = Command::new("/usr/bin/zip");
+        pack.current_dir(&dir).args(["-qr", "t.zip", "inner"]);
+        let status = nf_process::status(&mut pack);
         if status.is_ok_and(|s| s.success()) {
             let listing = list_archive(&zip, ArchiveKind::Zip, 300);
             assert_eq!(listing.total, 2);

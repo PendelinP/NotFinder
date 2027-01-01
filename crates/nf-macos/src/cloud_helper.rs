@@ -78,14 +78,15 @@ pub fn run(
     path: &Path,
     deadline: Duration,
 ) -> Result<String, String> {
-    let mut child = Command::new(helper)
+    let mut request = Command::new(helper);
+    request
         .arg(command.arg())
         .arg(path)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| tf!("can't start {HELPER_NAME}: {e}"))?;
+        .stderr(Stdio::piped());
+    let mut child =
+        nf_process::spawn(&mut request).map_err(|e| tf!("can't start {HELPER_NAME}: {e}"))?;
     let stdout = drain(child.stdout.take());
     let stderr = drain(child.stderr.take());
     let started = Instant::now();

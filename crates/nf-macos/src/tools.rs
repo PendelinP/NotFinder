@@ -3,17 +3,14 @@
 //! off the UI thread. Parsing lives in `nf_core::info`.
 
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Command;
 
 /// `codesign -dv --verbose=2 <path>`: its combined output and whether it
 /// succeeded. `None` if the tool couldn't run.
 pub fn codesign_details(path: &Path) -> Option<(String, bool)> {
-    let output = Command::new("/usr/bin/codesign")
-        .args(["-dv", "--verbose=2"])
-        .arg(path)
-        .stdin(Stdio::null())
-        .output()
-        .ok()?;
+    let mut codesign = Command::new("/usr/bin/codesign");
+    codesign.args(["-dv", "--verbose=2"]).arg(path);
+    let output = nf_process::output(&mut codesign).ok()?;
     let mut text = String::from_utf8_lossy(&output.stderr).into_owned();
     text.push_str(&String::from_utf8_lossy(&output.stdout));
     Some((text, output.status.success()))
@@ -29,11 +26,7 @@ pub fn media_metadata(path: &Path, attributes: &[&str]) -> String {
     for name in attributes {
         mdls.arg("-name").arg(name);
     }
-    let indexed = mdls
-        .arg(path)
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output()
+    let indexed = nf_process::output(mdls.arg(path))
         .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
         .unwrap_or_default();
     // Unindexed files still get a few file-system attributes (the title
@@ -44,11 +37,8 @@ pub fn media_metadata(path: &Path, attributes: &[&str]) -> String {
     if known {
         return indexed;
     }
-    Command::new("/usr/bin/mdimport")
-        .args(["-t", "-d2"])
-        .arg(path)
-        .stdin(Stdio::null())
-        .output()
+    let mut mdimport = Command::new("/usr/bin/mdimport");
+    nf_process::output(mdimport.args(["-t", "-d2"]).arg(path))
         .map(|o| {
             let mut text = String::from_utf8_lossy(&o.stderr).into_owned();
             text.push_str(&String::from_utf8_lossy(&o.stdout));

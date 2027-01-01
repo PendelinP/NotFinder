@@ -148,10 +148,8 @@ pub(super) fn render(
                     .on_click(|_, _, cx| {
                         cx.background_executor()
                             .spawn(async {
-                                std::process::Command::new("/usr/bin/open")
-                                    .arg(FULL_DISK_ACCESS)
-                                    .status()
-                                    .ok();
+                                let mut open = std::process::Command::new("/usr/bin/open");
+                                nf_process::status(open.arg(FULL_DISK_ACCESS)).ok();
                             })
                             .detach();
                     }),

@@ -10,6 +10,7 @@ publish = false
 
 [dependencies]
 nf-i18n.workspace = true
+nf-process.workspace = true
 serde.workspace = true
 chrono.workspace = true
 libc.workspace = true

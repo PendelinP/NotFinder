@@ -383,10 +383,8 @@ mod tests {
         ] {
             let mut args = ssh_options(server, &options(false), control, stage);
             args.extend(["-G".into(), server.host.clone()]);
-            let out = std::process::Command::new("ssh")
-                .args(&args)
-                .output()
-                .unwrap();
+            let mut ssh = std::process::Command::new("ssh");
+            let out = nf_process::output(ssh.args(&args)).unwrap();
             let config = String::from_utf8_lossy(&out.stdout);
             assert!(
                 out.status.success(),

@@ -25,12 +25,13 @@ pub(crate) fn run_mdfind_records(
     max: usize,
     separator: u8,
 ) -> io::Result<Vec<Vec<u8>>> {
-    let mut child = Command::new("/usr/bin/mdfind")
+    let mut mdfind = Command::new("/usr/bin/mdfind");
+    mdfind
         .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()?;
+        .stderr(Stdio::null());
+    let mut child = nf_process::spawn(&mut mdfind)?;
     let stdout = child.stdout.take();
     let records = stdout.map(|out| read_records(out, max, separator));
     let _ = child.kill();
@@ -71,11 +72,11 @@ pub(crate) fn run_within(
     separator: u8,
     limit: Duration,
 ) -> io::Result<Answer> {
-    let mut child = command
+    command
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()?;
+        .stderr(Stdio::null());
+    let mut child = nf_process::spawn(&mut command)?;
     let (done, answer) = mpsc::channel();
     std::thread::Builder::new()
         .name("nf-spotlight".into())

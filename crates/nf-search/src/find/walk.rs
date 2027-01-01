@@ -450,11 +450,8 @@ mod tests {
         let dir = tree();
         let secret = dir.path().join("secret.txt");
         std::fs::write(&secret, "x").unwrap();
-        let ok = std::process::Command::new("chflags")
-            .arg("hidden")
-            .arg(&secret)
-            .status()
-            .is_ok_and(|s| s.success());
+        let mut chflags = std::process::Command::new("chflags");
+        let ok = nf_process::status(chflags.arg("hidden").arg(&secret)).is_ok_and(|s| s.success());
         if !ok {
             return;
         }

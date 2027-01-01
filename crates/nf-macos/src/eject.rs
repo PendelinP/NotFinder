@@ -10,7 +10,7 @@
 use std::ffi::CString;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Command;
 
 use nf_i18n::tf;
 
@@ -41,11 +41,7 @@ pub fn eject_volume(mount: &Path) -> Result<(), String> {
 }
 
 fn diskutil(verb: &str, mount: &Path) -> Result<(), String> {
-    let output = Command::new(DISKUTIL)
-        .arg(verb)
-        .arg(mount)
-        .stdin(Stdio::null())
-        .output()
+    let output = nf_process::output(Command::new(DISKUTIL).arg(verb).arg(mount))
         .map_err(|e| tf!("can't run diskutil: {e}"))?;
     if output.status.success() {
         return Ok(());

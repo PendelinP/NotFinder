@@ -212,11 +212,11 @@ mod tests {
     /// Set `kHasBundle` in the Finder info, which makes any folder a package.
     fn set_bundle_flag(folder: &Path) {
         let info = format!("{}20{}", "00".repeat(8), "00".repeat(23));
-        let status = std::process::Command::new("/usr/bin/xattr")
+        let mut xattr = std::process::Command::new("/usr/bin/xattr");
+        xattr
             .args(["-wx", "com.apple.FinderInfo", &info])
-            .arg(folder)
-            .status()
-            .unwrap();
+            .arg(folder);
+        let status = nf_process::status(&mut xattr).unwrap();
         assert!(status.success());
     }
 
