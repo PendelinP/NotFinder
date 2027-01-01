@@ -20,7 +20,7 @@ NotFinder.
   selects it. Browsing inside is available through the context menu's **Show
   Package Contents**. Other package types follow the folder rules of spec 12
   ("Package handling").
-- Ways to open: double-click a file; ⌘↓ (opens the focused item); Return when
+- Ways to open: double-click a file; ⌘O or ⌘↓ (opens the focused item); Return when
   "Return opens items" is on; the context menu's **Open**; the command palette
   (Return on a result opens a file in its app, navigates to a folder).
 - **Open N Items** (context menu on a multi-selection): every file opens with
@@ -37,7 +37,7 @@ NotFinder.
 - A file that no longer exists or has no app: LaunchServices shows its own
   system alert; NotFinder does not add one.
 
-**Shortcuts**: Open ⌘↓, Open folder in new tab ⌘Return (rebindable); Return
+**Shortcuts**: Open ⌘O or ⌘↓, Open folder in new tab ⌘Return (rebindable); Return
 (fixed, only when the setting is on).
 
 ---

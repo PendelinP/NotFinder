@@ -104,7 +104,7 @@ Keybinds page groups rows under the category headings in this order.
 
 | Suggested id | Label | macOS default | Notes |
 |---|---|---|---|
-| `nav.open` | Open | ⌘↓ | Folder: enter; file: open with default app |
+| `nav.open` | Open | ⌘O | Folder: enter; file: open with default app. Extra key ⌘↓ (section 4), as in Finder |
 | `nav.parent` | Enclosing folder | ⌘↑ | Hint: "Also ⌫". Goes to the parent and selects the folder you came from |
 | `nav.back` | Back | ⌘[ | Pane history |
 | `nav.forward` | Forward | ⌘] | |
@@ -216,7 +216,7 @@ Every action not listed keeps its macOS default. ⌘ stands in for Ctrl.
 
 | Action | Windows Explorer preset |
 |---|---|
-| Open | ↩ (Return opens the focused item instead of renaming) |
+| Open | ↩ (Return opens the focused item instead of renaming), ⌘↓, extra key ⌘O (section 4) |
 | Rename | F2 |
 | Move to Trash | ⌦ (forward delete / fn⌫) |
 | Delete immediately… | ⇧⌦ |
@@ -275,6 +275,12 @@ keeps Space for the preview:
   Preview setting's description (34 §4.2) show the keys that really work: a
   key that gave way is not shown for its old action. Only the chip keeps
   showing the binding, marked as a conflict (section 7).
+
+**⌘O and ⌘↓.** Both open the focused item, as in Finder, whose menu shows ⌘O
+too ([#148](https://github.com/PendelinP/NotFinder/issues/148)). ⌘↓ is the
+extra key in the macOS preset, ⌘O in the Windows Explorer preset. The defaults
+of Open give way like the preview's, so whoever had put something else on ⌘O
+keeps it.
 
 In the macOS preset:
 
