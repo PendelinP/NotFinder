@@ -5,6 +5,9 @@
 //! shows. It is kept for light and dark themes separately, so switching
 //! between the two ("Match macOS appearance") never puts a white sidebar
 //! behind light text, and it is still there after switching back.
+//!
+//! The tabs, the path bar and the inspector share the sidebar's colour unless
+//! the user wants it for the sidebar alone.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -17,6 +20,9 @@ use crate::theme::Theme;
 pub struct SidebarColor {
     pub light: Option<Rgba>,
     pub dark: Option<Rgba>,
+    /// Everything else that is usually in the sidebar's colour keeps the
+    /// theme's (#107).
+    pub only_sidebar: bool,
 }
 
 impl SidebarColor {
@@ -42,7 +48,9 @@ impl SidebarColor {
         self.picked(theme).unwrap_or(theme.palette.sidebar)
     }
 
-    /// Read stored colours. An unreadable one follows the theme.
+    /// Read stored colours. An unreadable one follows the theme, and without
+    /// a readable `only_sidebar` a colour is for all areas, as it was before
+    /// there was a choice.
     pub fn from_value(value: Option<&Value>) -> Self {
         let color = |kind: &str| {
             value?
@@ -54,6 +62,10 @@ impl SidebarColor {
         SidebarColor {
             light: color("light"),
             dark: color("dark"),
+            only_sidebar: value
+                .and_then(|v| v.get("only_sidebar"))
+                .and_then(Value::as_bool)
+                .unwrap_or_default(),
         }
     }
 }
@@ -94,6 +106,7 @@ mod tests {
         let color = SidebarColor {
             light: Some(Rgba::hex(0xffffff)),
             dark: None,
+            only_sidebar: true,
         };
         let stored = serde_json::to_value(color).unwrap();
         assert_eq!(SidebarColor::from_value(Some(&stored)), color);
@@ -103,5 +116,19 @@ mod tests {
         let loaded = SidebarColor::from_value(Some(&broken));
         assert_eq!(loaded.light, None);
         assert_eq!(loaded.dark, Some(Rgba::hex(0x112233)));
+    }
+
+    /// Nothing changes for a colour picked before there was a choice.
+    #[test]
+    fn a_colour_is_for_all_areas_unless_stored_otherwise() {
+        for stored in [
+            json!({ "light": "#ffffff", "dark": null }),
+            json!({ "light": "#ffffff", "only_sidebar": "yes" }),
+            json!({ "light": "#ffffff", "only_sidebar": false }),
+        ] {
+            let loaded = SidebarColor::from_value(Some(&stored));
+            assert_eq!(loaded.light, Some(Rgba::hex(0xffffff)), "{stored}");
+            assert!(!loaded.only_sidebar, "{stored}");
+        }
     }
 }

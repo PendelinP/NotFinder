@@ -81,6 +81,9 @@ colors!(
     sidebar_hover,
     sidebar_current,
     sidebar_current_text,
+    panel,
+    panel_hover,
+    panel_current,
     tab_bar,
     tab_active,
     tab_text,
@@ -306,10 +309,7 @@ mod tests {
     /// in the default themes (#108).
     #[test]
     fn dim_text_is_not_for_reading() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-        let mut found = Vec::new();
-        count_dim(&root, &root, &mut found);
-        found.sort();
+        let found = uses_of(&["text_dim"]);
         let allowed: Vec<_> = DIM
             .iter()
             .map(|(file, uses, _)| (file.to_string(), *uses))
@@ -317,20 +317,53 @@ mod tests {
         assert_eq!(found, allowed, "text to read takes text_muted");
     }
 
-    fn count_dim(folder: &Path, root: &Path, found: &mut Vec<(String, usize)>) {
+    /// The inspector, the Settings rail and the other panels were painted in
+    /// the sidebar's role, and a colour for the sidebar alone would have
+    /// shown there as well (#107).
+    #[test]
+    fn only_the_sidebar_is_painted_in_its_colour() {
+        for (file, _) in uses_of(&["sidebar", "sidebar_hover", "sidebar_current"]) {
+            let in_sidebar = file.starts_with("sidebar/") || file.starts_with("drop_stack/");
+            // The small pictures of the window on "What are you used to?".
+            let picture = file == "dialogs/welcome.rs";
+            assert!(in_sidebar || picture, "{file} takes the panel colours");
+        }
+    }
+
+    /// The files that paint with one of `roles`, and how often.
+    fn uses_of(roles: &[&str]) -> Vec<(String, usize)> {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut found = Vec::new();
+        count_uses(roles, &root, &root, &mut found);
+        found.sort();
+        found
+    }
+
+    fn count_uses(roles: &[&str], folder: &Path, root: &Path, found: &mut Vec<(String, usize)>) {
         for entry in std::fs::read_dir(folder).unwrap().flatten() {
             let path = entry.path();
             if path.is_dir() {
-                count_dim(&path, root, found);
+                count_uses(roles, &path, root, found);
             } else if path.extension().is_some_and(|e| e == "rs") {
                 let file = path.strip_prefix(root).unwrap().display().to_string();
                 let source = std::fs::read_to_string(&path).unwrap();
-                let uses = source.matches("theme.text_dim").count()
-                    + source.matches("theme().text_dim").count();
+                let uses: usize = roles.iter().map(|role| count_role(&source, role)).sum();
                 if uses > 0 && file != "theme.rs" {
                     found.push((file, uses));
                 }
             }
         }
+    }
+
+    /// How often `source` has `theme.role`, but not a longer name such as
+    /// `theme.sidebar_text` for `sidebar`.
+    fn count_role(source: &str, role: &str) -> usize {
+        let longer = |rest: &&str| rest.starts_with(|c: char| c == '_' || c.is_alphanumeric());
+        ["theme", "theme()"]
+            .map(|theme| format!("{theme}.{role}"))
+            .iter()
+            .flat_map(|name| source.split(name.as_str()).skip(1))
+            .filter(|rest| !longer(rest))
+            .count()
     }
 }

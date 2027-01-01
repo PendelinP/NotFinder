@@ -52,7 +52,7 @@ impl Render for Workspace {
             div()
                 .flex_none()
                 .h_full()
-                .bg(theme.sidebar)
+                .bg(theme.panel)
                 .border_l_1()
                 .border_color(theme.border)
                 .child(panel)

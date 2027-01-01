@@ -309,7 +309,7 @@ impl Listing {
             .flex_none()
             .h(px(STRIP_HEIGHT))
             .w_full()
-            .bg(theme.sidebar)
+            .bg(theme.panel)
             .border_t_1()
             .border_color(theme.border)
             // Items are direct children so the scroll handle can reveal
