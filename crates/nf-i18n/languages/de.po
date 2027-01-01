@@ -5698,3 +5698,9 @@ msgstr "NotFinder findet die Macs, Dateiserver, NAS-Laufwerke und Windows-PCs in
 
 msgid "Folder"
 msgstr "Ordner"
+
+msgid "Folders come before files, whatever the list is sorted by."
+msgstr "Ordner stehen vor den Dateien, egal wonach sortiert ist."
+
+msgid "first before files directories sort by name finder"
+msgstr "zuerst vor dateien verzeichnisse sortieren nach name finder"

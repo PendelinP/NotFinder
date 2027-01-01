@@ -73,6 +73,11 @@ pub const ENTRIES: &[Entry] = &[
     ),
     general(
         0,
+        "Keep folders on top",
+        "first before files directories sort by name finder",
+    ),
+    general(
+        0,
         "Remembered views",
         "forget reset folder own view sort order",
     ),
