@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use gpui::Context;
-use nf_core::compare::{lay_out, Layout, Options, Side, Unfinished};
+use nf_core::compare::{lay_out, CompareBy, Layout, Options, Side, Unfinished};
 use nf_core::ListError;
 use nf_i18n::tf;
 
@@ -28,6 +28,7 @@ impl Comparison {
             show_hidden: prefs.show_hidden_files,
             parent: listings.iter().all(|l| l.has_parent_row(cx)),
             only_differences: self.only_differences,
+            by_contents: self.contents.rows_by_contents(),
             filters: listings.map(|l| l.filter_spec()),
         }
     }
@@ -52,9 +53,17 @@ impl Comparison {
         self.subfolders.news = false;
         let inside = self.subfolders.found.clone();
         let with_subfolders = self.with_subfolders;
+        let contents = self.contents.for_rows();
         let items = master.entries.len() + copy.entries.len() + inside.len();
         let lay_out = move || {
-            let options = Options::default();
+            let files = contents.as_ref().map(|contents| contents.files());
+            let options = Options {
+                by: match &files {
+                    Some(files) => CompareBy::Contents(files),
+                    None => CompareBy::DateAndSize,
+                },
+                ..Default::default()
+            };
             Arc::new(lay_out(&master, &copy, &inside, with_subfolders, &options))
         };
         if items <= SYNC_LIMIT {

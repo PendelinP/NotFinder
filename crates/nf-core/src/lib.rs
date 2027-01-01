@@ -12,6 +12,7 @@ pub mod disk_usage;
 pub mod drop_stack;
 pub mod duplicates;
 pub mod entry;
+mod file_hash;
 pub mod flat;
 pub mod format;
 pub mod group;

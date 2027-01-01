@@ -13,7 +13,7 @@ use super::{Comparison, ComparisonEvent, OneSide, STOP_WAIT};
 /// Quick comparisons show no progress.
 pub(super) const SHOW_AFTER: Duration = Duration::from_millis(300);
 /// A drive that brings nothing new for this long is waited for.
-const STALLED_AFTER: Duration = Duration::from_secs(3);
+pub(super) const STALLED_AFTER: Duration = Duration::from_secs(3);
 const TICK: Duration = Duration::from_millis(150);
 /// How often to look whether the folders are still there.
 pub(super) const LOOK: Duration = Duration::from_millis(1500);
@@ -42,6 +42,9 @@ pub(super) struct Progress {
     /// Items found and items read so far, in both folders.
     pub found: usize,
     pub read: usize,
+    /// The files themselves are read, to compare them by contents: the
+    /// bytes read so far, and all there are.
+    pub bytes: Option<(u64, u64)>,
     /// The name of a drive or folder that brings nothing new.
     pub waiting_for: Option<String>,
 }
@@ -110,6 +113,7 @@ impl Comparison {
         }
         self.check_found();
         self.look_inside(told, cx);
+        self.check_contents(cx);
         // With one of them still being read again, its last state stays. The
         // first time, folders that are quickly looked into appear with their
         // result (`follow_look`).
@@ -135,6 +139,7 @@ impl Comparison {
                     }
                 }
                 this.follow_look(now, cx);
+                this.follow_contents(now, cx);
                 cx.notify();
                 this.ticking = this.is_reading();
                 this.ticking
@@ -146,13 +151,27 @@ impl Comparison {
         .detach();
     }
 
-    fn is_reading(&self) -> bool {
-        self.subfolders.job.is_some() || self.sides.iter().any(|side| side.job.is_some())
+    pub(super) fn is_reading(&self) -> bool {
+        self.subfolders.job.is_some()
+            || self.contents.is_running()
+            || self.sides.iter().any(|side| side.job.is_some())
     }
 
     /// `None` while there is nothing to say: everything was read, or it
     /// won't take long.
     pub(super) fn progress(&self) -> Option<Progress> {
+        self.folder_progress().or_else(|| {
+            let files = self.contents.progress()?;
+            Some(Progress {
+                found: 0,
+                read: 0,
+                bytes: Some((files.read, files.total)),
+                waiting_for: files.waiting_for.map(|side| self.place_name(side)),
+            })
+        })
+    }
+
+    fn folder_progress(&self) -> Option<Progress> {
         let jobs = || self.sides.iter().filter_map(|s| Some((s, s.job.as_ref()?)));
         let inside = self.subfolders.job.as_ref();
         let mut started = jobs().map(|(_, job)| job.started);
@@ -164,6 +183,8 @@ impl Comparison {
             let job = inside.filter(|job| is_stalled(job.seen_at))?;
             Some(&self.sides[job.waits_for()])
         });
+        let position =
+            |side: &OneSide| usize::from(!std::ptr::eq(side, self.side(super::Role::Master)));
         let seen = |side: &OneSide| match (&side.job, &side.read) {
             (Some(job), _) => job.seen,
             (None, Some(read)) => (read.entries.len(), read.entries.len()),
@@ -174,15 +195,14 @@ impl Comparison {
         Some(Progress {
             found: master.0 + copy.0 + inside.0,
             read: master.1 + copy.1 + inside.1,
-            waiting_for: stalled.map(|side| match &side.drive {
-                Some(Some(drive)) => drive.clone(),
-                _ => nf_core::entry::display_name(&side.folder),
-            }),
+            bytes: None,
+            waiting_for: stalled.map(|side| self.place_name(position(side))),
         })
     }
 
     /// Stop reading. What was read is compared, the rest is unknown.
     pub(super) fn stop(&mut self, cx: &mut Context<Self>) {
+        self.contents.stop(self.is_reading());
         for side in &mut self.sides {
             side.again = false;
             if let Some(job) = &mut side.job {
@@ -234,6 +254,7 @@ impl Comparison {
         };
         let which: Vec<usize> = (0..2).filter(|&ix| unfinished(&self.sides[ix])).collect();
         self.subfolders.try_again();
+        self.contents.try_again();
         for ix in if which.is_empty() { vec![0, 1] } else { which } {
             self.read(ix, cx);
         }
