@@ -1,6 +1,6 @@
 //! The rows of Settings › General › Explorer about how folders open (spec 40
-//! F41): remembering every folder's view, the default view, and the views
-//! remembered so far.
+//! F41): remembering every folder's view, the default view and sort order,
+//! whether folders stay on top, and the views remembered so far.
 
 use gpui::{div, prelude::*, px, AnyElement, App, ClickEvent, Context, Window};
 use nf_core::{format::format_count, SortKey};
@@ -15,11 +15,12 @@ use crate::listing::ViewMode;
 use crate::prefs::{self, prefs};
 use crate::theme::ActiveTheme;
 
-pub fn rows(cx: &Context<SettingsView>) -> [AnyElement; 4] {
+pub fn rows(cx: &Context<SettingsView>) -> [AnyElement; 5] {
     [
         remember_row(cx),
         default_view_row(cx),
         default_sort_row(cx),
+        folders_on_top_row(cx),
         remembered_row(cx),
     ]
 }
@@ -90,6 +91,17 @@ fn default_sort_row(cx: &App) -> AnyElement {
         theme,
     )
     .into_any_element()
+}
+
+fn folders_on_top_row(cx: &App) -> AnyElement {
+    toggle_row(
+        "settings-folders-on-top",
+        tr("Keep folders on top"),
+        tr("Folders come before files, whatever the list is sorted by."),
+        prefs(cx).listing.folders_first,
+        |p, v| p.listing.folders_first = v,
+        cx,
+    )
 }
 
 /// How many folders have their own view, and a way to forget them all.

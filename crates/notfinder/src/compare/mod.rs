@@ -8,6 +8,7 @@
 //! * `reading.rs`: reading a folder off the main thread, with progress and
 //!   Stop
 //! * `inside.rs`: looking into the folders that are on both sides
+//! * `contents.rs`: reading the files, to compare them by contents
 //! * `show.rs`: from what was read to the rows on screen
 //! * `labels.rs`, `colors.rs`: the words and colors of the results
 //! * `middle.rs`: the column between the lists
@@ -23,6 +24,7 @@
 
 pub mod bar;
 mod colors;
+mod contents;
 pub mod gap;
 mod inside;
 mod labels;
@@ -49,6 +51,7 @@ use nf_core::{SortKey, SortSpec};
 use crate::listing::{CompareRequest, Listing, ListingEvent, ViewMode};
 use crate::notices::ToastId;
 use crate::pane::tab::Tab;
+use contents::Checks;
 pub use inside::note_changed;
 use inside::Subfolders;
 pub use middle::{scroll_watch, HEADER_HEIGHT};
@@ -104,6 +107,8 @@ pub struct Comparison {
     sides: [OneSide; 2],
     /// What is in the folders on both sides.
     subfolders: Subfolders,
+    /// What is in the files, when they are compared by contents.
+    contents: Checks,
     sort: SortSpec,
     only_differences: bool,
     /// Show the items in the folders instead of the folders.
@@ -158,6 +163,7 @@ impl Comparison {
         let mut comparison = Comparison {
             sides,
             subfolders: Subfolders::default(),
+            contents: Checks::default(),
             sort: usable_sort(sort),
             only_differences: false,
             with_subfolders: crate::prefs::prefs(cx).listing.compare_subfolders,
@@ -226,6 +232,7 @@ impl Comparison {
                 .update(cx, |l, cx| l.enter_comparison(this, role, other, sort, cx));
         }
         self.watch_subfolders(cx);
+        self.look_at_changes(cx);
         self.read(0, cx);
         self.read(1, cx);
         cx.notify();
@@ -242,6 +249,7 @@ impl Comparison {
         (self.arrange_task, self.arranging) = (None, None);
         self.dismiss_error(cx);
         self.subfolders.pause();
+        self.contents.pause();
         for side in &mut self.sides {
             let behind = is_behind(side.job.is_some(), side.read.as_deref());
             side.job = None;
@@ -257,6 +265,7 @@ impl Comparison {
     pub fn swap_sides(&mut self, cx: &mut Context<Self>) {
         self.sides.swap(0, 1);
         self.subfolders.swap();
+        self.contents.swap();
         for (side, role) in self.sides.iter().zip([Role::Master, Role::Copy]) {
             side.listing.update(cx, |l, cx| l.set_role(role, cx));
         }
@@ -360,6 +369,7 @@ impl Comparison {
             CompareRequest::Read => self.read(ix, cx),
             CompareRequest::Refresh => {
                 self.subfolders.read_again();
+                self.contents.read_again();
                 self.read(0, cx);
                 self.read(1, cx);
             }
@@ -408,14 +418,15 @@ impl Comparison {
         };
         let folder = |role| nf_core::entry::display_name(self.folder(role));
         format!(
-            "{} → {} {:?} hidden={} only_differences={} subfolders={} to_copy={} left_out={:?} \
-             results={:?}",
+            "{} → {} {:?} hidden={} only_differences={} subfolders={} by_contents={} to_copy={} \
+             left_out={:?} results={:?}",
             folder(Role::Master),
             folder(Role::Copy),
             shown.totals,
             shown.hidden,
             self.only_differences,
             self.with_subfolders,
+            shown.by_contents,
             shown.to_copy.items.len(),
             shown.to_copy.left_out,
             shown

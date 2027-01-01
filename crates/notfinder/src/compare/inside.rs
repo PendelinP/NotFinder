@@ -355,6 +355,7 @@ impl Comparison {
         if self.subfolders.due {
             self.look_inside(false, cx);
         }
+        self.check_contents(cx);
         self.show_news(cx);
         cx.notify();
     }
@@ -404,7 +405,9 @@ impl Comparison {
     /// Go on where Stop ended it.
     pub(super) fn go_on(&mut self, cx: &mut Context<Self>) {
         self.subfolders.stopped = false;
+        self.contents.go_on();
         self.look_inside(true, cx);
+        self.check_contents(cx);
         cx.notify();
     }
 
@@ -418,6 +421,9 @@ impl Comparison {
         let known = &mut self.subfolders;
         let failed = |side: &Side| matches!(side.unfinished, Some(Unfinished::Failed(_)));
         if known.of != of || failed(left) || failed(right) {
+            if known.of != of {
+                self.contents.read_again();
+            }
             known.start_over();
             known.of = of;
         }
@@ -485,6 +491,7 @@ impl Comparison {
         let Some(side) = self.sides.iter().position(|side| side.folder == folder) else {
             return;
         };
+        self.note_contents_changed(change.clone(), cx);
         let known = &mut self.subfolders;
         if self.paused || !known.concerns(side, &change) {
             return;
@@ -515,6 +522,7 @@ impl Comparison {
         let changes = [0, 1].map(|side| touched.below(&self.sides[side].folder));
         let mut concerned = false;
         for (side, change) in changes.into_iter().enumerate() {
+            self.note_contents_changed(change.clone(), cx);
             if !change.folders.is_empty() && self.subfolders.concerns(side, &change) {
                 self.subfolders.changed[side].add(change);
                 concerned = true;

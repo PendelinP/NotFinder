@@ -20,6 +20,8 @@ pub struct Arrangement {
     pub parent: bool,
     /// Hide what is the same.
     pub only_differences: bool,
+    /// The results go by what is in the files.
+    pub by_contents: bool,
     /// The filters of both panes. Each concerns both lists.
     pub filters: [Arc<FilterSpec>; 2],
 }
@@ -69,8 +71,10 @@ pub struct Arranged {
     pub hidden: usize,
     pub to_copy: ToCopy,
     /// For each item in the master's list, in its order: whether the copy
-    /// has the same one already.
+    /// has the same one already, perhaps under another name.
     pub copied: Vec<bool>,
+    /// "Same" means the same contents.
+    pub by_contents: bool,
     /// Something is unknown: a folder or an item couldn't be read.
     pub not_compared: usize,
 }
@@ -110,7 +114,7 @@ pub fn arrange(sides: &[Side; 2], mut comparison: Comparison, how: &Arrangement)
             list.add(item, shown, pair.status);
         }
         if shown {
-            copied.extend(pair.left.map(|_| same));
+            copied.extend(pair.left.map(|_| same || pair.status == Status::Renamed));
             let is_folder =
                 |side: &Side, ix: Option<usize>| ix.is_some_and(|ix| side.entries[ix].is_dir);
             let folders = is_folder(master, pair.left) && is_folder(copy, pair.right);
@@ -127,6 +131,7 @@ pub fn arrange(sides: &[Side; 2], mut comparison: Comparison, how: &Arrangement)
         copy: copy_rows,
         results,
         copied,
+        by_contents: how.by_contents,
         hidden,
         to_copy: comparison.to_copy(master, is_in),
         not_compared: comparison.summary().unknown,
@@ -270,6 +275,7 @@ mod tests {
             show_hidden: false,
             parent: true,
             only_differences: false,
+            by_contents: false,
             filters: Default::default(),
         }
     }

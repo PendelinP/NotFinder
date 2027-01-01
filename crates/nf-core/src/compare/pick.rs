@@ -17,7 +17,9 @@ pub enum LeftOut {
     FolderOnBothSides,
     /// A folder on one side, a file on the other.
     FolderAndFile,
-    /// It couldn't be read or compared.
+    /// The copy has the same file under another name.
+    Renamed,
+    /// It wasn't compared, or couldn't be read.
     NotCompared,
     /// It would be selected, but it isn't in the list: a hidden file, or the
     /// filter doesn't match.
@@ -25,11 +27,12 @@ pub enum LeftOut {
 }
 
 impl LeftOut {
-    pub const ALL: [LeftOut; 6] = [
+    pub const ALL: [LeftOut; 7] = [
         LeftOut::NewerInCopy,
         LeftOut::OnlyDateDiffers,
         LeftOut::FolderOnBothSides,
         LeftOut::FolderAndFile,
+        LeftOut::Renamed,
         LeftOut::NotCompared,
         LeftOut::NotShown,
     ];
@@ -48,8 +51,8 @@ pub struct ToCopy {
 
 impl Comparison {
     /// What brings the copy (right) up to date with the master (left):
-    /// everything that is missing there, older versions, and files of
-    /// another size whose dates don't tell which one is newer. `is_shown`
+    /// everything that is missing there, older versions, and different files
+    /// whose dates don't tell which one is newer. `is_shown`
     /// says which rows are in the lists: nothing else is selected.
     pub fn to_copy(&self, master: &Side, is_shown: impl Fn(&Pair) -> bool) -> ToCopy {
         let mut picked = ToCopy::default();
@@ -89,7 +92,9 @@ fn reason_to_leave(pair: &Pair, master: &Side) -> Option<Option<LeftOut>> {
         Status::NotChecked | Status::ContentsDiffer | Status::DateDiffers if is_folder => {
             Some(Some(LeftOut::FolderOnBothSides))
         }
-        Status::NotChecked | Status::ContentsDiffer | Status::DateDiffers | Status::Unknown => {
+        Status::ContentsDiffer => Some(None),
+        Status::Renamed => Some(Some(LeftOut::Renamed)),
+        Status::NotChecked | Status::DateDiffers | Status::Unknown => {
             Some(Some(LeftOut::NotCompared))
         }
     }

@@ -678,6 +678,21 @@ msgstr "Unterordner"
 msgid "Show the items in the folders that are on both sides"
 msgstr "Den Inhalt der Ordner anzeigen, die es auf beiden Seiten gibt"
 
+msgid "Compare by"
+msgstr "Vergleichen nach"
+
+msgid "Contents"
+msgstr "Inhalt"
+
+msgid "reads the files"
+msgstr "liest die Dateien"
+
+msgid "Files are the same when their date and size are. Comparing the contents is safer, but has to read the files."
+msgstr "Dateien sind gleich, wenn Datum und Größe gleich sind. Der Vergleich nach Inhalt ist sicherer, muss die Dateien aber lesen."
+
+msgid "Files are identical when their contents are, whatever their dates say. Date and size are much faster."
+msgstr "Dateien sind identisch, wenn ihr Inhalt gleich ist, egal welches Datum sie haben. Nach Datum und Größe geht es viel schneller."
+
 msgid "Stop comparing"
 msgstr "Vergleich beenden"
 
@@ -696,6 +711,12 @@ msgstr "Gleich"
 
 msgid "date and size match"
 msgstr "Datum und Größe stimmen überein"
+
+msgid "Identical"
+msgstr "Identisch"
+
+msgid "the contents were compared and match"
+msgstr "der Inhalt wurde verglichen und stimmt überein"
 
 msgid "Missing"
 msgstr "Fehlt"
@@ -733,11 +754,17 @@ msgstr "≠ Datum"
 msgid "only the dates are different"
 msgstr "nur das Datum ist verschieden"
 
+msgid "the contents are different"
+msgstr "der Inhalt ist verschieden"
+
+msgid "Renamed"
+msgstr "Umbenannt"
+
+msgid "the same contents under another name"
+msgstr "derselbe Inhalt unter einem anderen Namen"
+
 msgid "Differs"
 msgstr "Anders"
-
-msgid "something inside is different"
-msgstr "im Inneren ist etwas anders"
 
 msgid "everything inside is the same"
 msgstr "alles darin ist gleich"
@@ -772,8 +799,32 @@ msgstr "Unbekannt"
 msgid "couldn't be read, so not compared"
 msgstr "nicht lesbar, daher nicht verglichen"
 
+msgid "the contents weren't compared yet"
+msgstr "der Inhalt wurde noch nicht verglichen"
+
+msgid "couldn't be read, or is only in the cloud, so not compared"
+msgstr "nicht lesbar oder nur in der Cloud, daher nicht verglichen"
+
+msgid "not everything inside was compared yet"
+msgstr "noch ist nicht alles darin verglichen"
+
 msgid "{n} same (hidden)"
 msgstr "{n} gleich (ausgeblendet)"
+
+msgid "{n} identical"
+msgstr "{n} identisch"
+
+msgid "{n} identical (hidden)"
+msgstr "{n} identisch (ausgeblendet)"
+
+msgid "{n} renamed"
+msgstr "{n} umbenannt"
+
+msgid "{n} not checked"
+msgstr "{n} nicht geprüft"
+
+msgid "newer, older, or with other contents"
+msgstr "neuer, älter oder mit anderem Inhalt"
 
 msgid "{n} same"
 msgstr "{n} gleich"
@@ -840,8 +891,11 @@ msgstr "Ein Ordner wird als Ganzes ersetzt, samt allem, was es nur in der Kopie 
 msgid "the name belongs to a folder on one side and to a file on the other."
 msgstr "Der Name gehört auf einer Seite zu einem Ordner und auf der anderen zu einer Datei."
 
-msgid "it couldn't be read, so nobody knows whether it is the same."
-msgstr "Es war nicht lesbar, daher weiß niemand, ob es gleich ist."
+msgid "the copy has the same file under another name. Copying would store it twice."
+msgstr "Die Kopie hat dieselbe Datei unter einem anderen Namen. Beim Kopieren wäre sie doppelt da."
+
+msgid "it wasn't compared, so nobody knows whether it is the same."
+msgstr "Es wurde nicht verglichen, daher weiß niemand, ob es gleich ist."
 
 msgid "it is hidden, or the filter leaves it out."
 msgstr "Es ist unsichtbar, oder der Filter blendet es aus."
@@ -874,6 +928,9 @@ msgstr "Weiter"
 
 msgid "Look into the folders that weren't checked yet"
 msgstr "In die Ordner sehen, die noch nicht geprüft sind"
+
+msgid "Compare the files that weren't checked yet"
+msgstr "Die Dateien vergleichen, die noch nicht geprüft sind"
 
 msgid "Swap Sides"
 msgstr "Seiten tauschen"
@@ -922,6 +979,9 @@ msgstr "{count} auswählen"
 
 msgid "Selects what the copy is missing, what is older there, and what has another size."
 msgstr "Wählt aus, was in der Kopie fehlt, was dort älter ist und was eine andere Größe hat."
+
+msgid "Selects what the copy is missing, what is older there, and what has other contents."
+msgstr "Wählt aus, was in der Kopie fehlt, was dort älter ist und was einen anderen Inhalt hat."
 
 msgid "Copy {count}"
 msgstr "{count} kopieren"
@@ -2310,6 +2370,9 @@ msgstr "Ordner vergleichen: Nur Unterschiede"
 
 msgid "Compare folders: subfolders"
 msgstr "Ordner vergleichen: Unterordner"
+
+msgid "Compare folders: by contents"
+msgstr "Ordner vergleichen: Nach Inhalt"
 
 msgid "Compare folders: select to copy"
 msgstr "Ordner vergleichen: Zum Kopieren auswählen"
@@ -5707,3 +5770,9 @@ msgstr "Dateien aus einer anderen App empfangen"
 
 msgid "Couldn't receive the files: {e}"
 msgstr "Die Dateien konnten nicht empfangen werden: {e}"
+
+msgid "Folders come before files, whatever the list is sorted by."
+msgstr "Ordner stehen vor den Dateien, egal wonach sortiert ist."
+
+msgid "first before files directories sort by name finder"
+msgstr "zuerst vor dateien verzeichnisse sortieren nach name finder"

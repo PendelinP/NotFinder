@@ -201,7 +201,8 @@ installer and the bloated `node_modules` stand out at a glance.
   their backup, and see what is missing, newer or different, also inside of their
   subfolders (**View › Compare Folders**, or select two folders and
   right-click). One click selects what the copy lacks, a second one copies each
-  file into the subfolder where it belongs.
+  file into the subfolder where it belongs. To be sure, compare the contents of
+  the files: that also finds damaged copies and renamed files.
 * Pasting a copy into the same folder names it "name copy", the way it should.
 * **The sounds you know from Finder** when files go to the Trash, are deleted,
   or are done copying. One switch in Settings turns them off.

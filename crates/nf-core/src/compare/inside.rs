@@ -338,7 +338,7 @@ impl Tally {
 
 struct Rows<'a> {
     inside: &'a Inside,
-    options: &'a Options,
+    options: &'a Options<'a>,
     entries: [Vec<Entry>; 2],
     pairs: Vec<Pair>,
     incomplete: bool,
