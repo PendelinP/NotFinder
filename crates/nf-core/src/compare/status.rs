@@ -3,6 +3,7 @@
 use std::cmp::Ordering;
 use std::time::{Duration, SystemTime};
 
+use super::contents::{Compared, Files};
 use crate::entry::Entry;
 
 /// Dates this close are the same. FAT stores even seconds only, HFS+ and
@@ -11,14 +12,15 @@ use crate::entry::Entry;
 pub const DATE_TOLERANCE: Duration = Duration::from_secs(2);
 
 /// What decides whether two files are the same.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum CompareBy {
+#[derive(Clone, Copy, Debug, Default)]
+pub enum CompareBy<'a> {
     #[default]
     DateAndSize,
-    /// Dates don't count: some ways of copying give a file a new one. Files
-    /// of the same size are left [`Status::NotChecked`] until someone has
-    /// compared their contents.
-    Contents,
+    /// With what was read of the files so far. Dates don't make a file
+    /// different: some ways of copying give it a new one. They still tell
+    /// which one of two different files is newer. Files of the same size are
+    /// [`Status::NotChecked`] until both were read.
+    Contents(&'a Files),
 }
 
 /// What the comparison says about one item. The sides are the panes; which
@@ -28,27 +30,40 @@ pub enum Status {
     Same,
     OnlyLeft,
     OnlyRight,
-    /// Another size, and the left one was changed later.
+    /// Another size or other contents, and the left one was changed later.
     LeftNewer,
-    /// Another size, and the right one was changed later.
+    /// Another size or other contents, and the right one was changed later.
     RightNewer,
     /// Another size, but the dates don't tell which one is newer.
     SizeDiffers,
     /// The same size with another date. It may well be the same file, so it
     /// isn't called newer.
     DateDiffers,
-    /// The contents were read and aren't the same; for a folder, something
-    /// inside isn't.
+    /// The contents were read and aren't the same, but the dates don't tell
+    /// which file is newer; for a folder, something inside isn't.
     ContentsDiffer,
+    /// The same contents under another name, in the same folder.
+    Renamed,
     /// A folder on one side, a file on the other.
     KindDiffers,
     /// Nobody has looked yet: a folder, or a file to be compared by its
-    /// contents.
+    /// contents. One that is on one side only may also be there under another
+    /// name.
     NotChecked,
     /// It couldn't be found out, because something couldn't be read.
     Unknown,
     /// A system file such as `.DS_Store`. It doesn't count.
     Ignored,
+}
+
+impl Status {
+    /// It was compared, and isn't the same.
+    pub fn is_difference(self) -> bool {
+        !matches!(
+            self,
+            Status::Same | Status::NotChecked | Status::Unknown | Status::Ignored
+        )
+    }
 }
 
 /// The status of two items with the same name.
@@ -69,24 +84,32 @@ pub(super) fn of_pair(left: &Entry, right: &Entry, by: CompareBy, tolerance: Dur
         return Status::Unknown;
     };
     let same_size = left_size == right_size;
-    if by == CompareBy::Contents {
-        return match same_size {
-            false => Status::SizeDiffers,
-            true if left_size == 0 => Status::Same,
-            true => Status::NotChecked,
-        };
-    }
     let dates = left
         .modified
         .zip(right.modified)
         .map(|(l, r)| compare_dates(l, r, tolerance));
-    match (same_size, dates) {
-        (true, Some(Ordering::Equal)) => Status::Same,
-        (true, Some(_)) => Status::DateDiffers,
-        (true, None) => Status::Unknown,
-        (false, Some(Ordering::Greater)) => Status::LeftNewer,
-        (false, Some(Ordering::Less)) => Status::RightNewer,
-        (false, Some(Ordering::Equal) | None) => Status::SizeDiffers,
+    let newer = |otherwise: Status| match dates {
+        Some(Ordering::Greater) => Status::LeftNewer,
+        Some(Ordering::Less) => Status::RightNewer,
+        Some(Ordering::Equal) | None => otherwise,
+    };
+    if !same_size {
+        return newer(Status::SizeDiffers);
+    }
+    if let CompareBy::Contents(files) = by {
+        return match files.compare(left, right) {
+            // Nothing to read.
+            _ if left_size == 0 => Status::Same,
+            Compared::Same => Status::Same,
+            Compared::Different => newer(Status::ContentsDiffer),
+            Compared::Unreadable => Status::Unknown,
+            Compared::NotYet => Status::NotChecked,
+        };
+    }
+    match dates {
+        Some(Ordering::Equal) => Status::Same,
+        Some(_) => Status::DateDiffers,
+        None => Status::Unknown,
     }
 }
 
@@ -171,20 +194,6 @@ mod tests {
         assert_eq!(by_date(&no_date, &no_date), Status::Unknown);
         // Another size is a difference, whatever the dates are.
         assert_eq!(by_date(&no_date, &file(6, 0)), Status::SizeDiffers);
-    }
-
-    #[test]
-    fn contents_ignore_dates_and_wait_for_the_check() {
-        let by_contents = |l: &Entry, r: &Entry| of_pair(l, r, CompareBy::Contents, DATE_TOLERANCE);
-        let mut no_date = file(5, 0);
-        no_date.modified = None;
-        assert_eq!(by_contents(&file(5, 0), &file(5, 0)), Status::NotChecked);
-        assert_eq!(by_contents(&file(5, 0), &no_date), Status::NotChecked);
-        assert_eq!(
-            by_contents(&file(5, 0), &file(6, 9999)),
-            Status::SizeDiffers
-        );
-        assert_eq!(by_contents(&file(0, 0), &file(0, 9999)), Status::Same);
     }
 
     #[test]

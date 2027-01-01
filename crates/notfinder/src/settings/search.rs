@@ -73,6 +73,11 @@ pub const ENTRIES: &[Entry] = &[
     ),
     general(
         0,
+        "Keep folders on top",
+        "first before files directories sort by name finder",
+    ),
+    general(
+        0,
         "Remembered views",
         "forget reset folder own view sort order",
     ),
@@ -113,6 +118,11 @@ pub const ENTRIES: &[Entry] = &[
     general(0, "Terminal history", "scrollback output commands"),
     // General › Inspector
     general(1, "Preview", "space quick look inspector panel"),
+    general(
+        1,
+        "Keep open without a selection",
+        "pin auto hide close automatically stay preview panel",
+    ),
     general(1, "Preview folders", "directory directories contents list"),
     general(
         1,
@@ -192,7 +202,7 @@ pub const ENTRIES: &[Entry] = &[
     custom(
         1,
         "Sidebar",
-        "color colour background white tabs path bar inspector folder tree",
+        "color colour background white only tabs path bar inspector folder tree",
     ),
     custom(1, "Text", "color colour letters"),
     custom(1, "Mouseover", "color colour hover highlight"),
@@ -350,6 +360,7 @@ mod tests {
         let inspector = titles("inspector");
         for title in [
             "Preview",
+            "Keep open without a selection",
             "Preview folders",
             "Preview in Column view",
             "Preview page controls",

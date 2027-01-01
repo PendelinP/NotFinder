@@ -13,13 +13,12 @@ use gpui::{
 use nf_core::format::format_date;
 use nf_i18n::{tf, tr};
 
-use super::rows::{columns_for, place, set_summary, Line};
+use super::rows::{
+    columns_for, place, set_summary, where_width, Line, DATE_W, GAP, INDENT, PADDING,
+};
 use super::view::{entry_for, time, DuplicatesView};
+use crate::listing::path_text;
 use crate::theme::ActiveTheme;
-
-const DATE_W: f32 = 140.0;
-/// How far a copy's row is indented under its set's header.
-const INDENT: f32 = 18.0;
 
 pub(super) fn render(
     view: &DuplicatesView,
@@ -32,8 +31,8 @@ pub(super) fn render(
         .flex_none()
         .flex()
         .items_center()
-        .gap(px(10.))
-        .px(px(10.))
+        .gap(px(GAP))
+        .px(px(PADDING))
         .h(px(22.))
         .border_b_1()
         .border_color(theme.border)
@@ -86,9 +85,9 @@ pub(super) fn render(
                 uniform_list(
                     "duplicates-rows",
                     view.lines.len(),
-                    cx.processor(|this, range: Range<usize>, _window, cx| {
+                    cx.processor(|this, range: Range<usize>, window, cx| {
                         range
-                            .map(|ix| render_line(this, ix, cx))
+                            .map(|ix| render_line(this, ix, window, cx))
                             .collect::<Vec<_>>()
                     }),
                 )
@@ -124,18 +123,24 @@ fn empty_text(view: &DuplicatesView, cx: &Context<DuplicatesView>) -> SharedStri
     }
 }
 
-fn render_line(view: &DuplicatesView, ix: usize, cx: &mut Context<DuplicatesView>) -> AnyElement {
+fn render_line(
+    view: &DuplicatesView,
+    ix: usize,
+    window: &Window,
+    cx: &mut Context<DuplicatesView>,
+) -> AnyElement {
     let theme = cx.theme().clone();
     let prefs = &crate::prefs::prefs(cx).listing;
     let (row_h, text_size) = (prefs.row_height(), prefs.text_size());
-    let (show_where, show_modified) = columns_for(view.list_width.get());
+    let list_width = view.list_width.get();
+    let (show_where, show_modified) = columns_for(list_width);
     let row = div()
         .id(("duplicates-row", ix))
         .w_full()
         .flex()
         .items_center()
-        .gap(px(10.))
-        .px(px(10.))
+        .gap(px(GAP))
+        .px(px(PADDING))
         .h(px(row_h))
         .text_size(px(text_size))
         .whitespace_nowrap();
@@ -208,13 +213,12 @@ fn render_line(view: &DuplicatesView, ix: usize, cx: &mut Context<DuplicatesView
                         .child(div().min_w_0().truncate().child(entry.name)),
                 )
                 .when(show_where, |d| {
+                    let width = where_width(list_width);
                     d.child(
-                        div()
+                        path_text("where", place, width, text_size, window)
                             .flex_1()
                             .min_w_0()
-                            .truncate()
-                            .text_color(dim)
-                            .child(place),
+                            .text_color(dim),
                     )
                 })
                 .when(show_modified, |d| {

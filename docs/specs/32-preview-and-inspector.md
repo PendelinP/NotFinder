@@ -48,6 +48,14 @@ All content building runs off the main thread.
   icons would wrap differently, so that the next click on the same spot hits
   another item
   ([#128](https://github.com/PendelinP/NotFinder/issues/128)).
+  * **Keep open without a selection** (on by default) turned off closes the
+    inspector instead, until an item is focused again, for everyone who would
+    rather have the room
+    ([#108](https://github.com/PendelinP/NotFinder/issues/108)). This goes for
+    every view and for comparisons, too.
+  * ⇧⌘P and Show/Hide Information have nothing to show or hide then while
+    nothing is focused. A notice says what happened: "The preview is on.
+    Select a file to see it." or "The preview is off."
   * A folder on a server or phone shows its name and icon only.
   * Where the tab is in no folder (search results, Recents, the Trash, Disk
     Usage, Duplicates), and when the folder can't be opened, the panel says
@@ -74,11 +82,12 @@ All content building runs off the main thread.
 
 ### Settings/persistence
 
-* The Preview, Preview folders, Preview in Column view and Information
-  toggles: persisted preferences (34). Up to 0.1.32 Information showed the
-  panel without Preview, too. Settings from then with only Information on get
-  Preview turned on once, so that the panel doesn't disappear with the update
-  (`inspector.information_needs_preview` marks settings that are past this).
+* The Preview, Keep open without a selection, Preview folders, Preview in
+  Column view and Information toggles: persisted preferences (34). Up to
+  0.1.32 Information showed the panel without Preview, too. Settings from then
+  with only Information on get Preview turned on once, so that the panel
+  doesn't disappear with the update (`inspector.information_needs_preview`
+  marks settings that are past this).
 * Inspector width: persisted with the window session (restored on launch,
   clamped to 260–1,100).
 

@@ -26,6 +26,8 @@ pub fn record(cx: &mut App, record: Record) {
         .collect();
     crate::disk_usage::store::note_changed(&changed, cx);
     crate::duplicates::store::note_changed(&changed, cx);
+    let replaced = record.steps.iter().flat_map(touched).collect();
+    crate::compare::note_changed(replaced, tagged(&record.steps), cx);
     ops(cx).update(cx, |ops, _| ops.journal.record(record));
     crate::drop_stack::store::check_presence(cx);
     // The search index refreshes sooner after file operations (spec 30 §1).
@@ -67,6 +69,7 @@ pub fn step(direction: Direction, cx: &mut App, refresh: impl FnOnce(&mut App) +
             let touched: Vec<PathBuf> = record.steps.iter().flat_map(touched).collect();
             crate::disk_usage::store::note_changed(&touched, cx);
             crate::duplicates::store::note_changed(&touched, cx);
+            crate::compare::note_changed(touched, tagged(&record.steps), cx);
             let (text, is_error) = message(direction, &record.label, &reversal);
             let sound = super::sounds::for_reversal(&reversal.inverse);
             ops.update(cx, |ops, _| match direction {
@@ -100,6 +103,15 @@ fn drop_stack_change(
         Direction::Undo => (undone(&record.from_stack), Vec::new()),
         Direction::Redo => (Vec::new(), redone(&record.from_stack, complete)),
     }
+}
+
+/// The items that got other tags. They are the same ones as before.
+fn tagged(steps: &[Step]) -> Vec<PathBuf> {
+    let path = |step: &Step| match step {
+        Step::Tagged { path, .. } => Some(path.clone()),
+        _ => None,
+    };
+    steps.iter().filter_map(path).collect()
 }
 
 /// The paths a step changed.

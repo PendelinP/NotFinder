@@ -60,6 +60,28 @@ pub fn columns_for(width: f32) -> (bool, bool) {
     (width >= 420.0, width >= 600.0)
 }
 
+/// Padding at each end of a row.
+pub const PADDING: f32 = 10.0;
+/// Between two columns.
+pub const GAP: f32 = 10.0;
+/// How far a copy's row is indented under its set's header.
+pub const INDENT: f32 = 18.0;
+pub const DATE_W: f32 = 140.0;
+
+/// How wide Where is in a list `width` px wide, which shares with Name what
+/// the date leaves; 0 while the list isn't measured.
+pub fn where_width(width: f32) -> f32 {
+    if width <= 0.0 {
+        return 0.0;
+    }
+    let date = if columns_for(width).1 {
+        GAP + DATE_W
+    } else {
+        0.0
+    };
+    (width - 2.0 * PADDING - GAP - INDENT - date) / 2.0
+}
+
 /// The question before moving every copy of `count` sets to the Trash;
 /// `name` names the set when there is one.
 pub fn whole_sets_question(count: usize, name: Option<&str>) -> String {
@@ -134,6 +156,14 @@ mod tests {
         assert_eq!(columns_for(700.0), (true, true));
         assert_eq!(columns_for(500.0), (true, false));
         assert_eq!(columns_for(300.0), (false, false));
+    }
+
+    #[test]
+    fn where_shares_the_room_with_name() {
+        assert_eq!(where_width(0.0), 0.0);
+        // Name (with its indent), Where, and the date with it.
+        assert_eq!(where_width(500.0), (500.0 - 48.0) / 2.0);
+        assert_eq!(where_width(700.0), (700.0 - 48.0 - 150.0) / 2.0);
     }
 
     #[test]

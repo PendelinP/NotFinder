@@ -164,7 +164,7 @@ fn explorer_card(cx: &Context<SettingsView>) -> AnyElement {
         theme,
     )
     .into_any_element();
-    let [remember_views, default_view, default_sort, remembered_views] =
+    let [remember_views, default_view, default_sort, folders_on_top, remembered_views] =
         super::folder_views::rows(cx);
     let rows =
         vec![
@@ -197,6 +197,7 @@ fn explorer_card(cx: &Context<SettingsView>) -> AnyElement {
         remember_views,
         default_view,
         default_sort,
+        folders_on_top,
         remembered_views,
         text_size_row(cx),
         toggle_row(
@@ -311,6 +312,14 @@ fn inspector_card(cx: &App) -> AnyElement {
             preview,
             p.preview,
             |p, v| p.inspector.preview = v,
+            cx,
+        ),
+        toggle_row(
+            "settings-inspector-keep-open",
+            tr("Keep open without a selection"),
+            tr("With nothing selected, it shows the current folder; off: it closes."),
+            p.keep_open,
+            |p, v| p.inspector.keep_open = v,
             cx,
         ),
         toggle_row(

@@ -123,6 +123,27 @@ fn sidebar_reset_button(cx: &mut Context<SettingsView>) -> Option<AnyElement> {
     Some(button.into_any_element())
 }
 
+/// The switch below the swatches: everything else in the sidebar's colour
+/// has the picked one too, or keeps the theme's. Like "Reset" it is only
+/// there while a colour is picked.
+fn sidebar_areas_row(cx: &mut Context<SettingsView>) -> Option<AnyElement> {
+    let custom = app_theme::customization(cx);
+    custom.sidebar_color.picked(&custom.theme)?;
+    let only_sidebar = custom.sidebar_color.only_sidebar;
+    let theme = cx.theme();
+    let switch =
+        widgets::switch("sidebar-color-areas", !only_sidebar, theme).on_click(move |_, _, cx| {
+            app_theme::update(cx, |c| c.sidebar_color.only_sidebar = !only_sidebar)
+        });
+    let row = widgets::row(
+        tr("Tabs, path bar and inspector too"),
+        tr("Off: only the sidebar has this color."),
+        switch,
+        theme,
+    );
+    Some(row.p(px(0.)).into_any_element())
+}
+
 /// One colour block: title and description, the hex field, the swatches.
 pub fn color_block(
     view: &SettingsView,
@@ -134,9 +155,9 @@ pub fn color_block(
 ) -> AnyElement {
     let theme = cx.theme().clone();
     let value = current(target, app_theme::customization(cx));
-    let reset = match target {
-        HexTarget::Sidebar => sidebar_reset_button(cx),
-        _ => None,
+    let (reset, areas) = match target {
+        HexTarget::Sidebar => (sidebar_reset_button(cx), sidebar_areas_row(cx)),
+        _ => (None, None),
     };
     let field = div()
         .flex()
@@ -165,6 +186,7 @@ pub fn color_block(
         .gap(px(10.))
         .child(widgets::row(title, description, field, &theme).p(px(0.)))
         .child(grid)
+        .children(areas)
         .into_any_element()
 }
 
@@ -185,10 +207,7 @@ pub fn render(view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyEle
             HexTarget::Sidebar,
             "color-sidebar",
             tr("Sidebar"),
-            tr(
-                "The sidebar, tabs, path bar and inspector. Light and dark themes each keep \
-                 their own.",
-            ),
+            tr("Light and dark themes each keep their own."),
             cx,
         ),
         color_block(
@@ -274,6 +293,22 @@ mod tests {
 
         reset_sidebar(&mut c);
         assert_eq!(c, before);
+    }
+
+    /// The dark themes may still need it, and the next colour gets it too.
+    #[test]
+    fn reset_keeps_whether_the_colour_is_for_the_sidebar_alone() {
+        let mut c = Customization::default();
+        c.set_theme(presets::by_name("GitHub Light").unwrap());
+        apply(HexTarget::Sidebar, Rgba::hex(0xffffff), &mut c);
+        assert!(!c.sidebar_color.only_sidebar);
+        c.sidebar_color.only_sidebar = true;
+
+        apply(HexTarget::Sidebar, Rgba::hex(0xfafafa), &mut c);
+        assert!(c.sidebar_color.only_sidebar);
+        reset_sidebar(&mut c);
+        assert!(c.sidebar_color.only_sidebar);
+        assert_eq!(c.colors(), c.theme.colors());
     }
 
     #[test]

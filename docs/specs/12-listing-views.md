@@ -240,6 +240,9 @@ Folder → "Directory". Files by extension (case-insensitive):
 - **None** = folders first, then files, each group by natural name ascending.
   It has no direction.
 - **Name** = natural name order, **folders and files mixed**.
+  **Keep Folders on Top** (off by default, for every tab; also in Settings ›
+  General › Explorer) puts the folders before the files for this and every
+  other key; both groups keep the order of the key.
 - **Kind** = by the Kind label (case-insensitive), folders and files mixed
   (folders sort under "Directory").
 - **Date Modified / Date Created / Date Added / Size** = by that value; items
@@ -255,7 +258,8 @@ Folder → "Directory". Files by extension (case-insensitive):
     Added, Size. The current key is marked (• for None, ▲/▼ for the others,
     accent colour).
     Choosing the current key flips its direction; choosing another selects it
-    ascending. Below a separator: **Group by Kind** with a check mark when on.
+    ascending. Below a separator: **Keep Folders on Top** and **Group by
+    Kind**, each with a check mark when on.
   - there is no way back to None from the header; use the menu.
 - An active filter is re-applied after a sort change.
 
@@ -656,6 +660,12 @@ keyboard:
 - **Folder:** navigates the same tab into it (history entry).
 - **File:** opened with its default application through Launch Services
   (equivalent to `open <path>`).
+- **Finder alias of a folder:** NotFinder goes to that folder, as with a
+  symlink, wherever it is now ([#143](https://github.com/PendelinP/NotFinder/issues/143)).
+  In the list it stays a file: it takes a double-click, and "Open folder in
+  new tab" doesn't know it. Aliases of files and packages open in their app.
+  If the folder is gone or on a drive that isn't connected, macOS takes over
+  as before: it connects to the server or says that the original is missing.
 - **Archive** (a suffix Extract Here understands, spec 20) on this Mac,
   when its default app is Archive Utility (or it has none): extracted in
   place with Extract Here instead; ⌘Z undoes it. The new folder is
@@ -666,7 +676,7 @@ keyboard:
   extracting fails (a read-only folder), the archive goes to its default
   app after all. Another default
   app (Keka, The Unarchiver, …) opens it as before. File › Open in the
-  menu bar is the same as ⌘↓; Context menu › Open always uses the default
+  menu bar is the same as ⌘O or ⌘↓; Context menu › Open always uses the default
   app. Opening the same archive again while it is extracted, or within a
   second after (the third click of a triple-click, key repeat), does
   nothing. An archive extracted this way doesn't count as opened for
@@ -678,7 +688,7 @@ keyboard:
   - **Click** a folder (single click by default; double-click when "Double-click
     to open folders" is on). In Column view a single click opens a column
     instead and a double-click navigates.
-  - **⌘↓** opens the focused item.
+  - **⌘O** or **⌘↓** opens the focused item.
   - **Return**, only when the setting "Return opens items" is on: opens the
     focused item (never the item under the pointer). With the setting off,
     Return renames (see Inline rename).
@@ -693,7 +703,7 @@ keyboard:
   item's preview when turned on. The Windows Explorer preset has other keys for both (35 §4).
 
 ### Details & edge cases
-- ⌘↓ / Return-open act on the focused item only, not on a multi-selection.
+- ⌘O / ⌘↓ / Return-open act on the focused item only, not on a multi-selection.
 - Opening a folder that no longer exists does nothing.
 
 ### Settings/persistence
@@ -878,7 +888,7 @@ text field, dialog or menu has the keyboard. "Focused item" = the anchor item.
 | ⌫ | Enclosing folder (same as ⌘↑) |
 | ⇧⌘G *(R)* | Go to folder (edit the path) |
 | ⇧⌘H / ⇧⌘D / ⌥⌘L / ⇧⌘O / ⇧⌘A *(R)* | Home / Desktop / Downloads / Documents / Applications |
-| ⌘↓ *(R)* | Open focused item |
+| ⌘O, ⌘↓ *(R)* | Open focused item |
 | ⌘↩ / ⇧⌘↩ *(R)* | Open focused folder in a new tab / window |
 | Return | Rename item under pointer, else focused item (or open, with "Return opens items") |
 

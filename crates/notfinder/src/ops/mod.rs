@@ -5,6 +5,8 @@
 //! * `jobs.rs` — running work in the background as a job; the panel.
 //! * `clipboard.rs` — Copy / Cut / the "✂ N items to move" pill.
 //! * `history.rs` — Undo / Redo.
+//! * `picture.rs` — the picture that other apps get of a copied document.
+//! * `open.rs` — opening items in their app, and aliases of folders.
 //! * `on_request.rs` — pasted files that another app fills only on request.
 //! * `messages.rs` — labels and notices (pure, tested).
 //! * `sounds.rs` — Finder's sounds for finished operations.
@@ -17,6 +19,8 @@ pub mod history;
 pub mod jobs;
 pub mod messages;
 pub mod on_request;
+pub mod open;
+mod picture;
 pub mod sounds;
 
 use gpui::{App, AppContext, Entity, Global, Task};
@@ -36,6 +40,8 @@ pub struct Ops {
     /// The pasteboard's change count after our own last Copy or Cut.
     own_change: Option<isize>,
     cut_watch: Option<Task<()>>,
+    /// Makes the picture of the document that was copied last.
+    picture: Option<Task<()>>,
     ticker: Option<Task<()>>,
     panel: Option<Entity<jobs::JobsPanel>>,
 }

@@ -10,10 +10,10 @@ use objc2::rc::{autoreleasepool, Retained};
 use objc2::runtime::{AnyObject, ProtocolObject};
 use objc2::ClassType;
 use objc2_app_kit::{
-    NSPasteboard, NSPasteboardTypeString, NSPasteboardURLReadingFileURLsOnlyKey,
-    NSPasteboardWriting,
+    NSImage, NSPasteboard, NSPasteboardTypePNG, NSPasteboardTypeString,
+    NSPasteboardURLReadingFileURLsOnlyKey, NSPasteboardWriting,
 };
-use objc2_foundation::{NSArray, NSDictionary, NSNumber, NSString, NSURL};
+use objc2_foundation::{NSArray, NSData, NSDictionary, NSNumber, NSString, NSURL};
 
 use crate::files::{file_url, url_path};
 
@@ -36,8 +36,11 @@ pub fn change_count() -> isize {
 /// Put `paths` on the general pasteboard as file URLs. Returns the new
 /// change count.
 pub fn write_files(paths: &[PathBuf]) -> isize {
+    write_files_to(&pasteboard(), paths)
+}
+
+fn write_files_to(pasteboard: &NSPasteboard, paths: &[PathBuf]) -> isize {
     autoreleasepool(|_| {
-        let pasteboard = pasteboard();
         pasteboard.clearContents();
         let writers: Vec<Retained<ProtocolObject<dyn NSPasteboardWriting>>> = paths
             .iter()
@@ -45,6 +48,40 @@ pub fn write_files(paths: &[PathBuf]) -> isize {
             .collect();
         pasteboard.writeObjects(&NSArray::from_retained_slice(&writers));
         pasteboard.changeCount()
+    })
+}
+
+/// Whether an app that asks the general pasteboard for a picture, such as for
+/// "New from Clipboard", gets one. macOS reads it from a copied image file,
+/// but only if it knows the format.
+pub fn has_picture() -> bool {
+    has_picture_in(&pasteboard())
+}
+
+fn has_picture_in(pasteboard: &NSPasteboard) -> bool {
+    autoreleasepool(|_| NSImage::canInitWithPasteboard(pasteboard))
+}
+
+/// Add a picture (PNG) of the file that [`write_files`] put on the general
+/// pasteboard, next to its URL. `change_count` is what `write_files` returned,
+/// and it stays the same. Returns false, and adds nothing, if something else
+/// was copied since.
+pub fn add_picture(change_count: isize, png: &[u8]) -> bool {
+    add_picture_to(&pasteboard(), change_count, png)
+}
+
+fn add_picture_to(pasteboard: &NSPasteboard, change_count: isize, png: &[u8]) -> bool {
+    autoreleasepool(|_| {
+        if pasteboard.changeCount() != change_count {
+            return false;
+        }
+        // SAFETY: NSPasteboardTypePNG is a valid type constant.
+        let kind = unsafe { NSPasteboardTypePNG };
+        // Another app may have copied something just now. macOS then refuses
+        // both calls.
+        // SAFETY: no owner, since the data follows right away.
+        unsafe { pasteboard.addTypes_owner(&NSArray::from_slice(&[kind]), None) };
+        pasteboard.setData_forType(Some(&NSData::with_bytes(png)), kind)
     })
 }
 
@@ -61,8 +98,11 @@ pub fn write_text(text: &str) {
 /// The file URLs on the general pasteboard (from any app), as paths that
 /// exist now. Text, images and other content are ignored.
 pub fn read_files() -> Vec<PathBuf> {
+    read_files_from(&pasteboard())
+}
+
+fn read_files_from(pasteboard: &NSPasteboard) -> Vec<PathBuf> {
     autoreleasepool(|_| {
-        let pasteboard = pasteboard();
         let classes = NSArray::from_slice(&[NSURL::class()]);
         let yes = NSNumber::new_bool(true);
         let value: &AnyObject = &yes;
@@ -99,7 +139,86 @@ fn trim_trailing_slashes(path: &Path) -> PathBuf {
 
 #[cfg(test)]
 mod tests {
+    use objc2::AllocAnyThread;
+    use objc2_core_graphics::CGBitmapContextCreateImage;
+    use objc2_foundation::NSSize;
+
     use super::*;
+
+    /// A pasteboard of its own, so that tests leave the clipboard alone.
+    struct Board(Retained<NSPasteboard>);
+
+    impl Board {
+        fn new() -> Board {
+            Board(NSPasteboard::pasteboardWithUniqueName())
+        }
+
+        /// The size of the picture another app gets.
+        fn picture(&self) -> Option<(f64, f64)> {
+            let image = NSImage::initWithPasteboard(NSImage::alloc(), &self.0)?;
+            let NSSize { width, height } = image.size();
+            Some((width, height))
+        }
+    }
+
+    impl Drop for Board {
+        fn drop(&mut self) {
+            // SAFETY: nobody uses the pasteboard after this.
+            let _: () = unsafe { objc2::msg_send![&*self.0, releaseGlobally] };
+        }
+    }
+
+    fn png(width: u32, height: u32) -> Vec<u8> {
+        let bitmap = crate::bitmap::Bitmap::new(width, height, false).unwrap();
+        let image = CGBitmapContextCreateImage(Some(&bitmap.context)).unwrap();
+        crate::bitmap::png(&image).unwrap()
+    }
+
+    /// Reported in the comments of a video about NotFinder: a copied
+    /// Pixelmator Pro document (a package) did nothing for "New from
+    /// Clipboard", while a PNG did.
+    #[test]
+    fn a_copied_pixelmator_document_has_a_picture_for_other_apps() {
+        let dir = tempfile::tempdir().unwrap();
+        let poster = dir.path().join("Poster.pxd");
+        std::fs::create_dir(&poster).unwrap();
+        let board = Board::new();
+        let copied = write_files_to(&board.0, std::slice::from_ref(&poster));
+        assert!(!has_picture_in(&board.0));
+        assert_eq!(board.picture(), None);
+
+        assert!(add_picture_to(&board.0, copied, &png(120, 70)));
+        assert!(has_picture_in(&board.0));
+        assert_eq!(board.picture(), Some((120.0, 70.0)));
+        // It is still the same copied file, also for a pending cut.
+        assert_eq!(read_files_from(&board.0), [poster]);
+        assert_eq!(board.0.changeCount(), copied);
+    }
+
+    #[test]
+    fn a_copied_png_is_a_picture_already() {
+        let dir = tempfile::tempdir().unwrap();
+        let shot = dir.path().join("shot.png");
+        std::fs::write(&shot, png(160, 100)).unwrap();
+        let board = Board::new();
+        write_files_to(&board.0, &[shot]);
+        assert!(has_picture_in(&board.0));
+        assert_eq!(board.picture(), Some((160.0, 100.0)));
+    }
+
+    #[test]
+    fn a_picture_that_comes_too_late_is_dropped() {
+        let dir = tempfile::tempdir().unwrap();
+        let [poster, notes] = ["Poster.pxd", "notes.txt"].map(|name| dir.path().join(name));
+        std::fs::create_dir(&poster).unwrap();
+        std::fs::write(&notes, "notes").unwrap();
+        let board = Board::new();
+        let copied = write_files_to(&board.0, &[poster]);
+        write_files_to(&board.0, std::slice::from_ref(&notes));
+        assert!(!add_picture_to(&board.0, copied, &png(120, 70)));
+        assert!(!has_picture_in(&board.0));
+        assert_eq!(read_files_from(&board.0), [notes]);
+    }
 
     #[test]
     fn trailing_slashes() {

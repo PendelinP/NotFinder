@@ -107,6 +107,15 @@ in the app crate.
   dropped, and only paths that currently exist are kept. Plain text, images or
   other pasteboard content are ignored by file paste (NotFinder does not create
   files from pasteboard text or image data).
+- **A picture of a copied document:** apps that ask the pasteboard for a
+  picture, such as Pixelmator Pro with "New from Clipboard", get one from macOS
+  if the copied file is an image it can read. Documents of image editors
+  (`.pxd`, `.ai`, `.sketch`, …) aren't, so NotFinder adds Quick Look's picture
+  of them (PNG, up to 4096 px) next to the file URL. It follows a moment later,
+  doesn't void a pending cut, and is dropped if something else was copied
+  meanwhile. Only for a single item, and not for other files: an app that takes
+  both would paste a picture of a text document instead of the file. Finder
+  adds the file's icon here, also to images.
 - Files copied in Finder (⌘C) paste into NotFinder; Finder's "Move Item Here"
   (⌥⌘V) works on files copied in NotFinder, because the same pasteboard type
   is used.
@@ -212,9 +221,11 @@ by default).
   undoable as "Copy of N items").
 - Offered only when the other pane shows a local folder (not a server, not a
   Settings tab).
+- While the two folders are compared, each item goes into the subfolder it is
+  compared with, all in one job (spec 44).
 - When both folders have the same name, and while they are compared (spec 44), it
   is called **Copy to Other Pane**, and the move **Move to Other Pane**: the name
-  wouldn't say which one is meant.
+  wouldn't say which one is meant. While comparing there is no move (spec 44).
 
 ---
 

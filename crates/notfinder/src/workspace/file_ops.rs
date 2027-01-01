@@ -17,6 +17,7 @@ use super::overlays::Placement;
 use super::Workspace;
 use crate::actions::file_ops::{self as fa, Command, DropFiles, FileCommand, TagPlace, TrashFiles};
 use crate::dialogs::batch_rename::BatchRenameDialog;
+use crate::ops::open::{open_now, Opened};
 use crate::ops::{history, messages, run_job};
 use crate::pane::TabLocation;
 
@@ -165,23 +166,6 @@ fn share(paths: &[PathBuf], at: (f32, f32), window: &Window) {
     }
 }
 
-fn open_files(paths: Vec<PathBuf>, cx: &mut App) {
-    let open = cx.background_executor().spawn(async move {
-        paths
-            .iter()
-            .filter_map(|p| nf_macos::open_path(p).err())
-            .map(|e| e.to_string())
-            .collect::<Vec<_>>()
-    });
-    cx.spawn(async move |cx| {
-        let errors = open.await;
-        if let Some(text) = messages::problems_text(&errors) {
-            cx.update(|cx| crate::notices::show_error(cx, text)).ok();
-        }
-    })
-    .detach();
-}
-
 impl Workspace {
     pub(super) fn with_active_listing(
         &mut self,
@@ -322,7 +306,10 @@ impl Workspace {
                 .filter(|p| p.parent() == Some(folder.as_path()))
                 .map(|p| nf_core::entry::display_name(p))
                 .collect();
-            if !names.is_empty() {
+            // Not only some of them while two folders are compared with their
+            // subfolders.
+            let some = names.len() < placed.len() && listing.read(cx).lists_subfolders();
+            if !names.is_empty() && !some {
                 listing.update(cx, |l, cx| l.select_names(names, cx));
             }
         }
@@ -563,9 +550,54 @@ impl Workspace {
         }
     }
 
+    /// Open files in their apps. An alias of a folder opens like the folder
+    /// itself: in the active tab if it is opened `alone`, else in a new one.
+    pub(super) fn open_files(
+        &mut self,
+        paths: Vec<PathBuf>,
+        alone: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let open = cx.background_executor().spawn(async move {
+            let (mut folders, mut errors) = (Vec::new(), Vec::new());
+            for path in &paths {
+                match open_now(path) {
+                    Ok(Opened::Alias(folder)) => folders.push(folder),
+                    Ok(Opened::InApp) => {}
+                    Err(e) => errors.push(e.to_string()),
+                }
+            }
+            (folders, errors)
+        });
+        // Another tab may be active by the time a slow drive answers.
+        let (pane, tab) = (self.active_pane().clone(), self.active_tab(cx));
+        cx.spawn_in(window, async move |_, cx| {
+            let (folders, errors) = open.await;
+            cx.update(|window, cx| {
+                if let Some(text) = messages::problems_text(&errors) {
+                    crate::notices::show_error(cx, text);
+                }
+                for folder in folders {
+                    let location = TabLocation::Local(folder);
+                    if alone {
+                        tab.update(cx, |tab, cx| tab.navigate(location, None, cx));
+                    } else {
+                        pane.update(cx, |pane, cx| {
+                            pane.insert_tab(pane.tab_count(), location, window, cx)
+                        });
+                    }
+                }
+            })
+            .ok();
+        })
+        .detach();
+    }
+
     /// Open from the context menu: one folder navigates; otherwise files
     /// open in their apps and folders open as new tabs (spec 22).
     fn open_targets(&mut self, targets: Vec<PathBuf>, window: &mut Window, cx: &mut Context<Self>) {
+        let alone = targets.len() == 1;
         if let [only] = targets.as_slice() {
             if let Some(location) = opens_here(only) {
                 self.active_tab(cx)
@@ -581,7 +613,7 @@ impl Workspace {
             }
         }
         if !files.is_empty() {
-            open_files(files, cx);
+            self.open_files(files, alone, window, cx);
         }
         let pane = self.active_pane().clone();
         for location in locations {

@@ -11,12 +11,12 @@ use nf_core::compare::{Reading, Side, Unfinished};
 use super::{Comparison, ComparisonEvent, OneSide, STOP_WAIT};
 
 /// Quick comparisons show no progress.
-const SHOW_AFTER: Duration = Duration::from_millis(300);
+pub(super) const SHOW_AFTER: Duration = Duration::from_millis(300);
 /// A drive that brings nothing new for this long is waited for.
-const STALLED_AFTER: Duration = Duration::from_secs(3);
+pub(super) const STALLED_AFTER: Duration = Duration::from_secs(3);
 const TICK: Duration = Duration::from_millis(150);
 /// How often to look whether the folders are still there.
-const LOOK: Duration = Duration::from_millis(1500);
+pub(super) const LOOK: Duration = Duration::from_millis(1500);
 
 /// A folder being read.
 pub(super) struct Job {
@@ -42,6 +42,9 @@ pub(super) struct Progress {
     /// Items found and items read so far, in both folders.
     pub found: usize,
     pub read: usize,
+    /// The files themselves are read, to compare them by contents: the
+    /// bytes read so far, and all there are.
+    pub bytes: Option<(u64, u64)>,
     /// The name of a drive or folder that brings nothing new.
     pub waiting_for: Option<String>,
 }
@@ -86,6 +89,8 @@ impl Comparison {
     }
 
     fn finish_read(&mut self, ix: usize, read: Side, cx: &mut Context<Self>) {
+        // Looking into the folders is part of the same work.
+        let told = self.progress().is_some();
         let side = &mut self.sides[ix];
         log::debug!(
             "compared folder: {} items, unfinished: {:?}",
@@ -93,6 +98,9 @@ impl Comparison {
             read.unfinished
         );
         side.job = None;
+        if let Some(before) = &side.read {
+            self.subfolders.follow(ix, before, &read);
+        }
         side.read = Some(Arc::new(read));
         if std::mem::take(&mut side.again) {
             self.read(ix, cx);
@@ -103,13 +111,20 @@ impl Comparison {
                 return;
             }
         }
-        // With one of them still being read again, its last state stays.
-        self.arrange(cx);
+        self.check_found();
+        self.look_inside(told, cx);
+        self.check_contents(cx);
+        // With one of them still being read again, its last state stays. The
+        // first time, folders that are quickly looked into appear with their
+        // result (`follow_look`).
+        if self.shown.is_some() || self.subfolders.job.is_none() {
+            self.lay_out_again(cx);
+        }
         cx.notify();
     }
 
     /// Update the progress while something is read.
-    fn tick(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn tick(&mut self, cx: &mut Context<Self>) {
         if std::mem::replace(&mut self.ticking, true) {
             return;
         }
@@ -123,6 +138,8 @@ impl Comparison {
                         (job.seen, job.seen_at) = (progress, now);
                     }
                 }
+                this.follow_look(now, cx);
+                this.follow_contents(now, cx);
                 cx.notify();
                 this.ticking = this.is_reading();
                 this.ticking
@@ -134,34 +151,58 @@ impl Comparison {
         .detach();
     }
 
-    fn is_reading(&self) -> bool {
-        self.sides.iter().any(|side| side.job.is_some())
+    pub(super) fn is_reading(&self) -> bool {
+        self.subfolders.job.is_some()
+            || self.contents.is_running()
+            || self.sides.iter().any(|side| side.job.is_some())
     }
 
     /// `None` while there is nothing to say: everything was read, or it
     /// won't take long.
     pub(super) fn progress(&self) -> Option<Progress> {
+        self.folder_progress().or_else(|| {
+            let files = self.contents.progress()?;
+            Some(Progress {
+                found: 0,
+                read: 0,
+                bytes: Some((files.read, files.total)),
+                waiting_for: files.waiting_for.map(|side| self.place_name(side)),
+            })
+        })
+    }
+
+    fn folder_progress(&self) -> Option<Progress> {
         let jobs = || self.sides.iter().filter_map(|s| Some((s, s.job.as_ref()?)));
-        jobs().find(|(_, job)| job.started.elapsed() >= SHOW_AFTER)?;
-        let stalled = jobs().find(|(_, job)| job.seen_at.elapsed() >= STALLED_AFTER);
+        let inside = self.subfolders.job.as_ref();
+        let mut started = jobs().map(|(_, job)| job.started);
+        let mut started = started.by_ref().chain(inside.map(|job| job.started));
+        started.find(|started| started.elapsed() >= SHOW_AFTER)?;
+        let is_stalled = |seen_at: Instant| seen_at.elapsed() >= STALLED_AFTER;
+        let stalled = jobs().find(|(_, job)| is_stalled(job.seen_at));
+        let stalled = stalled.map(|(side, _)| side).or_else(|| {
+            let job = inside.filter(|job| is_stalled(job.seen_at))?;
+            Some(&self.sides[job.waits_for()])
+        });
+        let position =
+            |side: &OneSide| usize::from(!std::ptr::eq(side, self.side(super::Role::Master)));
         let seen = |side: &OneSide| match (&side.job, &side.read) {
             (Some(job), _) => job.seen,
             (None, Some(read)) => (read.entries.len(), read.entries.len()),
             (None, None) => (0, 0),
         };
         let [master, copy] = [0, 1].map(|ix| seen(&self.sides[ix]));
+        let inside = inside.map_or((0, 0), |job| job.progress());
         Some(Progress {
-            found: master.0 + copy.0,
-            read: master.1 + copy.1,
-            waiting_for: stalled.map(|(side, _)| match &side.drive {
-                Some(Some(drive)) => drive.clone(),
-                _ => nf_core::entry::display_name(&side.folder),
-            }),
+            found: master.0 + copy.0 + inside.0,
+            read: master.1 + copy.1 + inside.1,
+            bytes: None,
+            waiting_for: stalled.map(|side| self.place_name(position(side))),
         })
     }
 
     /// Stop reading. What was read is compared, the rest is unknown.
     pub(super) fn stop(&mut self, cx: &mut Context<Self>) {
+        self.contents.stop(self.is_reading());
         for side in &mut self.sides {
             side.again = false;
             if let Some(job) = &mut side.job {
@@ -169,6 +210,7 @@ impl Comparison {
                 job.reading.stop();
             }
         }
+        self.stop_looking(cx);
         cx.spawn(async move |this, cx| {
             cx.background_executor().timer(STOP_WAIT).await;
             this.update(cx, |this, cx| this.give_up(cx)).ok();
@@ -191,7 +233,7 @@ impl Comparison {
         if given_up == [false; 2] {
             return;
         }
-        self.arrange(cx);
+        self.lay_out_again(cx);
         for ix in 0..2 {
             // Asked for since Stop.
             if given_up[ix] && std::mem::take(&mut self.sides[ix].again) {
@@ -201,8 +243,9 @@ impl Comparison {
         cx.notify();
     }
 
-    /// Read what couldn't be read, or wasn't because of Stop. An item can be
-    /// unreadable in a folder that was read to its end: then both.
+    /// Read what couldn't be read, or wasn't because of Stop, also in the
+    /// folders inside. An item can be unreadable in a folder that was read to
+    /// its end: then both.
     pub(super) fn try_again(&mut self, cx: &mut Context<Self>) {
         self.dismiss_error(cx);
         let unfinished = |side: &OneSide| {
@@ -210,6 +253,8 @@ impl Comparison {
             read.is_none_or(|read| read.unfinished.is_some())
         };
         let which: Vec<usize> = (0..2).filter(|&ix| unfinished(&self.sides[ix])).collect();
+        self.subfolders.try_again();
+        self.contents.try_again();
         for ix in if which.is_empty() { vec![0, 1] } else { which } {
             self.read(ix, cx);
         }

@@ -5,8 +5,62 @@
   <link>https://notfinder.app/blog/</link>
   <description>Moving from Windows to the Mac, getting more out of your files, and what&#x27;s new in NotFinder. Written by Philipp Pendelin, who builds it.</description>
   <language>en</language>
-  <lastBuildDate>Tue, 29 Dec 2026 07:00:00 +0100</lastBuildDate>
+  <lastBuildDate>Thu, 31 Dec 2026 07:00:00 +0100</lastBuildDate>
   <atom:link href="https://notfinder.app/blog/feed.xml" rel="self" type="application/rss+xml"/>
+  <item>
+    <title>One screenshot, five people’s ideas: thank you</title>
+    <link>https://notfinder.app/blog/thank-you-to-the-community/</link>
+    <guid isPermaLink="true">https://notfinder.app/blog/thank-you-to-the-community/</guid>
+    <pubDate>Thu, 31 Dec 2026 07:00:00 +0100</pubDate>
+    <dc:creator>Philipp Pendelin</dc:creator>
+    <description>In NotFinder’s first three weeks, 22 people wrote in with ideas, bug reports and code. What came of it, what I turned down, and who is still waiting.</description>
+    <content:encoded><![CDATA[<p>This is a folder of made-up client files in NotFinder. Five things in it weren&rsquo;t my idea.</p>
+<figure class="post-fig"><picture><source srcset="https://notfinder.app/img/screenshot-tags-dark.webp" type="image/webp" media="(prefers-color-scheme: dark)"><source srcset="https://notfinder.app/img/screenshot-tags-light.webp" type="image/webp"><img src="https://notfinder.app/img/screenshot-tags-light.png" width="1440" height="700" alt="NotFinder showing a folder of client files: Bookmarks above Favorites in the sidebar, striped rows, colored tag dots and a Tags column right after Name" loading="lazy" decoding="async"></picture><figcaption>Made-up files, real requests.</figcaption></figure>
+<ul>
+<li><strong>Bookmarks sit above Favorites</strong> because John wanted the most-used folders <a href="https://github.com/PendelinP/NotFinder/issues/25">at the top of the sidebar</a>.</li>
+<li><strong>The rows are striped</strong> because erolsavas found it hard to see <a href="https://github.com/PendelinP/NotFinder/issues/33">which size and date belong to which file</a>.</li>
+<li><strong>The colored dots and the Tags column</strong> are there because CuylerD asked whether NotFinder knew <a href="https://github.com/PendelinP/NotFinder/discussions/29">Finder&rsquo;s tags</a>.</li>
+<li><strong>That column is right next to Name</strong> because koliofl-ops wanted to <a href="https://github.com/PendelinP/NotFinder/issues/23">drag columns around</a>, as in Windows Explorer.</li>
+<li><strong>There&rsquo;s a Trash in the sidebar</strong> because 3wade3 <a href="https://github.com/PendelinP/NotFinder/issues/18">couldn&rsquo;t find it</a>. It wasn&rsquo;t hidden: there was no way to get there. And if you went to the folder by hand, Move to Trash moved your files from the Trash to the Trash.</li>
+</ul>
+<h2 id="22-people-in-three-weeks">22 people in three weeks</h2>
+<p>NotFinder came out on December 8, 2026. By the morning of December 28, 19 people other than me had opened 23 issues on GitHub. With the discussions, that makes 22 people who sat down and wrote something. Most of them came on Christmas Eve or later, after a YouTube video that has <a href="https://notfinder.app/blog/where-the-github-stars-came-from/">its own post</a>.</p>
+<p>Only four of the 23 issues were bug reports. I don&rsquo;t believe for a second that there are only four bugs, so please keep them coming. The other 19 were ideas.</p>
+<p>Sixteen of the 23 were done by then, the latest of them in version 0.1.30. That&rsquo;s how NotFinder got <a href="https://github.com/PendelinP/NotFinder/issues/20">columns that fit their names</a> (JosephTLyons), <a href="https://github.com/PendelinP/NotFinder/issues/26">an install with Homebrew</a> (md2perpe), <a href="https://github.com/PendelinP/NotFinder/issues/37">Finder&rsquo;s sounds</a> (davidscheidt2) and <a href="https://github.com/PendelinP/NotFinder/issues/60">a slider for the icon size</a> (moeen-4262).</p>
+<h2 id="you-changed-my-mind-too">You changed my mind, too</h2>
+<p>In Finder, the space bar opens Quick Look. In NotFinder it opened the preview pane. caltorix <a href="https://github.com/PendelinP/NotFinder/issues/64">asked for a way to change that</a> and kindly added that the default could stay as it was. jimratliff was more direct: &ldquo;Space is the standard Quick Look keystroke. So the preview shouldn&rsquo;t usurp that.&rdquo;</p>
+<p>They were right. Since 0.1.30, Space opens Quick Look, unless you use the Windows shortcuts.</p>
+<p>jimratliff had opened four issues by then, more than anyone else (more have come in since), and knows Finder better than I do. <a href="https://github.com/PendelinP/NotFinder/issues/72">⌘1 and ⌘2 were the wrong way round</a>, for example. The request for a <a href="https://github.com/PendelinP/NotFinder/issues/79">Date Added column</a> even named the place where the file system keeps that date, and that&rsquo;s where NotFinder now reads it.</p>
+<p>Then there&rsquo;s the language. I live in Austria and speak German, the website was available in German, and the app wasn&rsquo;t. It took <a href="https://github.com/PendelinP/NotFinder/issues/70">a friendly message from Germany</a>, by gauraharinama-jpg, to get well over a thousand texts translated. NotFinder has spoken German since version 0.1.29.</p>
+<h2 id="bug-reports-that-did-half-the-work">Bug reports that did half the work</h2>
+<p>Hoogmade couldn&rsquo;t <a href="https://github.com/PendelinP/NotFinder/issues/67">move a folder to a network share</a>: &ldquo;permission denied&rdquo;, at the very end. The report also said what did work: copying to the share, and moving back from it. That narrowed it down so far that the fix was out the same day.</p>
+<p>jaimemiguel had already sent <a href="https://github.com/PendelinP/NotFinder/pull/61">a fix for another error</a> with moves to Windows shares. Then one of our tests failed on their Mac. Instead of shrugging it off, they <a href="https://github.com/PendelinP/NotFinder/issues/73">posted a table</a> of what macOS writes to each unpacked file. It led to a real bug: files from a downloaded zip lost the note about which app had downloaded them, and when.</p>
+<p>And some people sent the code right away. Fifteen pull requests from three people are part of NotFinder. Twelve are by marcelkb: if you&rsquo;ve ever used Find Files, the search in Settings or a larger text size, that&rsquo;s their work. birklbauerjonas replaced the banners that pushed your files down with small cards in the corner, and added Open in New Tab to the context menus.</p>
+<h2 id="the-one-i-turned-down">The one I turned down</h2>
+<p>Thermoptic has old Intel MacBooks and <a href="https://github.com/PendelinP/NotFinder/issues/62">asked for macOS Catalina</a>. I said no: I have no Mac with Catalina to test on, and Apple&rsquo;s current Xcode only builds for macOS 12 or later.</p>
+<p>By the time I said it, Thermoptic had it running. The port is called <a href="https://github.com/Thermoptic/NotFinderCE">NotFinderCE</a>, and NotFinder&rsquo;s README links to it. It&rsquo;s an early experiment for now: Thermoptic wants to test more before making a proper port of it.</p>
+<h2 id="who-is-still-waiting">Who is still waiting</h2>
+<p>When I <a href="https://notfinder.app/blog/why-im-building-a-finder-replacement/">started this blog</a>, I wrote that every idea gets an answer. An answer isn&rsquo;t a feature yet, and on December 28, six issues were still open. Five of them have made it into NotFinder since:</p>
+<ul>
+<li><a href="https://github.com/PendelinP/NotFinder/issues/65">Several windows</a> (jimratliff), in version 0.1.32.</li>
+<li><a href="https://github.com/PendelinP/NotFinder/issues/59">A view for each folder</a> that NotFinder remembers (Olli0073), in 0.1.32 as well.</li>
+<li><a href="https://github.com/PendelinP/NotFinder/issues/63">Saved searches</a> (caltorix). They have names and cover whole folder trees since 0.1.30, and since 0.1.33 Find Files understands <code>kind:</code> and <code>date:</code>, too.</li>
+<li><a href="https://github.com/PendelinP/NotFinder/issues/34">A Drop Stack</a> to collect files from several folders (blip33), in 0.1.33. The more compact view of it, also blip33&rsquo;s idea, followed in 0.1.34.</li>
+<li><a href="https://github.com/PendelinP/NotFinder/issues/52">Comparing two folders</a>, in 0.1.34. It took two rounds of mockups, because 5hzfh6fnkn-maker&rsquo;s feedback was better than my first draft. Comparing by contents is still to come.</li>
+</ul>
+<p>One is still waiting: <a href="https://github.com/PendelinP/NotFinder/issues/71">dates in your Mac&rsquo;s own format</a>. 0such has offered to send the code.</p>
+<p>I can&rsquo;t promise dates. I also owe erolsavas an apology: I had promised to write as soon as the striped rows were out. They came out that same evening, and I wrote four days later. There&rsquo;s a written rule now: after every release, everyone whose request is in it hears from me.</p>
+<h2 id="about-the-pizza">About the pizza</h2>
+<p>On December 28, robinkaty asked in a discussion:</p>
+<blockquote>
+<p>How in the world does someone send cash, coffee, pizza? I love this app?</p>
+</blockquote>
+<p>You can&rsquo;t. There&rsquo;s no tip jar, and nobody owes me anything. I suggested that robinkaty have the pizza and think of NotFinder while eating it. What I got was a post about NotFinder on Facebook, and that&rsquo;s worth more to me than a pizza. Almost.</p>
+<p>So here are the credits, in order of appearance:</p>
+<p><a href="https://github.com/marcelkb">marcelkb</a>, <a href="https://github.com/birklbauerjonas">birklbauerjonas</a>, <a href="https://github.com/3wade3">3wade3</a>, <a href="https://github.com/JosephTLyons">JosephTLyons</a>, <a href="https://github.com/koliofl-ops">koliofl-ops</a>, <a href="https://github.com/JmInMx">JmInMx</a> (that&rsquo;s John), <a href="https://github.com/md2perpe">md2perpe</a>, <a href="https://github.com/CuylerD">CuylerD</a>, <a href="https://github.com/erolsavas">erolsavas</a>, <a href="https://github.com/blip33">blip33</a>, <a href="https://github.com/davidscheidt2">davidscheidt2</a>, <a href="https://github.com/jimratliff">jimratliff</a>, <a href="https://github.com/5hzfh6fnkn-maker">5hzfh6fnkn-maker</a>, <a href="https://github.com/Olli0073">Olli0073</a>, <a href="https://github.com/moeen-4262">moeen-4262</a>, <a href="https://github.com/jaimemiguel">jaimemiguel</a>, <a href="https://github.com/Thermoptic">Thermoptic</a>, <a href="https://github.com/caltorix">caltorix</a>, <a href="https://github.com/Hoogmade">Hoogmade</a>, <a href="https://github.com/gauraharinama-jpg">gauraharinama-jpg</a>, <a href="https://github.com/0such">0such</a> and <a href="https://github.com/robinkaty">robinkaty</a>.</p>
+<p><strong>Thank you, all of you.</strong> And thank you to everyone behind the 63 stars NotFinder had on December 28.</p>
+<p>If you&rsquo;d like to be in the next credits, <a href="https://github.com/PendelinP/NotFinder/issues/new/choose">tell me what&rsquo;s missing</a>. Happy New Year!</p>]]></content:encoded>
+  </item>
   <item>
     <title>How to copy photos from an Android phone to a Mac in 2026</title>
     <link>https://notfinder.app/blog/android-phone-to-mac/</link>

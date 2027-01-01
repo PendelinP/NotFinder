@@ -3,6 +3,7 @@
 //! the workspace root by one line in `workspace/actions.rs`.
 
 use gpui::{prelude::*, App, Context, Div, Stateful};
+use nf_i18n::tr;
 
 use crate::actions::preview::*;
 use crate::listing::ViewMode;
@@ -31,6 +32,25 @@ fn active_view(ws: &Workspace, cx: &App) -> ViewMode {
 /// compared, showing and hiding the inspector concerns that comparison only;
 /// the Preview setting stays as it is (spec 44).
 fn change_inspector(
+    ws: &mut Workspace,
+    change: fn(&mut InspectorPrefs, ViewMode),
+    cx: &mut Context<Workspace>,
+) {
+    let inspector = ws.inspector().clone();
+    let waited = inspector.read(cx).waits_for_focus(cx);
+    change_prefs(ws, change, cx);
+    // With nothing focused, an inspector that closes then can't show that it
+    // was turned on or off.
+    match (waited, inspector.read(cx).waits_for_focus(cx)) {
+        (false, true) => {
+            crate::notices::show(cx, tr("The preview is on. Select a file to see it."));
+        }
+        (true, false) => crate::notices::show(cx, tr("The preview is off.")),
+        _ => {}
+    }
+}
+
+fn change_prefs(
     ws: &mut Workspace,
     change: fn(&mut InspectorPrefs, ViewMode),
     cx: &mut Context<Workspace>,

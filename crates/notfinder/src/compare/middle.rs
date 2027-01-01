@@ -8,12 +8,13 @@ use gpui::{
     canvas, div, fill, point, prelude::*, px, size, uniform_list, AnyElement, Bounds, Context,
     FontWeight, Hsla, MouseButton, PathBuilder, Pixels, Window,
 };
-use nf_core::compare::Status;
+use nf_core::format::format_size;
 use nf_i18n::{tf, tr};
 
 use super::colors::tone_colors;
-use super::labels::{label, number};
+use super::labels::{explanation, label, number};
 use super::reading::Progress;
+use super::rows::Outcome;
 use super::{scroll, strip, Comparison};
 use crate::actions::compare::SwapSides;
 use crate::dialogs::common::{button, ButtonKind};
@@ -30,6 +31,9 @@ const NARROW: f32 = 134.0;
 /// Below this width of both panes and the column, it is narrow.
 const NARROW_BELOW: f32 = 720.0;
 
+/// Above this width the bar below the lists says "Compare by".
+const ROOMY: f32 = 860.0;
+
 /// How wide the column is in a canvas of `canvas` px (0: not measured yet).
 pub(super) fn width_for(canvas: f32) -> f32 {
     match canvas > 0. && canvas < NARROW_BELOW {
@@ -40,6 +44,13 @@ pub(super) fn width_for(canvas: f32) -> f32 {
 
 /// How far reading has come. First come the names, then what is compared.
 fn counted(progress: &Progress) -> String {
+    if let Some((read, total)) = progress.bytes {
+        return match total {
+            // Nobody knows yet what has to be read.
+            0 => String::new(),
+            _ => tf!("{} of {}", format_size(read), format_size(total)),
+        };
+    }
     match (progress.read, progress.found) {
         (0, found) if found > 0 => {
             let n = number(found);
@@ -54,6 +65,13 @@ fn counted(progress: &Progress) -> String {
 }
 
 impl Comparison {
+    /// Whether the bar below both lists has room for every word.
+    pub(super) fn has_room(&self, cx: &gpui::App) -> bool {
+        let panes = self.sides.iter();
+        let widths = panes.map(|side| f32::from(side.listing.read(cx).measured_width()));
+        widths.sum::<f32>() + self.middle_width >= ROOMY
+    }
+
     /// The width of the column, for a canvas as wide as in the last frame.
     pub fn update_width(&mut self, cx: &gpui::App) -> f32 {
         let panes = self.sides.iter().map(|side| {
@@ -122,24 +140,34 @@ impl Comparison {
                 )
                 .into_any_element();
         }
-        let shown = self.shown.as_ref();
-        let Some(shown) = shown.filter(|s| s.not_compared > 0 || s.totals.incomplete) else {
+        let Some(shown) = &self.shown else {
             return area.into_any_element();
         };
-        let text = match shown.not_compared {
-            0 => tr("Not compared").to_string(),
-            n => {
-                let n = number(n);
-                tf!("{n} not compared")
-            }
+        let (text, again) = if shown.not_compared > 0 || shown.totals.incomplete {
+            let text = match shown.not_compared {
+                0 => tr("Not compared").to_string(),
+                n => {
+                    let n = number(n);
+                    tf!("{n} not compared")
+                }
+            };
+            let again = small("compare-again", tr("Try Again"), cx)
+                .tooltip(tooltip(tr("Read again what couldn't be read")))
+                .on_click(cx.listener(|this, _, _, cx| this.try_again(cx)));
+            (text, again)
+        } else if (self.subfolders.is_stopped() && self.unread) || self.contents.is_stopped() {
+            let go_on = small("compare-go-on", tr("Continue"), cx)
+                .tooltip(tooltip(match self.contents.is_stopped() {
+                    true => tr("Compare the files that weren't checked yet"),
+                    false => tr("Look into the folders that weren't checked yet"),
+                }))
+                .on_click(cx.listener(|this, _, _, cx| this.go_on(cx)));
+            (tr("Stopped").to_string(), go_on)
+        } else {
+            return area.into_any_element();
         };
         area.child(div().w_full().flex().child(strong(text)))
-            .child(
-                small("compare-again", tr("Try Again"), cx)
-                    .w_full()
-                    .tooltip(tooltip(tr("Read again what couldn't be read")))
-                    .on_click(cx.listener(|this, _, _, cx| this.try_again(cx))),
-            )
+            .child(again.w_full())
             .into_any_element()
     }
 
@@ -157,11 +185,16 @@ impl Comparison {
             with_toast_rows(count, height, window, cx),
             cx.processor(move |this: &mut Self, range: Range<usize>, _, cx| {
                 let theme = cx.theme().clone();
+                let by_contents = this.shown.as_ref().is_some_and(|s| s.by_contents);
                 rows_and_toast_rows(range, count, height, |range| {
                     let results = this.shown.as_ref().map_or(&[][..], |s| &s.results);
                     let result = |row: usize| results.get(row.checked_sub(parent)?).copied();
+                    let subfolders = this.with_subfolders;
                     range
-                        .map(|row| render_result(row, result(row), height, &theme))
+                        .map(|row| {
+                            let result = result(row);
+                            render_result(row, result, subfolders, by_contents, height, &theme)
+                        })
                         .collect()
                 })
             }),
@@ -171,9 +204,17 @@ impl Comparison {
 }
 
 /// One result: a colored field with its mark and word.
-fn render_result(row: usize, status: Option<Status>, height: Pixels, theme: &Colors) -> AnyElement {
+fn render_result(
+    row: usize,
+    result: Option<Outcome>,
+    subfolders: bool,
+    by_contents: bool,
+    height: Pixels,
+    theme: &Colors,
+) -> AnyElement {
     let base = div().w_full().h(height).px(px(6.)).py(px(2.));
-    let Some(label) = status.and_then(label) else {
+    let known = result.and_then(|result| Some((result, label(result.status, by_contents)?)));
+    let Some((result, label)) = known else {
         return base.into_any_element();
     };
     let colors = tone_colors(label.tone, theme);
@@ -195,17 +236,21 @@ fn render_result(row: usize, status: Option<Status>, height: Pixels, theme: &Col
             .text_color(colors.text)
             .child(glyph(label.mark, 12., colors.text))
             .child(div().min_w_0().truncate().child(label.word))
-            .tooltip(wrapped_tooltip(vec![label.explanation()])),
+            .tooltip(wrapped_tooltip(explanation(
+                &result,
+                subfolders,
+                by_contents,
+            ))),
     )
     .into_any_element()
 }
 
 /// The arrow from the master to the copy.
 fn arrow(color: Hsla) -> impl IntoElement {
-    const SHAFT: Pixels = px(6.);
+    const SHAFT: Pixels = px(11.);
     const HEAD: gpui::Size<Pixels> = gpui::Size {
-        width: px(17.),
-        height: px(22.),
+        width: px(23.),
+        height: px(32.),
     };
     canvas(
         |_, _, _| {},
@@ -216,7 +261,7 @@ fn arrow(color: Hsla) -> impl IntoElement {
                 point(bounds.left(), y - SHAFT / 2.),
                 size(neck - bounds.left() + px(1.), SHAFT),
             );
-            window.paint_quad(fill(shaft, color).corner_radii(px(2.)));
+            window.paint_quad(fill(shaft, color).corner_radii(px(3.)));
             let mut head = PathBuilder::fill();
             head.move_to(point(neck, y - HEAD.height / 2.));
             head.line_to(point(tip, y));

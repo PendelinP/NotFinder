@@ -466,7 +466,7 @@ impl Tab {
 
     pub fn refresh(&mut self, cx: &mut Context<Self>) {
         if let Some(listing) = self.listing() {
-            listing.update(cx, |l, cx| l.reload(cx));
+            listing.update(cx, |l, cx| l.refresh(cx));
         }
     }
 

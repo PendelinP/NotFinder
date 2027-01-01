@@ -191,7 +191,8 @@ drop_stack/                the Drop Stack (spec 43); its rules are in
                              pointing at it opens the panel (hover.rs, tested)
 compare/                   Compare Folders (spec 44); its rules are in
   mod.rs  reading.rs  …      nf_core::compare. The Comparison of a window, reading
-                             both folders (reading.rs), aligned rows (rows.rs),
+                             both folders (reading.rs) and those inside
+                             (inside.rs), aligned rows (rows.rs, show.rs),
                              words and colors, the column between the lists
                              (middle.rs), strips, totals, scrolling as one
 settings/                  the Settings window or tab: General, Keybinds and
@@ -246,9 +247,11 @@ area's own file plus at most one registration line elsewhere.
 | An extended attribute | `nf_core::xattr` (blocking). For many items ask `names` first: getting an attribute an item hasn't got is several times slower. |
 | Folder totals | `nf_core::dir_size::dir_size(path, DEFAULT_WALK_CAP, &cancel)` (blocking, capped). |
 | Everything below a folder, by size | `nf_core::disk_usage::Scan::start(path)` (its own threads; read `scan.tree()`); in the app, `disk_usage::store::scan_for(path, cx)` shares scans between tabs. |
+| A picture of a copied document for other apps | `ops::picture` makes it with `nf_macos::thumbnail::thumbnail_png` (blocking), `nf_macos::pasteboard::add_picture` puts it next to the file URL. |
 | The contents of files another app put on the pasteboard | `nf_macos::coordinate::with_contents(paths, &stop, work)` (blocking): asks the app to fill them and runs `work` while they are there. Pastes do it through `ops::on_request`. |
 | Files with the same contents below a folder | `nf_core::duplicates::Search::start(path)` (its own threads; read `search.sets()`); in the app, `duplicates::store::search_for(path, cx)` shares searches between tabs. Report deleted paths with `duplicates::store::note_removed`. |
-| Two folders side by side | `nf_core::compare`: `Side::read(dir)` for each folder (blocking; it notices a listing that breaks off, `list_dir` doesn't), then `compare(&left, &right, &Options)` for aligned pairs with a status, `to_copy` for what brings the right one up to date and `counterparts` for where it belongs. In the app, `Workspace::comparison` is what the window compares (spec 44). |
+| Two folders side by side | `nf_core::compare`: `Side::read(dir)` for each folder (blocking; it notices a listing that breaks off, `list_dir` doesn't), then `compare(&left, &right, &Options)` for aligned pairs with a status, `look_inside` for the folders on both sides (blocking, passes each on as it is read) and `lay_out` for the rows with what is inside, `to_copy` for what brings the right one up to date and `counterparts` for where it belongs. In the app, `Workspace::comparison` is what the window compares (spec 44). |
+| Changes anywhere below a folder | `nf_core::watch::TreeWatch::new(root, on_change)`: which folders changed, from FSEvents. `FolderWatch` is for one folder. |
 | Free space, local vs. network, drive roots | `nf_core::space::{space_info, is_volume_root}` (blocking statfs). |
 | Work on the disk or a timer | `cx.background_executor().spawn(…)` plus `cx.spawn(async move \|this, cx\| …)`; never block in `render` or a handler. |
 

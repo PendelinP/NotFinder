@@ -44,7 +44,7 @@ pub fn background_menu_entries(listing: &Listing, cx: &App) -> Vec<MenuEntry> {
         entries.push(crate::smart_folders::edit_entry(path));
     }
     if matches!(listing.location(), TabLocation::Local(_)) {
-        let label = if listing.is_flat() {
+        let label = if listing.lists_subfolders() {
             tr("Hide Files in Subfolders")
         } else {
             tr("Show Files in Subfolders")

@@ -16,6 +16,7 @@ use crate::actions::listing::{
 };
 use crate::actions::view;
 use crate::pane::TabLocation;
+use crate::prefs::ListingPrefs;
 use crate::ui::{MenuEntry, MenuItem};
 use crate::workspace::Workspace;
 
@@ -55,8 +56,9 @@ pub fn columns_menu(shown: &[Column], order: &[String]) -> Vec<MenuEntry> {
 }
 
 /// The Sort By menu: the `keys` (the current one marked • or ▲/▼;
-/// choosing it again flips the direction), then Group by Kind.
-pub fn sort_menu(sort: SortSpec, grouped: bool, keys: &[SortKey]) -> Vec<MenuEntry> {
+/// choosing it again flips the direction), then Keep Folders on Top and Group
+/// by Kind, as `prefs` has them.
+pub fn sort_menu(sort: SortSpec, prefs: &ListingPrefs, keys: &[SortKey]) -> Vec<MenuEntry> {
     let mut entries: Vec<MenuEntry> = keys
         .iter()
         .map(|&key| {
@@ -89,8 +91,13 @@ pub fn sort_menu(sort: SortSpec, grouped: bool, keys: &[SortKey]) -> Vec<MenuEnt
         .collect();
     entries.push(MenuEntry::Separator);
     entries.push(
+        MenuItem::new(tr("Keep Folders on Top"), view::ToggleFoldersFirst)
+            .checked(prefs.folders_first)
+            .into(),
+    );
+    entries.push(
         MenuItem::new(tr("Group by Kind"), ToggleGroupByKind)
-            .checked(grouped)
+            .checked(prefs.group_by_kind)
             .into(),
     );
     entries
@@ -167,7 +174,7 @@ pub(crate) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
             let prefs = &crate::prefs::prefs(cx).listing;
             let optional = columns::optional_from_ids(&prefs.columns);
             let keys = sort_keys(listing.location(), &optional);
-            let entries = sort_menu(listing.sort(), prefs.group_by_kind, &keys);
+            let entries = sort_menu(listing.sort(), prefs, &keys);
             ws.show_menu(entries, action.position, window, cx);
         }))
         .on_action(cx.listener(|ws, action: &ShowColumnsMenu, window, cx| {
@@ -244,17 +251,24 @@ mod tests {
             key: SortKey::Size,
             direction: SortDirection::Descending,
         };
-        let entries = sort_menu(sort, true, &SortKey::ALL);
-        assert_eq!(entries.len(), 9);
+        // Issue #142: Keep Folders on Top was only in the menu bar.
+        let mut prefs = ListingPrefs::default();
+        prefs.folders_first = true;
+        let entries = sort_menu(sort, &prefs, &SortKey::ALL);
+        assert_eq!(entries.len(), 10);
         assert!(matches!(entries[7], MenuEntry::Separator));
         let items = labels_and_marks(&entries);
         assert_eq!(items[0], ("None".into(), None, false));
         assert_eq!(items[5], ("Date Added".into(), None, false));
         assert_eq!(items[6], ("Size".into(), Some("▼".into()), false));
-        assert_eq!(items[7], ("Group by Kind".into(), None, true));
-        let none = labels_and_marks(&sort_menu(SortSpec::default(), false, &SortKey::ALL));
+        assert_eq!(items[7], ("Keep Folders on Top".into(), None, true));
+        assert_eq!(items[8], ("Group by Kind".into(), None, false));
+        let mut grouped = ListingPrefs::default();
+        grouped.group_by_kind = true;
+        let none = labels_and_marks(&sort_menu(SortSpec::default(), &grouped, &SortKey::ALL));
         assert_eq!(none[0].1.as_deref(), Some("•"));
         assert!(!none[7].2);
+        assert!(none[8].2);
     }
 
     #[test]
@@ -267,7 +281,7 @@ mod tests {
             key: SortKey::DateLastOpened,
             direction: SortDirection::Descending,
         };
-        let items = labels_and_marks(&sort_menu(sort, false, &keys));
+        let items = labels_and_marks(&sort_menu(sort, &ListingPrefs::default(), &keys));
         assert_eq!(
             items[7],
             ("Date Last Opened".into(), Some("▼".into()), false)
@@ -289,7 +303,11 @@ mod tests {
             &keys[SortKey::ALL.len()..],
             &[SortKey::Duration, SortKey::Tags]
         );
-        let items = labels_and_marks(&sort_menu(SortSpec::default(), false, &keys));
+        let items = labels_and_marks(&sort_menu(
+            SortSpec::default(),
+            &ListingPrefs::default(),
+            &keys,
+        ));
         assert_eq!(items[7].0, "Duration");
         let menu = labels_and_marks(&columns_menu(&[Column::Pages], &[]));
         let labels: Vec<_> = menu.iter().map(|i| i.0.as_str()).collect();

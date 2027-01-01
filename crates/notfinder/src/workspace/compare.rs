@@ -6,17 +6,17 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use gpui::{prelude::*, App, Context, Div, Entity, Stateful, Subscription, Window};
+use nf_core::ops::Mode;
 use nf_core::Entry;
 use nf_i18n::tr;
 
 use super::Workspace;
 use crate::actions::compare as act;
 use crate::compare::{Comparison, ComparisonEvent, Role};
-use crate::listing::Instead;
 use crate::pane::split::{self, SplitAnimation};
 use crate::pane::toolbar::CompareButton;
 use crate::pane::{Pane, TabLocation};
-use crate::ui::MenuEntry;
+use crate::ui::{MenuEntry, MenuItem};
 
 /// The comparison of a window, shown or paused.
 pub(super) struct Compared {
@@ -33,9 +33,34 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
                 comparison.update(cx, |c, cx| c.toggle_only_differences(cx));
             }
         }))
+        .on_action(cx.listener(|ws, _: &act::ToggleSubfolders, _, cx| {
+            if let Some(comparison) = ws.comparison_or_hint(cx) {
+                comparison.update(cx, |c, cx| c.toggle_subfolders(cx));
+            }
+        }))
+        .on_action(cx.listener(|ws, _: &act::ToggleContents, _, cx| {
+            if let Some(comparison) = ws.comparison_or_hint(cx) {
+                let by_contents = comparison.read(cx).by_contents();
+                comparison.update(cx, |c, cx| c.compare_by(!by_contents, cx));
+            }
+        }))
+        .on_action(cx.listener(|ws, action: &act::CompareBy, _, cx| {
+            if let Some(comparison) = ws.comparison_or_hint(cx) {
+                comparison.update(cx, |c, cx| c.compare_by(action.contents, cx));
+            }
+        }))
+        .on_action(
+            cx.listener(|ws, action: &act::ShowCompareByMenu, window, cx| {
+                if let Some(comparison) = ws.comparison(cx) {
+                    let entries = compare_by_menu(comparison.read(cx).by_contents());
+                    ws.show_menu(entries, action.position, window, cx);
+                }
+            }),
+        )
         .on_action(
             cx.listener(|ws, _: &act::SelectToCopy, window, cx| ws.select_to_copy(window, cx)),
         )
+        .on_action(cx.listener(|ws, _: &act::CopyAcross, window, cx| ws.copy_across(window, cx)))
         .on_action(
             cx.listener(|ws, action: &act::CompareTwoFolders, window, cx| {
                 let folders = [action.master.clone(), action.copy.clone()];
@@ -132,6 +157,20 @@ pub(super) fn menu_entry(folders: Option<[PathBuf; 2]>) -> Option<MenuEntry> {
     Some(MenuEntry::item(tr("Compare 2 Folders"), action))
 }
 
+/// "Compare by" in the bar below the lists.
+fn compare_by_menu(by_contents: bool) -> Vec<MenuEntry> {
+    let item = |text, contents| {
+        let item = MenuItem::new(text, act::CompareBy { contents });
+        item.checked(contents == by_contents)
+    };
+    vec![
+        item(tr("Date & Size"), false).into(),
+        item(tr("Contents"), true)
+            .hint(tr("reads the files"))
+            .into(),
+    ]
+}
+
 impl Workspace {
     /// The comparison the window shows, if any.
     pub(super) fn comparison(&self, cx: &App) -> Option<Entity<Comparison>> {
@@ -219,11 +258,8 @@ impl Workspace {
             ComparisonEvent::SameFolder => {
                 crate::notices::show(cx, Refusal::SameFolder.text());
             }
-            ComparisonEvent::EndWith { listing, instead } => {
-                listing.update(cx, |listing, cx| match instead {
-                    Instead::View(mode) => listing.set_view_mode(*mode, cx),
-                    Instead::Flat => listing.toggle_flat_view(cx),
-                });
+            ComparisonEvent::EndWith { listing, view } => {
+                listing.update(cx, |listing, cx| listing.set_view_mode(*view, cx));
             }
         }
     }
@@ -284,6 +320,27 @@ impl Workspace {
         listing.update(cx, |l, cx| l.select_entries(&items, cx));
     }
 
+    /// Copy what is selected in the master, each item into the folder it
+    /// belongs to. What the copy has already is left out.
+    fn copy_across(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(comparison) = self.comparison_or_hint(cx) else {
+            return;
+        };
+        let (items, folders) = {
+            let comparison = comparison.read(cx);
+            let items = comparison.items_to_copy(cx);
+            (items.len(), comparison.folders_across(Role::Master, items))
+        };
+        if items == 0 {
+            crate::notices::show(cx, tr("Select on the left what you want to copy"));
+            return;
+        }
+        // The copies are selected in the other pane, as with Copy to Other
+        // Pane.
+        self.activate_pane(0, window, cx);
+        self.transfer_into_folders(Mode::Copy, folders, window, cx);
+    }
+
     /// Open two folders side by side in new tabs and compare them.
     fn compare_two_folders(
         &mut self,
@@ -315,17 +372,21 @@ impl Workspace {
         self.start_comparison(cx);
     }
 
-    /// The folders "Copy to Other Pane" puts `sources` into: each keeps the
-    /// subfolder it has below the active pane's folder.
+    /// The folders "Copy to Other Pane" puts `sources` into: while comparing,
+    /// each keeps the subfolder it has below the active pane's folder.
     pub(super) fn folders_across(
         &self,
         sources: Vec<PathBuf>,
         other: &Path,
         cx: &App,
     ) -> Vec<nf_core::compare::IntoFolder> {
-        match (self.comparison(cx), self.active_folder(cx)) {
-            (Some(_), Some(folder)) => nf_core::compare::counterparts(sources, &folder, other),
-            _ => vec![(other.to_path_buf(), sources)],
+        let role = match self.active_pane {
+            0 => Role::Master,
+            _ => Role::Copy,
+        };
+        match self.comparison(cx) {
+            Some(comparison) => comparison.read(cx).folders_across(role, sources),
+            None => vec![(other.to_path_buf(), sources)],
         }
     }
 }

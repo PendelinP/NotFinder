@@ -5,9 +5,9 @@
 //! The workspace creates one per window and tells it which listing is
 //! active ([`Inspector::set_listing`]); from then on it follows that
 //! listing's focused item, or shows the folder it is in while there is
-//! none, and shows or hides itself through `Workspace::set_right_panel`.
-//! Preview content lives in `preview::pane`, the Information rows in
-//! `preview::info`.
+//! none (unless it is set to close then), and shows or hides itself through
+//! `Workspace::set_right_panel`. Preview content lives in `preview::pane`,
+//! the Information rows in `preview::info`.
 //!
 //! The item's tags stay up to date apart from the rest of the Information:
 //! a listing reads them again whenever they change, and beside the other
@@ -73,6 +73,14 @@ impl Subject {
             is_own_folder: false,
         }
     }
+
+    /// Whether the subject is on this Mac, and whether it is a focused item.
+    fn local_and_focused(subject: Option<&Subject>) -> (bool, bool) {
+        (
+            subject.is_none_or(|s| s.remote.is_none()),
+            subject.is_some_and(|s| !s.is_own_folder),
+        )
+    }
 }
 
 /// Payload of the grip drag.
@@ -116,18 +124,20 @@ pub struct Inspector {
 }
 
 /// Which parts of the inspector show (`(preview, information)`), or
-/// `None` if it is hidden (spec 32 §1). Whether an item is focused doesn't
-/// matter: a panel that came and went with the focus would move the files
-/// away from under the pointer (#128). Preview must be on, Information only
-/// adds to it; Column view shows the preview as its last column, Gallery
-/// shows its own (only Information can show there); remote items have no
-/// Information. `view_mode` is `None` in a tab without files (Settings).
+/// `None` if it is hidden (spec 32 §1). Whether an item is `focused` only
+/// matters with `keep_open` off (#108): by default the panel stays, because
+/// one that comes and goes with the focus moves the files away from under
+/// the pointer (#128). Preview must be on, Information only adds to it;
+/// Column view shows the preview as its last column, Gallery shows its own
+/// (only Information can show there); remote items have no Information.
+/// `view_mode` is `None` in a tab without files (Settings).
 pub fn visible_parts(
     prefs: &InspectorPrefs,
     view_mode: Option<ViewMode>,
     local: bool,
+    focused: bool,
 ) -> Option<(bool, bool)> {
-    if !prefs.preview {
+    if !prefs.preview || !(focused || prefs.keep_open) {
         return None;
     }
     match view_mode? {
@@ -135,6 +145,17 @@ pub fn visible_parts(
         ViewMode::Gallery => prefs.information.then_some((false, local)),
         _ => Some((true, prefs.information && local)),
     }
+}
+
+/// Whether focusing an item is all that is missing for the inspector to show.
+fn waits_for_focus(
+    prefs: &InspectorPrefs,
+    view_mode: Option<ViewMode>,
+    local: bool,
+    focused: bool,
+) -> bool {
+    let shows = |focused| visible_parts(prefs, view_mode, local, focused).is_some();
+    !shows(focused) && shows(true)
 }
 
 impl Inspector {
@@ -247,13 +268,12 @@ impl Inspector {
         }
     }
 
-    /// Recompute the subject and what is visible.
-    pub fn refresh(&mut self, cx: &mut Context<Self>) {
-        let prefs = self.prefs(cx);
-        let (subject, view_mode) = match (&self.listing, &self.disk_usage, &self.duplicates) {
+    /// What there is to show in the active tab, and its view; no view in a
+    /// tab without files (Settings).
+    fn subject_and_view(&self, cx: &App) -> (Option<Subject>, Option<ViewMode>) {
+        match (&self.listing, &self.disk_usage, &self.duplicates) {
             (Some(listing), _, _) => {
                 let listing = listing.read(cx);
-                crate::preview::quicklook::follow(listing);
                 (Subject::of(listing), Some(listing.view_mode()))
             }
             (None, Some(view), _) => {
@@ -265,9 +285,25 @@ impl Inspector {
                 (selected.map(Subject::local), Some(ViewMode::List))
             }
             (None, None, None) => (None, None),
-        };
-        let local = subject.as_ref().is_none_or(|s| s.remote.is_none());
-        let parts = visible_parts(&prefs, view_mode, local);
+        }
+    }
+
+    /// Whether the inspector is on, but hidden until an item is focused.
+    pub fn waits_for_focus(&self, cx: &App) -> bool {
+        let (subject, view_mode) = self.subject_and_view(cx);
+        let (local, focused) = Subject::local_and_focused(subject.as_ref());
+        waits_for_focus(&self.prefs(cx), view_mode, local, focused)
+    }
+
+    /// Recompute the subject and what is visible.
+    pub fn refresh(&mut self, cx: &mut Context<Self>) {
+        let prefs = self.prefs(cx);
+        if let Some(listing) = &self.listing {
+            crate::preview::quicklook::follow(listing.read(cx));
+        }
+        let (subject, view_mode) = self.subject_and_view(cx);
+        let (local, focused) = Subject::local_and_focused(subject.as_ref());
+        let parts = visible_parts(&prefs, view_mode, local, focused);
         let show = parts.is_some();
         // Without a subject there is only the hint.
         (self.show_preview, self.show_info) =
@@ -543,7 +579,12 @@ mod tests {
     #[test]
     fn a_comparison_decides_itself_whether_there_is_an_inspector() {
         let parts = |saved: InspectorPrefs, shows| {
-            visible_parts(&saved.while_comparing(shows), Some(ViewMode::List), true)
+            visible_parts(
+                &saved.while_comparing(shows),
+                Some(ViewMode::List),
+                true,
+                true,
+            )
         };
         for saved in [false, true] {
             assert_eq!(parts(prefs(saved, true), false), None);
@@ -556,15 +597,15 @@ mod tests {
     fn visibility_rules() {
         let both = prefs(true, true);
         assert_eq!(
-            visible_parts(&both, Some(ViewMode::List), true),
+            visible_parts(&both, Some(ViewMode::List), true, true),
             Some((true, true))
         );
         assert_eq!(
-            visible_parts(&prefs(true, false), Some(ViewMode::List), true),
+            visible_parts(&prefs(true, false), Some(ViewMode::List), true, true),
             Some((true, false))
         );
         // Settings has no files to show anything of.
-        assert_eq!(visible_parts(&both, None, true), None);
+        assert_eq!(visible_parts(&both, None, true, true), None);
         // Without Preview there is no inspector, whatever Information says.
         for view in [
             ViewMode::List,
@@ -574,26 +615,82 @@ mod tests {
         ] {
             for information in [false, true] {
                 assert_eq!(
-                    visible_parts(&prefs(false, information), Some(view), true),
+                    visible_parts(&prefs(false, information), Some(view), true, true),
                     None
                 );
             }
         }
         // Column view: the preview is the last column, no inspector.
-        assert_eq!(visible_parts(&both, Some(ViewMode::Columns), true), None);
+        assert_eq!(
+            visible_parts(&both, Some(ViewMode::Columns), true, true),
+            None
+        );
         // Gallery: only Information.
         assert_eq!(
-            visible_parts(&both, Some(ViewMode::Gallery), true),
+            visible_parts(&both, Some(ViewMode::Gallery), true, true),
             Some((false, true))
         );
         assert_eq!(
-            visible_parts(&prefs(true, false), Some(ViewMode::Gallery), true),
+            visible_parts(&prefs(true, false), Some(ViewMode::Gallery), true, true),
             None
         );
         // Remote: no Information.
         assert_eq!(
-            visible_parts(&both, Some(ViewMode::List), false),
+            visible_parts(&both, Some(ViewMode::List), false, true),
             Some((true, false))
         );
+    }
+
+    /// Both wishes: a panel that stays (#128) and one that closes (#108).
+    #[test]
+    fn without_a_focused_item_keep_open_decides() {
+        let views = [ViewMode::List, ViewMode::Icons, ViewMode::Gallery];
+        for (view, local) in views.into_iter().flat_map(|v| [(v, true), (v, false)]) {
+            let parts = |keep_open, focused| {
+                let prefs = InspectorPrefs {
+                    keep_open,
+                    ..prefs(true, true)
+                };
+                visible_parts(&prefs, Some(view), local, focused)
+            };
+            assert!(parts(true, true).is_some());
+            assert_eq!(parts(true, false), parts(true, true));
+            assert_eq!(parts(false, true), parts(true, true));
+            assert_eq!(parts(false, false), None);
+        }
+    }
+
+    #[test]
+    fn a_comparison_closes_the_inspector_too_without_a_focused_item() {
+        let prefs = InspectorPrefs {
+            keep_open: false,
+            ..prefs(false, true)
+        }
+        .while_comparing(true);
+        let parts = |focused| visible_parts(&prefs, Some(ViewMode::List), true, focused);
+        assert_eq!(parts(true), Some((true, true)));
+        assert_eq!(parts(false), None);
+    }
+
+    /// ⇧⌘P says so while it has nothing to show or hide.
+    #[test]
+    fn waits_for_focus_only_when_that_is_all_that_is_missing() {
+        let waits = |preview, keep_open, view, focused| {
+            let prefs = InspectorPrefs {
+                keep_open,
+                ..prefs(preview, false)
+            };
+            waits_for_focus(&prefs, view, true, focused)
+        };
+        let list = Some(ViewMode::List);
+        assert!(waits(true, false, list, false));
+        assert!(!waits(true, false, list, true));
+        assert!(!waits(true, true, list, false));
+        assert!(!waits(false, false, list, false));
+        // No inspector there, whatever is focused: Column view has a column
+        // for the preview, Gallery shows only Information, Settings no files.
+        for view in [Some(ViewMode::Columns), Some(ViewMode::Gallery), None] {
+            assert!(!waits(true, false, view, false));
+        }
     }
 }

@@ -62,8 +62,9 @@ pub enum DropRow {
 
 #[derive(Default)]
 pub struct DragState {
-    /// Where the left button went down on an item's name.
-    press: Option<(ItemRef, Point<Pixels>)>,
+    /// The item whose name the left button went down on, and where. Not its
+    /// row: the list can change until the drag begins.
+    press: Option<(PathBuf, Point<Pixels>)>,
     /// A file drag hovers the pane body.
     over_body: bool,
     over_row: Option<DropRow>,
@@ -237,7 +238,7 @@ impl Listing {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some((item, start)) = self.file_ops.drag.press else {
+        let Some((_, start)) = self.file_ops.drag.press else {
             return;
         };
         if event.pressed_button != Some(MouseButton::Left) {
@@ -248,8 +249,10 @@ impl Listing {
         if f32::from(delta.x).abs() < DRAG_THRESHOLD && f32::from(delta.y).abs() < DRAG_THRESHOLD {
             return;
         }
-        self.file_ops.drag.press = None;
-        self.start_file_drag(item, window, cx);
+        let pressed = self.file_ops.drag.press.take();
+        if let Some(item) = pressed.and_then(|(path, _)| self.find_item(&path)) {
+            self.start_file_drag(item, window, cx);
+        }
     }
 
     /// The paths a drag of `item` carries: its column's selection when the
@@ -333,7 +336,9 @@ impl Listing {
         let cell = cell.on_mouse_down(
             MouseButton::Left,
             cx.listener(move |this, event: &gpui::MouseDownEvent, _, _| {
-                this.file_ops.drag.press = Some((item, event.position));
+                let pressed = this.column_entry(item.col, item.ix);
+                let path = pressed.map(|entry| entry.path.clone());
+                this.file_ops.drag.press = path.map(|path| (path, event.position));
             }),
         );
         let is_folder = self

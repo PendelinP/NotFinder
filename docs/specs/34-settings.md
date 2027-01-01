@@ -63,7 +63,7 @@ ARCHITECTURE "Shared state"). Every control applies **immediately and live**
 
 ### Structure
 
-* Left **rail** (184 px, sidebar colour, hairline right border): bold title
+* Left **rail** (184 px, panel colour (33 §3), hairline right border): bold title
   "Settings", the **search field** (see Search below), then the pages, each
   with a glyph:
   * **General** (⚙)
@@ -166,6 +166,7 @@ Header: "General" — how the explorer behaves and what the side panels show.
 | **Remember the view of every folder** | toggle | off | A folder opens the way it was last left: view, sort key and direction. Off: only folders chosen with "Remember This Folder's View" do, elsewhere the view stays with the tab (spec 40 F41) |
 | **Default view** | segments | List | Icons, List, Columns, Gallery: how new tabs open, and folders without a view of their own while the toggle above is on |
 | **Default sort order** | segments | None | What they are sorted by; the chosen key again reverses the order (▲ / ▼), as in the Sort By menu |
+| **Keep folders on top** | toggle | off | Folders come before files for every sort key, also in the Sort By menus (spec 12) |
 | **Remembered views** | button row | — | "N folders have their own view."; **Forget All…** forgets them after a confirmation. No button while there are none |
 | **Text size** | stepper | 13 px (11–20) | Font size of file and folder names in List and Column view, the sidebar rows and the tab titles (1 px smaller); rows and tabs grow with it above 13 px (spec 12) |
 | **Alternate row colors** | toggle | off | List view shades every second row; the colours follow the theme until picked in Customization › List Rows (spec 40 F39) |
@@ -197,7 +198,8 @@ Header: "General" — how the explorer behaves and what the side panels show.
 
 | Control | Type | Default | Effect |
 |---|---|---|---|
-| **Preview** | toggle | off | Shows the inspector with a preview of the focused item; without one it stays open and shows the current folder (32 §1). Also toggled by ⇧⌘P and ⇧Space in the file list; the description names the current shortcut, and none when there is none |
+| **Preview** | toggle | off | Shows the inspector with a preview of the focused item; without one the next setting decides (32 §1). Also toggled by ⇧⌘P and ⇧Space in the file list; the description names the current shortcut, and none when there is none |
+| **Keep open without a selection** | toggle | on | Without a focused item the inspector shows the current folder; off: it closes until an item is focused (32 §1) |
 | **Preview folders** | toggle | on | Selecting a folder lists what is in it (32 §4.6); off: the inspector stays and shows only the folder's icon and its details. Column view and Gallery don't list folders anyway |
 | **Preview in Column view** | toggle | on | Clicking/focusing a file in Column view shows its preview as the last column (32 §9). Also toggled by the same shortcut while the active tab is in Column view; the description names it likewise |
 | **Preview page controls** | toggle | on | PDFs show every page in a continuous, zoomable scroll (local) or with ‹ › page arrows (remote); off: first page as a thumbnail |
@@ -347,6 +349,7 @@ Sections and their behaviour are in `33-themes.md`:
 | Show ".." row | on | General › Explorer |
 | Remember the view of every folder | off | General › Explorer |
 | Default view and sort order | List, None | General › Explorer |
+| Keep folders on top | off | General › Explorer, Sort By menus |
 | Text size (lists, sidebar, tabs) | 13 px (11–20) | General › Explorer |
 | Alternate row colors | off | General › Explorer |
 | Double-click to open folders | off | General › Explorer |
@@ -358,6 +361,7 @@ Sections and their behaviour are in `33-themes.md`:
 | Terminal history | off | General › Explorer |
 | Terminal history height | 140 px (from 60) | drag the terminal bar's top edge (no own control, spec 16) |
 | Preview | off | General › Inspector; ⇧⌘P (rebindable) in the file list |
+| Keep open without a selection | on | General › Inspector |
 | Preview folders | on | General › Inspector |
 | Preview in Column view | on | General › Inspector; the same shortcut in Column view |
 | Preview page controls (PDF) | on | General › Inspector |

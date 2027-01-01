@@ -289,6 +289,7 @@ fn totals() {
         only_right: 1,
         different: 3,
         other_date: 1,
+        renamed: 0,
         not_checked: 1,
         unknown: 0,
         incomplete: false,

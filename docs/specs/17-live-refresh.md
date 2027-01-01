@@ -147,6 +147,9 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 - FSEvents doesn't report that a folder's drive was unplugged. While two folders
   are compared, that is checked every 1.5 s, because an old result would be wrong
   then (spec 44).
+- A comparison also follows what is inside of its folders, at any depth, and
+  reads only the folder that changed. On network drives macOS reports only what
+  this Mac changes there; Refresh reads everything again.
 - If the pane's current folder itself is deleted or unmounted, the baseline shows an
   empty listing. *Recommended [important]:* navigate the tab to the nearest
   existing ancestor folder (and show a notice).

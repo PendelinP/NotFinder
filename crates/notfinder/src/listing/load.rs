@@ -199,6 +199,12 @@ impl Listing {
         self.relist(cx);
     }
 
+    /// The Refresh command: a comparison looks into all subfolders again.
+    pub fn refresh(&mut self, cx: &mut Context<Self>) {
+        self.refresh_index(cx);
+        self.relist_for(CompareRequest::Refresh, cx);
+    }
+
     /// The folder's watcher noticed a change (spec 17).
     fn on_folder_changed(&mut self, cx: &mut Context<Self>) {
         self.refresh_index(cx);
@@ -386,8 +392,13 @@ impl Listing {
         if self.ask_comparison(CompareRequest::Arrange, cx) && self.aligned_rows().is_some() {
             return;
         }
+        self.arrange_again(self.entries.clone(), cx);
+    }
+
+    /// Show `entries` of the same folder. Selection and position stay.
+    pub(super) fn arrange_again(&mut self, entries: Arc<Vec<Entry>>, cx: &mut Context<Self>) {
         let snapshot = Some(self.snapshot());
-        self.arrange_and_install(self.entries.clone(), snapshot, cx);
+        self.arrange_and_install(entries, snapshot, cx);
     }
 
     fn arrange_and_install(
@@ -442,6 +453,8 @@ impl Listing {
         cx: &mut Context<Self>,
     ) {
         let order = Arc::new(order);
+        let menu_target = self.file_ops.menu_target.and_then(|ix| self.entry(ix));
+        let menu_target = menu_target.map(|entry| entry.path.clone());
         self.selection = match snapshot {
             Some(snapshot) => remap_selection(&snapshot, &entries, &order),
             None => Selection::default(),
@@ -449,10 +462,16 @@ impl Listing {
         self.entries = entries;
         self.order = order;
         self.arranged_with = arrangement;
+        let menu_target = menu_target.and_then(|path| self.find_item(&path));
+        self.file_ops.menu_target = menu_target.filter(|item| item.col == 0).map(|item| item.ix);
         if let Some(name) = self.pending_reveal.take() {
+            // An item in a subfolder is listed once the comparison goes on,
+            // but by then the user can have selected something else.
+            let inside = name.contains('/');
             match self.index_of(&name) {
+                _ if inside && !self.selection.is_empty() => {}
                 Some(ix) => self.select_and_reveal(ix, cx),
-                None if self.loader.loading => self.pending_reveal = Some(name),
+                None if self.loader.loading || inside => self.pending_reveal = Some(name),
                 None => {}
             }
         }

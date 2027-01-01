@@ -83,13 +83,14 @@ use gpui::{
 use nf_core::{Arrangement, Entry, ListError, SortSpec};
 use nf_i18n::tr;
 
+use crate::ops::open::{self, Opened};
 use crate::pane::TabLocation;
-pub use compared::{CompareRequest, ComparedRows, Instead};
+pub use compared::{CompareRequest, ComparedRows};
 pub use drag_drop::drop_into;
 pub use filter::FilterSpec;
 pub use list_view::row_height;
 pub use marquee::autoscroll_step;
-pub use name_fit::fit_name;
+pub use name_fit::{fit_name, path_text, text_width};
 pub use results::refuse_in_results;
 pub use rows::{AlignedRows, Gap};
 use selection::Selection;
@@ -292,7 +293,7 @@ impl Listing {
     pub fn set_view_mode(&mut self, mode: ViewMode, cx: &mut Context<Self>) {
         if self.is_compared() {
             if mode != ViewMode::List {
-                self.ask_comparison(CompareRequest::EndWith(Instead::View(mode)), cx);
+                self.ask_comparison(CompareRequest::EndWith(mode), cx);
             }
             return;
         }
@@ -458,15 +459,23 @@ impl Listing {
                 cx.emit(ListingEvent::OpenArchive(entry.path.clone()));
             }
             location if location.has_mac_items() => {
-                let path = entry.path.clone();
-                let open = cx
-                    .background_executor()
-                    .spawn(async move { nf_macos::open_path(&path) });
-                cx.spawn(async move |_, cx| {
-                    if let Err(e) = open.await {
-                        cx.update(|cx| crate::notices::show_error(cx, e.to_string()))
-                            .ok();
-                    }
+                let (from, open) = (location.clone(), open::open(entry.path.clone(), cx));
+                cx.spawn(async move |this, cx| match open.await {
+                    Ok(Opened::Alias(folder)) => this
+                        .update(cx, |this, cx| {
+                            // Resolving may take a while on a slow drive.
+                            if this.location == from {
+                                cx.emit(ListingEvent::Navigate {
+                                    location: TabLocation::Local(folder),
+                                    reveal: None,
+                                });
+                            }
+                        })
+                        .ok(),
+                    Ok(Opened::InApp) => None,
+                    Err(e) => cx
+                        .update(|cx| crate::notices::show_error(cx, e.to_string()))
+                        .ok(),
                 })
                 .detach();
             }

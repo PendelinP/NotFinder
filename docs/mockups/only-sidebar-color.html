@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Only the sidebar's color mockups</title>
+<!-- #107, second part: the Sidebar color of 0.1.33 also paints the tabs, the path bar and the inspector (0-today).
+     Some want only the sidebar in it, as in Windows Explorer: white folder tree, grey tabs and path bar.
+     Variant A is built (docs/specs/33-themes.md §3): a switch below the swatches, on by default, so nothing changes for anyone who has
+     picked a color already. Like Reset it is only there while a color is picked. Off, only the sidebar takes the
+     color (also collapsed, with the Drop Stack); everything else keeps the theme's.
+     B: a fifth color for the tabs, the path bar and the inspector, which follows the sidebar until it is picked. -->
+<link rel="stylesheet" href="app.css">
+<style>
+  /* GitHub Light (nf-theme/src/presets/light.rs), selected rows in Explorer blue */
+  .window:has(.light) {
+    --bg: #ffffff; --sidebar: #f2f2f2; --surface: #e5e5e5; --hover: #ededed; --selected: #cce8ff;
+    --border: #e0e0e0; --strong-border: #cccccc; --text: #24292f; --muted: #5a5e63; --dim: #86898c; --accent: #0969da;
+    color: var(--text);
+  }
+  .window:has(.white) { --sidebar: #ffffff; }
+  .window:has(.only-sidebar) { --tab-bar: #f2f2f2; }
+  .window:has(.light)::after { box-shadow: inset 0 0 0 1px #00000026; }
+
+  /* The Settings window (settings/mod.rs, settings/widgets.rs) */
+  .settings {
+    position: absolute; z-index: 30; left: 350px; top: 84px; width: 790px; height: 600px; overflow: hidden;
+    display: flex; flex-direction: column; background: var(--bg); border-radius: 10px;
+    box-shadow: 0 0 0 1px #0000002e, 0 24px 70px #0006;
+  }
+  .settings .title-strip { height: 28px; background: #ececec; color: #4c4c4c; font-weight: 600; }
+  .settings .content { flex: 1; min-height: 0; display: flex; }
+  .settings .pages { width: 184px; padding: 12px; background: var(--tab-bar, var(--sidebar)); border-right: 1px solid var(--border); color: var(--muted); }
+  .settings .pages h1 { padding: 0 8px 10px; font-size: 15px; line-height: 24px; font-weight: 700; color: var(--text); }
+  .settings .search { height: 28px; margin-bottom: 10px; padding: 4px 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--dim); }
+  .settings .page { display: flex; gap: 8px; margin-bottom: 2px; padding: 5px 8px; border-radius: 6px; }
+  .settings .page i { width: 16px; text-align: center; font-style: normal; color: var(--dim); }
+  .settings .page.current { background: var(--surface); color: var(--text); }
+  .settings .page.current i { color: var(--accent); }
+  .settings .section { margin: 0 0 2px 24px; padding: 3px 8px; border-radius: 5px; font-size: 12px; }
+  .settings .section.current { background: var(--hover); color: var(--text); }
+  .settings .cards { flex: 1; min-width: 0; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+  .settings .card { flex: none; border: 1px solid var(--border); border-radius: 10px; background: #e5e5e533; }
+  .settings .card header { padding: 10px 16px; display: flex; gap: 8px; align-items: baseline; border-bottom: 1px solid var(--border); font-weight: 600; }
+  .settings .card header span { font-size: 12px; font-weight: 400; color: var(--dim); }
+  .settings .block { padding: 12px 16px; }
+  .settings .block + .block { border-top: 1px solid var(--border); }
+  .settings .block.new { background: #0969da0d; }
+  .settings .note { font-size: 12px; line-height: 17px; color: var(--dim); padding: 10px 16px; }
+  .settings .line { display: flex; align-items: center; gap: 8px; }
+  .settings .swatches + .line { margin: 12px -16px -12px; padding: 10px 16px; border-top: 1px solid var(--border); background: #0969da0d; }
+  .settings .line > div:first-child { flex: 1; margin-right: 8px; }
+  .settings .line p { margin-top: 2px; font-size: 12px; line-height: 17px; color: var(--muted); }
+  .hex {
+    flex: none; width: 96px; height: 26px; padding: 0 8px; display: flex; align-items: center; gap: 6px;
+    background: var(--bg); border: 1px solid var(--strong-border); border-radius: 6px; font: 12px Menlo, monospace;
+  }
+  .hex i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--strong-border); }
+  .reset { flex: none; padding: 3px 12px; background: var(--hover); border: 1px solid var(--strong-border); border-radius: 6px; font-size: 12px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+  .swatches i { width: 22px; height: 22px; border-radius: 5px; border: 2px solid var(--border); }
+  .swatches i.picked, .swatches i.hovered { border-color: var(--accent); }
+  .segments { flex: none; display: flex; gap: 2px; padding: 2px; border-radius: 7px; background: var(--surface); border: 1px solid var(--border); font-size: 12px; }
+  .segments b { padding: 3px 12px; border-radius: 5px; font-weight: 400; }
+  .segments b.on { background: var(--accent); color: #fff; }
+  .switch { flex: none; width: 38px; height: 20px; padding: 1px; display: flex; border-radius: 10px; background: var(--surface); border: 1px solid var(--strong-border); }
+  .switch::after { content: ""; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+  .switch.on { justify-content: flex-end; background: var(--accent); border-color: var(--accent); }
+
+  /* The folder tree, as in tree-animation.html */
+  .tree .triangle { flex: none; width: 12px; margin-right: -4px; text-align: center; font-size: 10px; line-height: 19px; color: var(--dim); }
+
+  /* The list beside the inspector */
+  .beside .pane { --columns: minmax(0, 1fr) 108px 160px 82px; }
+
+  /* The inspector (crates/notfinder/src/inspector.rs, preview/info.rs) */
+  .inspector {
+    flex: none; width: 380px; min-height: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    background: var(--tab-bar, var(--sidebar)); border-left: 1px solid var(--border);
+  }
+  .item-header { flex: none; display: flex; align-items: center; gap: 10px; }
+  .item-header img { width: 36px; height: 36px; }
+  .item-header div { min-width: 0; }
+  .item-header b, .item-header small { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-header small { font-weight: 400; font-size: 11px; color: var(--muted); }
+  .preview { position: relative; flex: 1; min-height: 160px; overflow: hidden; }
+  .section-title { margin-bottom: 8px; font-size: 10px; line-height: 16px; font-weight: 600; color: var(--muted); }
+  .info { flex: none; }
+  .info-rows { display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 19px; }
+  .info-row { display: flex; gap: 8px; }
+  .info-row > span { flex: none; width: 84px; color: var(--muted); }
+  .info-row > div { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
+
+  .photo { display: flex; align-items: center; justify-content: center; }
+  .photo svg { width: 100%; border-radius: 4px; }
+</style>
+<body>
+<script src="build/glyphs.js"></script>
+<script src="app.js"></script>
+<script>
+  const files = [
+    file("fonts", "folder", "Nov 12, 2026 4:05 PM", "1.2 MB"),
+    file("images", "folder", "Dec 18, 2026 3:20 PM", "46.2 MB"),
+    file("posts", "folder", "Dec 21, 2026 9:14 AM", "1.8 MB"),
+    file("changelog.md", "md", "Dec 21, 2026 9:30 AM", "6.0 KB"),
+    file("ideas.md", "md", "Dec 19, 2026 8:40 PM", "3.4 KB"),
+    file("logo.png", "png", "Nov 30, 2026 11:26 AM", "84.1 KB"),
+    file("price-list.pdf", "pdf", "Dec 4, 2026 10:48 AM", "212.7 KB"),
+    file("storefront.jpg", "jpg", "Dec 15, 2026 1:55 PM", "4.2 MB"),
+    file("visitors-2026.csv", "csv", "Dec 20, 2026 7:05 AM", "22.7 KB"),
+  ];
+
+  // The sidebar with the Explorer folder tree: [label, icon, open, subfolders].
+  const sub = (label, image = "folder", open = false, folders = [0]) => [label, image, open, folders];
+  const FAVORITES = ["Desktop", "Documents", "Downloads"].map((n) => sub(n, n.toLowerCase()));
+  const THIS_MAC = [
+    sub("anna", "folder", true, [
+      ...["Desktop", "Documents", "Downloads", "Pictures"].map((n) => sub(n, n.toLowerCase())),
+      sub("Projects", "folder", true, [sub("Invoice App"), sub("Website")]),
+    ]),
+    sub("Macintosh HD", "hd"),
+  ];
+  const treeRow = ([label, image, open, folders], depth, current) => `
+    <div class="${classes("sidebar-item", label === current && "current")}" style="padding-left:${8 + depth * 16}px">
+      <span class="triangle">${folders.length ? (open ? "▾" : "▸") : ""}</span>${icon(image)}<span>${label}</span>
+    </div>${open ? each(folders, (f) => treeRow(f, depth + 1, current)) : ""}`;
+  const treeSidebar = `
+    <div class="sidebar tree">
+      <div class="sections">
+        <div class="collapse">«</div>
+        ${sectionHeader("FAVORITES")}
+        ${each(GLYPH_PLACES, ([g, label]) => `<div class="sidebar-item"><span class="triangle"></span>${glyph(g)}${label}</div>`)}
+        ${each(FAVORITES, (f) => treeRow(f, 0))}
+        ${sectionHeader("DEVICES")}<div class="sidebar-item"><span class="triangle"></span>${icon("hd")}Macintosh HD</div>
+        ${sectionHeader("BOOKMARKS", { accessory: '<span class="accessory">+</span>' })}
+        <div class="sidebar-item"><span class="triangle"></span>${icon("folder")}Taxes 2026</div>
+        ${sectionHeader("THIS MAC")}${each(THIS_MAC, (f) => treeRow(f, 0, "Website"))}
+      </div>
+    </div>`;
+
+  // The inspector with storefront.jpg
+  const STOREFRONT = `<svg viewBox="0 0 348 232"><rect width="348" height="232" fill="#cfe3ee"/><rect y="186" width="348" height="46" fill="#b9b3aa"/>
+    <rect x="54" y="52" width="240" height="140" fill="#e9dcc6"/><rect x="54" y="52" width="240" height="22" fill="#3f5d58"/>
+    ${each([0, 1, 2, 3, 4, 5, 6, 7], (i) => `<path d="M${54 + i * 30} 82h30v16a15 12 0 0 1-30 0z" fill="${i % 2 ? "#f6f1e7" : "#c8553d"}"/>`)}
+    <rect x="72" y="122" width="96" height="52" fill="#8fb5c4"/><rect x="208" y="122" width="44" height="70" fill="#5c4534"/><circle cx="244" cy="160" r="2.5" fill="#e0c27a"/>
+    <circle cx="92" cy="166" r="9" fill="#5f8f5a"/><circle cx="110" cy="163" r="11" fill="#77a668"/><circle cx="148" cy="166" r="9" fill="#d98b5f"/></svg>`;
+  const infoRow = (label, value) => `<div class="info-row"><span>${label}</span><div>${value}</div></div>`;
+  const inspector = `
+    <div class="inspector">
+      <div class="item-header">${icon("jpg")}<div><b>storefront.jpg</b><small>JPEG Image · 4.2 MB · Dec 15, 2026 1:55 PM</small></div></div>
+      <div class="preview photo">${STOREFRONT}</div>
+      <div class="info"><div class="section-title">INFORMATION</div><div class="info-rows">
+        ${infoRow("Kind", "JPEG Image")}${infoRow("Size", "4.2 MB")}${infoRow("Created", "Dec 15, 2026 1:55 PM")}
+        ${infoRow("Modified", "Dec 15, 2026 1:55 PM")}${infoRow("Dimensions", "4032 × 2688")}${infoRow("Tags", "--")}
+      </div></div>
+    </div>`;
+
+  /** The app in GitHub Light with a white sidebar. `onlySidebar`: the rest keeps the theme's grey. */
+  const app = (onlySidebar, { over = "", panel = "" } = {}) => {
+    const html = appWindow({
+      title: "/Users/anna/Projects/Website", side: treeSidebar,
+      panes: pane({ tabs: ["Website", "Invoices"], path: ["anna", "Projects", "Website"], files, selected: [panel ? "storefront.jpg" : "images"] }) + panel,
+      status: panel ? "1 file selected (4.2 MB) of 9" : "1 folder selected of 9",
+      over: `<span class="${classes("light white", onlySidebar && "only-sidebar")}"></span>${over}`,
+    });
+    return panel ? html.replace('class="panes"', 'class="panes beside"') : html;
+  };
+
+  /** The 85 swatches (nf-theme/src/swatches.rs). */
+  const SWATCHES = [
+    ...[...Array(13).keys()].map((i) => { const v = Math.round((i / 12) * 255).toString(16).padStart(2, "0"); return `#${v}${v}${v}`; }),
+    ...[...Array(12).keys()].flatMap((h) => [18, 30, 42, 55, 68, 82].map((l) => `hsl(${h * 30} 65% ${l}%)`)),
+  ];
+  const swatches = ({ picked, hovered } = {}) => `<div class="swatches">${each(SWATCHES, (c) =>
+    `<i class="${classes(c === picked && "picked", c === hovered && "hovered")}" style="background:${c}"></i>`)}</div>`;
+  const hex = (color) => `<div class="hex"><i style="background:${color}"></i>${color}</div>`;
+  const line = (title, text, control) => `<div class="line"><div>${title}<p>${text}</p></div>${control}</div>`;
+  const block = (html, as) => `<div class="${classes("block", as)}">${html}</div>`;
+  const card = (title, subtitle, body) => `<div class="card"><header>${title}<span>${subtitle}</span></header>${body}</div>`;
+
+  const PAGES = {
+    General: ["⚙", ["Explorer", "Inspector", "Command Palette", "Sidebar", "Connections", "Script Actions", "Software Update", "Developer"]],
+    Keybinds: ["⌘", []],
+    Customization: ["◐", ["Theme", "Colors", "List Rows", "Menu", "App Icon", "Icon Pack"]],
+  };
+  const settings = (page, section, cards, extra = []) => `
+    <div class="settings">
+      <div class="title-strip">
+        <div class="traffic-lights">${each(["#ff5f57", "#febc2e", "#28c840"], (c) => `<i style="background:${c}"></i>`)}</div>Settings
+      </div>
+      <div class="content">
+        <div class="pages">
+          <h1>Settings</h1>
+          <div class="search">Search settings</div>
+          ${each(Object.entries(PAGES), ([name, [mark, sections]]) => `
+            <div class="${classes("page", name === page && "current")}"><i>${mark}</i>${name}</div>
+            ${name === page ? each([...sections.slice(0, 2), ...extra, ...sections.slice(2)], (s) => `<div class="${classes("section", s === section && "current")}">${s}</div>`) : ""}`)}
+        </div>
+        <div class="cards">${cards}</div>
+      </div>
+    </div>`;
+
+  const toggle = (on) => `<div class="${classes("switch", on && "on")}"></div>`;
+  const reset = '<div class="reset">Reset</div>';
+  const colors = (sidebarBlock, ...rest) => settings("Customization", "Colors", card(
+    "Colors", "Core interface colors; each edit changes only that color.",
+    block(line("Background", "The main window and the file list.", hex("#ffffff")) + swatches({ picked: "#ffffff" }))
+    + sidebarBlock + each(rest, (b) => b) + block(line("Text", "Primary text.", hex("#24292f")) + swatches())));
+
+  // Variant A
+  const withSwitch = (on) => colors(block(
+    line("Sidebar", "Light and dark themes each keep their own.", reset + hex("#ffffff")) + swatches({ picked: "#ffffff" })
+    + line("Tabs, path bar and inspector too", "Off: only the sidebar has this color.", toggle(on))));
+
+  // Variant B
+  const ownColor = colors(
+    block(line("Sidebar", "Light and dark themes each keep their own.", reset + hex("#ffffff")) + swatches({ picked: "#ffffff" })),
+    block(line("Tabs and path bar", "And the inspector. The sidebar's color until you pick one.", reset + hex("#f2f2f2")) + swatches(), "new"));
+
+  const onSwitch = pointer(1088, 598);
+
+  show({
+    "0-today": () => app(false),
+    "A1-switch": () => app(false, { over: withSwitch(true) + onSwitch }),
+    "A2-off": () => app(true, { over: withSwitch(false) + onSwitch }),
+    "A3-result": () => app(true),
+    "A4-inspector": () => app(true, { panel: inspector }),
+    "B-own-color": () => app(true, { over: ownColor + pointer(1086, 603) }),
+  });
+</script>
+</body>
+</html>

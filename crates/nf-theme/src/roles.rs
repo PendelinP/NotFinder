@@ -52,6 +52,13 @@ pub struct ThemeColors {
     pub sidebar_current: Rgba,
     pub sidebar_current_text: Rgba,
 
+    // The inspector and the other areas that look like the sidebar without
+    // being it. They and the tabs can keep the theme's colour when the
+    // sidebar has a picked one (spec 33 §3).
+    pub panel: Rgba,
+    pub panel_hover: Rgba,
+    pub panel_current: Rgba,
+
     // Tabs
     pub tab_bar: Rgba,
     pub tab_active: Rgba,
@@ -114,6 +121,10 @@ impl ThemeColors {
             sidebar_current: p.surface,
             sidebar_current_text: p.text,
 
+            panel: p.sidebar,
+            panel_hover: p.hover,
+            panel_current: p.surface,
+
             tab_bar: p.sidebar,
             tab_active: p.surface,
             tab_text: p.muted_text,
@@ -137,15 +148,24 @@ impl ThemeColors {
         }
     }
 
-    /// Paint the sidebar, and everything else in its colour, in `color`
-    /// (spec 33 §3). Highlights that would vanish on it get a shade of
-    /// their own; all other roles stay the theme's.
+    /// Paint the sidebar in `color` (spec 33 §3). Highlights that would
+    /// vanish on it get a shade of their own; all other roles stay the
+    /// theme's.
     pub fn set_sidebar(&mut self, color: Rgba) {
         self.sidebar = color;
+        for highlight in [&mut self.sidebar_hover, &mut self.sidebar_current] {
+            *highlight = highlight.highlight_on(color, self.text);
+        }
+    }
+
+    /// The same for everything else that has the sidebar's colour in a
+    /// theme: the tabs, the path bar, the inspector and the other panels.
+    pub fn set_panels(&mut self, color: Rgba) {
+        self.panel = color;
         self.tab_bar = color;
         for highlight in [
-            &mut self.sidebar_hover,
-            &mut self.sidebar_current,
+            &mut self.panel_hover,
+            &mut self.panel_current,
             &mut self.tab_hover,
             &mut self.tab_active,
         ] {
@@ -174,6 +194,7 @@ mod tests {
         let c = theme.colors();
         assert_eq!(c.folder_name, c.file_name);
         assert_eq!(c.tab_bar, theme.palette.sidebar);
+        assert_eq!(c.panel, theme.palette.sidebar);
         assert_eq!(c.row_selected, theme.palette.selected);
         assert_eq!(c.row_selected_text, None);
         assert_eq!(c.scrollbar_thumb.a, 51);
@@ -251,12 +272,19 @@ mod tests {
         let mut c = theme.colors();
         c.set_sidebar(white);
         // White is far enough from the highlights to keep them all.
-        let expected = ThemeColors {
+        let only_sidebar = ThemeColors {
             sidebar: white,
-            tab_bar: white,
             ..theme.colors()
         };
-        assert_eq!(c, expected);
+        assert_eq!(c, only_sidebar);
+
+        c.set_panels(white);
+        let everywhere = ThemeColors {
+            panel: white,
+            tab_bar: white,
+            ..only_sidebar
+        };
+        assert_eq!(c, everywhere);
     }
 
     #[test]
@@ -267,6 +295,7 @@ mod tests {
             for color in crate::swatches::swatches().into_iter().chain(own) {
                 let mut c = theme.colors();
                 c.set_sidebar(color);
+                c.set_panels(color);
                 // A colour as dark as the text hides the text as well.
                 if color.distance(c.text) < 80 {
                     continue;
@@ -274,6 +303,8 @@ mod tests {
                 for highlight in [
                     c.sidebar_hover,
                     c.sidebar_current,
+                    c.panel_hover,
+                    c.panel_current,
                     c.tab_hover,
                     c.tab_active,
                 ] {

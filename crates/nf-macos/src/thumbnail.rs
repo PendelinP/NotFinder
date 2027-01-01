@@ -14,13 +14,14 @@ use block2::RcBlock;
 use objc2::rc::autoreleasepool;
 use objc2::AllocAnyThread;
 use objc2_core_foundation::CGSize;
+use objc2_core_graphics::CGImage;
 use objc2_foundation::{NSError, NSString, NSURL};
 use objc2_quick_look_thumbnailing::{
     QLThumbnailGenerationRequest, QLThumbnailGenerationRequestRepresentationTypes,
     QLThumbnailGenerator, QLThumbnailRepresentation,
 };
 
-use crate::bitmap::{rasterize, ImagePixels};
+use crate::bitmap::{png, rasterize, ImagePixels};
 
 /// How long to wait for a thumbnail before giving up (spec 32 §2).
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(8);
@@ -35,7 +36,24 @@ pub fn thumbnail(
     on_white: bool,
     timeout: Duration,
 ) -> Option<ImagePixels> {
-    let (tx, rx) = mpsc::channel::<Option<ImagePixels>>();
+    generate(path, max_side_px, timeout, move |image| {
+        rasterize(image, on_white)
+    })
+}
+
+/// The same as a PNG file, for other apps.
+pub fn thumbnail_png(path: &Path, max_side_px: u32, timeout: Duration) -> Option<Vec<u8>> {
+    generate(path, max_side_px, timeout, png)
+}
+
+/// Ask Quick Look for a thumbnail and turn it into what the caller needs.
+fn generate<T: Send + 'static>(
+    path: &Path,
+    max_side_px: u32,
+    timeout: Duration,
+    convert: impl Fn(&CGImage) -> Option<T> + 'static,
+) -> Option<T> {
+    let (tx, rx) = mpsc::channel::<Option<T>>();
     let request = autoreleasepool(|_| {
         let url = NSURL::fileURLWithPath(&NSString::from_str(&path.to_string_lossy()));
         let points = (max_side_px.max(2) / 2) as f64;
@@ -52,14 +70,14 @@ pub fn thumbnail(
         let handler = RcBlock::new(
             move |representation: *mut QLThumbnailRepresentation, _error: *mut NSError| {
                 // SAFETY: the framework passes a valid representation or nil.
-                let pixels = unsafe { representation.as_ref() }.and_then(|rep| {
+                let converted = unsafe { representation.as_ref() }.and_then(|rep| {
                     autoreleasepool(|_| {
                         // SAFETY: CGImage is available on every representation.
                         let image = unsafe { rep.CGImage() };
-                        rasterize(&image, on_white)
+                        convert(&image)
                     })
                 });
-                let _ = tx.send(pixels);
+                let _ = tx.send(converted);
             },
         );
         // SAFETY: the request and handler are valid; the framework copies
@@ -71,7 +89,7 @@ pub fn thumbnail(
         request
     });
     match rx.recv_timeout(timeout) {
-        Ok(pixels) => pixels,
+        Ok(converted) => converted,
         Err(_) => {
             log::debug!("thumbnail of {} timed out", path.display());
             // SAFETY: cancelling a request we started.

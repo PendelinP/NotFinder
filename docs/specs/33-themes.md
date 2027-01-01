@@ -26,7 +26,7 @@ bridge in `theme.rs`; Dock icon call in `nf-macos`.
 | Role | Paints |
 |---|---|
 | **Background** | Main window background, the slim title strip behind the traffic lights, file list background, status bar, text/Markdown/CSV preview panels, editable value fields in Settings, the shortcut-reference filter field |
-| **Sidebar** | Sidebar, tab strip and path bar, Settings navigation rail, inspector panel, Column-view preview column, Gallery-view strip, terminal bar, places in the folder picker |
+| **Sidebar** | Sidebar with the Drop Stack; and the **areas like it**: tab strip and path bar, Settings navigation rail, inspector panel, Column-view preview column, Gallery-view strip, terminal bar, places in the folder picker |
 | **Surface** | Elevated surfaces: pop-up menus (default menu colour follows it), command palette (with the user's palette opacity), dialogs (Get Info, shortcut reference, confirmations), filter box (~95 %) and filter pill (~90 %), Settings cards (faint ~20 % tint), secondary buttons, stepper buttons, hex fields, the "off" track of toggle switches, the active Settings rail tab, CSV header row |
 | **Hover** | Background behind hovered rows, buttons and menu items ("Mouseover"); also the resting fill of some secondary buttons (Reset, Remove) and key chips |
 | **Selected** | Selected rows (list, icons, columns, palette, menu keyboard highlight), pressed buttons, the highlighted ⌘K action |
@@ -163,7 +163,8 @@ palettes, 15–22 bold single-hue darks, 23–28 light themes.
   four editable colours, each as a block: title + one-line description on the
   left, a **hex field** on the right, and a **swatch grid** below.
   * **Background** — main window and file list.
-  * **Sidebar** — the sidebar and everything else in its colour (§1).
+  * **Sidebar** — the sidebar, and the areas like it (§1) unless they are
+    switched off, see below.
   * **Text** — primary text.
   * **Mouseover** — the hover highlight (the Hover role).
 * Editing one role changes **only that role**; the other roles (e.g. Surface)
@@ -187,13 +188,23 @@ sidebar next to the white file list, as in Windows Explorer.
   that the other three colours are replaced and this one stays.
 * **Reset**, next to the hex field, goes back to the theme's colour, for light
   or dark themes only. It is there only while a colour is picked.
+* **Tabs, path bar and inspector too**, a switch below the swatches, is also
+  there only while a colour is picked. It is on by default. Off, only the
+  sidebar has the picked colour, also when it is folded to a strip; all areas
+  like it (§1) keep the theme's. There is one switch for light and dark themes,
+  and Reset leaves it as it is.
 * Highlights on the sidebar's colour (current and hovered items, the active
   tab, the selected view button) keep the theme's colours. One that can't be
   told from the picked colour becomes 8 % of the text colour over it.
+* In code, the areas like the sidebar take the roles `panel`, `panel_hover` and
+  `panel_current`, or `tab_…` for tabs and path bar, never `sidebar`:
+  `only_the_sidebar_is_painted_in_its_colour` in `theme.rs` checks it.
 * Text does not adapt to the picked colour, just as with Background, except
   with "Increase contrast" (§9).
 * `theme.json`: `sidebar_color` with `light` and `dark`; `null`, a missing or
-  an unreadable one follows the theme.
+  an unreadable one follows the theme. `only_sidebar` in it is `true` while the
+  switch is off; a missing or an unreadable one counts as `false`, so a colour
+  picked before there was a switch stays where it was.
 
 ### Swatch grid
 

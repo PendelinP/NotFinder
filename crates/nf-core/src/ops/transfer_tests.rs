@@ -234,8 +234,11 @@ fn cancelled_transfers_leave_no_staging() {
         dest: dst.clone(),
         mode: Mode::Copy,
     };
-    let out = run(&req, &f.trash, &Progress::default(), &cancel);
+    let progress = Progress::default();
+    let out = run(&req, &f.trash, &progress, &cancel);
     assert!(out.cancelled);
+    // Nor does it go on asking for sizes: over a network that takes long.
+    assert_eq!(progress.snapshot().total, 0);
     assert!(fs::read_dir(&dst).unwrap().next().is_none());
 }
 
@@ -396,4 +399,49 @@ fn a_drive_without_a_trash_keeps_what_is_there_and_gets_the_rest() {
     );
     assert_eq!(fs::read_to_string(src.join("budget.csv")).unwrap(), "new");
     assert_eq!(fs::read_to_string(dst.join("budget.csv")).unwrap(), "old");
+}
+
+/// Copy to Other Pane with files from subfolders: one message says what
+/// stayed, however many folders it was in.
+#[test]
+fn several_folders_on_a_drive_without_a_trash() {
+    let f = fixture();
+    let request = |folder: &str, taken: bool| {
+        let (src, dst) = (
+            f.root.join("src").join(folder),
+            f.root.join("dst").join(folder),
+        );
+        fs::create_dir_all(&src).unwrap();
+        fs::create_dir_all(&dst).unwrap();
+        fs::write(src.join("a.txt"), "new").unwrap();
+        fs::write(src.join("b.txt"), "new").unwrap();
+        if taken {
+            fs::write(dst.join("a.txt"), "old").unwrap();
+        }
+        let policy = match taken {
+            true => NamePolicy::Replace,
+            false => NamePolicy::Own,
+        };
+        Request {
+            items: vec![
+                item(&src.join("a.txt"), policy),
+                item(&src.join("b.txt"), NamePolicy::Own),
+            ],
+            dest: dst,
+            mode: Mode::Copy,
+        }
+    };
+    let requests = [
+        request("", true),
+        request("Videos", true),
+        request("Maps", false),
+    ];
+    let progress = Progress::default();
+    let out = run_all(&requests, &NoTrash, &progress, &CancelToken::default());
+    assert_eq!(
+        out.problems,
+        ["2 items weren't replaced: the drive has no Trash, so the versions there would be gone \
+          for good. Everything else was copied."]
+    );
+    assert_eq!((out.placed.len(), out.failed.len()), (4, 2));
 }

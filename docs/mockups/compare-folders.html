@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <title>Compare Folders mockups</title>
 <!-- Issue #52. A was chosen (the results between the panes) and is built: docs/specs/44-compare-folders.md.
-     Built: A1 to A10. Not built: L1 to L3, which show the second part (subfolders, by contents).
+     Built: A1 to A10, and L1 to L3.
      Not chosen: B marks both lists, C is a table in a tab of its own.
      The words are those asked for in the issue. They describe the copy; the left pane is the master. -->
 <link rel="stylesheet" href="app.css">
@@ -416,7 +416,7 @@
         </div>
       </div>`,
 
-    // Later, not built: the second part of the issue.
+    // The second part of the issue: subfolders, and by contents.
     "L1-subfolders": () => between([
       ...trip.slice(2),
       ["Maps/old-town.pdf", "pdf", "same", at("Sep 1, 2026 6:30 PM", "18.4 MB"), at("Sep 1, 2026 6:30 PM", "18.4 MB")],

@@ -7,6 +7,9 @@
 //!   the button selects (pure)
 //! * `reading.rs`: reading a folder off the main thread, with progress and
 //!   Stop
+//! * `inside.rs`: looking into the folders that are on both sides
+//! * `contents.rs`: reading the files, to compare them by contents
+//! * `show.rs`: from what was read to the rows on screen
 //! * `labels.rs`, `colors.rs`: the words and colors of the results
 //! * `middle.rs`: the column between the lists
 //! * `strip.rs`: the line above each list (Master, Copy, the button)
@@ -21,38 +24,41 @@
 
 pub mod bar;
 mod colors;
+mod contents;
 pub mod gap;
+mod inside;
 mod labels;
 mod middle;
 mod reading;
 mod rows;
 mod scroll;
+mod show;
 pub mod strip;
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use gpui::{
     App, AppContext, Context, Entity, EventEmitter, Pixels, Subscription, Task,
     UniformListScrollHandle,
 };
-use nf_core::compare::{Side, Unfinished};
-use nf_core::{ListError, SortKey, SortSpec};
-use nf_i18n::tf;
+use nf_core::compare::{IntoFolder, Layout, Side, Unfinished};
+use nf_core::{SortKey, SortSpec};
 
-use crate::listing::{CompareRequest, ComparedRows, Instead, Listing, ListingEvent};
-use crate::notices::{self, ToastId};
+use crate::listing::{CompareRequest, Listing, ListingEvent, ViewMode};
+use crate::notices::ToastId;
 use crate::pane::tab::Tab;
+use contents::Checks;
+pub use inside::note_changed;
+use inside::Subfolders;
 pub use middle::{scroll_watch, HEADER_HEIGHT};
 use reading::Job;
-use rows::{Arranged, Arrangement, List};
+use rows::Arranged;
 use scroll::Together;
 
-/// More items than this are arranged on a background thread.
-const SYNC_LIMIT: usize = 5_000;
 /// How long Stop waits for the items read so far. A drive that doesn't
 /// answer never brings them.
 const STOP_WAIT: Duration = Duration::from_millis(500);
@@ -75,11 +81,10 @@ impl Role {
 pub enum ComparisonEvent {
     /// Both are the same folder: there is nothing to compare.
     SameFolder,
-    /// The user chose something in `listing` that compared folders don't
-    /// have.
+    /// The user chose another view in `listing`: compared folders are lists.
     EndWith {
         listing: Entity<Listing>,
-        instead: Instead,
+        view: ViewMode,
     },
 }
 
@@ -100,16 +105,30 @@ struct OneSide {
 pub struct Comparison {
     /// Master and copy.
     sides: [OneSide; 2],
+    /// What is in the folders on both sides.
+    subfolders: Subfolders,
+    /// What is in the files, when they are compared by contents.
+    contents: Checks,
     sort: SortSpec,
     only_differences: bool,
+    /// Show the items in the folders instead of the folders.
+    with_subfolders: bool,
     /// Whether the inspector is beside the lists. They need the room, so a
     /// comparison starts without it, whatever the settings say.
     shows_inspector: bool,
     /// One of the panes shows something else for now.
     paused: bool,
+    /// The items to show, before they are filtered and sorted. `None`:
+    /// something new was read.
+    layout: Option<Arc<Layout>>,
     shown: Option<Arranged>,
+    /// Nobody has looked into some of the folders that are shown.
+    unread: bool,
     arrange_generation: u64,
     arrange_task: Option<Task<()>>,
+    /// Since when the rows are being arranged, and how long it took last.
+    arranging: Option<Instant>,
+    arrange_cost: Duration,
     last_job: u64,
     /// The progress is being updated.
     ticking: bool,
@@ -136,19 +155,27 @@ impl Comparison {
     }
 
     fn new(sides: [OneSide; 2], sort: SortSpec, cx: &mut Context<Self>) -> Self {
-        let subscriptions = sides
-            .iter()
+        let lists = sides.iter();
+        let mut subscriptions: Vec<Subscription> = lists
             .map(|side| cx.subscribe(&side.listing, Self::on_listing_event))
             .collect();
+        subscriptions.push(inside::observe_touched(cx));
         let mut comparison = Comparison {
             sides,
+            subfolders: Subfolders::default(),
+            contents: Checks::default(),
             sort: usable_sort(sort),
             only_differences: false,
+            with_subfolders: crate::prefs::prefs(cx).listing.compare_subfolders,
             shows_inspector: false,
             paused: true,
+            layout: None,
             shown: None,
+            unread: false,
             arrange_generation: 0,
             arrange_task: None,
+            arranging: None,
+            arrange_cost: Duration::ZERO,
             last_job: 0,
             ticking: false,
             middle_width: middle::width_for(0.),
@@ -204,6 +231,8 @@ impl Comparison {
             self.listing(role)
                 .update(cx, |l, cx| l.enter_comparison(this, role, other, sort, cx));
         }
+        self.watch_subfolders(cx);
+        self.look_at_changes(cx);
         self.read(0, cx);
         self.read(1, cx);
         cx.notify();
@@ -215,16 +244,19 @@ impl Comparison {
             return;
         }
         self.shown = None;
+        self.layout = None;
         self.arrange_generation += 1;
-        self.arrange_task = None;
+        (self.arrange_task, self.arranging) = (None, None);
         self.dismiss_error(cx);
+        self.subfolders.pause();
+        self.contents.pause();
         for side in &mut self.sides {
             let behind = is_behind(side.job.is_some(), side.read.as_deref());
             side.job = None;
             side.again = false;
-            side.read = None;
+            let read = side.read.take().map(|read| read.entries.clone());
             side.listing
-                .update(cx, |l, cx| l.leave_comparison(behind, cx));
+                .update(cx, |l, cx| l.leave_comparison(read, behind, cx));
         }
         cx.notify();
     }
@@ -232,11 +264,13 @@ impl Comparison {
     /// The master becomes the copy. The window has exchanged the two tabs.
     pub fn swap_sides(&mut self, cx: &mut Context<Self>) {
         self.sides.swap(0, 1);
+        self.subfolders.swap();
+        self.contents.swap();
         for (side, role) in self.sides.iter().zip([Role::Master, Role::Copy]) {
             side.listing.update(cx, |l, cx| l.set_role(role, cx));
         }
         self.shown = None;
-        self.arrange(cx);
+        self.lay_out_again(cx);
         cx.notify();
     }
 
@@ -248,6 +282,32 @@ impl Comparison {
         self.only_differences = !self.only_differences;
         self.arrange(cx);
         cx.notify();
+    }
+
+    pub fn with_subfolders(&self) -> bool {
+        self.with_subfolders
+    }
+
+    /// Show the items in the folders that are on both sides, or the folders.
+    /// The next comparison starts the same way.
+    pub fn toggle_subfolders(&mut self, cx: &mut Context<Self>) {
+        self.with_subfolders = !self.with_subfolders;
+        let on = self.with_subfolders;
+        crate::prefs::update(cx, |prefs| prefs.listing.compare_subfolders = on);
+        self.lay_out_again(cx);
+        cx.notify();
+    }
+
+    /// The folders on the other side that `sources` of the folder of `role`
+    /// belong into: each keeps its subfolder.
+    pub fn folders_across(&self, role: Role, sources: Vec<PathBuf>) -> Vec<IntoFolder> {
+        let side = role.index();
+        let [from, to] = [side, 1 - side].map(|ix| self.sides[ix].folder.as_path());
+        let paired = |folder: &Path| {
+            let other = self.subfolders.found.counterpart(side, folder);
+            other.map(|other| other.to_path_buf())
+        };
+        nf_core::compare::counterparts(sources, from, to, paired)
     }
 
     pub fn shows_inspector(&self) -> bool {
@@ -270,6 +330,26 @@ impl Comparison {
         self.shown.as_ref().map_or(&[], |s| &s.to_copy.items)
     }
 
+    /// What is selected in the master and isn't the same in the copy, as
+    /// positions in the master's list, in no order.
+    fn selected_to_copy<'a>(&'a self, cx: &'a App) -> impl Iterator<Item = usize> + 'a {
+        let selection = self.listing(Role::Master).read(cx).selection();
+        let copied = self.shown.as_ref().map_or(&[][..], |s| &s.copied);
+        selection
+            .iter()
+            .filter(|&ix| copied.get(ix) == Some(&false))
+    }
+
+    /// The files and folders that the button copies, in the order of the
+    /// list.
+    pub fn items_to_copy(&self, cx: &App) -> Vec<PathBuf> {
+        let mut selected: Vec<usize> = self.selected_to_copy(cx).collect();
+        selected.sort_unstable();
+        let listing = self.listing(Role::Master).read(cx);
+        let entries = selected.into_iter().filter_map(|ix| listing.entry(ix));
+        entries.map(|entry| entry.path.clone()).collect()
+    }
+
     fn on_listing_event(
         &mut self,
         listing: Entity<Listing>,
@@ -287,6 +367,13 @@ impl Comparison {
         }
         match *request {
             CompareRequest::Read => self.read(ix, cx),
+            CompareRequest::Refresh => {
+                self.subfolders.read_again();
+                self.contents.read_again();
+                self.read(0, cx);
+                self.read(1, cx);
+            }
+            CompareRequest::Subfolders => self.toggle_subfolders(cx),
             // The user had enough of reading: changes from outside don't
             // start it again.
             CompareRequest::Changed if self.sides[ix].is_stopped() => {}
@@ -303,145 +390,7 @@ impl Comparison {
                     }
                 }
             }
-            CompareRequest::EndWith(instead) => {
-                cx.emit(ComparisonEvent::EndWith { listing, instead })
-            }
-        }
-    }
-
-    // --- Showing what was read ---
-
-    fn arrangement(&self, cx: &App) -> Arrangement {
-        let prefs = &crate::prefs::prefs(cx).listing;
-        let listings = [&self.sides[0].listing, &self.sides[1].listing].map(|l| l.read(cx));
-        Arrangement {
-            sort: self.sort,
-            folders_first: prefs.folders_first,
-            show_hidden: prefs.show_hidden_files,
-            parent: listings.iter().all(|l| l.has_parent_row(cx)),
-            only_differences: self.only_differences,
-            filters: listings.map(|l| l.filter_spec()),
-        }
-    }
-
-    /// What was read of a folder, with everything else that is known about
-    /// its items.
-    fn known(&self, ix: usize, cx: &mut Context<Self>) -> Option<Side> {
-        let side = &self.sides[ix];
-        let read = Side::clone(side.read.as_ref()?);
-        let listing = side.listing.clone();
-        Some(Side {
-            entries: listing.update(cx, |l, cx| l.with_known_facts(read.entries, cx)),
-            ..read
-        })
-    }
-
-    /// Put the two folders next to each other, once both were read.
-    fn arrange(&mut self, cx: &mut Context<Self>) {
-        if self.sides.iter().any(|side| side.read.is_none()) {
-            return;
-        }
-        let [Some(master), Some(copy)] = [0, 1].map(|ix| self.known(ix, cx)) else {
-            return;
-        };
-        self.arrange_generation += 1;
-        let generation = self.arrange_generation;
-        let how = self.arrangement(cx);
-        if master.entries.len() + copy.entries.len() <= SYNC_LIMIT {
-            let arranged = rows::arrange(&master, &copy, &how);
-            self.show(arranged, [master, copy], &how, cx);
-            return;
-        }
-        let task = cx.background_executor().spawn(async move {
-            let arranged = rows::arrange(&master, &copy, &how);
-            (arranged, [master, copy], how)
-        });
-        self.arrange_task = Some(cx.spawn(async move |this, cx| {
-            let (arranged, sides, how) = task.await;
-            this.update(cx, |this, cx| {
-                if this.arrange_generation == generation && !this.paused {
-                    this.show(arranged, sides, &how, cx);
-                }
-            })
-            .ok();
-        }));
-    }
-
-    /// Show `known`, arranged as `how` says.
-    fn show(
-        &mut self,
-        arranged: Arranged,
-        known: [Side; 2],
-        how: &Arrangement,
-        cx: &mut Context<Self>,
-    ) {
-        let all_same = arranged.all_same();
-        let filters_need_media = how.filters.iter().any(|filter| filter.needs_media());
-        let lists = [&arranged.master, &arranged.copy];
-        for ((side, list), known) in self.sides.iter().zip(lists).zip(known) {
-            let List {
-                order,
-                rows,
-                listed,
-                ..
-            } = list.clone();
-            let rows = ComparedRows {
-                entries: known.entries,
-                order,
-                rows,
-                listed,
-                hint: list.hint(all_same),
-                filters_need_media,
-            };
-            let sort = self.sort;
-            side.listing
-                .update(cx, |l, cx| l.show_compared(rows, sort, cx));
-        }
-        self.shown = Some(arranged);
-        self.tell_error(cx);
-        cx.notify();
-    }
-
-    /// The error toast while a folder couldn't be read. It says that this
-    /// doesn't mean "missing".
-    fn tell_error(&mut self, cx: &mut Context<Self>) {
-        let failed =
-            self.sides
-                .iter()
-                .find_map(|side| match side.read.as_ref()?.unfinished.as_ref()? {
-                    Unfinished::Failed(error) => Some((side, error)),
-                    Unfinished::Stopped => None,
-                });
-        let Some((side, error)) = failed else {
-            self.dismiss_error(cx);
-            return;
-        };
-        if self.error.is_some() {
-            return; // Said already.
-        }
-        let name = nf_core::entry::display_name(&side.folder);
-        let reason = match (error, &side.drive) {
-            // It probably isn't connected any more.
-            (ListError::NotFound, Some(Some(drive))) => {
-                tf!("“{name}” on “{drive}” can't be reached. Is the drive still connected?")
-            }
-            _ => error.message(&name),
-        };
-        let n = self.shown.as_ref().map_or(0, |s| s.not_compared);
-        let text = match n {
-            0 => reason,
-            1 => tf!("{reason} 1 item couldn't be compared. That doesn't mean that it is missing."),
-            _ => {
-                let n = labels::number(n);
-                tf!("{reason} {n} items couldn't be compared. That doesn't mean that they are missing.")
-            }
-        };
-        self.error = Some(notices::show_owned_error(cx, text));
-    }
-
-    fn dismiss_error(&mut self, cx: &mut Context<Self>) {
-        if let Some(id) = self.error.take() {
-            notices::dismiss_error(cx, id);
+            CompareRequest::EndWith(view) => cx.emit(ComparisonEvent::EndWith { listing, view }),
         }
     }
 
@@ -469,15 +418,23 @@ impl Comparison {
         };
         let folder = |role| nf_core::entry::display_name(self.folder(role));
         format!(
-            "{} → {} {:?} hidden={} only_differences={} to_copy={} left_out={:?} results={:?}",
+            "{} → {} {:?} hidden={} only_differences={} subfolders={} by_contents={} to_copy={} \
+             left_out={:?} results={:?}",
             folder(Role::Master),
             folder(Role::Copy),
             shown.totals,
             shown.hidden,
             self.only_differences,
+            self.with_subfolders,
+            shown.by_contents,
             shown.to_copy.items.len(),
             shown.to_copy.left_out,
-            shown.results.iter().take(12).collect::<Vec<_>>(),
+            shown
+                .results
+                .iter()
+                .take(40)
+                .map(|r| r.status)
+                .collect::<Vec<_>>(),
         )
     }
 }
@@ -528,6 +485,7 @@ fn usable_sort(sort: SortSpec) -> SortSpec {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nf_core::ListError;
 
     /// Stop, then ✕: the list must not go on with half of the folder, or
     /// say that it is empty.

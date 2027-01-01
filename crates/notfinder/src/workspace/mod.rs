@@ -272,17 +272,7 @@ impl Workspace {
                 self.active_pane().read(cx).focus_active(window, cx);
             }
             SidebarEvent::OpenFile(path) => {
-                let path = path.clone();
-                let open = cx
-                    .background_executor()
-                    .spawn(async move { nf_macos::open_path(&path) });
-                cx.spawn(async move |_, cx| {
-                    if let Err(e) = open.await {
-                        cx.update(|cx| crate::notices::show_error(cx, e.to_string()))
-                            .ok();
-                    }
-                })
-                .detach();
+                self.open_files(vec![path.clone()], true, window, cx);
             }
             SidebarEvent::ContextMenu { position, target } => {
                 let entries = crate::sidebar::menus::entries(target, cx);
