@@ -8,6 +8,7 @@ use gpui::{
     canvas, div, fill, point, prelude::*, px, size, uniform_list, AnyElement, Bounds, Context,
     FontWeight, Hsla, MouseButton, PathBuilder, Pixels, Window,
 };
+use nf_core::format::format_size;
 use nf_i18n::{tf, tr};
 
 use super::colors::tone_colors;
@@ -30,6 +31,9 @@ const NARROW: f32 = 134.0;
 /// Below this width of both panes and the column, it is narrow.
 const NARROW_BELOW: f32 = 720.0;
 
+/// Above this width the bar below the lists says "Compare by".
+const ROOMY: f32 = 860.0;
+
 /// How wide the column is in a canvas of `canvas` px (0: not measured yet).
 pub(super) fn width_for(canvas: f32) -> f32 {
     match canvas > 0. && canvas < NARROW_BELOW {
@@ -40,6 +44,13 @@ pub(super) fn width_for(canvas: f32) -> f32 {
 
 /// How far reading has come. First come the names, then what is compared.
 fn counted(progress: &Progress) -> String {
+    if let Some((read, total)) = progress.bytes {
+        return match total {
+            // Nobody knows yet what has to be read.
+            0 => String::new(),
+            _ => tf!("{} of {}", format_size(read), format_size(total)),
+        };
+    }
     match (progress.read, progress.found) {
         (0, found) if found > 0 => {
             let n = number(found);
@@ -54,6 +65,13 @@ fn counted(progress: &Progress) -> String {
 }
 
 impl Comparison {
+    /// Whether the bar below both lists has room for every word.
+    pub(super) fn has_room(&self, cx: &gpui::App) -> bool {
+        let panes = self.sides.iter();
+        let widths = panes.map(|side| f32::from(side.listing.read(cx).measured_width()));
+        widths.sum::<f32>() + self.middle_width >= ROOMY
+    }
+
     /// The width of the column, for a canvas as wide as in the last frame.
     pub fn update_width(&mut self, cx: &gpui::App) -> f32 {
         let panes = self.sides.iter().map(|side| {
@@ -137,11 +155,12 @@ impl Comparison {
                 .tooltip(tooltip(tr("Read again what couldn't be read")))
                 .on_click(cx.listener(|this, _, _, cx| this.try_again(cx)));
             (text, again)
-        } else if self.subfolders.is_stopped() && self.unread {
+        } else if (self.subfolders.is_stopped() && self.unread) || self.contents.is_stopped() {
             let go_on = small("compare-go-on", tr("Continue"), cx)
-                .tooltip(tooltip(tr(
-                    "Look into the folders that weren't checked yet",
-                )))
+                .tooltip(tooltip(match self.contents.is_stopped() {
+                    true => tr("Compare the files that weren't checked yet"),
+                    false => tr("Look into the folders that weren't checked yet"),
+                }))
                 .on_click(cx.listener(|this, _, _, cx| this.go_on(cx)));
             (tr("Stopped").to_string(), go_on)
         } else {
@@ -166,12 +185,16 @@ impl Comparison {
             with_toast_rows(count, height, window, cx),
             cx.processor(move |this: &mut Self, range: Range<usize>, _, cx| {
                 let theme = cx.theme().clone();
+                let by_contents = this.shown.as_ref().is_some_and(|s| s.by_contents);
                 rows_and_toast_rows(range, count, height, |range| {
                     let results = this.shown.as_ref().map_or(&[][..], |s| &s.results);
                     let result = |row: usize| results.get(row.checked_sub(parent)?).copied();
                     let subfolders = this.with_subfolders;
                     range
-                        .map(|row| render_result(row, result(row), subfolders, height, &theme))
+                        .map(|row| {
+                            let result = result(row);
+                            render_result(row, result, subfolders, by_contents, height, &theme)
+                        })
                         .collect()
                 })
             }),
@@ -185,11 +208,12 @@ fn render_result(
     row: usize,
     result: Option<Outcome>,
     subfolders: bool,
+    by_contents: bool,
     height: Pixels,
     theme: &Colors,
 ) -> AnyElement {
     let base = div().w_full().h(height).px(px(6.)).py(px(2.));
-    let known = result.and_then(|result| Some((result, label(result.status)?)));
+    let known = result.and_then(|result| Some((result, label(result.status, by_contents)?)));
     let Some((result, label)) = known else {
         return base.into_any_element();
     };
@@ -212,7 +236,11 @@ fn render_result(
             .text_color(colors.text)
             .child(glyph(label.mark, 12., colors.text))
             .child(div().min_w_0().truncate().child(label.word))
-            .tooltip(wrapped_tooltip(explanation(&result, subfolders))),
+            .tooltip(wrapped_tooltip(explanation(
+                &result,
+                subfolders,
+                by_contents,
+            ))),
     )
     .into_any_element()
 }

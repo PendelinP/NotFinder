@@ -9,8 +9,7 @@ Two folders next to each other, such as the photos on the Mac and their backup,
 and between them what is the same, what is different and what is missing. The
 user sees at a glance what the copy lacks, and copies it over.
 
-"Later", at the end, lists what is still missing from the issue. Keeping two
-folders in sync is an idea of its own and not part of it.
+Keeping two folders in sync is an idea of its own and not part of it.
 
 Related: split canvas (11), List view (12), live refresh (17), transfers,
 conflicts and undo (20, 40 F10), context menus (21), filter (31),
@@ -25,6 +24,7 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
    After a read error, a lost connection or Stop it is "Unknown".
 3. **Nothing is called the same unless it was compared.** A folder that is on
    both sides is "Not checked" until NotFinder has looked at everything in it.
+   Only files whose contents were read are called "Identical".
 4. **The left folder is the master, the right one the copy.** The words describe
    the copy: "Missing" is missing there.
 
@@ -50,9 +50,9 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
   | Search results, Recents, the Trash, Settings, … | "To compare them, both sides must show a folder" |
   | The same folder twice | "Both sides show the same folder" |
 
-- There are no default shortcuts. All six commands can get one in Settings
-  (spec 35): Compare folders, swap sides, only differences, subfolders, select
-  to copy, copy what is selected.
+- There are no default shortcuts. All seven commands can get one in Settings
+  (spec 35): Compare folders, swap sides, only differences, subfolders, by
+  contents, select to copy, copy what is selected.
 
 ### Details & edge cases
 - Two paths can lead to the same folder, for example over a link. That turns out
@@ -87,7 +87,9 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
 - **Columns:** Name, Date Modified and Size, in the user's order. A narrow pane
   leaves out the date, then the size. There is no horizontal scrollbar and no
   menu for the columns; Kind and the optional columns come back afterwards.
-- **Below the lists** are the totals, **Only Differences**, **Subfolders** and ✕.
+- **Below the lists** are **Compare by**, the totals, **Only Differences**,
+  **Subfolders** and ✕. With less than 860 px the words "Compare by" are left
+  out; the menu stays.
 
 ### Details & edge cases
 - Very narrow panes of a split (< 260 px) drop Share and Move to Trash from
@@ -100,8 +102,9 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
 ## Results [core]
 
 ### Behaviour
-- Files are compared by **date and size**. Dates up to 2 seconds apart are the
-  same: FAT, HFS+ and many copying tools store them less precisely.
+- Files are compared by **date and size**, unless the user chooses their
+  contents (see "By contents"). Dates up to 2 seconds apart are the same: FAT,
+  HFS+ and many copying tools store them less precisely.
 
   | Result | Colour | When | Explanation while pointing at it |
   |---|---|---|---|
@@ -189,6 +192,69 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
 
 ---
 
+## By contents [core]
+
+Copying to a network drive often gives files a new date, and a damaged copy has
+the date and the size of the original. Only reading the files tells.
+
+### Behaviour
+- **Compare by**, at the left end of the bar below the lists, is a menu with
+  **Date & Size** and **Contents** ("reads the files"). `compare.contents`
+  switches between them. By contents the button stands out in the accent color.
+- **Every comparison starts with Date & Size.** Reading all files can take
+  hours on a shared drive, so it only ever happens when the user asks for it.
+- NotFinder reads the files of both sides that have a counterpart of the same
+  size. The others are never read: another size is another file.
+- These results are different from those by date and size:
+
+  | Result | Colour | When | Explanation while pointing at it |
+  |---|---|---|---|
+  | ✓ **Identical** | green | the contents match, whatever the dates say | the contents were compared and match |
+  | ≠ **Renamed** | yellow | the same contents under another name | the same contents under another name |
+  | ≠ **Newer**, **Older** | yellow | other contents, and one file was changed later | as above |
+  | ≠ **Differs** | yellow | other contents, the same size and date | the contents are different |
+  | ⋯ **Not checked** | gray, dashed | the contents weren't read yet | the contents weren't compared yet |
+  | ? **Unknown** | gray, dashed | a file couldn't be read, or is only in the cloud | couldn't be read, or is only in the cloud, so not compared |
+
+- **The date still says which of two different files is newer.** It doesn't make
+  a file different, but Select to Copy must never replace a newer version.
+- **Renamed:** the two files share one row, each with its own name.
+  - Both are in the same folder, and neither name is on the other side.
+  - Of several files with the same contents, each belongs to one other.
+  - Empty files and links are never called renamed.
+  - Until the files were read, one that may be there under another name is "Not
+    checked" instead of Missing or Extra. So Select to Copy doesn't take it.
+- **Select to Copy** then also takes files with other contents, and leaves out
+  what is identical or renamed.
+- **The totals** say "3 identical", "2 renamed" and "5 not checked".
+
+### Reading the files
+- It begins when all folders were read. The results follow about every second,
+  from top to bottom.
+- The column says **"4.1 GB of 8.3 GB"**, with **Stop**. When a drive brings
+  nothing new for 3 s, it says "Waiting for Backup".
+- **Stop** keeps every result so far; the other files stay "Not checked".
+  **Continue** goes on where it ended.
+- Going back to Date & Size stops it, too. What was read stays known: choosing
+  Contents again shows it at once and reads only the rest.
+- **Nothing is read twice, unless it changed.** After a change in a folder, a
+  file there counts as read only if its inode, its size, its date and the time
+  of its last change are still those from before. So other contents are noticed
+  even if a file got back its old date.
+- **Refresh (⌘R)** reads all files again: changes on a shared drive, and damage
+  on a disk, aren't reported by macOS.
+
+### Details & edge cases
+- Files that are only in the cloud aren't downloaded for it.
+- Nothing but ordinary files is read. Opening a pipe would wait forever.
+- A file that changes while it is read has no result until it was read again.
+- What was read isn't kept in the system's cache, which would push out
+  everything else.
+- A folder that is on one side only isn't read: it is missing or extra as a
+  whole.
+
+---
+
 ## Selecting what to copy [core]
 
 ### Behaviour
@@ -196,7 +262,7 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
   master, and puts the focus there:
   - what the copy is missing, folders included,
   - files that are older in the copy,
-  - files with another size where the dates don't say which one is newer.
+  - different files where the dates don't say which one is newer.
 - **Below it is what it leaves out:** "Left out: 1 newer in the copy, 1 with
   another date, 2 folders on both sides". The tooltip has the reason for each:
 
@@ -206,7 +272,8 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
   | with another date | the size is the same, so it is probably the same file |
   | folders on both sides | a folder is replaced as a whole, together with what is only in the copy. Subfolders lists the files inside, which can be copied one by one. |
   | both folder and file | the name belongs to a folder on one side and to a file on the other |
-  | not compared | it couldn't be read, so nobody knows whether it is the same |
+  | renamed | the copy has the same file under another name. Copying would store it twice. |
+  | not compared | it wasn't compared, so nobody knows whether it is the same |
   | not in the list | it is hidden, or the filter leaves it out |
 
 - Without room for the whole line it ends with "…"; the tooltip has it all.
@@ -299,7 +366,7 @@ What happens when something changes in between:
 | A file changes, in NotFinder or another app | The folder it is in is read again, at any depth, and only on that side (spec 17). Selection and position stay. |
 | A file changes on a shared drive, from another computer | macOS doesn't report that for folders inside. Refresh finds it. |
 | Something is copied while NotFinder looks inside | It looks at what changed first, and then goes on. |
-| Refresh (⌘R), on either side | Both folders are read again with everything in them. The results so far stay until then. |
+| Refresh (⌘R), on either side | Both folders are read again with everything in them, by contents also the files. The results so far stay until then. |
 | A drive goes away | macOS doesn't report that for a folder, so it is checked every 1.5 s. The items become "Unknown", with the toast and Try Again. When the drive is back, the folder is read again by itself. |
 | One side goes elsewhere: another folder, another tab in front | The comparison waits. Both lists are ordinary ones. Going back compares again, with the item that had the focus. The results from before are shown at once, while everything is read again. |
 | Both sides go elsewhere | It is over. |
@@ -320,13 +387,8 @@ either.
 
 ## Later
 
-The last part of #52 [not built]:
-- **By contents:** read the files of the same size. Then "Same" becomes
-  **Identical**, and another date doesn't matter. Slow on shared drives, so date
-  and size stay the start.
-
-Not planned yet: servers (SFTP) and phones. No switch is shown for any of this
-before it works.
+Not planned yet: servers (SFTP) and phones, and finding a file that was moved to
+another folder. No switch is shown for any of this before it works.
 
 ---
 
@@ -335,6 +397,8 @@ before it works.
 - `nf_core::compare`: the rules, without a UI (reading a folder, matching names,
   results, what to copy, where it belongs). `walk.rs` looks into the folders on
   both sides, `inside.rs` keeps what was found and lays out the rows.
+  `contents.rs` reads the files and keeps their SHA-256; `file_hash.rs` is shared
+  with the search for duplicates.
 - `nf_core::watch::TreeWatch`: changes at any depth.
 - `crates/notfinder/src/compare/`: the comparison of a window and what is drawn
   for it; its `mod.rs` lists the files.

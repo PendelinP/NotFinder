@@ -113,9 +113,10 @@ fn render_selecting(comparison: &Comparison, width: f32, theme: &Colors, cx: &Ap
             d.hover(move |s| s.bg(accent.opacity(0.32)))
                 .on_click(|_, window, cx| window.dispatch_action(Box::new(SelectToCopy), cx))
         })
-        .tooltip(wrapped_tooltip(vec![tr(
-            "Selects what the copy is missing, what is older there, and what has another size.",
-        )
+        .tooltip(wrapped_tooltip(vec![match comparison.by_contents() {
+            true => tr("Selects what the copy is missing, what is older there, and what has other contents."),
+            false => tr("Selects what the copy is missing, what is older there, and what has another size."),
+        }
         .into()]));
     let selected = comparison.selected_to_copy(cx).count();
     let copy = strip_button("compare-copy", selected > 0)

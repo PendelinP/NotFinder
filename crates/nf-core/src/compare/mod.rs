@@ -12,6 +12,8 @@
 //!   and those in them.
 //! * `inside.rs`: what was read of them ([`Inside`]), and [`lay_out`], which
 //!   gives each folder its result, or lists the items inside instead.
+//! * `contents.rs`: [`check_contents`] reads files of the same size, and
+//!   [`Contents`] keeps what was found out. It also finds renamed files.
 //! * `pick.rs`: what to copy to bring the copy up to date, and what is left
 //!   for the user to decide ([`ToCopy`]).
 //! * `paths.rs`: where an item belongs in the other folder.
@@ -24,6 +26,7 @@
 //!    compared by contents, start as [`Status::NotChecked`]. A folder is the
 //!    same once everything in it is.
 
+mod contents;
 mod inside;
 mod names;
 mod pairs;
@@ -33,6 +36,7 @@ mod side;
 mod status;
 mod walk;
 
+pub use contents::{check_contents, Checking, Contents, Files};
 pub use inside::{lay_out, Inside, Layout};
 pub use pairs::{compare, Comparison, Options, Pair, Summary};
 pub use paths::{counterparts, IntoFolder};

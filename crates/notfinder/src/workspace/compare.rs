@@ -16,7 +16,7 @@ use crate::compare::{Comparison, ComparisonEvent, Role};
 use crate::pane::split::{self, SplitAnimation};
 use crate::pane::toolbar::CompareButton;
 use crate::pane::{Pane, TabLocation};
-use crate::ui::MenuEntry;
+use crate::ui::{MenuEntry, MenuItem};
 
 /// The comparison of a window, shown or paused.
 pub(super) struct Compared {
@@ -38,6 +38,25 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
                 comparison.update(cx, |c, cx| c.toggle_subfolders(cx));
             }
         }))
+        .on_action(cx.listener(|ws, _: &act::ToggleContents, _, cx| {
+            if let Some(comparison) = ws.comparison_or_hint(cx) {
+                let by_contents = comparison.read(cx).by_contents();
+                comparison.update(cx, |c, cx| c.compare_by(!by_contents, cx));
+            }
+        }))
+        .on_action(cx.listener(|ws, action: &act::CompareBy, _, cx| {
+            if let Some(comparison) = ws.comparison_or_hint(cx) {
+                comparison.update(cx, |c, cx| c.compare_by(action.contents, cx));
+            }
+        }))
+        .on_action(
+            cx.listener(|ws, action: &act::ShowCompareByMenu, window, cx| {
+                if let Some(comparison) = ws.comparison(cx) {
+                    let entries = compare_by_menu(comparison.read(cx).by_contents());
+                    ws.show_menu(entries, action.position, window, cx);
+                }
+            }),
+        )
         .on_action(
             cx.listener(|ws, _: &act::SelectToCopy, window, cx| ws.select_to_copy(window, cx)),
         )
@@ -136,6 +155,20 @@ pub(super) fn menu_entry(folders: Option<[PathBuf; 2]>) -> Option<MenuEntry> {
     let [master, copy] = folders?;
     let action = act::CompareTwoFolders { master, copy };
     Some(MenuEntry::item(tr("Compare 2 Folders"), action))
+}
+
+/// "Compare by" in the bar below the lists.
+fn compare_by_menu(by_contents: bool) -> Vec<MenuEntry> {
+    let item = |text, contents| {
+        let item = MenuItem::new(text, act::CompareBy { contents });
+        item.checked(contents == by_contents)
+    };
+    vec![
+        item(tr("Date & Size"), false).into(),
+        item(tr("Contents"), true)
+            .hint(tr("reads the files"))
+            .into(),
+    ]
 }
 
 impl Workspace {
