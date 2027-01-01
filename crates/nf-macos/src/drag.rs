@@ -12,17 +12,19 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use objc2::rc::{autoreleasepool, Retained};
-use objc2::runtime::{AnyObject, Imp, ProtocolObject, Sel};
+use objc2::runtime::{AnyObject, Bool, Imp, ProtocolObject, Sel};
 use objc2::{
     define_class, msg_send, sel, AllocAnyThread, DefinedClass, MainThreadMarker, MainThreadOnly,
 };
 use objc2_app_kit::{
     NSApplication, NSDragOperation, NSDraggingContext, NSDraggingItem, NSDraggingSession,
-    NSDraggingSource, NSEvent, NSEventModifierFlags, NSEventType, NSView, NSWorkspace,
+    NSDraggingSource, NSEvent, NSEventModifierFlags, NSEventType, NSPasteboard, NSView,
+    NSWorkspace,
 };
 use objc2_foundation::{NSArray, NSObject, NSObjectProtocol, NSPoint, NSRect, NSSize, NSString};
 
 use crate::files::file_url;
+use crate::promises;
 
 /// Size of each item's icon under the pointer, and the offset between
 /// items so a multi-item drag reads as a stack.
@@ -299,6 +301,7 @@ thread_local! {
 static HOOK_INSTALLED: AtomicBool = AtomicBool::new(false);
 static ORIGINAL_ENTERED: AtomicUsize = AtomicUsize::new(0);
 static ORIGINAL_UPDATED: AtomicUsize = AtomicUsize::new(0);
+static ORIGINAL_PERFORM: AtomicUsize = AtomicUsize::new(0);
 
 /// Set the badge of the drag update being handled. Call it from the app's
 /// drag-move handling whenever the pointer is over the drop target: every
@@ -325,6 +328,71 @@ fn operation(badge: DropBadge, allowed: NSDragOperation) -> NSDragOperation {
 }
 
 type DragHandler = unsafe extern "C-unwind" fn(*mut AnyObject, Sel, *mut AnyObject) -> usize;
+type DropHandler = unsafe extern "C-unwind" fn(*mut AnyObject, Sel, *mut AnyObject) -> Bool;
+
+pub(crate) struct InfoIvars {
+    pasteboard: Retained<NSPasteboard>,
+    location: NSPoint,
+    allowed: NSDragOperation,
+}
+
+define_class!(
+    // The part of NSDraggingInfo that GPUI and this file ask for.
+    // SAFETY: NSObject has no subclassing requirements; no Drop impl.
+    #[unsafe(super = NSObject)]
+    #[ivars = InfoIvars]
+    pub(crate) struct DraggingInfo;
+
+    impl DraggingInfo {
+        #[unsafe(method_id(draggingPasteboard))]
+        fn pasteboard(&self) -> Retained<NSPasteboard> {
+            self.ivars().pasteboard.clone()
+        }
+
+        #[unsafe(method(draggingLocation))]
+        fn location(&self) -> NSPoint {
+            self.ivars().location
+        }
+
+        #[unsafe(method(draggingSourceOperationMask))]
+        fn allowed(&self) -> NSDragOperation {
+            self.ivars().allowed
+        }
+    }
+);
+
+impl DraggingInfo {
+    pub(crate) fn new(
+        pasteboard: Retained<NSPasteboard>,
+        location: NSPoint,
+        allowed: NSDragOperation,
+    ) -> Retained<DraggingInfo> {
+        let info = DraggingInfo::alloc().set_ivars(InfoIvars {
+            pasteboard,
+            location,
+            allowed,
+        });
+        // SAFETY: NSObject's init.
+        unsafe { msg_send![super(info), init] }
+    }
+}
+
+/// A pasteboard of its own that holds `paths` as GPUI reads them.
+pub(crate) fn pasteboard_with(paths: &[PathBuf]) -> Retained<NSPasteboard> {
+    let names: Vec<_> = paths
+        .iter()
+        .map(|p| NSString::from_str(&p.to_string_lossy()))
+        .collect();
+    let names = NSArray::from_retained_slice(&names);
+    let kind = NSString::from_str(promises::FILENAMES);
+    let pasteboard = crate::pasteboard::own_pasteboard();
+    // SAFETY: an array of strings is a property list, and what this type holds.
+    unsafe {
+        pasteboard.declareTypes_owner(&NSArray::from_slice(&[&*kind]), None);
+        pasteboard.setPropertyList_forType(&names, &kind);
+    }
+    pasteboard
+}
 
 /// Let GPUI handle the update, which has the app choose a badge, and answer
 /// with that badge's operation.
@@ -347,7 +415,12 @@ unsafe fn answer(
     }
     // SAFETY: `info` is the NSDraggingInfo AppKit passed in.
     let allowed: NSDragOperation = unsafe { msg_send![info, draggingSourceOperationMask] };
-    operation(DROP_BADGE.get(), allowed).0
+    let badge = match DROP_BADGE.get() {
+        // The other app writes the file, so there is nothing to move.
+        DropBadge::Move if promises::dragged() => DropBadge::Copy,
+        badge => badge,
+    };
+    operation(badge, allowed).0
 }
 
 unsafe extern "C-unwind" fn badge_entered(
@@ -355,8 +428,45 @@ unsafe extern "C-unwind" fn badge_entered(
     sel: Sel,
     info: *mut AnyObject,
 ) -> usize {
-    // SAFETY: AppKit's own arguments.
-    unsafe { answer(&ORIGINAL_ENTERED, this, sel, info) }
+    // SAFETY: AppKit's own arguments: an NSDraggingInfo.
+    let pasteboard: Retained<NSPasteboard> = unsafe { msg_send![info, draggingPasteboard] };
+    let promised = promises::entered(&pasteboard);
+    if promised.is_empty() {
+        // SAFETY: as above.
+        return unsafe { answer(&ORIGINAL_ENTERED, this, sel, info) };
+    }
+    // GPUI turns away a drag without finished files.
+    let files = pasteboard_with(&promised);
+    // SAFETY: as above; the stand-in answers all that is asked of it.
+    unsafe {
+        let location: NSPoint = msg_send![info, draggingLocation];
+        let allowed: NSDragOperation = msg_send![info, draggingSourceOperationMask];
+        let stand_in = DraggingInfo::new(files.clone(), location, allowed);
+        let info = Retained::as_ptr(&stand_in).cast_mut().cast();
+        let operation = answer(&ORIGINAL_ENTERED, this, sel, info);
+        // Nobody uses the pasteboard after this.
+        let _: () = msg_send![&*files, releaseGlobally];
+        operation
+    }
+}
+
+/// Keep the promised files at hand while GPUI runs the app's drop handler.
+unsafe extern "C-unwind" fn promises_perform(
+    this: *mut AnyObject,
+    sel: Sel,
+    info: *mut AnyObject,
+) -> Bool {
+    let raw = ORIGINAL_PERFORM.load(Ordering::Relaxed);
+    if raw == 0 {
+        return Bool::NO;
+    }
+    // SAFETY: AppKit's own arguments: an NSDraggingInfo.
+    let pasteboard: Retained<NSPasteboard> = unsafe { msg_send![info, draggingPasteboard] };
+    promises::dropping(&pasteboard);
+    // SAFETY: `raw` is the original implementation of this selector, which
+    // has exactly this signature (`-(BOOL)performDragOperation:(id)info`).
+    let original: DropHandler = unsafe { std::mem::transmute::<usize, DropHandler>(raw) };
+    unsafe { original(this, sel, info) }
 }
 
 unsafe extern "C-unwind" fn badge_updated(
@@ -369,7 +479,7 @@ unsafe extern "C-unwind" fn badge_updated(
 }
 
 /// Let the app choose the drag badge (copy "+" or move) for drops on this
-/// view's window: the window's `draggingEntered:` / `draggingUpdated:` run
+/// view's window, and let promised files in (`promises.rs`): the window's `draggingEntered:` / `draggingUpdated:` run
 /// as before, then report the badge set with [`set_drop_badge`]. (GPUI has
 /// them on its window class, not on the view.) Installed once per process,
 /// for all windows of that class.
@@ -401,6 +511,12 @@ pub unsafe fn install_drop_badge_hook(ns_view: *mut c_void) {
         let hook: Imp = unsafe { std::mem::transmute::<DragHandler, Imp>(hook) };
         let previous = unsafe { method.set_implementation(hook) };
         slot.store(previous as usize, Ordering::Relaxed);
+    }
+    if let Some(method) = class.instance_method(sel!(performDragOperation:)) {
+        // SAFETY: as above.
+        let hook: Imp = unsafe { std::mem::transmute::<DropHandler, Imp>(promises_perform) };
+        let previous = unsafe { method.set_implementation(hook) };
+        ORIGINAL_PERFORM.store(previous as usize, Ordering::Relaxed);
     }
 }
 

@@ -74,8 +74,17 @@ pub struct DragState {
 }
 
 /// Files were dropped on the folder `dest` of this Mac: move or copy them
-/// there, as the keys held now say.
+/// there, as the keys held now say. Files that another app only promises are
+/// written there by it.
 pub fn drop_into(paths: &ExternalPaths, dest: PathBuf, window: &mut Window, cx: &mut App) {
+    if nf_macos::promises::dragged() {
+        let promised = nf_macos::promises::take_dropped();
+        let ws = window.root::<crate::workspace::Workspace>().flatten();
+        if let (Some(promised), Some(ws)) = (promised, ws) {
+            ws.update(cx, |ws, cx| ws.receive_dropped(promised, dest, window, cx));
+        }
+        return;
+    }
     let held = nf_macos::drag::held_modifiers();
     window.dispatch_action(
         Box::new(DropFiles {
@@ -86,6 +95,17 @@ pub fn drop_into(paths: &ExternalPaths, dest: PathBuf, window: &mut Window, cx: 
         }),
         cx,
     );
+}
+
+/// Files that another app only promises can't go to a server, the Trash or
+/// the Drop Stack: there is no file yet. Says so and returns true if the drop
+/// that is being handled brings such files.
+pub fn refuse_promised(cx: &mut App) -> bool {
+    let promised = nf_macos::promises::dragged();
+    if promised {
+        crate::notices::show(cx, tr("This can only be dropped into a folder on this Mac"));
+    }
+    promised
 }
 
 impl Listing {
@@ -214,6 +234,9 @@ impl Listing {
             return;
         }
         if self.is_trash() {
+            if refuse_promised(cx) {
+                return;
+            }
             let paths = paths.paths().to_vec();
             window.dispatch_action(Box::new(TrashFiles { paths }), cx);
             return;

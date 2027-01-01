@@ -5,6 +5,7 @@
 //! the app calls them on the main thread.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use objc2::rc::{autoreleasepool, Retained};
 use objc2::runtime::{AnyObject, ProtocolObject};
@@ -26,6 +27,19 @@ fn pasteboard() -> Retained<NSPasteboard> {
         }
         _ => NSPasteboard::generalPasteboard(),
     }
+}
+
+/// An empty pasteboard that nobody else uses. `pasteboardWithUniqueName` takes
+/// its name from the clock, so threads that ask at the same moment get the same
+/// one.
+pub(crate) fn own_pasteboard() -> Retained<NSPasteboard> {
+    static COUNT: AtomicUsize = AtomicUsize::new(0);
+    let count = COUNT.fetch_add(1, Ordering::Relaxed);
+    let name = format!("NotFinder-{}-{count}", std::process::id());
+    let pasteboard = NSPasteboard::pasteboardWithName(&NSString::from_str(&name));
+    // An earlier process may have had the same id.
+    pasteboard.clearContents();
+    pasteboard
 }
 
 /// The pasteboard's change count; it changes whenever any app writes.
@@ -150,7 +164,7 @@ mod tests {
 
     impl Board {
         fn new() -> Board {
-            Board(NSPasteboard::pasteboardWithUniqueName())
+            Board(own_pasteboard())
         }
 
         /// The size of the picture another app gets.
@@ -172,6 +186,30 @@ mod tests {
         let bitmap = crate::bitmap::Bitmap::new(width, height, false).unwrap();
         let image = CGBitmapContextCreateImage(Some(&bitmap.context)).unwrap();
         crate::bitmap::png(&image).unwrap()
+    }
+
+    /// Tests run side by side, and now and then two of them wrote to the same
+    /// pasteboard.
+    #[test]
+    fn nobody_shares_an_own_pasteboard() {
+        let (threads, rounds) = (8, 250);
+        let start = std::sync::Barrier::new(threads);
+        let names: Vec<String> = std::thread::scope(|scope| {
+            let asking: Vec<_> = (0..threads)
+                .map(|_| {
+                    scope.spawn(|| {
+                        let names = (0..rounds).map(|_| {
+                            start.wait();
+                            Board::new().0.name().to_string()
+                        });
+                        names.collect::<Vec<_>>()
+                    })
+                })
+                .collect();
+            asking.into_iter().flat_map(|t| t.join().unwrap()).collect()
+        });
+        let different: std::collections::HashSet<_> = names.iter().collect();
+        assert_eq!(different.len(), threads * rounds);
     }
 
     /// Reported in the comments of a video about NotFinder: a copied

@@ -31,7 +31,9 @@
 //! second and logs how often the drop highlight changed: more than once is a
 //! flicker. `file-drop:x:y` lets go. It really moves or copies the files, so
 //! use it with throwaway folders only; without a drag or `NF_SMOKE_FILES` it
-//! does nothing.
+//! does nothing. `NF_SMOKE_PROMISES=Hello.eml:Bye.eml` drags files that the
+//! other app writes only after the drop, as Mail does with messages; one
+//! whose name starts with `broken` never arrives.
 //!
 //! With several main windows, `window:2` sends the next steps to the second
 //! one opened (they start at the first) and brings it to the front.
@@ -54,7 +56,7 @@
 use std::time::Duration;
 
 use gpui::{AnyWindowHandle, App, AppContext, Keystroke, WindowHandle};
-use nf_macos::synthetic::FileDrag;
+use nf_macos::synthetic::{Dragged, FileDrag};
 
 use crate::workspace::Workspace;
 
@@ -362,7 +364,7 @@ async fn drag_file(
     y: f64,
     cx: &mut gpui::AsyncApp,
 ) {
-    let Some(paths) = dragged_files(kind) else {
+    let Some(dragged) = dragged(kind) else {
         log::error!("smoke test: nothing to drop; start a drag or set NF_SMOKE_FILES");
         return;
     };
@@ -381,7 +383,7 @@ async fn drag_file(
             .flatten();
         if let Some(view) = view {
             // SAFETY: the main window's own view, on the main thread.
-            operation = unsafe { nf_macos::synthetic::file_drag(view, kind, x, y, &paths) };
+            operation = unsafe { nf_macos::synthetic::file_drag(view, kind, x, y, &dragged) };
         }
         seen.push(highlights(cx));
         cx.background_executor()
@@ -399,15 +401,23 @@ async fn drag_file(
 
 /// The files a step of a file drag carries. Only a drop needs to know
 /// which: for the others any file will do.
-fn dragged_files(kind: FileDrag) -> Option<Vec<std::path::PathBuf>> {
+fn dragged(kind: FileDrag) -> Option<Dragged> {
     let dragged = nf_macos::drag::dragged_paths();
     if !dragged.is_empty() {
-        return Some(dragged);
+        return Some(Dragged::Files(dragged));
+    }
+    if let Some(names) = std::env::var("NF_SMOKE_PROMISES")
+        .ok()
+        .filter(|n| !n.is_empty())
+    {
+        return Some(Dragged::Promised(
+            names.split(':').map(str::to_string).collect(),
+        ));
     }
     if let Some(files) = std::env::var_os("NF_SMOKE_FILES").filter(|f| !f.is_empty()) {
-        return Some(std::env::split_paths(&files).collect());
+        return Some(Dragged::Files(std::env::split_paths(&files).collect()));
     }
-    (kind != FileDrag::Drop).then(|| std::env::current_exe().into_iter().collect())
+    (kind != FileDrag::Drop).then(|| Dragged::Files(std::env::current_exe().into_iter().collect()))
 }
 
 /// `size:WxH` → a window content size.

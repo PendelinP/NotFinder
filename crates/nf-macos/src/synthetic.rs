@@ -12,20 +12,22 @@
 //! destination (steps `file-enter:`, `file-move:`, `file-leave:` and
 //! `file-drop:`).
 
+use std::cell::RefCell;
 use std::ffi::c_void;
 use std::path::PathBuf;
 
 use objc2::rc::Retained;
-use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass, MainThreadMarker};
+use objc2::runtime::ProtocolObject;
+use objc2::{msg_send, MainThreadMarker};
 use objc2_app_kit::{
-    NSApplication, NSDragOperation, NSEvent, NSEventModifierFlags, NSEventType, NSMenu,
-    NSPasteboard, NSView, NSWindowButton, NSWorkspace,
-    NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
+    NSApplication, NSDragOperation, NSEvent, NSEventModifierFlags, NSEventType,
+    NSFilePromiseProvider, NSMenu, NSPasteboard, NSPasteboardWriting, NSView, NSWindowButton,
+    NSWorkspace, NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
 };
 use objc2_core_graphics::{
     CGDisplayBounds, CGEvent, CGEventFlags, CGEventType, CGMainDisplayID, CGMouseButton,
 };
-use objc2_foundation::{NSArray, NSObject, NSPoint, NSString};
+use objc2_foundation::{NSArray, NSPoint, NSString};
 
 pub use objc2_app_kit::NSEventModifierFlags as Modifiers;
 
@@ -358,37 +360,36 @@ pub enum FileDrag {
     Drop,
 }
 
-struct InfoIvars {
-    pasteboard: Retained<NSPasteboard>,
-    location: NSPoint,
+/// A pasteboard of its own with promises of files with these names.
+pub(crate) fn promising(names: &[String]) -> Retained<NSPasteboard> {
+    let pasteboard = crate::pasteboard::own_pasteboard();
+    let writers: Vec<Retained<ProtocolObject<dyn NSPasteboardWriting>>> = names
+        .iter()
+        .map(|_| {
+            let provider = NSFilePromiseProvider::new();
+            provider.setFileType(&NSString::from_str("com.apple.mail.email"));
+            ProtocolObject::from_retained(provider)
+        })
+        .collect();
+    pasteboard.writeObjects(&NSArray::from_retained_slice(&writers));
+    pasteboard
 }
 
-define_class!(
-    // The part of NSDraggingInfo that the window and `drag.rs` ask for.
-    // SAFETY: NSObject has no subclassing requirements; no Drop impl.
-    #[unsafe(super = NSObject)]
-    #[ivars = InfoIvars]
-    struct DraggingInfo;
+thread_local! {
+    /// The running drag of promised files: the same one until it is dropped.
+    static PROMISING: RefCell<Option<Retained<NSPasteboard>>> = const { RefCell::new(None) };
+}
 
-    impl DraggingInfo {
-        #[unsafe(method_id(draggingPasteboard))]
-        fn pasteboard(&self) -> Retained<NSPasteboard> {
-            self.ivars().pasteboard.clone()
-        }
+/// What a drag brings along.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Dragged {
+    Files(Vec<PathBuf>),
+    /// Names of files that the other app writes only when they are dropped.
+    /// One that starts with "broken" never arrives.
+    Promised(Vec<String>),
+}
 
-        #[unsafe(method(draggingLocation))]
-        fn location(&self) -> NSPoint {
-            self.ivars().location
-        }
-
-        #[unsafe(method(draggingSourceOperationMask))]
-        fn allowed(&self) -> NSDragOperation {
-            NSDragOperation::Copy | NSDragOperation::Move | NSDragOperation::Generic
-        }
-    }
-);
-
-/// Tell the view's window that `paths` are dragged over it, at `(x, y)`
+/// Tell the view's window that `dragged` is dragged over it, at `(x, y)`
 /// (points from its top left), or dropped there. Returns the
 /// `NSDragOperation` the window answers with, which picks the cursor badge.
 ///
@@ -400,33 +401,36 @@ pub unsafe fn file_drag(
     kind: FileDrag,
     x: f64,
     y: f64,
-    paths: &[PathBuf],
+    dragged: &Dragged,
 ) -> usize {
     // SAFETY: the caller passes a live NSView.
     let view: &NSView = unsafe { &*(ns_view as *const NSView) };
     let Some(window) = view.window() else {
         return 0;
     };
-    let names: Vec<_> = paths
-        .iter()
-        .map(|p| NSString::from_str(&p.to_string_lossy()))
-        .collect();
-    let names = NSArray::from_retained_slice(&names);
-    let kind_of_data = NSString::from_str("NSFilenamesPboardType");
-    let pasteboard = NSPasteboard::pasteboardWithUniqueName();
-    // SAFETY: an array of strings is a property list, and what this type holds.
-    unsafe {
-        pasteboard.declareTypes_owner(&NSArray::from_slice(&[&*kind_of_data]), None);
-        pasteboard.setPropertyList_forType(&names, &kind_of_data);
-    }
-    let info = DraggingInfo::alloc().set_ivars(InfoIvars {
-        pasteboard: pasteboard.clone(),
-        location: NSPoint::new(x, view.frame().size.height - y),
-    });
-    // SAFETY: NSObject's init; the NSDraggingDestination methods take the
+    let (pasteboard, allowed) = match dragged {
+        Dragged::Files(paths) => (
+            drag::pasteboard_with(paths),
+            NSDragOperation::Copy | NSDragOperation::Move | NSDragOperation::Generic,
+        ),
+        Dragged::Promised(names) => {
+            if kind == FileDrag::Enter {
+                PROMISING.set(Some(promising(names)));
+            }
+            let Some(pasteboard) = PROMISING.with(|p| p.borrow().clone()) else {
+                return 0;
+            };
+            if kind == FileDrag::Drop {
+                crate::promises::simulate(names.clone());
+            }
+            (pasteboard, NSDragOperation::Copy)
+        }
+    };
+    let location = NSPoint::new(x, view.frame().size.height - y);
+    let info = drag::DraggingInfo::new(pasteboard.clone(), location, allowed);
+    // SAFETY: the NSDraggingDestination methods take the
     // dragging info and, but for the last one, return an operation.
     unsafe {
-        let info: Retained<DraggingInfo> = msg_send![super(info), init];
         let operation = match kind {
             FileDrag::Enter => msg_send![&*window, draggingEntered: &*info],
             FileDrag::Move => msg_send![&*window, draggingUpdated: &*info],
@@ -442,7 +446,10 @@ pub unsafe fn file_drag(
                 operation
             }
         };
-        let _: () = msg_send![&*pasteboard, releaseGlobally];
+        // A drag of promised files goes on with its pasteboard.
+        if matches!(dragged, Dragged::Files(_)) || kind == FileDrag::Drop {
+            let _: () = msg_send![&*pasteboard, releaseGlobally];
+        }
         operation
     }
 }

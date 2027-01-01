@@ -5,6 +5,7 @@
 //! pane that shows them and flashes "Copied N items".
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use gpui::{App, AppContext, Context, Window};
 use nf_core::compare::IntoFolder;
@@ -14,6 +15,8 @@ use nf_core::ops::transfer::{How, Item, NamePolicy, Request};
 use nf_core::ops::{Mode, Outcome, Record};
 use nf_core::volumes::same_volume;
 use nf_i18n::{tf, tr};
+use nf_macos::promises::Promised;
+use tempfile::TempDir;
 
 use super::overlays::Placement;
 use super::Workspace;
@@ -24,6 +27,11 @@ use crate::ops::{history, messages, on_request, run_job, sounds, Contents, Syste
 pub(super) fn folder_name(path: &Path) -> String {
     nf_core::entry::display_name(path)
 }
+
+/// The folder another app wrote dropped files into (see
+/// [`Workspace::receive_dropped`]), kept until they are copied. None for files
+/// that were there already.
+type Staged = Option<Arc<TempDir>>;
 
 /// What goes into one folder.
 struct Group<T> {
@@ -47,7 +55,7 @@ impl Workspace {
             dest: dest.clone(),
             items,
         });
-        self.transfer_groups(groups.collect(), contents, window, cx);
+        self.transfer_groups(groups.collect(), contents, None, window, cx);
     }
 
     /// Copy or move items into several folders at once: one round of
@@ -62,13 +70,14 @@ impl Workspace {
         let groups = folders
             .into_iter()
             .map(|(dest, items)| Group { mode, dest, items });
-        self.transfer_groups(groups.collect(), Contents::OnDisk, window, cx);
+        self.transfer_groups(groups.collect(), Contents::OnDisk, None, window, cx);
     }
 
     fn transfer_groups(
         &mut self,
         groups: Vec<Group<PathBuf>>,
         contents: Contents,
+        staged: Staged,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -86,7 +95,7 @@ impl Workspace {
         cx.spawn_in(window, async move |this, cx| {
             let groups = planning.await;
             this.update_in(cx, |ws, window, cx| {
-                ws.ask_and_run(groups, contents, window, cx)
+                ws.ask_and_run(groups, contents, staged, window, cx)
             })
             .ok();
         })
@@ -131,10 +140,63 @@ impl Workspace {
         .detach();
     }
 
+    /// Files that another app only promised were dropped on `dest`, such as a
+    /// message from Mail (spec 15). The app writes them into a folder of their
+    /// own first, so that nothing half-written shows up in `dest`, and that
+    /// taken names and ⌘Z work as for every copy.
+    pub fn receive_dropped(
+        &mut self,
+        promised: Promised,
+        dest: PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let staged = match tempfile::Builder::new()
+            .prefix("NotFinder-dropped-")
+            .tempdir()
+        {
+            Ok(folder) => folder,
+            Err(e) => {
+                let e = nf_core::ops::sys::reason(&e);
+                crate::notices::show_error(cx, tf!("Couldn't receive the files: {e}"));
+                return;
+            }
+        };
+        let receiving = promised.receive(staged.path());
+        let (ws, window) = (cx.entity().downgrade(), window.window_handle());
+        run_job(
+            cx,
+            tr("Receiving files from another app"),
+            move |_, cancel| receiving.wait(&|| cancel.is_cancelled()),
+            move |received, cx| {
+                let Some(received) = received else {
+                    return; // Cancelled, and the folder goes away.
+                };
+                if let Some(e) = messages::problems_text(&received.errors) {
+                    crate::notices::show_error(cx, tf!("Couldn't receive the files: {e}"));
+                }
+                let group = Group {
+                    mode: Mode::Copy,
+                    dest,
+                    items: received.files,
+                };
+                let staged = Some(Arc::new(staged));
+                window
+                    .update(cx, |_, window, cx| {
+                        ws.update(cx, |ws, cx| {
+                            ws.transfer_groups(vec![group], Contents::OnDisk, staged, window, cx)
+                        })
+                    })
+                    .ok();
+            },
+        );
+    }
+
     fn ask_and_run(
         &mut self,
         groups: Vec<Group<Planned>>,
         contents: Contents,
+        staged: Staged,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -149,7 +211,7 @@ impl Workspace {
             })
             .collect();
         if asked.is_empty() {
-            self.run_groups(groups, &[], contents, cx);
+            self.run_groups(groups, &[], contents, staged, cx);
             return;
         }
         let ws = cx.entity().downgrade();
@@ -157,8 +219,10 @@ impl Workspace {
             ConflictDialog::new(
                 asked,
                 move |answers, _window, cx| {
-                    ws.update(cx, |ws, cx| ws.run_groups(groups, &answers, contents, cx))
-                        .ok();
+                    ws.update(cx, |ws, cx| {
+                        ws.run_groups(groups, &answers, contents, staged, cx)
+                    })
+                    .ok();
                 },
                 cx,
             )
@@ -171,10 +235,11 @@ impl Workspace {
         groups: Vec<Group<Planned>>,
         answers: &[Answer],
         contents: Contents,
+        staged: Staged,
         cx: &mut Context<Self>,
     ) {
         for requests in requests_by_mode(&groups, answers) {
-            self.start_transfer(requests, None, contents, cx);
+            self.start_transfer(requests, None, contents, staged.clone(), cx);
         }
     }
 
@@ -184,6 +249,7 @@ impl Workspace {
         requests: Vec<Request>,
         label: Option<String>,
         contents: Contents,
+        staged: Staged,
         cx: &mut Context<Self>,
     ) {
         let requests: Vec<Request> = requests
@@ -205,7 +271,10 @@ impl Workspace {
             cx,
             label,
             move |progress, cancel| {
-                on_request::transfer(&requests, contents, &SystemTrash, progress, cancel)
+                let outcome =
+                    on_request::transfer(&requests, contents, &SystemTrash, progress, cancel);
+                drop(staged);
+                outcome
             },
             move |outcome, cx| {
                 report_transfer(mode, &outcome, cx);
@@ -279,7 +348,7 @@ impl Workspace {
             }
         }
         let label = messages::duplicate_label(&names);
-        self.start_transfer(requests, Some(label), Contents::OnDisk, cx);
+        self.start_transfer(requests, Some(label), Contents::OnDisk, None, cx);
     }
 }
 

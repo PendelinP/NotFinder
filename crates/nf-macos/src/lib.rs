@@ -21,6 +21,7 @@ pub mod netfs;
 pub mod open_with;
 pub mod pasteboard;
 pub mod pdf;
+pub mod promises;
 #[cfg(any(test, feature = "test-support"))]
 pub mod provider;
 pub mod quicklook;

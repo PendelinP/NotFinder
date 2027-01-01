@@ -86,7 +86,7 @@ use nf_i18n::tr;
 use crate::ops::open::{self, Opened};
 use crate::pane::TabLocation;
 pub use compared::{CompareRequest, ComparedRows};
-pub use drag_drop::drop_into;
+pub use drag_drop::{drop_into, refuse_promised};
 pub use filter::FilterSpec;
 pub use list_view::row_height;
 pub use marquee::autoscroll_step;

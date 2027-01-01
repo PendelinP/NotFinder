@@ -293,6 +293,9 @@ impl Favorites {
             }
         })
         .on_drop::<ExternalPaths>(|paths, window, cx| {
+            if crate::listing::refuse_promised(cx) {
+                return;
+            }
             let paths = paths.paths().to_vec();
             window.dispatch_action(Box::new(TrashFiles { paths }), cx);
         })

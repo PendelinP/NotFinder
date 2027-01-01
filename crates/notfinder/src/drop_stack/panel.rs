@@ -109,7 +109,8 @@ impl Panel {
     fn drag_move(&mut self, event: &DragMoveEvent<ExternalPaths>, cx: &mut Context<Self>) {
         let inside = event.bounds.contains(&event.event.position);
         // What is dragged out of the stack is on it already.
-        let over = (inside && store::drag(cx).is_none()).then(|| event.drag(cx).paths().len());
+        let takes = store::drag(cx).is_none() && !nf_macos::promises::dragged();
+        let over = (inside && takes).then(|| event.drag(cx).paths().len());
         if inside {
             // Nothing is copied or moved, so no badge.
             set_drop_badge(DropBadge::None);
@@ -123,7 +124,7 @@ impl Panel {
     fn drop_files(&mut self, paths: &ExternalPaths, cx: &mut Context<Self>) {
         self.over = None;
         cx.notify();
-        if store::drag(cx).is_none() {
+        if store::drag(cx).is_none() && !crate::listing::refuse_promised(cx) {
             add(paths.paths().to_vec(), cx);
         }
     }

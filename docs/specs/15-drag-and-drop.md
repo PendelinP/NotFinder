@@ -220,7 +220,16 @@ here.)
   they open as tabs (spec 11, "Opening folders from outside").
 
 ### Details & edge cases
-- Non-file drags (text, URLs, images without a file) are ignored.
+- **Files that don't exist yet:** some apps only promise a file and write it
+  once it is dropped, such as Mail for a message or Photos for a picture.
+  They follow the same targets, but are always **copied**, as the badge says.
+  The app writes them into a temporary folder first, with its own entry in
+  the activity list, and from there they go to the folder like any copy: a
+  taken name is asked about, and ⌘Z takes them back. What the app can't
+  deliver is named in a notice.
+- Such files can only be dropped into a folder on this Mac. The Trash, the
+  Drop Stack, servers and phones say so and take nothing.
+- Other drags (text, URLs, images without a file) are ignored.
 
 ---
 
