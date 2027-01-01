@@ -32,6 +32,11 @@ impl Selection {
         self.selected.is_empty()
     }
 
+    /// Selected indices in no order.
+    pub fn iter(&self) -> impl Iterator<Item = usize> + '_ {
+        self.selected.iter().copied()
+    }
+
     /// Selected indices in display order.
     pub fn sorted(&self) -> Vec<usize> {
         let mut v: Vec<usize> = self.selected.iter().copied().collect();

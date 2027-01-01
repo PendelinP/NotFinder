@@ -68,6 +68,9 @@ pub struct Arranged {
     /// Hidden items that aren't shown, but are different or only on one side.
     pub hidden: usize,
     pub to_copy: ToCopy,
+    /// For each item in the master's list, in its order: whether the copy
+    /// has the same one already.
+    pub copied: Vec<bool>,
     /// Something is unknown: a folder or an item couldn't be read.
     pub not_compared: usize,
 }
@@ -94,6 +97,7 @@ pub fn arrange(sides: &[Side; 2], mut comparison: Comparison, how: &Arrangement)
 
     let mut lists = [Rows::new(master), Rows::new(copy)];
     let mut results = Vec::new();
+    let mut copied = Vec::new();
     let mut hidden = 0;
     for pair in &comparison.pairs {
         if !is_listed(pair) {
@@ -106,6 +110,7 @@ pub fn arrange(sides: &[Side; 2], mut comparison: Comparison, how: &Arrangement)
             list.add(item, shown, pair.status);
         }
         if shown {
+            copied.extend(pair.left.map(|_| same));
             let is_folder =
                 |side: &Side, ix: Option<usize>| ix.is_some_and(|ix| side.entries[ix].is_dir);
             let folders = is_folder(master, pair.left) && is_folder(copy, pair.right);
@@ -121,6 +126,7 @@ pub fn arrange(sides: &[Side; 2], mut comparison: Comparison, how: &Arrangement)
         master: master_rows,
         copy: copy_rows,
         results,
+        copied,
         hidden,
         to_copy: comparison.to_copy(master, is_in),
         not_compared: comparison.summary().unknown,
@@ -322,6 +328,8 @@ mod tests {
             ]
         );
         assert_eq!((arranged.master.listed, arranged.copy.listed), (5, 5));
+        // One for each item in the master's list: only hotel.pdf is there.
+        assert_eq!(arranged.copied, [false, false, true, false, false]);
         // The hidden file is only in the master.
         assert_eq!(arranged.hidden, 1);
         let picked: Vec<&str> = arranged

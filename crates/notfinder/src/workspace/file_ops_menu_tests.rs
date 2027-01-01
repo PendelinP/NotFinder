@@ -157,6 +157,28 @@ fn multi_item_menu_in_split_view() {
     assert!(!l.contains(&"Get Info".to_string()));
 }
 
+/// Move sits right below Copy: while comparing, a slip would take files out
+/// of the master (#52).
+#[test]
+fn nothing_is_moved_to_the_other_pane_while_comparing() {
+    let mut f = facts(&["/d/a", "/d/b"]);
+    f.other_pane = Some(PathBuf::from("/e/Projects"));
+    f.comparing = true;
+    let menu = item_menu(&f, MenuExtras::default());
+    let copy = command_of(&menu, "Copy to Other Pane");
+    assert_eq!(copy, Some(Command::CopyToOtherPane));
+    let l = labels(&menu);
+    assert!(
+        !l.iter()
+            .any(|label| label.starts_with("Move to") && !label.ends_with("Trash")),
+        "{l:?}"
+    );
+    f.comparing = false;
+    let menu = item_menu(&f, MenuExtras::default());
+    let moved = command_of(&menu, "Move to “Projects”");
+    assert_eq!(moved, Some(Command::MoveToOtherPane));
+}
+
 #[test]
 fn quick_look_and_get_info_act_on_the_targets() {
     let entries = item_menu(&facts(&["/d/a.txt"]), MenuExtras::default());

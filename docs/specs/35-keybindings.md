@@ -173,6 +173,7 @@ Keybinds page groups rows under the category headings in this order.
 | `compare.only_differences` | Compare folders: only differences | — | Hides what is the same |
 | `compare.subfolders` | Compare folders: subfolders | — | Lists the items in the folders on both sides |
 | `compare.select` | Compare folders: select to copy | — | What the copy lacks, in the master's list |
+| `compare.copy` | Compare folders: copy what is selected | — | From the master to the copy, each item into its folder |
 
 ### Preview
 

@@ -219,10 +219,10 @@ fn render_result(
 
 /// The arrow from the master to the copy.
 fn arrow(color: Hsla) -> impl IntoElement {
-    const SHAFT: Pixels = px(6.);
+    const SHAFT: Pixels = px(11.);
     const HEAD: gpui::Size<Pixels> = gpui::Size {
-        width: px(17.),
-        height: px(22.),
+        width: px(23.),
+        height: px(32.),
     };
     canvas(
         |_, _, _| {},
@@ -233,7 +233,7 @@ fn arrow(color: Hsla) -> impl IntoElement {
                 point(bounds.left(), y - SHAFT / 2.),
                 size(neck - bounds.left() + px(1.), SHAFT),
             );
-            window.paint_quad(fill(shaft, color).corner_radii(px(2.)));
+            window.paint_quad(fill(shaft, color).corner_radii(px(3.)));
             let mut head = PathBuilder::fill();
             head.move_to(point(neck, y - HEAD.height / 2.));
             head.line_to(point(tip, y));

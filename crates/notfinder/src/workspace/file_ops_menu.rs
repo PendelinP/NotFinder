@@ -308,7 +308,10 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
             false => (tf!("Copy to “{name}”"), tf!("Move to “{name}”")),
         };
         out.push(item(copy, facts, Command::CopyToOtherPane));
-        out.push(item(move_, facts, Command::MoveToOtherPane));
+        // A slip would take files out of the master (spec 44).
+        if !facts.comparing {
+            out.push(item(move_, facts, Command::MoveToOtherPane));
+        }
     }
     if single {
         out.push(item(tr("Reveal in Finder"), facts, Command::RevealInFinder));

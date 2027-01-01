@@ -26,6 +26,8 @@ pub enum Glyph {
     ChevronLeft,
     ChevronRight,
     ArrowUp,
+    /// The button that copies to the other side (spec 44).
+    ArrowRight,
     /// Recents in the sidebar (spec 40 F27).
     Clock,
     /// Disk Usage in the sidebar (spec 40 F28): a treemap.
@@ -67,7 +69,7 @@ macro_rules! icon {
 }
 
 impl Glyph {
-    pub const ALL: [Glyph; 29] = [
+    pub const ALL: [Glyph; 30] = [
         Glyph::NewFolder,
         Glyph::Share,
         Glyph::Trash,
@@ -81,6 +83,7 @@ impl Glyph {
         Glyph::ChevronLeft,
         Glyph::ChevronRight,
         Glyph::ArrowUp,
+        Glyph::ArrowRight,
         Glyph::Clock,
         Glyph::DiskUsage,
         Glyph::Duplicates,
@@ -115,6 +118,7 @@ impl Glyph {
             Glyph::ChevronLeft => icon!("chevron-left.svg"),
             Glyph::ChevronRight => icon!("chevron-right.svg"),
             Glyph::ArrowUp => icon!("arrow-up.svg"),
+            Glyph::ArrowRight => icon!("arrow-right.svg"),
             Glyph::Clock => icon!("clock.svg"),
             Glyph::DiskUsage => icon!("disk-usage.svg"),
             Glyph::Duplicates => icon!("duplicates.svg"),
