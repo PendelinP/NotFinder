@@ -146,20 +146,22 @@ impl Promised {
         let mut expected = 0;
         let queue = NSOperationQueue::new();
         for receiver in &self.0 {
-            // AppKit raises an exception if it doesn't like the moment, and
-            // that would end the app.
-            let asked = exception::catch(AssertUnwindSafe(|| {
-                ask(receiver, folder, &queue, sender.clone())
-            }));
-            expected += asked.unwrap_or_else(|exception| {
-                let reason = exception.map_or(String::new(), |e| e.to_string());
-                log::error!("can't receive promised files: {reason}");
-                sender.send(Err(reason)).ok();
-                1
-            });
+            expected += or_error(&sender, || ask(receiver, folder, &queue, sender.clone()));
         }
         Receiving { files, expected }
     }
+}
+
+/// Returns what `ask` does. AppKit raises an exception if it doesn't like the
+/// moment, and that would end the app, so it becomes an error instead of one
+/// file.
+fn or_error(sender: &mpsc::Sender<Result<PathBuf, String>>, ask: impl FnOnce() -> usize) -> usize {
+    exception::catch(AssertUnwindSafe(ask)).unwrap_or_else(|exception| {
+        let reason = exception.map_or(String::new(), |e| e.to_string());
+        log::error!("can't receive promised files: {reason}");
+        sender.send(Err(reason)).ok();
+        1
+    })
 }
 
 /// Ask for the files of one promise. Returns how many there are.
@@ -275,18 +277,32 @@ mod tests {
         assert_eq!(received.errors, ["broken.eml can't be delivered"]);
     }
 
-    /// AppKit raises an exception when it is asked outside of a real drag.
-    /// It must not take the app down.
+    /// The first try in the app ended it: AppKit raised an exception.
     #[test]
-    fn a_refusal_by_appkit_is_an_error() {
+    fn an_exception_is_an_error() {
+        let (sender, files) = mpsc::channel();
+        let expected = or_error(&sender, || {
+            NSArray::<NSString>::new().objectAtIndex(0);
+            unreachable!("there is no first item");
+        });
+        let received = Receiving { files, expected }.wait(&|| false).unwrap();
+        assert!(received.files.is_empty());
+        assert_eq!(received.errors.len(), 1);
+        assert!(!received.errors[0].is_empty());
+    }
+
+    /// Outside of a real drag, macOS 27 raises an exception, and macOS 26
+    /// never answers. Neither may take the app down.
+    #[test]
+    fn asking_without_a_drag_gives_nothing() {
         let folder = tempfile::tempdir().unwrap();
         let mail = promising(&messages());
         entered(&mail);
         dropping(&mail);
         let receiving = take_dropped().unwrap().receive(folder.path());
-        let received = receiving.wait(&|| false).unwrap();
-        assert!(received.files.is_empty());
-        assert_eq!(received.errors.len(), 2);
+        let started = std::time::Instant::now();
+        let received = receiving.wait(&|| started.elapsed() > Duration::from_secs(1));
+        assert!(received.unwrap_or_default().files.is_empty());
     }
 
     #[test]
