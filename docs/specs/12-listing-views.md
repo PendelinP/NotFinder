@@ -240,6 +240,9 @@ Folder → "Directory". Files by extension (case-insensitive):
 - **None** = folders first, then files, each group by natural name ascending.
   It has no direction.
 - **Name** = natural name order, **folders and files mixed**.
+  **Keep Folders on Top** (off by default, for every tab; also in Settings ›
+  General › Explorer) puts the folders before the files for this and every
+  other key; both groups keep the order of the key.
 - **Kind** = by the Kind label (case-insensitive), folders and files mixed
   (folders sort under "Directory").
 - **Date Modified / Date Created / Date Added / Size** = by that value; items
@@ -255,7 +258,8 @@ Folder → "Directory". Files by extension (case-insensitive):
     Added, Size. The current key is marked (• for None, ▲/▼ for the others,
     accent colour).
     Choosing the current key flips its direction; choosing another selects it
-    ascending. Below a separator: **Group by Kind** with a check mark when on.
+    ascending. Below a separator: **Keep Folders on Top** and **Group by
+    Kind**, each with a check mark when on.
   - there is no way back to None from the header; use the menu.
 - An active filter is re-applied after a sort change.
 
