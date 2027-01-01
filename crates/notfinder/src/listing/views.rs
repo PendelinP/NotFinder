@@ -23,7 +23,7 @@ pub(super) struct ViewState {
     /// A new listing starts from the last size measured anywhere, so a new
     /// tab's first frame is laid out for the right width.
     pub size: Rc<Cell<Size<Pixels>>>,
-    /// Preferred widths of the columns other than Name (List view).
+    /// Preferred widths of the columns (List view).
     pub widths: ColumnWidths,
     /// A column header edge being dragged.
     pub resize: Option<list_header::ResizeDrag>,
@@ -328,7 +328,11 @@ impl Listing {
             // Not measured yet: the preferred widths (Name fills anyway).
             width = columns::unsqueezed_width(self.views.widths, &columns);
         }
-        columns::fit(self.views.widths, columns, width)
+        let fitted = columns::fit(self.views.widths, columns, width);
+        match &self.views.resize {
+            Some(drag) => fitted.hold(&drag.start),
+            None => fitted,
+        }
     }
 
     /// Icon view: cells per grid row for the measured width.

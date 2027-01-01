@@ -22,7 +22,7 @@ const HANDLE_WIDTH: f32 = 11.0;
 pub(super) struct ResizeDrag {
     column: Column,
     start_x: Pixels,
-    start: Fitted,
+    pub start: Fitted,
 }
 
 pub(super) fn render(
@@ -90,15 +90,11 @@ pub(super) fn render(
 
     // Drawn after the labels so a press on an edge never sorts.
     let last_index = columns.len().saturating_sub(1);
-    let handles = columns.iter().enumerate().filter_map(|(i, &column)| {
+    let handles = columns.iter().enumerate().map(|(i, &column)| {
         // The last column's edge is the end of the row: its handle sits in
         // the row's right padding, without a separator line, so it never
         // covers a right-aligned label such as "Size".
         let last = i == last_index;
-        if last && column == Column::Name {
-            // Name fills the row up to its end: nothing to resize.
-            return None;
-        }
         let edge = fitted.edge(i + 1);
         let left = if last {
             edge + (ROW_PADDING - HANDLE_WIDTH) / 2.0
@@ -113,7 +109,7 @@ pub(super) fn render(
             theme.border_strong
         };
         let start = fitted.clone();
-        let handle = div()
+        div()
             .id(("listing-resize", column as usize))
             .absolute()
             .top_0()
@@ -137,8 +133,7 @@ pub(super) fn render(
                     });
                     cx.notify();
                 }),
-            );
-        Some(handle)
+            )
     });
 
     div()

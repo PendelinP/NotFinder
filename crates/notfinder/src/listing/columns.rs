@@ -6,8 +6,9 @@
 //! Duration, Pages; F38: Tags) have a preferred width (per listing, changed by dragging the
 //! header handles) and shrink proportionally toward their minimums when the
 //! pane is narrow. When even the minimums don't fit, the columns overflow
-//! and the list scrolls sideways. The user can put the columns in another
-//! order (spec 40 F36, `header_order.rs`), so Name can be anywhere in the
+//! and the list scrolls sideways. So they do when the user drags a column
+//! wider than the pane has room for; Name then keeps its width, too. The
+//! user can put the columns in another order (spec 40 F36, `header_order.rs`), so Name can be anywhere in the
 //! row. To add a column, add a variant, give it a row in each `match` and a
 //! width slot, and list it in [`LIST_COLUMNS`] or [`OPTIONAL_COLUMNS`].
 
@@ -108,7 +109,11 @@ pub fn compared_columns(width: f32) -> Vec<Column> {
 /// scrollbar.
 pub fn fit_compared(preferred: ColumnWidths, columns: Vec<Column>, width: f32) -> Fitted {
     let available = (width - 2.0 * ROW_PADDING).max(0.0);
-    fit_to(preferred, columns, width, COMPARED_NAME_MIN.min(available))
+    let name_min = COMPARED_NAME_MIN.min(available);
+    Fitted {
+        scrolls: false,
+        ..squeeze(preferred, columns, width, name_min)
+    }
 }
 
 /// The optional columns named in the preferences (`listing.columns`);
@@ -131,6 +136,8 @@ const COMPARED_DATE_MIN: f32 = 140.0;
 pub const ROW_PADDING: f32 = 12.0;
 /// No preferred width can be dragged below this.
 pub const MIN_PREFERRED: f32 = 50.0;
+/// Columns that are wider than the pane by less than this fit.
+const OVERFLOW_MIN: f32 = 0.5;
 /// Width slots: every column but Name has one; columns that stand in for
 /// each other (Kind and Found in, the two dates) share theirs.
 pub const SLOTS: usize = 10;
@@ -305,16 +312,21 @@ fn date_text(date: Option<std::time::SystemTime>) -> SharedString {
         .into()
 }
 
-/// Preferred widths of every column but Name (per listing; not persisted).
+/// Preferred widths of the columns (per listing; not persisted).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ColumnWidths {
     slots: [f32; SLOTS],
+    /// Name fills what the others leave, unless the user made the columns
+    /// wider than the pane: then it keeps at least this width, and the
+    /// others keep theirs.
+    name: Option<f32>,
 }
 
 impl Default for ColumnWidths {
     fn default() -> Self {
         ColumnWidths {
             slots: std::array::from_fn(|i| slot_widths(i).0),
+            name: None,
         }
     }
 }
@@ -344,6 +356,14 @@ pub struct Fitted {
     columns: Vec<Column>,
     pub name: f32,
     slots: [f32; SLOTS],
+    /// The width Name keeps, see [`ColumnWidths`].
+    own_name: Option<f32>,
+    /// The width of the pane.
+    pane: f32,
+    /// Whether the columns may get wider than the pane.
+    scrolls: bool,
+    /// Empty space at the end of the row, see [`Fitted::hold`].
+    spare: f32,
 }
 
 impl Fitted {
@@ -360,7 +380,20 @@ impl Fitted {
 
     /// Width of a whole row, padding included.
     pub fn row_width(&self) -> f32 {
-        self.edge(self.columns.len()) + ROW_PADDING
+        self.edge(self.columns.len()) + self.end_padding()
+    }
+
+    /// Padding after the last column.
+    pub fn end_padding(&self) -> f32 {
+        ROW_PADDING + self.spare
+    }
+
+    /// The same columns in a row at least as wide as that of `start`, where
+    /// a drag began. A list that is scrolled to its end stays there while a
+    /// column gets narrower, so the edge doesn't slip from the pointer.
+    pub fn hold(mut self, start: &Fitted) -> Self {
+        self.spare = (start.row_width() - self.row_width()).max(0.0);
+        self
     }
 
     /// X within a row (padding included) of the edge before the column at
@@ -382,8 +415,18 @@ impl Fitted {
         left..left + self.name
     }
 
+    fn widen(&mut self, column: Column, dx: f32) {
+        match column.slot() {
+            Some(slot) => self.slots[slot] += dx,
+            None => self.name += dx,
+        }
+    }
+
     pub fn widths(&self) -> ColumnWidths {
-        ColumnWidths { slots: self.slots }
+        ColumnWidths {
+            slots: self.slots,
+            name: self.own_name,
+        }
     }
 }
 
@@ -395,18 +438,25 @@ fn slots_of(columns: &[Column]) -> impl Iterator<Item = usize> + Clone + '_ {
 /// The narrowest row in which each of `columns` gets its preferred width.
 pub fn unsqueezed_width(preferred: ColumnWidths, columns: &[Column]) -> f32 {
     let sum: f32 = slots_of(columns).map(|s| preferred.slots[s]).sum();
-    sum + NAME_MIN_WIDTH + 2.0 * ROW_PADDING
+    sum + preferred.name.unwrap_or(NAME_MIN_WIDTH) + 2.0 * ROW_PADDING
 }
 
 /// Fit `columns` into a row `row_width` wide (padding included): preferred
 /// widths while Name keeps its minimum, else every column shrinks in
-/// proportion toward its minimum, then the row overflows.
+/// proportion toward its minimum, then the row overflows. Columns that the
+/// user made wider than the pane don't shrink.
 pub fn fit(preferred: ColumnWidths, columns: Vec<Column>, row_width: f32) -> Fitted {
-    fit_to(preferred, columns, row_width, NAME_MIN_WIDTH)
+    let mut fitted = squeeze(preferred, columns, row_width, NAME_MIN_WIDTH);
+    if let Some(name) = preferred.name {
+        fitted.slots = preferred.slots;
+        let others: f32 = slots_of(&fitted.columns).map(|i| fitted.slots[i]).sum();
+        fitted.name = (row_width - 2.0 * ROW_PADDING - others).max(name);
+    }
+    fitted
 }
 
-/// [`fit`] with another minimum for Name.
-fn fit_to(preferred: ColumnWidths, columns: Vec<Column>, row_width: f32, name_min: f32) -> Fitted {
+/// The widths while Name has none of its own, but at least `name_min`.
+fn squeeze(preferred: ColumnWidths, columns: Vec<Column>, row_width: f32, name_min: f32) -> Fitted {
     let available = (row_width - 2.0 * ROW_PADDING).max(0.0);
     let pref = preferred.slots;
     // A minimum never exceeds the preferred width.
@@ -430,44 +480,67 @@ fn fit_to(preferred: ColumnWidths, columns: Vec<Column>, row_width: f32, name_mi
         name: (available - rest).max(name_min),
         slots,
         columns,
+        own_name: preferred.name,
+        pane: row_width,
+        scrolls: true,
+        spare: 0.0,
     }
 }
 
 /// New preferred widths after dragging the right edge of `column` by `dx`
 /// pixels, starting from the widths on screen (so a squeezed column doesn't
 /// jump).
+///
+/// While everything fits, the column after the edge makes up for it. Once it
+/// has nothing left to give, the columns after the edge are pushed out of
+/// view. While the columns are wider than the pane, only `column` changes,
+/// until everything fits again.
 pub fn resize(start: &Fitted, column: Column, dx: f32) -> ColumnWidths {
-    let mut w = start.widths();
     let Some(at) = start.columns.iter().position(|&c| c == column) else {
-        return w;
+        return start.widths();
     };
-    // Name can give up space down to its minimum.
-    let name_slack = (start.name - NAME_MIN_WIDTH).max(0.0);
-    // A column that trades width with Name.
-    let beside_name = |slot: usize, dx: f32| {
-        (start.slots[slot] + dx).clamp(MIN_PREFERRED, start.slots[slot] + name_slack)
+    let hidden = (start.row_width() - start.pane).max(0.0);
+    let overflows = start.scrolls && hidden > OVERFLOW_MIN;
+    let hidden = if overflows { hidden } else { 0.0 };
+    let next = start.columns.get(at + 1).copied();
+    // Name fills the row, also when the edge is the end of it.
+    let other = next.or((column != Column::Name).then_some(Column::Name));
+    // The end of a row that fits stays where it is: dragging it left widens
+    // the last column.
+    let pinned = !overflows && next.is_none() && column != Column::Name;
+    let dx = if pinned { -dx } else { dx };
+    // What a column can give up.
+    let slack = |c: Column| {
+        let min = match c {
+            Column::Name => NAME_MIN_WIDTH,
+            _ => MIN_PREFERRED,
+        };
+        (start.width(c) - min).max(0.0)
     };
-    let next = start.columns.get(at + 1);
-    match (column.slot(), next.map(|c| c.slot())) {
-        // The boundary follows the pointer: the column grows and its right
-        // neighbour shrinks by the same amount.
-        (Some(slot), Some(Some(next))) => {
-            let dx = dx.clamp(
-                MIN_PREFERRED - start.slots[slot],
-                start.slots[next] - MIN_PREFERRED,
-            );
-            w.slots[slot] = start.slots[slot] + dx;
-            w.slots[next] = start.slots[next] - dx;
+    let (change, other_change) = if dx > 0.0 {
+        let given = match other {
+            Some(other) if !overflows => dx.min(slack(other)),
+            _ => 0.0,
+        };
+        let pushes = start.scrolls && !pinned;
+        (if pushes { dx } else { given }, -given)
+    } else {
+        let less = (-dx).min(slack(column));
+        match other {
+            Some(_) => (-less, (less - hidden).max(0.0)),
+            None => (-less.min(hidden), 0.0),
         }
-        // Name left or right of the edge fills what the other one leaves.
-        (None, Some(Some(next))) => w.slots[next] = beside_name(next, -dx),
-        (Some(slot), Some(None)) => w.slots[slot] = beside_name(slot, dx),
-        // The last column: dragging left widens it (Name gives up space).
-        (Some(slot), None) => w.slots[slot] = beside_name(slot, -dx),
-        // Name last: its edge is the end of the row.
-        (None, _) => {}
+    };
+    let mut new = start.clone();
+    new.widen(column, change);
+    if let Some(other) = other {
+        new.widen(other, other_change);
     }
-    w
+    if start.scrolls {
+        let fits = new.row_width() - new.pane <= OVERFLOW_MIN;
+        new.own_name = (!fits).then_some(new.name);
+    }
+    new.widths()
 }
 
 #[cfg(test)]
@@ -679,8 +752,8 @@ mod tests {
             triple(resize(&start, Column::Kind, 30.0)),
             (195.0, 155.0, 90.0)
         );
-        let (kind, date, _) = triple(resize(&start, Column::Kind, 1000.0));
-        assert_eq!((kind + date, date), (350.0, MIN_PREFERRED));
+        let (kind, date, _) = triple(resize(&start, Column::Kind, 135.0));
+        assert_eq!((kind, date), (300.0, MIN_PREFERRED));
         // Date's edge trades with Size.
         let (_, date, size) = triple(resize(&start, Column::DateModified, -10.0));
         assert_eq!((date, size), (175.0, 100.0));
@@ -760,10 +833,13 @@ mod tests {
         assert_eq!(f.name_span(), 102.0..638.0);
         // The edge left of Name: Size grows, Name gives up the space.
         assert_eq!(resize(&f, Column::Size, 30.0).get(Column::Size), 120.0);
-        assert_eq!(
-            resize(&f, Column::Size, 900.0).get(Column::Size),
-            90.0 + 536.0 - NAME_MIN_WIDTH
-        );
+        let all = 536.0 - NAME_MIN_WIDTH;
+        let wide = resize(&f, Column::Size, all);
+        assert_eq!((wide.get(Column::Size), wide.name), (90.0 + all, None));
+        // Name has nothing left to give: the rest is pushed out of view.
+        let wider = resize(&f, Column::Size, all + 50.0);
+        assert_eq!(wider.get(Column::Size), 90.0 + all + 50.0);
+        assert_eq!(wider.name, Some(NAME_MIN_WIDTH));
         // Name's right edge trades with Kind, its neighbour now.
         assert_eq!(triple(resize(&f, Column::Name, 20.0)), (145.0, 185.0, 90.0));
         // Date Modified is last: dragging left widens it.
@@ -774,12 +850,130 @@ mod tests {
     }
 
     #[test]
-    fn the_end_of_a_row_ending_with_name_does_not_resize() {
+    fn name_at_the_end_of_a_row_only_gets_wider_than_the_pane() {
         let columns = vec![Column::Kind, Column::Name];
-        let f = fit(ColumnWidths::default(), columns, 1000.0);
+        let f = fit(ColumnWidths::default(), columns.clone(), 1000.0);
+        // Name fills the row: there is nothing to make it narrower for.
         assert_eq!(resize(&f, Column::Name, -50.0), ColumnWidths::default());
-        // Nor does a column that isn't shown.
+        // A column that isn't shown has no edge.
         assert_eq!(resize(&f, Column::Size, 50.0), ColumnWidths::default());
+        let wide = fit(resize(&f, Column::Name, 70.0), columns.clone(), 1000.0);
+        assert_eq!((wide.name, wide.row_width()), (f.name + 70.0, 1070.0));
+        let back = fit(resize(&wide, Column::Name, -200.0), columns, 1000.0);
+        assert_eq!(back, f);
+    }
+
+    /// Issue #161: a small window with long file names, where Name could not
+    /// get wider once Kind was at its minimum.
+    #[test]
+    fn name_pushes_the_other_columns_out_of_view() {
+        const PANE: f32 = 465.0;
+        let drag = |f: &Fitted, column, dx| fit(resize(f, column, dx), base(), PANE);
+        let start = fit(ColumnWidths::default(), base(), PANE);
+        assert!(start.row_width() <= PANE + 0.01);
+        let (kind, date, size) = widths(&start);
+
+        // First Kind gives up its space, and everything stays in view.
+        let given = kind - MIN_PREFERRED;
+        let traded = drag(&start, Column::Name, given);
+        assert!((traded.name - (start.name + given)).abs() < 0.01);
+        assert!((traded.row_width() - PANE).abs() < 0.01);
+
+        // Then the other columns move to the right as they are.
+        for wide in [
+            drag(&traded, Column::Name, 200.0),
+            drag(&start, Column::Name, given + 200.0),
+        ] {
+            assert!((wide.name - (start.name + given + 200.0)).abs() < 0.01);
+            assert_eq!(widths(&wide), (MIN_PREFERRED, date, size));
+            assert!((wide.row_width() - (PANE + 200.0)).abs() < 0.01);
+
+            // Back again: first the columns come back into view, then Kind
+            // gets its space.
+            let less = drag(&wide, Column::Name, -150.0);
+            assert_eq!(widths(&less), (MIN_PREFERRED, date, size));
+            assert!((less.row_width() - (PANE + 50.0)).abs() < 0.01);
+            let back = drag(&wide, Column::Name, -200.0 - given);
+            assert!((back.name - start.name).abs() < 0.01);
+            assert!((back.width(Column::Kind) - kind).abs() < 0.01);
+            assert!((back.row_width() - PANE).abs() < 0.01);
+            assert_eq!(back.widths().name, None);
+        }
+    }
+
+    #[test]
+    fn only_the_dragged_column_changes_while_the_list_scrolls() {
+        let start = fit(ColumnWidths::default(), base(), 1000.0);
+        let wide = fit(resize(&start, Column::Name, 400.0), base(), 1000.0);
+        assert!(wide.row_width() > 1000.0);
+        for column in base() {
+            for dx in [60.0_f32, -20.0] {
+                // Kind is at its minimum already.
+                let dx = if column == Column::Kind {
+                    dx.max(0.0)
+                } else {
+                    dx
+                };
+                let new = fit(resize(&wide, column, dx), base(), 1000.0);
+                assert_eq!(new.row_width(), wide.row_width() + dx, "{column:?}");
+                for other in base() {
+                    let change = if other == column { dx } else { 0.0 };
+                    assert_eq!(new.width(other), wide.width(other) + change);
+                }
+            }
+        }
+        // No column gets narrower than its minimum.
+        let size = resize(&wide, Column::Size, -900.0).get(Column::Size);
+        assert_eq!(size, MIN_PREFERRED);
+    }
+
+    #[test]
+    fn columns_wider_than_the_pane_keep_their_widths() {
+        let start = fit(ColumnWidths::default(), base(), 600.0);
+        let wide = fit(resize(&start, Column::Name, 300.0), base(), 600.0);
+        let w = wide.widths();
+        // A narrower pane squeezes nothing, a wide one gives Name the rest.
+        let narrow = fit(w, base(), 400.0);
+        assert_eq!(widths(&narrow), widths(&wide));
+        assert_eq!(narrow.name, wide.name);
+        let roomy = fit(w, base(), 1500.0);
+        assert_eq!((roomy.row_width(), widths(&roomy)), (1500.0, widths(&wide)));
+        // Not measured yet: wide enough for all of it.
+        assert_eq!(unsqueezed_width(w, &base()), wide.row_width());
+    }
+
+    /// Two compared lists never scroll sideways (spec 44).
+    #[test]
+    fn compared_columns_never_get_wider_than_the_pane() {
+        let start = fit(ColumnWidths::default(), base(), 600.0);
+        let w = resize(&start, Column::Name, 300.0);
+        for width in [300.0, 400.0, 700.0] {
+            let columns = compared_columns(width);
+            let f = fit_compared(w, columns.clone(), width);
+            assert!(f.row_width() <= width + 0.01, "{width}");
+            for &column in &columns {
+                for dx in [-500.0, 500.0] {
+                    let new = resize(&f, column, dx);
+                    let after = fit_compared(new, columns.clone(), width);
+                    assert!(after.row_width() <= width + 0.01, "{width} {column:?}");
+                    // It comes back once the lists aren't compared any more.
+                    assert_eq!(new.name, w.name);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_row_stays_wide_while_a_column_gets_narrower() {
+        let start = fit(ColumnWidths::default(), base(), 600.0);
+        let wide = fit(resize(&start, Column::Name, 300.0), base(), 600.0);
+        let less = fit(resize(&wide, Column::Name, -100.0), base(), 600.0);
+        let held = less.clone().hold(&wide);
+        assert_eq!(held.row_width(), wide.row_width());
+        assert_eq!((held.name, widths(&held)), (less.name, widths(&less)));
+        assert_eq!(held.edge(4), less.edge(4));
+        // A wider one is as wide as it is.
+        assert_eq!(wide.clone().hold(&less), wide);
     }
 
     #[test]

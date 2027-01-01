@@ -138,7 +138,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
 
 ### Column widths and fitting
 - Preferred widths (per pane): Kind **165**, Date Modified **185**,
-  Size **90**. **Name has no width of its own: it fills what is left.**
+  Size **90**. **Name has no width of its own: it fills what is left**, unless
+  the user makes the columns wider than the pane (below).
 - Fitting into the available row width (pane width minus the 24 px row
   padding):
   - if Name would get at least **180 px** with the preferred widths, use them;
@@ -156,7 +157,23 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
     grows and its right neighbour shrinks by the same amount;
   - Size's right edge (the last column): dragging **left** widens Size (Name
     gives up the space), dragging right narrows it.
-  - No preferred width can go below **50 px**.
+  - No preferred width can go below **50 px**, and Name not below 180 px.
+- **Wider than the pane** ([#161](https://github.com/PendelinP/NotFinder/issues/161)):
+  when the neighbour on the right has nothing left to give, dragging further
+  right pushes it and the columns after it out of view, and the list scrolls
+  sideways. So a long name can be read in full in a small window.
+  - From then on Name has a width of its own, and no column is squeezed: a
+    narrower pane only hides more of the row. In a pane with room to spare
+    Name still fills what is left.
+  - While the columns are wider than the pane, an edge changes only its own
+    column and follows the pointer, as in Finder; also the last one, which
+    then widens its column when dragged right.
+  - Dragging left first brings the hidden columns back into view. Once
+    everything fits, the neighbour gets the space again, and Name fills what
+    is left, as before.
+  - While a column gets narrower, a list that is scrolled sideways stays where
+    it is until the button is released, so the edge stays under the pointer.
+  - Compared folders never get wider than their pane (spec 44).
 - Widths are per pane (resizing in one half of a split leaves the other alone).
   A new pane created by a split copies its source pane's widths. Widths are not
   persisted (each launch starts from the defaults).

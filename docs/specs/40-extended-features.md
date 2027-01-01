@@ -2524,7 +2524,9 @@ them into the order you read them in. (Asked for in
 * Resizing follows the new neighbours: between two columns the boundary
   follows the pointer; beside Name, the other column changes and Name makes
   up for it; the last column's edge widens it when dragged left. When Name
-  is last, its right edge is the end of the row and has no handle.
+  is last, its right edge is the end of the row: dragging it right makes the
+  row wider than the pane (spec 12 "Column widths and fitting"), dragging it
+  left only takes that back.
 * Files are dragged from, dropped on and renamed in the Name cell, and a
   marquee starts outside it, wherever Name is.
 * While a label is dragged nothing under the pointer lights up; the wheel

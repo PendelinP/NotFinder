@@ -132,8 +132,9 @@ installer and the bloated `node_modules` stand out at a glance.
 * **Several windows** (`⌘N`), each with its own tabs and split view. Drag files
   from one to another; all of them come back after a restart.
 * List, icon, column, and gallery views, with sorting, grouping by kind, and
-  folder sizes. In column view, drag a column's edge to set its width, or let
-  every column fit its longest name.
+  folder sizes. In list view, drag Name as wide as your longest file name; what
+  no longer fits scrolls sideways. In column view, drag a column's edge to set
+  its width, or let every column fit its longest name.
 * **Folders remember their view** if you like (**View › Remember This Folder's
   View**), so Photos opens as a gallery and Downloads as a list by date. One
   switch in Settings does it for every folder.
