@@ -113,6 +113,11 @@ pub const ENTRIES: &[Entry] = &[
     general(0, "Terminal history", "scrollback output commands"),
     // General › Inspector
     general(1, "Preview", "space quick look inspector panel"),
+    general(
+        1,
+        "Keep open without a selection",
+        "pin auto hide close automatically stay preview panel",
+    ),
     general(1, "Preview folders", "directory directories contents list"),
     general(
         1,
@@ -350,6 +355,7 @@ mod tests {
         let inspector = titles("inspector");
         for title in [
             "Preview",
+            "Keep open without a selection",
             "Preview folders",
             "Preview in Column view",
             "Preview page controls",
