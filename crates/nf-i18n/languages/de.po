@@ -381,6 +381,9 @@ msgstr "2 Ordner vergleichen"
 msgid "Compare two folders first"
 msgstr "Vergleich zuerst zwei Ordner"
 
+msgid "Select on the left what you want to copy"
+msgstr "Wähl links aus, was du kopieren willst"
+
 # ---- notfinder/workspace/drop_stack.rs ----
 
 msgid "Select the files for the Drop Stack first"
@@ -798,9 +801,6 @@ msgstr "{n} Ordner nicht geprüft"
 msgid "{n} unknown"
 msgstr "{n} unbekannt"
 
-msgid "{n} left out"
-msgstr "{n} ausgelassen"
-
 msgid "Left out: {list}"
 msgstr "Ausgelassen: {list}"
 
@@ -923,8 +923,26 @@ msgstr "{count} auswählen"
 msgid "Selects what the copy is missing, what is older there, and what has another size."
 msgstr "Wählt aus, was in der Kopie fehlt, was dort älter ist und was eine andere Größe hat."
 
-msgid "Then right-click one of them and choose Copy to Other Pane."
-msgstr "Klick danach mit der rechten Maustaste darauf und wähl „Auf die andere Seite kopieren“."
+msgid "Copy {count}"
+msgstr "{count} kopieren"
+
+msgid "Copy 1 Item"
+msgstr "1 Objekt kopieren"
+
+msgid "Copy {count} Items"
+msgstr "{count} Objekte kopieren"
+
+msgid "Copies what is selected on the left to “{folder}” on the right, each item into its folder."
+msgstr "Kopiert, was links ausgewählt ist, nach „{folder}“ auf der rechten Seite, und zwar jedes Objekt in den passenden Ordner."
+
+msgid "Before it replaces anything, NotFinder asks. ⌘Z takes it all back."
+msgstr "Bevor etwas ersetzt wird, fragt NotFinder nach. ⌘Z nimmt alles zurück."
+
+msgid "Nothing has been copied yet."
+msgstr "Noch ist nichts kopiert."
+
+msgid "Select on the left what you want to copy. What is the same on both sides doesn't count."
+msgstr "Wähl links aus, was du kopieren willst. Was auf beiden Seiten gleich ist, zählt nicht."
 
 # ---- notfinder/listing/columns.rs ----
 
@@ -2295,6 +2313,9 @@ msgstr "Ordner vergleichen: Unterordner"
 
 msgid "Compare folders: select to copy"
 msgstr "Ordner vergleichen: Zum Kopieren auswählen"
+
+msgid "Compare folders: copy what is selected"
+msgstr "Ordner vergleichen: Auswahl kopieren"
 
 # ---- notfinder/actions/drop_stack.rs ----
 

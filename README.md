@@ -200,8 +200,8 @@ installer and the bloated `node_modules` stand out at a glance.
 * **Compare Folders:** show two folders side by side, such as your photos and
   their backup, and see what is missing, newer or different, also inside of their
   subfolders (**View › Compare Folders**, or select two folders and
-  right-click). One click selects what the copy lacks, and Copy to Other Pane
-  puts each file into the subfolder where it belongs.
+  right-click). One click selects what the copy lacks, a second one copies each
+  file into the subfolder where it belongs.
 * Pasting a copy into the same folder names it "name copy", the way it should.
 * **The sounds you know from Finder** when files go to the Trash, are deleted,
   or are done copying. One switch in Settings turns them off.
@@ -291,7 +291,7 @@ explains the layout.
 | :-- | :-- | :-- |
 | Command palette / search | `⌘P` / `⌘F` | `⌘P` / `⌘F` or `F3` |
 | Filter this folder | `/` or just start typing | `/` or just start typing |
-| Open | `⌘↓` | `Return` |
+| Open | `⌘O` or `⌘↓` | `Return` or `⌘O` |
 | Rename | `Return` or `F2` | `F2` |
 | Go up | `⌘↑` or `⌫` | `⌥↑` |
 | Back / Forward | `⌘[` / `⌘]` | `⌫` or `⌥←` / `⌥→` |

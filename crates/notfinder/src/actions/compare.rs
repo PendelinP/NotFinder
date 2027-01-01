@@ -20,6 +20,8 @@ actions!(
         ToggleSubfolders,
         /// Select the master's files that bring the copy up to date.
         SelectToCopy,
+        /// Copy what is selected in the master to the copy.
+        CopyAcross,
     ]
 );
 
@@ -44,5 +46,6 @@ pub fn key_actions() -> Vec<KeyAction> {
         ),
         KeyAction::new::<ToggleSubfolders>("compare.subfolders", "Compare folders: subfolders", C),
         KeyAction::new::<SelectToCopy>("compare.select", "Compare folders: select to copy", C),
+        KeyAction::new::<CopyAcross>("compare.copy", "Compare folders: copy what is selected", C),
     ]
 }

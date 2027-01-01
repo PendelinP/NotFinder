@@ -9,6 +9,7 @@ use nf_i18n::tr;
 
 use super::rows::{Command, RowAction, RowKind};
 use super::Palette;
+use crate::ops::open::Opened;
 use crate::pane::location::SearchQuery;
 use crate::pane::TabLocation;
 use crate::search::saved_actions::{ask_to_save, palette_draft};
@@ -253,8 +254,8 @@ fn reveal_in_parent(
 }
 
 /// Open a file (or an app, any package: spec 40 F23) with its default app;
-/// a symlink that leads to a folder is navigated into instead (the index
-/// doesn't follow links).
+/// a symlink or a Finder alias that leads to a folder is navigated into
+/// instead (the index doesn't follow them).
 fn open_file(ws: &mut Workspace, path: PathBuf, window: &mut Window, cx: &mut Context<Workspace>) {
     let check = path.clone();
     let probe = cx.background_executor().spawn(async move {
@@ -271,14 +272,17 @@ fn open_file(ws: &mut Workspace, path: PathBuf, window: &mut Window, cx: &mut Co
         go_to(ws, TabLocation::Local(path), None, window, cx);
         return;
     }
-    let open = cx
-        .background_executor()
-        .spawn(async move { nf_macos::open_path(&path) });
-    cx.spawn(async move |_, cx| {
-        if let Err(e) = open.await {
-            cx.update(|cx| crate::notices::show_error(cx, e.to_string()))
-                .ok();
-        }
+    let open = crate::ops::open::open(path, cx);
+    cx.spawn_in(window, async move |ws, cx| match open.await {
+        Ok(Opened::Alias(folder)) => ws
+            .update_in(cx, |ws, window, cx| {
+                go_to(ws, TabLocation::Local(folder), None, window, cx)
+            })
+            .ok(),
+        Ok(Opened::InApp) => None,
+        Err(e) => cx
+            .update(|_, cx| crate::notices::show_error(cx, e.to_string()))
+            .ok(),
     })
     .detach();
 }

@@ -32,8 +32,20 @@ pub fn tone_colors(tone: Tone, theme: &Colors) -> ToneColors {
         dashed: false,
     };
     match (tone, dark) {
-        (Tone::Same, true) => plain(color(0x89f8cc)),
-        (Tone::Same, false) => plain(color(0x116329)),
+        // Quieter than the rest: most of a good copy is the same.
+        (Tone::Same, true) => {
+            let green = color(0x89f8cc);
+            ToneColors {
+                fill: Some(green.opacity(0.12)),
+                border: Some(green.opacity(0.4)),
+                ..plain(green)
+            }
+        }
+        (Tone::Same, false) => ToneColors {
+            fill: Some(color(0xc8ecd2)),
+            border: Some(color(0x6fb585)),
+            ..plain(color(0x0f5724))
+        },
         (Tone::Different, true) => {
             let yellow = color(0xf7cd3a);
             ToneColors {

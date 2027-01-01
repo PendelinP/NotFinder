@@ -225,7 +225,7 @@ by default).
   compared with, all in one job (spec 44).
 - When both folders have the same name, and while they are compared (spec 44), it
   is called **Copy to Other Pane**, and the move **Move to Other Pane**: the name
-  wouldn't say which one is meant.
+  wouldn't say which one is meant. While comparing there is no move (spec 44).
 
 ---
 

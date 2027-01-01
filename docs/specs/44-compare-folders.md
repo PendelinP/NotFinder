@@ -50,9 +50,9 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
   | Search results, Recents, the Trash, Settings, … | "To compare them, both sides must show a folder" |
   | The same folder twice | "Both sides show the same folder" |
 
-- There are no default shortcuts. All five commands can get one in Settings
+- There are no default shortcuts. All six commands can get one in Settings
   (spec 35): Compare folders, swap sides, only differences, subfolders, select
-  to copy.
+  to copy, copy what is selected.
 
 ### Details & edge cases
 - Two paths can lead to the same folder, for example over a link. That turns out
@@ -78,7 +78,7 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
   results. Both edges of the column drag like the divider of the split.
 - **Above each list** a strip says MASTER or COPY, the folder's name, and where
   it is: "on this Mac", "on Backup". The master's strip has the button that
-  selects what to copy (below).
+  selects what to copy and the one that copies it (below).
 - **The same item is at the same height on both sides.** Where one side doesn't
   have it, there is a hatched gap. Gaps can't be selected or clicked, and the
   arrow keys pass over them.
@@ -130,6 +130,9 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
   count, too: the folder isn't the same without them.
 
 - **Never by colour alone:** a result always has its mark and its word, too.
+- **Same is quieter than the rest:** a tinted field with a border, as for what
+  differs, and not a solid one as for Missing and Extra. Most of a good copy is
+  the same, and that must not drown out what is missing.
 - The colours are the same in every theme, one set for dark and one for light
   surfaces. Words have a contrast of at least 4.5:1 (tested for every preset).
 - **Totals:** "2 same", "4 different", "2 missing", "1 extra", "2 folders not
@@ -194,7 +197,7 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
   - what the copy is missing, folders included,
   - files that are older in the copy,
   - files with another size where the dates don't say which one is newer.
-- **Next to it is what it leaves out:** "Left out: 1 newer in the copy, 1 with
+- **Below it is what it leaves out:** "Left out: 1 newer in the copy, 1 with
   another date, 2 folders on both sides". The tooltip has the reason for each:
 
   | Left out | Reason |
@@ -206,20 +209,29 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
   | not compared | it couldn't be read, so nobody knows whether it is the same |
   | not in the list | it is hidden, or the filter leaves it out |
 
-- Without room for the list it says "4 left out"; the tooltip still has it all.
+- Without room for the whole line it ends with "…"; the tooltip has it all.
 - With nothing to select it is off: "Nothing to Copy".
 - There is no "Select All Differences": it would also take newer files and whole
   folders, and copying those can lose something.
 
 ---
 
-## Copy to Other Pane [core]
+## Copying [core]
 
 ### Behaviour
-- **Copy to Other Pane** and **Move to Other Pane** in the context menu, for the
-  selection of either side. They are the commands of every split view (spec 20,
-  21). They are named this way, instead of after the folder, while comparing and
-  whenever both folders have the same name.
+- **Copy 4 Items →**, next to the button that selects, copies what is selected
+  in the master (`compare.copy`). Comparing alone copies nothing, and this
+  button shows what comes next.
+  - It counts what the copy doesn't have yet: what is the same on both sides is
+    neither counted nor copied. So it is off again once everything is there.
+  - With nothing to copy it says **Copy**, is off, and the tooltip has
+    "Nothing has been copied yet."
+- **Copy to Other Pane** in the context menu does the same for the selection of
+  either side. It is the command of every split view (spec 20, 21). It is named
+  this way, instead of after the folder, while comparing and whenever both
+  folders have the same name.
+- **Move to Other Pane isn't in the menu while comparing:** it would be right
+  below Copy, and a slip would take files out of the master.
 - Everything about it is as always: a taken name asks Replace / Keep Both / Skip
   with "Apply to all", replaced files go to the Trash, one job shows the
   progress, and one ⌘Z takes it all back.

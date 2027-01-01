@@ -416,6 +416,43 @@ mod tests {
         assert_eq!(get("view.sidebar"), vec!["cmd-ctrl-s"]);
     }
 
+    /// Finder's own shortcut for Open (issue #148), and ⌘↓, which Finder
+    /// knows as well.
+    #[test]
+    fn command_o_opens_as_in_finder() {
+        use crate::actions::navigation::Open;
+        const OPEN: &str = "nav::Open";
+        for preset in Preset::ALL {
+            let file = keymap_with(preset, &[]);
+            assert_eq!(pressed("cmd-o", &file), Some(OPEN), "{preset:?}");
+            assert_eq!(pressed("cmd-down", &file), Some(OPEN), "{preset:?}");
+            // ⇧⌘O stays Documents, as in Finder.
+            assert_eq!(pressed("shift-cmd-o", &file), Some("nav::GoDocuments"));
+        }
+        let file = keymap_with(Preset::Macos, &[]);
+        assert_eq!(in_menu(Open, &file).as_deref(), Some("⌘O"));
+        let open = (
+            vec!["cmd-o".into(), "cmd-down".into()],
+            Some("Also ⌘↓".into()),
+        );
+        assert_eq!(shown("nav.open", &file), open);
+    }
+
+    /// ⌘O was free until now: whoever put something else there keeps it.
+    #[test]
+    fn command_o_gives_way_to_what_the_user_put_there() {
+        for preset in Preset::ALL {
+            let file = keymap_with(preset, &[("file.reveal", "cmd-o")]);
+            assert_eq!(pressed("cmd-o", &file), Some("file::RevealInFinder"));
+            assert_eq!(pressed("cmd-down", &file), Some("nav::Open"));
+        }
+        // An own shortcut for Open replaces ⌘O, and ⌘↓ stays.
+        let file = keymap_with(Preset::Macos, &[("nav.open", "ctrl-o")]);
+        assert_eq!(pressed("ctrl-o", &file), Some("nav::Open"));
+        assert_eq!(pressed("cmd-down", &file), Some("nav::Open"));
+        assert_eq!(pressed("cmd-o", &file), None);
+    }
+
     #[test]
     fn windows_preset_keys() {
         let registry = crate::actions::registry();
