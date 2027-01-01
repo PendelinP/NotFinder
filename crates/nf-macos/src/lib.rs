@@ -32,5 +32,6 @@ pub mod tools;
 pub mod workspace;
 
 pub use bitmap::ImagePixels;
+pub use files::alias_folder;
 pub use icons::{icon_for_path, IconPixels};
 pub use workspace::{is_package, open_path, reveal_in_finder};
