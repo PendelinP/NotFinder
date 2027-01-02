@@ -109,6 +109,15 @@ pub fn write_text(text: &str) {
     })
 }
 
+/// The plain text on the general pasteboard, if there is any.
+pub fn read_text() -> Option<String> {
+    autoreleasepool(|_| {
+        // SAFETY: NSPasteboardTypeString is a valid type constant.
+        let text = pasteboard().stringForType(unsafe { NSPasteboardTypeString })?;
+        Some(text.to_string())
+    })
+}
+
 /// The file URLs on the general pasteboard (from any app), as paths that
 /// exist now. Text, images and other content are ignored.
 pub fn read_files() -> Vec<PathBuf> {

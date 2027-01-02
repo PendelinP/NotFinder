@@ -4,6 +4,9 @@
 //! dropped. GPUI knows nothing but finished files, so `drag.rs` shows it a
 //! stand-in, and the app asks here what a drop really brings.
 //!
+//! A web address from a browser (issue #167) takes the same way, but NotFinder
+//! writes its file itself (`links.rs`).
+//!
 //! Everything but [`Receiving`] belongs to the main thread.
 
 use std::cell::{Cell, RefCell};
@@ -24,6 +27,7 @@ use objc2_foundation::{
 };
 
 use crate::files::{file_url, url_path};
+use crate::links::{self, Link};
 
 /// The pasteboard type of finished files, the only one GPUI asks for.
 pub(crate) const FILENAMES: &str = "NSFilenamesPboardType";
@@ -35,8 +39,7 @@ thread_local! {
     /// The drag over the window carries promised files.
     static OVER: Cell<bool> = const { Cell::new(false) };
     /// What the drop that is being handled brings.
-    static DROPPED: RefCell<Vec<Retained<NSFilePromiseReceiver>>> =
-        const { RefCell::new(Vec::new()) };
+    static DROPPED: RefCell<Promised> = const { RefCell::new(Promised::NOTHING) };
     /// See [`simulate`].
     static SIMULATED: RefCell<Option<Vec<String>>> = const { RefCell::new(None) };
 }
@@ -59,7 +62,8 @@ fn write_simulated(folder: &Path, name: &str) -> Result<PathBuf, String> {
     Ok(path)
 }
 
-/// Have AppKit tell the view's window about drags of promised files, too.
+/// Have AppKit tell the view's window about drags of promised files and web
+/// addresses, too.
 ///
 /// # Safety
 /// `ns_view` must point to a live `NSView`.
@@ -72,35 +76,47 @@ pub unsafe fn accept(ns_view: *mut c_void) {
     let Some(window) = view.window() else {
         return;
     };
-    let types = NSMutableArray::from_retained_slice(&[NSString::from_str(FILENAMES)]);
+    let types = [FILENAMES, links::ADDRESS].map(NSString::from_str);
+    let types = NSMutableArray::from_retained_slice(&types);
     types.addObjectsFromArray(&NSFilePromiseReceiver::readableDraggedTypes());
     window.registerForDraggedTypes(&types);
 }
 
-/// The promised files on a drag's pasteboard; none if it has finished files,
-/// which are simpler and work as ever.
-fn receivers(pasteboard: &NSPasteboard) -> Vec<Retained<NSFilePromiseReceiver>> {
+/// What a drag's pasteboard promises; nothing if it has finished files, which
+/// are simpler and work as ever.
+fn promised(pasteboard: &NSPasteboard) -> Promised {
     autoreleasepool(|_| {
         let files = NSArray::from_retained_slice(&[NSString::from_str(FILENAMES)]);
         if pasteboard.availableTypeFromArray(&files).is_some() {
-            return Vec::new();
+            return Promised::NOTHING;
         }
         let classes = NSArray::from_slice(&[NSFilePromiseReceiver::class()]);
         // SAFETY: NSFilePromiseReceiver reads from pasteboards; no options.
         let objects = unsafe { pasteboard.readObjectsForClasses_options(&classes, None) };
-        objects
+        let files: Vec<_> = objects
             .iter()
             .flat_map(|objects| objects.iter())
             .filter_map(|object| object.downcast::<NSFilePromiseReceiver>().ok())
-            .collect()
+            .collect();
+        // A picture on a web page comes with its address; what counts is the
+        // picture. Safari also promises the file of an address, but then
+        // fails to write it.
+        let mut types = files.iter().flat_map(|file| file.fileTypes());
+        let links = if types.all(|kind| links::is_link_file(&kind.to_string())) {
+            links::read(pasteboard)
+        } else {
+            Vec::new()
+        };
+        let files = if links.is_empty() { files } else { Vec::new() };
+        Promised { files, links }
     })
 }
 
 /// A drag came over the window. Returns the stand-ins for its promised
 /// files, or nothing if it doesn't carry any.
 pub(crate) fn entered(pasteboard: &NSPasteboard) -> Vec<PathBuf> {
-    DROPPED.take();
-    let count = receivers(pasteboard).len();
+    DROPPED.replace(Promised::NOTHING);
+    let count = promised(pasteboard).len();
     OVER.set(count > 0);
     (1..=count)
         .map(|n| PathBuf::from(format!("/promised file {n}")))
@@ -110,7 +126,7 @@ pub(crate) fn entered(pasteboard: &NSPasteboard) -> Vec<PathBuf> {
 /// The drag is about to be dropped.
 pub(crate) fn dropping(pasteboard: &NSPasteboard) {
     if OVER.get() {
-        DROPPED.set(receivers(pasteboard));
+        DROPPED.set(promised(pasteboard));
     }
 }
 
@@ -123,15 +139,29 @@ pub fn dragged() -> bool {
 /// The promised files of the drop that is being handled. Call it, and
 /// [`Promised::receive`], right from the drop handler.
 pub fn take_dropped() -> Option<Promised> {
-    let receivers = DROPPED.take();
-    (!receivers.is_empty()).then_some(Promised(receivers))
+    let promised = DROPPED.replace(Promised::NOTHING);
+    (promised.len() > 0).then_some(promised)
 }
 
 /// Promised files that were dropped.
-pub struct Promised(Vec<Retained<NSFilePromiseReceiver>>);
+pub struct Promised {
+    /// The other app writes these.
+    files: Vec<Retained<NSFilePromiseReceiver>>,
+    /// Web addresses: NotFinder writes a file for each.
+    links: Vec<Link>,
+}
 
 impl Promised {
-    /// Ask the app to write its files into `folder`, which must exist.
+    const NOTHING: Promised = Promised {
+        files: Vec::new(),
+        links: Vec::new(),
+    };
+
+    fn len(&self) -> usize {
+        self.files.len() + self.links.len()
+    }
+
+    /// Have the files written into `folder`, which must exist.
     pub fn receive(self, folder: &Path) -> Receiving {
         let (sender, files) = mpsc::channel();
         if let Some(names) = SIMULATED.take() {
@@ -143,9 +173,12 @@ impl Promised {
             });
             return Receiving { files, expected };
         }
-        let mut expected = 0;
+        let mut expected = self.links.len();
+        for link in &self.links {
+            sender.send(link.write(folder)).ok();
+        }
         let queue = NSOperationQueue::new();
-        for receiver in &self.0 {
+        for receiver in &self.files {
             expected += or_error(&sender, || ask(receiver, folder, &queue, sender.clone()));
         }
         Receiving { files, expected }
@@ -238,7 +271,7 @@ impl Receiving {
 mod tests {
     use super::*;
     use crate::drag::pasteboard_with;
-    use crate::synthetic::promising;
+    use crate::synthetic::{linking, promising};
 
     fn messages() -> Vec<String> {
         ["Hello.eml", "Bye.eml"].map(str::to_string).to_vec()
@@ -275,6 +308,47 @@ mod tests {
         let received = receiving.wait(&|| false).unwrap();
         assert_eq!(received.files, [folder.path().join("Hello.eml")]);
         assert_eq!(received.errors, ["broken.eml can't be delivered"]);
+    }
+
+    fn page() -> Vec<(String, String)> {
+        vec![("https://example.com/a".into(), "Example: a page".into())]
+    }
+
+    /// Issue #167: Chrome, Waterfox and links on a page in Safari only bring
+    /// an address, which was turned away. Safari's address bar also promises
+    /// a file, which never came.
+    #[test]
+    fn a_drag_of_a_web_address_brings_its_file() {
+        for promised in [None, Some("com.apple.web-internet-location")] {
+            let folder = tempfile::tempdir().unwrap();
+            let browser = linking(&page(), promised);
+            assert_eq!(entered(&browser).len(), 1, "{promised:?}");
+            assert!(dragged());
+            dropping(&browser);
+            let receiving = take_dropped().unwrap().receive(folder.path());
+            let received = receiving.wait(&|| false).unwrap();
+            let file = folder.path().join("Example- a page.webloc");
+            assert_eq!(received.files, std::slice::from_ref(&file));
+            assert!(received.errors.is_empty());
+            let content = std::fs::read_to_string(file).unwrap();
+            assert!(content.contains("<string>https://example.com/a</string>"));
+        }
+    }
+
+    #[test]
+    fn a_picture_on_a_page_is_the_picture_not_its_address() {
+        let picture = linking(&page(), Some("public.jpeg"));
+        assert_eq!(entered(&picture).len(), 1);
+        dropping(&picture);
+        let promised = take_dropped().unwrap();
+        assert_eq!((promised.files.len(), promised.links.len()), (1, 0));
+    }
+
+    #[test]
+    fn other_addresses_are_turned_away() {
+        let mail = linking(&[("mailto:me@example.com".into(), "Me".into())], None);
+        assert!(entered(&mail).is_empty());
+        assert!(!dragged());
     }
 
     /// The first try in the app ended it: AppKit raised an exception.

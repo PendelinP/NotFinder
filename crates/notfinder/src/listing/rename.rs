@@ -2,7 +2,8 @@
 //! becomes a text field with the whole name selected, validated live; an
 //! invalid name turns the text red, shows a pill near the bottom of the
 //! pane, and Return does nothing. Return renames exclusively (undoable),
-//! Esc or a click elsewhere cancels.
+//! Esc or a click elsewhere cancels. A right click in the field opens its
+//! menu (Cut, Copy, Paste, Select All), and the rename goes on.
 //!
 //! Every view shows the field with [`Listing::rename_field`] (Column view:
 //! [`Listing::rename_field_at`]) in place of the item's name, and the pill
@@ -17,8 +18,8 @@ use crate::pane::TabLocation;
 use std::path::{Path, PathBuf};
 
 use gpui::{
-    div, prelude::*, px, AnyElement, AppContext, Context, Entity, Focusable, IntoElement,
-    MouseButton, Subscription, Window,
+    div, prelude::*, px, AnyElement, App, AppContext, Context, Entity, Focusable, IntoElement,
+    MouseButton, Pixels, Point, Subscription, WeakEntity, Window,
 };
 use nf_core::ops::rename::{self as rules, Commit, NameCase, NameHint, NameProblem};
 use nf_core::ops::{Record, Step};
@@ -28,7 +29,8 @@ use super::drag_drop::ItemRef;
 use super::Listing;
 use crate::actions::selection as sel;
 use crate::theme::ActiveTheme;
-use crate::ui::{TextInput, TextInputEvent};
+use crate::ui::{MenuEntry, TextInput, TextInputEvent};
+use crate::workspace::Workspace;
 
 pub struct RenameState {
     /// The file name when the rename started.
@@ -40,10 +42,34 @@ pub struct RenameState {
     hint: Option<NameHint>,
     /// How the folder's volume compares names; insensitive until known.
     case: NameCase,
+    /// The field's right-click menu is open and has the focus.
+    menu_open: bool,
     /// Focus and event wiring happen at the next render (they need the
     /// window).
     wired: bool,
     _subscriptions: Vec<Subscription>,
+}
+
+/// Show the menu of the rename field of `listing`, which stays open below it.
+fn show_field_menu(
+    listing: WeakEntity<Listing>,
+    entries: Vec<MenuEntry>,
+    position: Point<Pixels>,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    window.defer(cx, move |window, cx| {
+        let Some(ws) = window.root::<Workspace>().flatten() else {
+            return;
+        };
+        let renaming = listing.update(cx, |this, _| {
+            let state = this.file_ops.rename.as_mut();
+            state.map(|state| state.menu_open = true).is_some()
+        });
+        if renaming.unwrap_or(false) {
+            ws.update(cx, |ws, cx| ws.show_menu(entries, position, window, cx));
+        }
+    });
 }
 
 /// The listing name of an item after its file was renamed to `new_name`:
@@ -135,7 +161,14 @@ impl Listing {
             self.reveal_in_column(item.col, cx);
         }
         let len = name.len();
-        let input = cx.new(|cx| TextInput::new(cx).with_text(name.clone()));
+        let listing = cx.weak_entity();
+        let input = cx.new(|cx| {
+            TextInput::new(cx).with_text(name.clone()).with_menu(
+                move |entries, position, window, cx| {
+                    show_field_menu(listing.clone(), entries, position, window, cx)
+                },
+            )
+        });
         input.update(cx, |input, cx| input.select(0..len, cx));
         self.file_ops.rename = Some(RenameState {
             name,
@@ -144,6 +177,7 @@ impl Listing {
             problem: None,
             hint: None,
             case: NameCase::Insensitive,
+            menu_open: false,
             wired: false,
             _subscriptions: Vec::new(),
         });
@@ -208,7 +242,17 @@ impl Listing {
         }
         state.wired = true;
         let handle = state.input.focus_handle(cx);
-        let blur = cx.on_blur(&handle, window, |this, _, cx| this.cancel_rename(cx));
+        let blur = cx.on_blur(&handle, window, |this, _, cx| {
+            let menu_open = |state: &RenameState| state.menu_open;
+            if !this.file_ops.rename.as_ref().is_some_and(menu_open) {
+                this.cancel_rename(cx);
+            }
+        });
+        let focus = cx.on_focus(&handle, window, |this, _, _| {
+            if let Some(state) = this.file_ops.rename.as_mut() {
+                state.menu_open = false;
+            }
+        });
         let events = cx.subscribe_in(
             &state.input,
             window,
@@ -221,7 +265,7 @@ impl Listing {
                 }
             },
         );
-        state._subscriptions = vec![blur, events];
+        state._subscriptions = vec![blur, focus, events];
         cx.defer_in(window, move |_, window, _| window.focus(&handle));
     }
 
@@ -390,6 +434,7 @@ impl Listing {
                 // Clicks in the field stay in the field (no row click, no
                 // focus change, no drag).
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
                 // While renaming, list keys don't move the selection.
                 .on_action(|_: &sel::SelectNext, _, _| {})
                 .on_action(|_: &sel::SelectPrevious, _, _| {})

@@ -414,6 +414,10 @@ duplicate, other-pane copy/move, and undo/redo of those).
   selection, ⌘A selects all, ⌘C/⌘X/⌘V copy/cut/paste text (pasted text is
   trimmed), Backspace/Delete. Typing goes through the macOS text input system,
   so dead keys, accents and input methods compose correctly.
+- **Right click in the field** opens its own menu with Cut, Copy, Paste and
+  Select All, as in Finder, and the rename goes on. On the selected text the
+  selection stays, so Paste replaces it (right after the start, the whole
+  name); elsewhere the caret goes there first. What isn't possible is dimmed.
 - **Live validation** (the name is trimmed of surrounding whitespace first).
   While a problem exists, a floating pill with a warning glyph appears near the
   bottom of that pane explaining it, and Return does nothing (the edit is not
@@ -444,7 +448,8 @@ duplicate, other-pane copy/move, and undo/redo of those).
     renamed; the toast says "it is locked" (also for batch renames, moves
     and tags).
 - **Cancel**: Escape, or any click that changes selection elsewhere, starting a
-  marquee, navigating, or opening a context menu. Cancelling discards the edit.
+  marquee, navigating, or opening a context menu outside the field. Cancelling
+  discards the edit.
 
 **Details & edge cases**
 - While the rename field is active, all keystrokes go to it; global shortcuts

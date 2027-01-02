@@ -15,6 +15,7 @@ pub mod helper_message;
 pub mod icons;
 pub mod image_props;
 pub mod key_window;
+mod links;
 pub mod media;
 pub mod menus;
 pub mod netfs;

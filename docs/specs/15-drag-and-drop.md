@@ -227,9 +227,22 @@ here.)
   the activity list, and from there they go to the folder like any copy: a
   taken name is asked about, and ⌘Z takes them back. What the app can't
   deliver is named in a notice.
+- **Web addresses** ([#167](https://github.com/PendelinP/NotFinder/issues/167)):
+  a link, a tab, a bookmark or the page's address dragged from a browser
+  becomes a `.webloc` file, as in Finder, which opens the page again. It takes
+  the same way as a promised file, but NotFinder writes it itself, also when
+  the browser promises one (Safari does for its address bar, and then fails to
+  write it).
+  - Its name is the title of the page, with "-" for "/" and ":", without dots
+    in front, and cut after 200 bytes. Without a title it is the server
+    ("example.com").
+  - Only `http` and `https`. Others, such as `mailto:`, are ignored.
+  - A picture dragged from a page also brings an address; what arrives is the
+    picture.
 - Such files can only be dropped into a folder on this Mac. The Trash, the
   Drop Stack, servers and phones say so and take nothing.
-- Other drags (text, URLs, images without a file) are ignored.
+- Other drags (text, images without a file) are ignored, and the pointer
+  shows that nothing happens there.
 
 ---
 

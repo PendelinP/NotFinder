@@ -33,7 +33,8 @@
 //! use it with throwaway folders only; without a drag or `NF_SMOKE_FILES` it
 //! does nothing. `NF_SMOKE_PROMISES=Hello.eml:Bye.eml` drags files that the
 //! other app writes only after the drop, as Mail does with messages; one
-//! whose name starts with `broken` never arrives.
+//! whose name starts with `broken` never arrives. `NF_SMOKE_LINK` drags a web
+//! address from a browser: `https://example.com|Its title`.
 //!
 //! With several main windows, `window:2` sends the next steps to the second
 //! one opened (they start at the first) and brings it to the front.
@@ -416,6 +417,13 @@ fn dragged(kind: FileDrag) -> Option<Dragged> {
         return Some(Dragged::Promised(
             names.split(':').map(str::to_string).collect(),
         ));
+    }
+    if let Some(link) = std::env::var("NF_SMOKE_LINK")
+        .ok()
+        .filter(|l| !l.is_empty())
+    {
+        let (address, title) = link.split_once('|').unwrap_or((&link, ""));
+        return Some(Dragged::Links(vec![(address.into(), title.into())]));
     }
     if let Some(files) = std::env::var_os("NF_SMOKE_FILES").filter(|f| !f.is_empty()) {
         return Some(Dragged::Files(std::env::split_paths(&files).collect()));

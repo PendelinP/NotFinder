@@ -21,8 +21,8 @@ use objc2::runtime::ProtocolObject;
 use objc2::{msg_send, MainThreadMarker};
 use objc2_app_kit::{
     NSApplication, NSDragOperation, NSEvent, NSEventModifierFlags, NSEventType,
-    NSFilePromiseProvider, NSMenu, NSPasteboard, NSPasteboardWriting, NSView, NSWindowButton,
-    NSWorkspace, NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
+    NSFilePromiseProvider, NSMenu, NSPasteboard, NSPasteboardItem, NSPasteboardWriting, NSView,
+    NSWindowButton, NSWorkspace, NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
 };
 use objc2_core_graphics::{
     CGDisplayBounds, CGEvent, CGEventFlags, CGEventType, CGMainDisplayID, CGMouseButton,
@@ -372,18 +372,45 @@ pub(crate) fn promising(names: &[String]) -> Retained<NSPasteboard> {
     let pasteboard = crate::pasteboard::own_pasteboard();
     let writers: Vec<Retained<ProtocolObject<dyn NSPasteboardWriting>>> = names
         .iter()
-        .map(|_| {
-            let provider = NSFilePromiseProvider::new();
-            provider.setFileType(&NSString::from_str("com.apple.mail.email"));
-            ProtocolObject::from_retained(provider)
-        })
+        .map(|_| ProtocolObject::from_retained(promise("com.apple.mail.email")))
         .collect();
     pasteboard.writeObjects(&NSArray::from_retained_slice(&writers));
     pasteboard
 }
 
+/// A promise of a file of this type.
+fn promise(kind: &str) -> Retained<NSFilePromiseProvider> {
+    let provider = NSFilePromiseProvider::new();
+    provider.setFileType(&NSString::from_str(kind));
+    provider
+}
+
+/// A pasteboard of its own with web addresses and their titles, as browsers
+/// fill it. `promised`: with the promise of a file of this type for the
+/// first, as Safari has for its address bar and every browser for a picture.
+pub(crate) fn linking(
+    links: &[(String, String)],
+    promised: Option<&str>,
+) -> Retained<NSPasteboard> {
+    let pasteboard = crate::pasteboard::own_pasteboard();
+    let text = NSString::from_str;
+    let mut writers: Vec<Retained<ProtocolObject<dyn NSPasteboardWriting>>> = Vec::new();
+    for (address, title) in links {
+        let item = NSPasteboardItem::new();
+        item.setString_forType(&text(address), &text(crate::links::ADDRESS));
+        item.setString_forType(&text(title), &text(crate::links::TITLE));
+        writers.push(ProtocolObject::from_retained(item));
+    }
+    if let Some(kind) = promised {
+        writers.push(ProtocolObject::from_retained(promise(kind)));
+    }
+    pasteboard.writeObjects(&NSArray::from_retained_slice(&writers));
+    pasteboard
+}
+
 thread_local! {
-    /// The running drag of promised files: the same one until it is dropped.
+    /// The running drag of promised files or links: the same one until it is
+    /// dropped.
     static PROMISING: RefCell<Option<Retained<NSPasteboard>>> = const { RefCell::new(None) };
 }
 
@@ -394,6 +421,8 @@ pub enum Dragged {
     /// Names of files that the other app writes only when they are dropped.
     /// One that starts with "broken" never arrives.
     Promised(Vec<String>),
+    /// Web addresses and their titles, from a browser.
+    Links(Vec<(String, String)>),
 }
 
 /// Tell the view's window that `dragged` is dragged over it, at `(x, y)`
@@ -420,17 +449,25 @@ pub unsafe fn file_drag(
             drag::pasteboard_with(paths),
             NSDragOperation::Copy | NSDragOperation::Move | NSDragOperation::Generic,
         ),
-        Dragged::Promised(names) => {
+        Dragged::Promised(_) | Dragged::Links(_) => {
             if kind == FileDrag::Enter {
-                PROMISING.set(Some(promising(names)));
+                PROMISING.set(match dragged {
+                    Dragged::Promised(names) => Some(promising(names)),
+                    Dragged::Links(links) => Some(linking(links, None)),
+                    Dragged::Files(_) => None,
+                });
             }
             let Some(pasteboard) = PROMISING.with(|p| p.borrow().clone()) else {
                 return 0;
             };
-            if kind == FileDrag::Drop {
+            if let (FileDrag::Drop, Dragged::Promised(names)) = (kind, dragged) {
                 crate::promises::simulate(names.clone());
             }
-            (pasteboard, NSDragOperation::Copy)
+            let allowed = match dragged {
+                Dragged::Links(_) => NSDragOperation::Copy | NSDragOperation::Link,
+                _ => NSDragOperation::Copy,
+            };
+            (pasteboard, allowed)
         }
     };
     let location = NSPoint::new(x, view.frame().size.height - y);
@@ -453,7 +490,7 @@ pub unsafe fn file_drag(
                 operation
             }
         };
-        // A drag of promised files goes on with its pasteboard.
+        // A drag of promised files or links goes on with its pasteboard.
         if matches!(dragged, Dragged::Files(_)) || kind == FileDrag::Drop {
             let _: () = msg_send![&*pasteboard, releaseGlobally];
         }
