@@ -172,7 +172,7 @@ by default).
   take seconds.
 - The copy, move or upload runs while that access lasts. Afterwards the app may
   empty its files again.
-- The wait is part of the job: the progress panel shows it, and ✕ ends it. An
+- The wait is part of the job: the progress panel shows it, and Stop ends it. An
   upload to a server or phone can't be cancelled, so it gives up after five
   minutes and says that the other app took too long.
 - If the app can't provide an item, the message gives the reason, and the other
@@ -321,7 +321,7 @@ duplicate, other-pane copy/move, and undo/redo of those).
   window (about 340 px wide). Several jobs stack in the same panel.
 - Each job row shows: its label (e.g. "Copying 12 items to Projects",
   "Moving 3 items to Desktop", "Duplicating “Photos”", "Undoing Move of 2
-  items"), a ✕ button, a thin progress bar, and a detail line "1.2 MB of
+  items"), a **Stop** button, a thin progress bar, and a detail line "1.2 MB of
   3.4 MB" (or "Preparing…" while the total is still unknown).
 - The panel refreshes several times per second (about every 150 ms) while any
   job runs, and disappears when the last job ends.
@@ -330,9 +330,24 @@ duplicate, other-pane copy/move, and undo/redo of those).
 - Progress is counted inside large files (at least every ~1 MiB), so a single
   huge file still moves the bar. Clones and same-volume renames complete
   instantly and count their full size at once.
-- **Cancel (✕)** stops the job within one chunk of the file being copied. The
+- **Stop** stops the job within one chunk of the file being copied. The
   partial staged item is removed. Items that were already completed stay in
-  place and are recorded for undo like a normal (shorter) operation.
+  place and are recorded for undo like a normal (shorter) operation. Until then
+  the detail line says "Cancelling…", and the button is gone.
+- **Quitting while jobs run asks first**
+  ([#52](https://github.com/PendelinP/NotFinder/issues/52)): "Stop and quit?"
+  names the job (or how many there are) and says that finished items stay and
+  half-copied ones are removed.
+  - **Stop and Quit** stops all jobs and quits once they have ended, at the
+    latest after 10 seconds: a drive that is gone may never answer. **Cancel**
+    lets them go on.
+  - A job that ends within half a second needs no question.
+  - It is the same for ⌘Q, Quit in the menu of the Dock icon, and logging out
+    or shutting down, which macOS then puts off. If no window is open, the last
+    ones come back to ask.
+  - An update that is being installed quits without asking, as before. Uploads
+    to and downloads from servers and phones aren't jobs of this kind and don't
+    ask yet.
 
 **Details & edge cases**
 - Cancelling an undo/redo of a partial move stops after the current step; the

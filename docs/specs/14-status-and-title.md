@@ -292,7 +292,7 @@ current by then.
 - Each job shows:
   - its label on one line, truncated (e.g. "Moving 3 items to Projects",
     "Copying 1 item to Desktop", "Undoing Move of 2 items"),
-  - a **✕** on the right that requests cancellation,
+  - a small **Stop** button on the right that requests cancellation,
   - a 4 px progress bar (accent fill on a border-coloured track, fully
     rounded) for bytes done / total,
   - a muted detail line: "<done> of <total>" in the size format of spec 12, or

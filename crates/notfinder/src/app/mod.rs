@@ -3,6 +3,7 @@
 
 pub mod logging;
 pub mod menus;
+pub mod quit;
 mod smoke;
 mod window;
 
@@ -44,6 +45,7 @@ pub fn run() {
         crate::remote::init(cx);
         crate::network::init(cx);
         register_app_actions(cx);
+        quit::init(cx);
         crate::palette::init(cx); // the file index starts building now
         crate::search::saved::init(cx);
         crate::tags::init(cx);
@@ -76,6 +78,7 @@ fn start_location() -> Option<TabLocation> {
 }
 
 fn register_app_actions(cx: &mut App) {
+    // Asks first while files are copied (`quit.rs`).
     cx.on_action(|_: &app_actions::Quit, cx| cx.quit());
     cx.on_action(|_: &app_actions::Hide, cx| cx.hide());
     cx.on_action(|_: &app_actions::HideOthers, cx| cx.hide_other_apps());

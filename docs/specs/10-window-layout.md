@@ -35,7 +35,8 @@ Where `00-decisions.md` or spec 40 says otherwise, they win.
   the Dock icon while no main window is open opens a fresh one, which
   restores the last saved tab and split layout (see spec 11, session restore);
   after Close All, all windows come back.
-- ⌘Q quits.
+- ⌘Q quits. While files are copied or moved, NotFinder asks first (spec 20
+  "Progress and cancellation").
 
 ### Details & edge cases
 - In the baseline the window frame (position and size) is **not** remembered between

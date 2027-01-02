@@ -45,7 +45,8 @@
 //! goes to the window in front. `menu:Window` logs the items of a menu, and
 //! which of them are greyed. `open:/some/folder` hands
 //! over a folder as macOS does for `open` and drops on the Dock icon,
-//! `dock-click` clicks that icon. `dock-menu` logs the items of its
+//! `dock-click` clicks that icon, and `dock-quit` quits as its menu does.
+//! `dock-menu` logs the items of its
 //! right-click menu, `dock-menu:New Window` chooses one. `contrast:on` and
 //! `contrast:off` turn "Increase contrast" of macOS on and off for this app
 //! only (the setting of the Mac stays as it is).
@@ -128,6 +129,8 @@ pub fn run_if_requested(cx: &mut App) {
                 nf_macos::synthetic::display_options_changed();
             } else if key == "dock-click" {
                 nf_macos::synthetic::dock_click();
+            } else if key == "dock-quit" {
+                nf_macos::synthetic::terminate();
             } else if key == "dock-menu" {
                 let items = nf_macos::synthetic::dock_menu_items();
                 log::info!("smoke {key}: {}", items.join(" | "));
@@ -206,7 +209,7 @@ pub fn run_if_requested(cx: &mut App) {
             note_opened(&mut opened, cx);
             log_states(key, window, &opened, cx);
         }
-        cx.update(|cx| cx.quit()).ok();
+        cx.update(super::quit::now).ok();
     })
     .detach();
 }
