@@ -3218,6 +3218,18 @@ msgstr "„{label}“ konnte nicht gestartet werden: {e}"
 msgid "“{label}” stopped unexpectedly"
 msgstr "„{label}“ wurde unerwartet beendet"
 
+msgid "Stop and quit?"
+msgstr "Stoppen und beenden?"
+
+msgid "Stop and Quit"
+msgstr "Stoppen und beenden"
+
+msgid "“{label}” is still running. Finished items stay, a half-copied one is removed again."
+msgstr "„{label}“ läuft noch. Fertige Objekte bleiben, ein halb kopiertes wird wieder entfernt."
+
+msgid "{n} operations are still running. Finished items stay, half-copied ones are removed again."
+msgstr "{n} Vorgänge laufen noch. Fertige Objekte bleiben, halb kopierte werden wieder entfernt."
+
 msgid "Cancelling…"
 msgstr "Wird abgebrochen …"
 

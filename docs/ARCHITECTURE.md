@@ -306,10 +306,10 @@ Environment variables (grep the code for `env::var("NF_` to find them):
   `window:close` closes it as its red button does. `menu:Window` logs the
   items of a menu and which of them are greyed. `open:<path>` hands over a
   folder or file as `open` and drops on the Dock icon do, `dock-click` clicks
-  that icon, `dock-menu` logs its right-click menu and
-  `dock-menu:New Window` chooses an item of it. `contrast:on` and
-  `contrast:off` turn "Increase contrast" of macOS on and off for this app
-  only.
+  that icon, `dock-quit` quits as its menu does, `dock-menu` logs its
+  right-click menu and `dock-menu:New Window` chooses an item of it.
+  `contrast:on` and `contrast:off` turn "Increase contrast" of macOS on and
+  off for this app only.
 * `NF_FIRST_START=1` asks what the user is used to, as at the very first
   start (spec 40 F42), also with settings that exist. A run with
   `NF_SMOKE_KEYS` doesn't ask otherwise, since the question would take the

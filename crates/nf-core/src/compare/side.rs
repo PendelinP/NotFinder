@@ -15,6 +15,7 @@ use rayon::ThreadPool;
 use crate::entry::Entry;
 use crate::format::group_thousands;
 use crate::listing::{stat_entry, ListError, MAX_ENTRIES};
+use crate::ops::naming;
 use crate::ops::sys::{case_sensitive, Identity};
 
 /// Items read at once in each of the two folders.
@@ -300,12 +301,14 @@ const SYSTEM_NAMES: &[&str] = &[
     ".@__thumb",
 ];
 
-/// Whether `name` is one of [`SYSTEM_NAMES`], or the "._" companion in which
+/// Whether `name` is one of [`SYSTEM_NAMES`], a copy that NotFinder hasn't
+/// finished (or couldn't: the drive was gone), or the "._" companion in which
 /// macOS keeps the attributes of a file on exFAT, FAT and many network
 /// drives. `exists` tells whether the same folder has an item of a name: a
 /// "._" file without its file is an ordinary one.
 pub(super) fn is_system_file(name: &str, exists: impl Fn(&str) -> bool) -> bool {
     SYSTEM_NAMES.iter().any(|n| n.eq_ignore_ascii_case(name))
+        || naming::staging_pid(name).is_some()
         || name.strip_prefix("._").is_some_and(exists)
 }
 
@@ -486,5 +489,17 @@ mod tests {
         for name in ["photo.jpg", ".zshrc", "._other.jpg", "._", "recycle"] {
             assert!(!is_system_file(name, folder), "{name}");
         }
+    }
+
+    /// Issue #52: a copy that was cut short by quitting NotFinder showed up
+    /// as "Extra", and could have been copied back.
+    #[test]
+    fn unfinished_copies_are_system_files() {
+        let none = |_: &str| false;
+        assert!(is_system_file(".nf-staging-77698-1-Old HDD", none));
+        assert!(is_system_file(&naming::staging_name("Old HDD"), none));
+        // The user's own file, caught in the middle of a rename.
+        assert!(!is_system_file(&naming::temp_name(), none));
+        assert!(!is_system_file(".nf-staging-notes.txt", none));
     }
 }

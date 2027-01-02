@@ -25,6 +25,7 @@ pub mod promises;
 #[cfg(any(test, feature = "test-support"))]
 pub mod provider;
 pub mod quicklook;
+pub mod quit;
 pub mod services;
 pub mod sounds;
 pub mod synthetic;

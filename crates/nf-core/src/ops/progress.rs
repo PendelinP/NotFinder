@@ -59,7 +59,7 @@ impl Progress {
     }
 }
 
-/// A cancel flag shared by a job and its ✕ button.
+/// A cancel flag shared by a job and its Stop button.
 #[derive(Clone, Debug, Default)]
 pub struct CancelToken(Arc<AtomicBool>);
 

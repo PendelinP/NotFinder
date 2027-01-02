@@ -1,8 +1,8 @@
 //! Background jobs and the progress panel (spec 20 "Progress and
 //! cancellation"): every copy, move and undo runs as a job on its own
 //! thread; jobs that run longer than half a second show in a floating
-//! panel at the foot of the toast column (bottom-right corner) with a ✕ to
-//! cancel.
+//! panel at the foot of the toast column (bottom-right corner) with a Stop
+//! button. While any of them runs, quitting asks first (`app/quit.rs`).
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -16,6 +16,7 @@ use nf_i18n::{tf, tr};
 
 use super::{messages, Ops};
 use crate::theme::ActiveTheme;
+use crate::toasts::card;
 
 /// Jobs appear in the panel once they have run this long.
 const SHOW_AFTER: Duration = Duration::from_millis(500);
@@ -68,6 +69,21 @@ impl Ops {
     fn finish_job(&mut self, id: u64, cx: &mut Context<Self>) {
         self.jobs.retain(|job| job.id != id);
         cx.notify();
+    }
+}
+
+/// The labels of the jobs that run right now.
+pub fn running(cx: &mut App) -> Vec<SharedString> {
+    let ops = super::ops(cx);
+    let jobs = &ops.read(cx).jobs;
+    jobs.iter().map(|job| job.label.clone()).collect()
+}
+
+/// Stop every job, as its Stop button does. They end a moment later.
+pub fn stop_all(cx: &mut App) {
+    let ops = super::ops(cx);
+    for job in &ops.read(cx).jobs {
+        job.cancel.cancel();
     }
 }
 
@@ -153,17 +169,11 @@ impl Render for JobsPanel {
                             .items_center()
                             .gap(px(8.))
                             .child(div().flex_1().min_w_0().truncate().child(job.label.clone()))
-                            .child(
-                                div()
-                                    .id(("cancel-job", job.id as usize))
-                                    .px(px(4.))
-                                    .rounded(px(4.))
-                                    .cursor_pointer()
-                                    .text_color(theme.text_muted)
-                                    .hover(|s| s.bg(theme.hover))
-                                    .child("✕")
-                                    .on_click(move |_, _, _| cancel.cancel()),
-                            ),
+                            .when(!cancelling, |row| {
+                                let id = ("stop-job", job.id as usize);
+                                let stop = card::quiet_action(id, tr("Stop"), &theme);
+                                row.child(stop.flex_none().on_click(move |_, _, _| cancel.cancel()))
+                            }),
                     )
                     .child(
                         div()
@@ -194,7 +204,7 @@ impl Render for JobsPanel {
         div()
             .id("jobs-panel")
             .w_full()
-            .mt(crate::toasts::card::GAP)
+            .mt(card::GAP)
             .p(px(12.))
             .flex()
             .flex_col()

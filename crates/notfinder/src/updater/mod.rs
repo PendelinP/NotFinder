@@ -221,7 +221,8 @@ pub fn install(cx: &mut App) {
     cx.spawn(async move |cx| {
         let result = work.await;
         cx.update(|cx| match result {
-            Ok(()) => cx.quit(),
+            // The helper is waiting, so without asking.
+            Ok(()) => crate::app::quit::now(cx),
             Err(e) => change(cx, |g| {
                 g.status = Status::Available(release.clone());
                 g.toast = UpdateToast::Failed {

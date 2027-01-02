@@ -304,6 +304,13 @@ pub fn open_from_outside(path: &std::path::Path) {
     }
 }
 
+/// Quit as the Dock icon's menu does. Call it outside any GPUI update.
+pub fn terminate() {
+    if let Some(mtm) = MainThreadMarker::new() {
+        NSApplication::sharedApplication(mtm).terminate(None);
+    }
+}
+
 /// Click the app's Dock icon. Call it outside any GPUI update.
 pub fn dock_click() {
     let Some(mtm) = MainThreadMarker::new() else {

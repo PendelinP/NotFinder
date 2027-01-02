@@ -151,8 +151,10 @@ conflicts and undo (20, 40 F10), context menus (21), filter (31),
   them apart. With several candidates the closest spelling wins.
 - A link counts as what it leads to, like in the list.
 - **Left out entirely:** the files that macOS, Windows and network drives keep
-  for themselves (`.DS_Store`, `._` companions, `Thumbs.db`, `@eaDir`, …). A copy
-  without them is complete. They aren't in the lists while comparing.
+  for themselves (`.DS_Store`, `._` companions, `Thumbs.db`, `@eaDir`, …), and
+  the hidden `.nf-staging-…` items of copies that NotFinder hasn't finished
+  (spec 20). A copy without them is complete. They aren't in the lists while
+  comparing.
 - **Hidden files** follow "Show hidden files". While they are hidden, the totals
   don't count them, but say that they are there: "1 hidden item differs".
 
