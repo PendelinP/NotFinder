@@ -557,7 +557,7 @@ h3 { font-size: 19px; line-height: 1.3; letter-spacing: -0.018em; font-weight: 6
     -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent);
     mask-image: linear-gradient(to bottom, #000 78%, transparent);
   }
-  .shot-compare img { width: 303%; max-width: none; margin: -33.9% 0 0 -157.9%; }
+  .shot-compare img { width: 303%; max-width: none; margin: -38.1% 0 0 -157.9%; }
   .yours { margin-top: 64px; }
   .groups { grid-template-columns: 1fr; gap: 48px; margin-top: 64px; }
   .swatches { grid-template-columns: repeat(10, 1fr); max-width: none; }
