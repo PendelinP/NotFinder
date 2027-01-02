@@ -12,7 +12,8 @@ the referenced specs; this file defines *which* entries appear, *when*, in what
 
 **Behaviour**
 - Right-clicking in a pane makes that pane active and cancels any inline
-  rename in progress, then opens the menu at the pointer.
+  rename in progress, then opens the menu at the pointer. The rename field has
+  a menu of its own (spec 20 "Inline rename").
 - **Targets.** Right-clicking an item that is part of a multi-selection acts
   on the whole selection (sorted by path). Right-clicking an item outside the
   selection acts on just that item; the selection itself is not changed, but

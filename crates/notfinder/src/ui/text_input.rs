@@ -5,18 +5,23 @@
 //! * Render it as a child; it draws its own text, selection and caret, and
 //!   goes through the macOS text input system (dead keys, IMEs).
 //! * Subscribe to [`TextInputEvent`]: `Changed`, `Submit` (Return), `Cancel` (Esc).
+//! * A field outside of dialogs can have a right-click menu with Cut, Copy,
+//!   Paste and Select All: [`TextInput::with_menu`].
 //! * Its key context is `TextInput`, so browser shortcuts don't fire while
 //!   it has focus; its editing keys are bound in `keymap/fixed.rs`.
 
 use std::ops::Range;
 
 use gpui::{
-    actions, canvas, div, fill, point, prelude::*, px, size, App, Bounds, ClipboardItem, Context,
+    actions, canvas, div, fill, point, prelude::*, px, size, App, Bounds, Context,
     ElementInputHandler, EntityInputHandler, EventEmitter, FocusHandle, Focusable, IntoElement,
     MouseButton, MouseDownEvent, MouseMoveEvent, Pixels, Point, Render, ShapedLine, SharedString,
     UTF16Selection, Window,
 };
 
+use nf_i18n::tr;
+
+use super::{MenuEntry, MenuItem};
 use crate::theme::ActiveTheme;
 
 actions!(
@@ -56,6 +61,9 @@ enum Placeholder {
     Translated(Box<dyn Fn() -> SharedString>),
 }
 
+/// Shows the entries as a menu at a point of the window.
+type ShowMenu = Box<dyn Fn(Vec<MenuEntry>, Point<Pixels>, &mut Window, &mut App)>;
+
 pub struct TextInput {
     focus_handle: FocusHandle,
     text: String,
@@ -74,6 +82,7 @@ pub struct TextInput {
     text_color: Option<gpui::Hsla>,
     /// Shows bullets instead of the text and never copies it (passwords).
     masked: bool,
+    show_menu: Option<ShowMenu>,
 }
 
 impl EventEmitter<TextInputEvent> for TextInput {}
@@ -99,6 +108,7 @@ impl TextInput {
             selecting: false,
             text_color: None,
             masked: false,
+            show_menu: None,
         }
     }
 
@@ -140,6 +150,17 @@ impl TextInput {
     /// A password field: bullets instead of the text, no copy or cut.
     pub fn masked(mut self) -> Self {
         self.masked = true;
+        self
+    }
+
+    /// A right click in the field opens its menu with `show`. The menu takes
+    /// the focus until it closes: a field that goes away without the focus
+    /// has to wait for that.
+    pub fn with_menu(
+        mut self,
+        show: impl Fn(Vec<MenuEntry>, Point<Pixels>, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.show_menu = Some(Box::new(show));
         self
     }
 
@@ -216,7 +237,7 @@ impl TextInput {
         self.replace_text_in_range(None, "", window, cx);
     }
 
-    fn copy(&mut self, _: &Copy, _: &mut Window, cx: &mut Context<Self>) {
+    fn copy(&mut self, _: &Copy, _: &mut Window, _: &mut Context<Self>) {
         if self.masked {
             return;
         }
@@ -225,20 +246,18 @@ impl TextInput {
         } else {
             self.text[self.selected.clone()].to_string()
         };
-        cx.write_to_clipboard(ClipboardItem::new_string(text));
+        nf_macos::pasteboard::write_text(&text);
     }
 
     fn cut(&mut self, _: &Cut, window: &mut Window, cx: &mut Context<Self>) {
         if !self.selected.is_empty() && !self.masked {
-            cx.write_to_clipboard(ClipboardItem::new_string(
-                self.text[self.selected.clone()].to_string(),
-            ));
+            nf_macos::pasteboard::write_text(&self.text[self.selected.clone()]);
             self.replace_text_in_range(None, "", window, cx);
         }
     }
 
     fn paste(&mut self, _: &Paste, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
+        if let Some(text) = nf_macos::pasteboard::read_text() {
             let line = text.trim().replace(['\n', '\r'], " ");
             self.replace_text_in_range(None, &line, window, cx);
         }
@@ -270,6 +289,30 @@ impl TextInput {
             self.select_to(index, cx);
         } else {
             self.selecting = true;
+            self.move_to(index, cx);
+        }
+    }
+
+    fn on_right_mouse_down(
+        &mut self,
+        event: &MouseDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(show) = &self.show_menu else {
+            return;
+        };
+        cx.stop_propagation();
+        window.focus(&self.focus_handle);
+        self.selecting = false;
+        let index = self.index_for_point(event.position);
+        let kept = keeps_selection(&self.selected, index);
+        let selection = kept && !self.selected.is_empty();
+        let pasteable =
+            nf_macos::pasteboard::read_text().is_some_and(|text| !text.trim().is_empty());
+        let entries = edit_menu(selection && !self.masked, pasteable, !self.text.is_empty());
+        show(entries, event.position, window, cx);
+        if !kept {
             self.move_to(index, cx);
         }
     }
@@ -527,6 +570,7 @@ impl Render for TextInput {
             .on_action(cx.listener(|_, _: &Submit, _, cx| cx.emit(TextInputEvent::Submit)))
             .on_action(cx.listener(|_, _: &Cancel, _, cx| cx.emit(TextInputEvent::Cancel)))
             .on_mouse_down(MouseButton::Left, cx.listener(Self::on_mouse_down))
+            .on_mouse_down(MouseButton::Right, cx.listener(Self::on_right_mouse_down))
             .on_mouse_up(
                 MouseButton::Left,
                 cx.listener(|this, _, _, _| this.selecting = false),
@@ -534,6 +578,26 @@ impl Render for TextInput {
             .on_mouse_move(cx.listener(Self::on_mouse_move))
             .child(field)
     }
+}
+
+/// Whether a right click at `index` leaves the selection as it is, so that
+/// the menu works on it. Anywhere else it puts the caret there.
+fn keeps_selection(selected: &Range<usize>, index: usize) -> bool {
+    !selected.is_empty() && (selected.start..=selected.end).contains(&index)
+}
+
+/// The right-click menu of a field. `selection`: there is something to cut
+/// and copy; `pasteable`: the pasteboard has text; `text`: the field has some.
+fn edit_menu(selection: bool, pasteable: bool, text: bool) -> Vec<MenuEntry> {
+    vec![
+        MenuItem::new(tr("Cut"), Cut).enabled(selection).into(),
+        MenuItem::new(tr("Copy"), Copy).enabled(selection).into(),
+        MenuItem::new(tr("Paste"), Paste).enabled(pasteable).into(),
+        MenuEntry::Separator,
+        MenuItem::new(tr("Select All"), SelectAll)
+            .enabled(text)
+            .into(),
+    ]
 }
 
 const BULLET: char = '•';
@@ -651,6 +715,49 @@ mod tests {
         assert_eq!(offset_from_utf16(text, 3), 5);
         assert_eq!(offset_from_utf16(text, 4), 6);
         assert_eq!(range_from_utf16(text, &(1..3)), 1..5);
+    }
+
+    /// What the menu offers, by action: `text_input::Paste`.
+    fn offered(menu: &[MenuEntry]) -> Vec<&str> {
+        menu.iter()
+            .filter_map(|entry| match entry {
+                MenuEntry::Item(item) if item.enabled => Some(item.action.name()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Issue #108: the name is selected when a rename starts, and a right
+    /// click on it has to offer Paste.
+    #[test]
+    fn the_menu_offers_what_is_possible() {
+        assert_eq!(
+            offered(&edit_menu(true, true, true)),
+            [
+                "text_input::Cut",
+                "text_input::Copy",
+                "text_input::Paste",
+                "text_input::SelectAll"
+            ]
+        );
+        assert_eq!(
+            offered(&edit_menu(false, true, true)),
+            ["text_input::Paste", "text_input::SelectAll"]
+        );
+        assert!(offered(&edit_menu(false, false, false)).is_empty());
+    }
+
+    #[test]
+    fn a_right_click_on_the_selection_keeps_it() {
+        // "file name.txt" with "name" selected.
+        let selected = 5..9;
+        for inside in [5, 7, 9] {
+            assert!(keeps_selection(&selected, inside));
+        }
+        for outside in [0, 4, 10] {
+            assert!(!keeps_selection(&selected, outside));
+        }
+        assert!(!keeps_selection(&(3..3), 3));
     }
 
     #[test]
