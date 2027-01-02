@@ -297,6 +297,8 @@ impl DropBadge {
 thread_local! {
     /// What the app chose while it handled the current drag update.
     static DROP_BADGE: Cell<DropBadge> = const { Cell::new(DropBadge::None) };
+    /// The drag over the window brings nothing that NotFinder takes.
+    static REFUSED: Cell<bool> = const { Cell::new(false) };
 }
 static HOOK_INSTALLED: AtomicBool = AtomicBool::new(false);
 static ORIGINAL_ENTERED: AtomicUsize = AtomicUsize::new(0);
@@ -311,17 +313,24 @@ pub fn set_drop_badge(badge: DropBadge) {
 }
 
 /// The operation that shows `badge`, out of those the drag's source allows
-/// (while ⌘ is held only `Generic`, for ⌥ only `Copy`). AppKit doesn't
-/// deliver a drop after an operation that isn't allowed or `None`, and the
-/// app wants every drop, if only to say why it refuses it.
+/// (while ⌘ is held only `Generic`, for ⌥ only `Copy`, for a link perhaps
+/// only `Link`). AppKit doesn't deliver a drop after an operation that isn't
+/// allowed or `None`, and the app wants every drop, if only to say why it
+/// refuses it.
 fn operation(badge: DropBadge, allowed: NSDragOperation) -> NSDragOperation {
     let wanted: &[NSDragOperation] = match badge {
         DropBadge::None => &[NSDragOperation::Generic, NSDragOperation::Move],
         DropBadge::Move => &[NSDragOperation::Move, NSDragOperation::Generic],
         DropBadge::Copy => &[],
     };
+    let others = [
+        NSDragOperation::Copy,
+        NSDragOperation::Link,
+        NSDragOperation::Generic,
+    ];
     wanted
         .iter()
+        .chain(&others)
         .copied()
         .find(|op| allowed.contains(*op))
         .unwrap_or(NSDragOperation::Copy)
@@ -433,8 +442,11 @@ unsafe extern "C-unwind" fn badge_entered(
     let promised = promises::entered(&pasteboard);
     if promised.is_empty() {
         // SAFETY: as above.
-        return unsafe { answer(&ORIGINAL_ENTERED, this, sel, info) };
+        let operation = unsafe { answer(&ORIGINAL_ENTERED, this, sel, info) };
+        REFUSED.set(operation == NSDragOperation::None.0);
+        return operation;
     }
+    REFUSED.set(false);
     // GPUI turns away a drag without finished files.
     let files = pasteboard_with(&promised);
     // SAFETY: as above; the stand-in answers all that is asked of it.
@@ -474,6 +486,10 @@ unsafe extern "C-unwind" fn badge_updated(
     sel: Sel,
     info: *mut AnyObject,
 ) -> usize {
+    if REFUSED.get() {
+        // GPUI would say yes to it after all.
+        return NSDragOperation::None.0;
+    }
     // SAFETY: AppKit's own arguments.
     unsafe { answer(&ORIGINAL_UPDATED, this, sel, info) }
 }
@@ -559,6 +575,11 @@ mod tests {
         for badge in [DropBadge::Copy, DropBadge::Move, DropBadge::None] {
             let copy = NSDragOperation::Copy;
             assert_eq!(operation(badge, copy), copy);
+            // A browser that only lets its address be linked.
+            let link = NSDragOperation::Link;
+            assert_eq!(operation(badge, link), link);
         }
+        // Promised files are copied, whatever key is held.
+        assert_eq!(operation(DropBadge::Copy, command), command);
     }
 }
