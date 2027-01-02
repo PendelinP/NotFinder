@@ -3483,6 +3483,7 @@ dependencies = [
  "objc2-image-io",
  "objc2-quick-look-thumbnailing",
  "objc2-quick-look-ui",
+ "plist",
  "serde",
  "serde_json",
  "tempfile",
