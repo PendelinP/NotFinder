@@ -4,17 +4,52 @@
 //! through ImageIO, PDFs through Core Graphics). Blocking; safe on any
 //! thread.
 
+use std::ffi::c_void;
 use std::path::Path;
+use std::ptr::NonNull;
 use std::time::{Duration, SystemTime};
 
+use objc2::msg_send;
 use objc2::rc::autoreleasepool;
-use objc2::{msg_send, AllocAnyThread};
+use objc2::runtime::AnyObject;
 use objc2_av_foundation::AVURLAsset;
 use objc2_foundation::{
-    NSDate, NSMetadataItem, NSMetadataItemContentCreationDateKey, NSMetadataItemDurationSecondsKey,
-    NSMetadataItemNumberOfPagesKey, NSMetadataItemPixelHeightKey, NSMetadataItemPixelWidthKey,
-    NSNumber, NSString, NSURL,
+    NSArray, NSDate, NSDictionary, NSMetadataItemContentCreationDateKey,
+    NSMetadataItemDurationSecondsKey, NSMetadataItemNumberOfPagesKey, NSMetadataItemPixelHeightKey,
+    NSMetadataItemPixelWidthKey, NSNumber, NSString, NSURL,
 };
+
+#[link(name = "CoreServices", kind = "framework")]
+unsafe extern "C" {
+    fn MDItemCreateWithURL(allocator: *const c_void, url: *const c_void) -> *mut c_void;
+    fn MDItemCopyAttributes(item: *const c_void, names: *const c_void) -> *mut c_void;
+}
+
+#[link(name = "CoreFoundation", kind = "framework")]
+unsafe extern "C" {
+    fn CFRelease(cf: *const c_void);
+}
+
+/// Owned Core Foundation reference released with `CFRelease` on drop.
+struct OwnedCf(NonNull<c_void>);
+
+impl OwnedCf {
+    /// SAFETY: `ptr` must be null or a +1 owned Core Foundation reference.
+    unsafe fn new(ptr: *mut c_void) -> Option<Self> {
+        NonNull::new(ptr).map(Self)
+    }
+
+    fn as_ptr(&self) -> *const c_void {
+        self.0.as_ptr()
+    }
+}
+
+impl Drop for OwnedCf {
+    fn drop(&mut self) {
+        // SAFETY: `OwnedCf` holds a +1 Core Foundation reference.
+        unsafe { CFRelease(self.0.as_ptr()) };
+    }
+}
 
 /// What Spotlight knows about a file. Every value is optional.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -30,25 +65,23 @@ pub struct SpotlightMeta {
 
 /// Spotlight's values for `path`; all `None` for files it hasn't indexed
 /// (a volume with indexing off, an excluded folder, a file just created).
+///
+/// Uses CoreServices' `MDItemCreateWithURL` + `MDItemCopyAttributes` directly
+/// rather than `NSMetadataItem::valueForAttribute:`: on macOS 26, when
+/// Spotlight backs an item with `_MDItemWithPath` (whose CFTypeID differs from
+/// `MDItemGetTypeID()`), `-[NSMetadataItem valueForAttribute:]` falls through
+/// and sends the unrecognized selector `attributeForName:`, aborting the app.
 pub fn spotlight_meta(path: &Path) -> SpotlightMeta {
     autoreleasepool(|_| {
         let Some(url) = NSURL::from_file_path(path) else {
             return SpotlightMeta::default();
         };
-        let Some(item) = NSMetadataItem::initWithURL(NSMetadataItem::alloc(), &url) else {
+        let url_ref: *const NSURL = &*url;
+        // SAFETY: `url_ref` is a valid toll-free bridged `CFURLRef`.
+        let Some(item) =
+            (unsafe { OwnedCf::new(MDItemCreateWithURL(std::ptr::null(), url_ref.cast())) })
+        else {
             return SpotlightMeta::default();
-        };
-        let number = |key: &NSString| -> Option<f64> {
-            let value = item.valueForAttribute(key)?;
-            value
-                .downcast_ref::<NSNumber>()
-                .map(|n| n.as_f64())
-                .filter(|v| v.is_finite())
-        };
-        let count = |key: &NSString| -> Option<u32> {
-            number(key)
-                .filter(|v| *v >= 0.0 && *v <= u32::MAX as f64)
-                .map(|v| v as u32)
         };
         // SAFETY: static NSStrings exported by Foundation.
         let (created, width, height, duration, pages) = unsafe {
@@ -60,7 +93,35 @@ pub fn spotlight_meta(path: &Path) -> SpotlightMeta {
                 NSMetadataItemNumberOfPagesKey,
             )
         };
-        let content_created = item.valueForAttribute(created).and_then(|value| {
+        let keys = NSArray::from_slice(&[created, width, height, duration, pages]);
+        let keys_ref: *const NSArray<NSString> = &*keys;
+        // SAFETY: `item` is a valid `MDItemRef` and `keys_ref` is a valid
+        // toll-free bridged `CFArrayRef` of `CFStringRef`.
+        let Some(raw_attrs) =
+            (unsafe { OwnedCf::new(MDItemCopyAttributes(item.as_ptr(), keys_ref.cast())) })
+        else {
+            return SpotlightMeta::default();
+        };
+        // SAFETY: `MDItemCopyAttributes` returns a `CFDictionaryRef`, which is
+        // toll-free bridged to `NSDictionary` and kept alive by `raw_attrs`.
+        let attrs: &NSDictionary<NSString, AnyObject> = unsafe {
+            &*raw_attrs
+                .as_ptr()
+                .cast::<NSDictionary<NSString, AnyObject>>()
+        };
+        let number = |key: &NSString| -> Option<f64> {
+            let value = attrs.objectForKey(key)?;
+            value
+                .downcast_ref::<NSNumber>()
+                .map(|n| n.as_f64())
+                .filter(|v| v.is_finite())
+        };
+        let count = |key: &NSString| -> Option<u32> {
+            number(key)
+                .filter(|v| *v >= 0.0 && *v <= u32::MAX as f64)
+                .map(|v| v as u32)
+        };
+        let content_created = attrs.objectForKey(created).and_then(|value| {
             let date = value.downcast_ref::<NSDate>()?;
             let secs = date.timeIntervalSince1970();
             (secs.is_finite() && secs > 0.0)
@@ -129,6 +190,14 @@ mod tests {
         assert_eq!(meta, SpotlightMeta::default());
         assert_eq!(pdf_pages(Path::new("/does/not/exist/nf-meta.pdf")), None);
         assert_eq!(av_duration(Path::new("/does/not/exist/nf-meta.m4a")), None);
+    }
+
+    #[test]
+    fn spotlight_meta_handles_existing_file() {
+        let meta = spotlight_meta(Path::new("/System/Library/Sounds/Glass.aiff"));
+        if let Some(secs) = meta.duration_secs {
+            assert!(secs > 0.5 && secs < 5.0, "{secs}");
+        }
     }
 
     #[test]
