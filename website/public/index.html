@@ -105,7 +105,7 @@
         </div>
         <p class="dl-note" data-dl-note role="status" hidden>Downloading NotFinder.dmg. Open it and drag NotFinder into Applications. <a href="#download">Install steps</a></p>
         <p class="phone-note">NotFinder runs on your Mac. Open notfinder.app there to download it.</p>
-        <p class="meta"><a href="https://github.com/PendelinP/NotFinder/releases/latest"><span data-version>v0.1.34</span> release notes</a><span>Free and open source</span><span>Notarized by Apple</span><span>Universal for Apple Silicon &amp; Intel</span><span>macOS 12 or later</span><span data-size>24 MB</span></p>
+        <p class="meta"><a href="https://github.com/PendelinP/NotFinder/releases/latest"><span data-version>v0.1.35</span> release notes</a><span>Free and open source</span><span>Notarized by Apple</span><span>Universal for Apple Silicon &amp; Intel</span><span>macOS 12 or later</span><span data-size>25 MB</span></p>
       </div>
 
       <div class="wrap hero-shot">
@@ -171,7 +171,7 @@
             <li><kbd>↩</kbd> opens the file, <kbd>⌘↩</kbd> jumps to its folder</li>
             <li><kbd>⇧↩</kbd> opens <b>all hits in a results tab</b> with sortable columns</li>
             <li><kbd>⌘K</kbd> shows actions for the highlighted result</li>
-            <li>Save any search to the sidebar and get back to it in one click</li>
+            <li>Save any search to the sidebar and get back to it in one click. Finder's Smart Folders are there, too</li>
             <li><b>Find Files</b> (<kbd>⌥⌘F</kbd>) searches a folder without Spotlight: by name pattern, text, date, size, even photo dimensions</li>
           </ul>
         </div>
@@ -302,20 +302,20 @@
           <div class="leads">
             <article class="lead-item">
               <h3>Is the backup complete?</h3>
-              <p><b>Compare Folders</b> puts two folders side by side, such as your photos and their backup. Next to every file it says whether the copy has the same one, an older or newer one, or none at all, in all subfolders.</p>
+              <p><b>Compare Folders</b> puts two folders side by side, such as your photos and their backup. Next to every file it says whether the copy has the same one, an older or newer one, or none at all, in all subfolders. To be sure, compare by <b>Contents</b>: that also finds damaged copies and renamed files.</p>
             </article>
             <article class="lead-item">
               <h3>Copy only what's missing</h3>
-              <p>One click selects what the copy lacks and leaves newer files alone. <b>Copy to Other Pane</b> puts each file into the subfolder where it belongs, and one <kbd>⌘Z</kbd> takes it all back.</p>
+              <p>One click selects what the copy lacks and leaves newer files alone. The next one copies each file into the subfolder where it belongs. NotFinder asks before it replaces anything, and one <kbd>⌘Z</kbd> takes it all back.</p>
             </article>
           </div>
           <picture class="shot shot-compare">
-            <source srcset="/img/screenshot-compare-dark.webp" type="image/webp" media="(prefers-color-scheme: dark)">
-            <source srcset="/img/screenshot-compare-light.webp" type="image/webp">
-            <img src="/img/screenshot-compare-light.png" width="1440" height="700" loading="lazy"
-                 alt="NotFinder comparing the folder Trip 2026 on this Mac with its copy on the drive Backup: between the two lists every file is marked as Same, Missing, Extra, Older or Newer, and the button Select 7 to Copy is above the left one">
+            <source srcset="/img/screenshot-compare-contents-dark.webp" type="image/webp" media="(prefers-color-scheme: dark)">
+            <source srcset="/img/screenshot-compare-contents-light.webp" type="image/webp">
+            <img src="/img/screenshot-compare-contents-light.png" width="1440" height="700" loading="lazy"
+                 alt="NotFinder comparing the contents of the folder Trip 2026 on this Mac with its copy on the drive Backup: between the two lists every file is marked as Identical, Differs, Renamed, Missing, Extra, Older or Newer, and the button Copy 8 Items is above the left one">
           </picture>
-          <p class="shot-note">Trip 2026 on this Mac and on a backup drive. Five things are missing there, two are out of date, and the packing list is newer than the one on the Mac.</p>
+          <p class="shot-note">Trip 2026 on this Mac and on a backup drive, compared by contents. old-town.pdf has the same date and size on both, but the copy is damaged. IMG_3285.jpg is there already, just under another name.</p>
         </div>
 
         <div class="yours">
@@ -416,7 +416,7 @@
         <div class="keys" data-keys>
           <div class="key-row"><span>Command palette / search</span><span data-mac><kbd>⌘P</kbd> / <kbd>⌘F</kbd></span><span data-win><kbd>⌘P</kbd> / <kbd>⌘F</kbd> or <kbd>F3</kbd></span></div>
           <div class="key-row"><span>Filter this folder</span><span data-mac><kbd>/</kbd> or just type</span><span data-win><kbd>/</kbd> or just type</span></div>
-          <div class="key-row"><span>Open</span><span data-mac><kbd>⌘↓</kbd></span><span data-win><kbd>Return</kbd></span></div>
+          <div class="key-row"><span>Open</span><span data-mac><kbd>⌘O</kbd> or <kbd>⌘↓</kbd></span><span data-win><kbd>Return</kbd> or <kbd>⌘O</kbd></span></div>
           <div class="key-row"><span>Rename</span><span data-mac><kbd>Return</kbd> or <kbd>F2</kbd></span><span data-win><kbd>F2</kbd></span></div>
           <div class="key-row"><span>Go up</span><span data-mac><kbd>⌘↑</kbd> or <kbd>⌫</kbd></span><span data-win><kbd>⌥↑</kbd></span></div>
           <div class="key-row"><span>Back / Forward</span><span data-mac><kbd>⌘[</kbd> / <kbd>⌘]</kbd></span><span data-win><kbd>⌫</kbd> (delete) or <kbd>⌥←</kbd> / <kbd>⌥→</kbd></span></div>
@@ -553,7 +553,7 @@ cargo run</code></pre>
         </div>
         <p class="dl-note" data-dl-note role="status" hidden>Downloading NotFinder.dmg. Open it and drag NotFinder into Applications. <a href="#download">Install steps</a></p>
         <p class="phone-note">NotFinder runs on your Mac. Open notfinder.app there to download it.</p>
-        <p class="meta"><span data-version>v0.1.34</span><span>Notarized by Apple</span><span>macOS 12 or later</span><span data-size>24 MB</span></p>
+        <p class="meta"><span data-version>v0.1.35</span><span>Notarized by Apple</span><span>macOS 12 or later</span><span data-size>25 MB</span></p>
       </div>
     </section>
   </main>
